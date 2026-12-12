@@ -6,12 +6,12 @@ Separate EH-800B USB implementation v0.1.2 verified on one controller.
 
 **Validation:** hardware-tested  
 **Module:** ouman-eh800b-legacy  
-**Source commit:** e64f94ae4c201f3c8f480b372bdbf857eab66bff
+**Source commit:** f377ca618d8f35414e25e34874de543c0d71a73b
 
 ## Install
 
 Download this branch as a ZIP, extract it, and follow the module's
-[full installation guide](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/main/docs/STABLE_RELEASE_v0.1.2.md).
+[full installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/STABLE_RELEASE_v0.1.2.md).
 This is a source snapshot; do not install unrelated files or assume
 that simulation testing proves physical device compatibility.
 
@@ -21,7 +21,7 @@ that simulation testing proves physical device compatibility.
 
 YAML setup required; PID and manual valve writes can be hazardous. Do not poll the same USB port using multiple integrations.
 
-Contribute in [main](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/main), not in a
+Contribute in [main](https://github.com/artepe/Open-HVAC/tree/main), not in a
 download branch. The download branches are regenerated from main.
 
 Independent MIT-licensed community project, not manufacturer-endorsed.
