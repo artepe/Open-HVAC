@@ -117,7 +117,7 @@ alarm override outputs are added.
 
 Ventilation: Swegon, Vallox, Enervent, Koja, FläktGroup, Systemair,
 Halton, Lindab, Climecon, Blauberg.
-Heat sources: Oilon, Gebwell, Jäspi, NIBE, Thermia, Bosch, Panasonic,
+Heat sources: Oilon, Gebwell, NIBE, Thermia, Bosch, Panasonic,
 Mitsubishi Electric, Daikin, CTC, Viessmann, Danfoss.
 Automation: Fidelix, Schneider Electric, Regin, Produal, Belimo,
 ABB, WAGO, Beckhoff, Siemens, Honeywell, Ouman.

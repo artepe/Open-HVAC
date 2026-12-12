@@ -53,10 +53,9 @@ setback is implemented by an **already commissioned** mains-rated
 relay/thermostat timer input. Follow the separate one-circuit blueprint;
 there is no generic Modbus write toggle to turn on.
 
-Jäspi Tehowatti contact and Roth Touchline PL monitor are **separate
-hardware/blueprint examples**, not writeable register interfaces. Their
-behavior and physical wiring must remain governed by their respective
-documented safety controls.
+The Roth Touchline PL monitor is a separate hardware example, not a
+writeable register interface. Its behavior and physical wiring must remain
+governed by its documented safety controls.
 
 ## Legacy Ouman EH-800B 0.1.2
 

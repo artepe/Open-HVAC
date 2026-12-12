@@ -19,7 +19,6 @@ Research is not a supported device list. This index separates unverified device 
 | Grundfos MAGNA / MAGNA3 | External GENIbus/Modbus maps; no OpenHVAC hardware validation | [Research](../modules/development/grundfos-magna/README.md) |
 | Danfoss ECL, Regin Corrigo | Documented Modbus subsets and automated tests only | [Engineering reference](../docs/ENGINEERING_REFERENCE.md) |
 | Danfoss MCX | Application-specific map required; no physical validation or generic writes | [MCX / DEVIreg](../docs/DANFOSS_MCX_DEVIREG330.md) |
-| Jäspi Tehowatti / Tehowatti AIR | Documented setback contact or separate MODBUS 40 interface; no hardware acceptance | [Research](../docs/JASPI_TEHOWATTI.md) |
 | Roth Touchline PL | Documented isolated relay monitoring example; no Modbus or physical validation | [Research](../docs/ROTH_TOUCHLINE_PL.md) |
 | DEVIreg 330 | Documented external setback input; no hardware acceptance | [Research](../docs/DANFOSS_MCX_DEVIREG330.md) |
 | BACnet/IP, M-Bus | Experimental read-only discovery / telemetry | [OpenLVI guide](../docs/OPENLVI_BRIDGE.md) |
@@ -47,7 +46,6 @@ These secondary examples are retained for existing installations, reference and 
 |---|---|
 | CO2 ventilation blueprints | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/co2-blueprints), [guide](../docs/FINLAND_BUILDING_AUTOMATION_CATALOG.md) |
 | OpenLVI SCADA | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/scada-dashboard), [guide](../docs/OPENLVI_EXTENSIONS.md) |
-| Jäspi Tehowatti dry contact | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/jaspi-tehowatti-contact), [guide](../docs/JASPI_TEHOWATTI.md) |
 | Roth Touchline PL monitor | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/roth-touchline-pl-contact-monitor), [guide](../docs/ROTH_TOUCHLINE_PL.md) |
 | DEVIreg 330 setback | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/devireg330-price-setback), [guide](../docs/DANFOSS_MCX_DEVIREG330.md) |
 
