@@ -6,12 +6,12 @@ LAN-local Tuya 3.5 heat pump integration; 770 model-specific parameter routes.
 
 **Validation:** beta  
 **Module:** mango-tuya-local  
-**Source commit:** e64f94ae4c201f3c8f480b372bdbf857eab66bff
+**Source commit:** f377ca618d8f35414e25e34874de543c0d71a73b
 
 ## Install
 
 Download this branch as a ZIP, extract it, and follow the module's
-[full installation guide](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/main/docs/MANGO_TUYA_LOCAL.md).
+[full installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/MANGO_TUYA_LOCAL.md).
 This is a source snapshot; do not install unrelated files or assume
 that simulation testing proves physical device compatibility.
 
@@ -21,7 +21,7 @@ that simulation testing proves physical device compatibility.
 
 Captured Mango Energy profile only. Most writes have not been physically verified. Local device key required.
 
-Contribute in [main](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/main), not in a
+Contribute in [main](https://github.com/artepe/Open-HVAC/tree/main), not in a
 download branch. The download branches are regenerated from main.
 
 Independent MIT-licensed community project, not manufacturer-endorsed.
