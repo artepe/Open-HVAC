@@ -6,12 +6,12 @@ Read-only isometric Lovelace SCADA card and example configuration.
 
 **Validation:** experimental  
 **Module:** scada-dashboard  
-**Source commit:** e64f94ae4c201f3c8f480b372bdbf857eab66bff
+**Source commit:** f377ca618d8f35414e25e34874de543c0d71a73b
 
 ## Install
 
 Download this branch as a ZIP, extract it, and follow the module's
-[full installation guide](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/main/docs/OPENLVI_EXTENSIONS.md).
+[full installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/OPENLVI_EXTENSIONS.md).
 This is a source snapshot; do not install unrelated files or assume
 that simulation testing proves physical device compatibility.
 
@@ -21,7 +21,7 @@ that simulation testing proves physical device compatibility.
 
 Custom card and example must be installed separately; sample entities require replacing.
 
-Contribute in [main](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/main), not in a
+Contribute in [main](https://github.com/artepe/Open-HVAC/tree/main), not in a
 download branch. The download branches are regenerated from main.
 
 Independent MIT-licensed community project, not manufacturer-endorsed.
