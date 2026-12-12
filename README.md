@@ -49,7 +49,7 @@ These packages are available for development and controlled testing. They are no
 | OpenLVI Bridge Core | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/openlvi-bridge), [guide](docs/OPENLVI_BRIDGE.md) |
 | ESP32-S3 Ouman demo | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/esp32-s3-ouman-demo), [guide](esp32_s3/README.md) |
 
-Other experimental examples (ventilation, SCADA, Jäspi, Roth and DEVIreg) remain available in the [research and example archive](research/README.md#experimental-example-archive). They are not active driver priorities.
+Other experimental examples (ventilation, SCADA, Roth and DEVIreg) remain available in the [research and example archive](research/README.md#experimental-example-archive). They are not active driver priorities.
 
 [Distribution catalog](modules/catalog.json) | [Download guide and checksums](docs/DOWNLOADS.md) | [Releases](https://github.com/artepe/Open-HVAC/releases) | [Package workflow](https://github.com/artepe/Open-HVAC/actions/workflows/module-packages.yml)
 

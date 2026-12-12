@@ -63,19 +63,11 @@ class OpenLVIBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             self._data.update(user_input)
             return await self.async_step_connection()
-        # MODBUS 40 is an optional Modbus RTU accessory, not a built-in
-        # Tehowatti Ethernet API. Only offer local RTU or a verified gateway.
         if self._data.get(CONF_MODEL) == "MCX (site-programmed)":
             # Only application-confirmed RS485 Modbus RTU, or a verified gateway.
             transport_options = {
                 "modbus_rtu": "Modbus RTU (confirmed RS485 port)",
                 "modbus_tcp": "Modbus TCP (verified RS485-to-TCP gateway only)",
-            }
-            default_transport = "modbus_rtu"
-        elif self._data.get(CONF_VENDOR) == "Jäspi":
-            transport_options = {
-                "modbus_rtu": "Modbus RTU (MODBUS 40 + RS-485 / USB)",
-                "modbus_tcp": "Modbus TCP (verified RTU-to-LAN gateway only)",
             }
             default_transport = "modbus_rtu"
         else:

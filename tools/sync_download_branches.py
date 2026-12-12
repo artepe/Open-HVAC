@@ -34,7 +34,7 @@ def github_api(repository: str, endpoint: str, token: str, method="GET", payload
     )
     try:
         with urlopen(request, timeout=30) as response:
-            return json.load(response)
+            return None if response.status == 204 else json.load(response)
     except HTTPError as exc:
         if exc.code == 404 and method == "GET":
             return None
@@ -73,6 +73,11 @@ def publish(repository: str, token: str) -> None:
     if source_sha != current_sha:
         raise RuntimeError("Checkout is not at the current main head; refusing to publish")
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    # Retire only the explicitly removed download branch; never prune unknown refs.
+    retired = "git/refs/heads/download/jaspi-tehowatti-contact"
+    if github_api(repository, retired, token):
+        github_api(repository, retired, token, "DELETE")
+        print("Removed retired Tehowatti download branch")
     for module in module_catalog():
         branch = f"download/{module['slug']}"
         ref = github_api(repository, f"git/ref/heads/{quote(branch, safe='/')}", token)
@@ -112,6 +117,6 @@ def publish(repository: str, token: str) -> None:
 
 
 if __name__ == "__main__":
-    if os.environ.get("GITHUB_REPOSITORY", "") != "artepe/Open-HVACBridge-homeassistant":
+    if os.environ.get("GITHUB_REPOSITORY", "") != "artepe/Open-HVAC":
         sys.exit("Refusing to publish outside the configured Open HVAC repository")
     publish(os.environ["GITHUB_REPOSITORY"], os.environ.get("GH_TOKEN", ""))
