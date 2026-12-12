@@ -6,7 +6,7 @@ Multi-vendor local Modbus, USB, BACnet and M-Bus bridge. Ouman USB protocol read
 
 **Validation:** experimental  
 **Module:** openlvi-bridge  
-**Source commit:** 94d6dfbb5e9fb83eabcc6b32e6e7e6ae72c3218b
+**Source commit:** 310004ba938f408facfdcc3bd96ad6b083bb3355
 
 ## Install
 
