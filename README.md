@@ -6,7 +6,7 @@ Read-only isometric Lovelace SCADA card and example configuration.
 
 **Validation:** experimental  
 **Module:** scada-dashboard  
-**Source commit:** 310004ba938f408facfdcc3bd96ad6b083bb3355
+**Source commit:** e64f94ae4c201f3c8f480b372bdbf857eab66bff
 
 ## Install
 
