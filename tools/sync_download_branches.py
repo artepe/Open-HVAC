@@ -73,11 +73,13 @@ def publish(repository: str, token: str) -> None:
     if source_sha != current_sha:
         raise RuntimeError("Checkout is not at the current main head; refusing to publish")
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-    # Retire only the explicitly removed download branch; never prune unknown refs.
-    retired = "git/refs/heads/download/jaspi-tehowatti-contact"
-    if github_api(repository, retired, token):
-        github_api(repository, retired, token, "DELETE")
-        print("Removed retired Tehowatti download branch")
+    # Retire only these explicitly removed, reviewed Tehowatti refs.
+    for branch in ("download/jaspi-tehowatti-contact",
+                   "feature/jaspi-tehowatti-local-support"):
+        retired = f"git/refs/heads/{quote(branch, safe='/')}"
+        if github_api(repository, retired, token):
+            github_api(repository, retired, token, "DELETE")
+            print(f"Removed retired branch {branch}")
     for module in module_catalog():
         branch = f"download/{module['slug']}"
         ref = github_api(repository, f"git/ref/heads/{quote(branch, safe='/')}", token)
