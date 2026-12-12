@@ -6,10 +6,6 @@ OpenHVAC is an independent open-source project for heat pumps, heating controlle
 
 [Hardware evidence](#hardware-verified-development) | [Downloads](#download-modules) | [Research](research/README.md) | [Contributing](CONTRIBUTING.md)
 
-## Device support at a glance
-
-Only the hardware observations and available versions listed below are claimed. Physical testing on one unit is not certification of a device family. Development branches are not released integrations.
-
 ## Hardware-tested release
 
 | Model | Interface | Tested scope | Installation |
@@ -28,17 +24,11 @@ These are documented physical observations reported by the project operator. The
 | Mango Energy R290, captured Tuya profile | Local Tuya 3.5 | Selected device-profile operations and writes reported on physical equipment. | Device-specific beta; most of 770 routes not physically verified. [Scope and limitations](docs/MANGO_TUYA_LOCAL.md) |
 | Ouman Ouflex, device 2.3.3, application 1.1.2 | Modbus TCP | Earlier hardware summary reports 240/240 point reads and 24/24 calendar block reads. No writes or LCD comparison in that run. Separate operator-reported numeric write/readback observations are recorded in issue 34. | Experimental branches; application-specific map required, no general write, renaming or HA acceptance claim. [Physical summary](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/hardware-summary.json), [issue 34 limitations](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/ISSUE34.md) |
 
-## What works today
+## Ouman development and research
 
-Use the legacy Ouman release for the tested EH-800B installation. Mango is a device-specific beta. Thermia standalone diagnostics provide a read-only experimental tool. Other downloadable examples and the OpenLVI core remain experimental. A hardware observation, automated test, or a responding address alone is not proof of a fully supported integration.
+Ouman remains a primary development focus. In addition to the EH-800B release, EH-201/V and Ouflex hardware observations above, the project retains all Ouman research and experimental profiles: EH-201/L, EH-202, EH-203 (native RS232 and Modbus), EH-800 HTTP, A203, S203, C203, H23, S105, FLEX I/O, Ouflex family (including model-specific verification for XL), WL-Base and M-LINK. These are not a supported device list.
 
-## Research
-
-All unverified device compatibility, experimental profiles and unfinished features are indexed under [Research](research/README.md), including Ouman EH-201/L, EH-202, EH-203, EH-800, A203, S203, C203, H23, S105, FLEX, Swegon, Grundfos and other candidates. The index distinguishes documented interfaces, offline tests and remaining hardware work.
-
-## Development modules
-
-See the [development index](modules/development/README.md) for branch links and release acceptance requirements. The Service Pro desktop companion remains in development. It is not a prerequisite for Home Assistant.
+[Ouman research and model-specific sources](research/README.md#device-and-protocol-research) | [Ouman universal profiles](docs/OUMAN_UNIVERSAL.md) | [Development drivers and Service Pro](modules/development/README.md)
 
 ## Download modules
 
@@ -50,19 +40,16 @@ Choose the module that matches your equipment. Download branches are generated f
 | Mango Tuya Local VILP | Device-specific beta; partial physical evidence | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/mango-tuya-local) |
 | Thermia Genesis Diagnostics | Standalone read-only; TCP read evidence, register profile experimental | [Module guide](modules/thermia-genesis/README.md) |
 
-### Experimental downloads
+### Experimental core and Ouman prototype
 
 These packages are available for development and controlled testing. They are not hardware-verified releases.
 
 | Module | Download / instructions |
 |---|---|
 | OpenLVI Bridge Core | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/openlvi-bridge), [guide](docs/OPENLVI_BRIDGE.md) |
-| CO2 ventilation blueprints | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/co2-blueprints) |
-| OpenLVI SCADA | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/scada-dashboard), [guide](docs/OPENLVI_EXTENSIONS.md) |
 | ESP32-S3 Ouman demo | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/esp32-s3-ouman-demo), [guide](esp32_s3/README.md) |
-| Jäspi Tehowatti dry contact | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/jaspi-tehowatti-contact), [guide](docs/JASPI_TEHOWATTI.md) |
-| Roth Touchline PL monitor | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/roth-touchline-pl-contact-monitor), [guide](docs/ROTH_TOUCHLINE_PL.md) |
-| DEVIreg 330 setback | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/devireg330-price-setback), [guide](docs/DANFOSS_MCX_DEVIREG330.md) |
+
+Other experimental examples (ventilation, SCADA, Jäspi, Roth and DEVIreg) remain available in the [research and example archive](research/README.md#experimental-example-archive). They are not active driver priorities.
 
 [Distribution catalog](modules/catalog.json) | [Download guide and checksums](docs/DOWNLOADS.md) | [Releases](https://github.com/artepe/Open-HVACBridge-homeassistant/releases) | [Package workflow](https://github.com/artepe/Open-HVACBridge-homeassistant/actions/workflows/module-packages.yml)
 
@@ -78,9 +65,9 @@ The download branches are not individual HACS repositories. A single HACS-instal
 
 OpenLVI and Mango Tuya Local default to read-only for setpoints. Only reviewed and explicitly enabled write operations are available. The separate legacy EH-800B release has writable properties without automatic safety rollback. Read its specific warnings. See [write permission guide](docs/WRITE_PERMISSION.md).
 
-## Equipment and verification limits
+## Verification limits
 
-Hardware evidence applies only to the exact tested device, interface, firmware and operation. Unknown values must remain unknown, not zero. CI, simulator and mocked HA tests are software evidence, not physical acceptance. An unverified feature remains in Research until supported by reproducible evidence.
+Hardware evidence applies only to the exact device, interface, firmware and operation tested. Unknown values remain unknown; CI and simulations are not physical acceptance. See the [research criteria](research/README.md#promotion-requirements).
 
 ## Architecture
 
