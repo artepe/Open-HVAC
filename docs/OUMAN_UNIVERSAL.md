@@ -111,3 +111,7 @@ Use firewall/VLAN and trusted local networks. A Modbus master can write
 registers without authentication. Always keep a physical fallback and a
 controller-specific backup; do not use remote write to investigate unknown
 registers.
+
+## Ouflex research
+
+See the [Ouflex documentation section](ouman/ouflex/README.md) for reverse-engineering findings, tool evidence boundaries and controller-specific limits.
