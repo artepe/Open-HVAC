@@ -48,10 +48,13 @@ with local supervision and the manufacturer's native safety controls.
 
 ## Why are initial values 'unknown'?
 
-A side-effect-free USB `GET PROPERTY` command has **not been verified**.
-The original USB service API only confirms the result of a
-`SET PROPERTY` command. Reading an unknown value by sending an
-arbitrary SET is forbidden: it would change the controller.
+A side-effect-free USB `GET PROPERTY` command was verified during
+separate, owner-authorized research on one EH-800B running firmware V3.1.3;
+see [USB service-port research](OUMAN_EH800B_USB_RESEARCH.md). That finding
+has **not** been implemented in this Home Assistant control path. These
+Number entities still use only an acknowledged `SET PROPERTY` response.
+Reading an unknown value by sending an arbitrary SET is forbidden: it would
+change the controller.
 
 Therefore the Home Assistant Number entities start with an **unknown**
 value, presented as an input box rather than a slider. Enter the
