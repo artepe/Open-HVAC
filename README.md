@@ -4,7 +4,7 @@ Local HVAC monitoring, diagnostics and selected control for Home Assistant.
 
 OpenHVAC is an independent open-source project for heat pumps, heating controllers, ventilation and building automation. It uses local interfaces where available. OpenLVI Bridge (`openlvi`) is the experimental multi-vendor integration; the legacy Ouman and Mango integrations remain separately installable.
 
-[Hardware evidence](#hardware-verified-development) | [Downloads](#download-modules) | [Research](research/README.md) | [Contributing](CONTRIBUTING.md)
+[Hardware evidence](#hardware-verified-development) | [Load management](docs/LOAD_MANAGEMENT.md) | [Downloads](#download-modules) | [Research](research/README.md) | [Contributing](CONTRIBUTING.md)
 
 ## Device support at a glance
 
