@@ -14,7 +14,7 @@ Only the hardware observations and available versions listed below are claimed. 
 
 | Model | Interface | Tested scope | Installation |
 |---|---|---|---|
-| Ouman EH-800B | USB CDC ACM | Legacy v0.1.2 on one controller; indexed measurements and selected property operations. Not all channels decoded. PID and manual valve writes are hazardous and lack automatic rollback. | [Release and limitations](docs/STABLE_RELEASE_v0.1.2.md), [pinned branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/stable/v0.1.2) |
+| Ouman EH-800B | USB CDC ACM | Legacy v0.1.2 on one controller; indexed measurements and selected property operations. Not all channels decoded. PID and manual valve writes are hazardous and lack automatic rollback. | [Release and limitations](docs/STABLE_RELEASE_v0.1.2.md), [USB service-port research](docs/OUMAN_EH800B_USB_RESEARCH.md), [pinned branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/stable/v0.1.2) |
 
 ## Hardware-verified development
 
