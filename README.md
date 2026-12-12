@@ -6,12 +6,12 @@ Multi-vendor local Modbus, USB, BACnet and M-Bus bridge. Ouman USB protocol read
 
 **Validation:** experimental  
 **Module:** openlvi-bridge  
-**Source commit:** e64f94ae4c201f3c8f480b372bdbf857eab66bff
+**Source commit:** f377ca618d8f35414e25e34874de543c0d71a73b
 
 ## Install
 
 Download this branch as a ZIP, extract it, and follow the module's
-[full installation guide](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/main/docs/OPENLVI_BRIDGE.md).
+[full installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/OPENLVI_BRIDGE.md).
 This is a source snapshot; do not install unrelated files or assume
 that simulation testing proves physical device compatibility.
 
@@ -21,7 +21,7 @@ that simulation testing proves physical device compatibility.
 
 OpenLVI multi-vendor drivers are experimental; the included Ouman USB reader must not be configured twice on one port.
 
-Contribute in [main](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/main), not in a
+Contribute in [main](https://github.com/artepe/Open-HVAC/tree/main), not in a
 download branch. The download branches are regenerated from main.
 
 Independent MIT-licensed community project, not manufacturer-endorsed.
