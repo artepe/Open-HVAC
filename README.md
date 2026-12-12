@@ -10,7 +10,7 @@ OpenHVAC is an independent open-source project for heat pumps, heating controlle
 
 | Model | Interface | Tested scope | Installation |
 |---|---|---|---|
-| Ouman EH-800B | USB CDC ACM | Legacy v0.1.2 on one controller; indexed measurements and selected property operations. Not all channels decoded. PID and manual valve writes are hazardous and lack automatic rollback. | [Release and limitations](docs/STABLE_RELEASE_v0.1.2.md), [pinned branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/stable/v0.1.2) |
+| Ouman EH-800B | USB CDC ACM | Legacy v0.1.2 on one controller; indexed measurements and selected property operations. Not all channels decoded. PID and manual valve writes are hazardous and lack automatic rollback. | [Release and limitations](docs/STABLE_RELEASE_v0.1.2.md), [pinned branch](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) |
 
 ## Hardware-verified development
 
@@ -18,11 +18,11 @@ These are documented physical observations reported by the project operator. The
 
 | Model / tested version | Interface | Physical evidence | Not established / delivery |
 |---|---|---|---|
-| Ouman EH-201/V, 1.28 (15 Oct 2007) | Native RS232, 4800 8N1 | 256 IDs surveyed, 58 responded with data, 198 rejected. Identity, selected read routes, reported valve position (30%), status and sensor fault marker. HA Core 2026.12.1 macOS test with 17 entities and Service Pro read session reported. | Development branch; no verified writes, full settings map, physical comparison of valid temperature sensors or HAOS deployment. [Report and fixtures](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/feature/ouman-eh201v-native/research/ouman-eh201v/ouman_eh201v_research.md) |
+| Ouman EH-201/V, 1.28 (15 Oct 2007) | Native RS232, 4800 8N1 | 256 IDs surveyed, 58 responded with data, 198 rejected. Identity, selected read routes, reported valve position (30%), status and sensor fault marker. HA Core 2026.12.1 macOS test with 17 entities and Service Pro read session reported. | Development branch; no verified writes, full settings map, physical comparison of valid temperature sensors or HAOS deployment. [Report and fixtures](https://github.com/artepe/Open-HVAC/blob/feature/ouman-eh201v-native/research/ouman-eh201v/ouman_eh201v_research.md) |
 | NIBE F1355-28, display 9445R7 | Direct EMMY COM / USB CDC ACM | Identity, selected RI reads, S1 curve register 47007 changed 6 to 7, read back and restored to 6. | Unreleased driver; general writes, RS485 and HAOS acceptance unverified. [Evidence](modules/development/nibe-direct-usb/README.md) |
 | Thermia Genesis | Modbus TCP | Selected field reads; separate collector reported 445/445 responding addresses in one Genesis 12 inventory. | Standalone diagnostic tool available; semantics and firmware-specific compatibility incomplete, no general physical write acceptance. [Evidence](modules/development/thermia-genesis/README.md) |
 | Mango Energy R290, captured Tuya profile | Local Tuya 3.5 | Selected device-profile operations and writes reported on physical equipment. | Device-specific beta; most of 770 routes not physically verified. [Scope and limitations](docs/MANGO_TUYA_LOCAL.md) |
-| Ouman Ouflex, device 2.3.3, application 1.1.2 | Modbus TCP | Earlier hardware summary reports 240/240 point reads and 24/24 calendar block reads. No writes or LCD comparison in that run. Separate operator-reported numeric write/readback observations are recorded in issue 34. | Experimental branches; application-specific map required, no general write, renaming or HA acceptance claim. [Physical summary](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/hardware-summary.json), [issue 34 limitations](https://github.com/artepe/Open-HVACBridge-homeassistant/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/ISSUE34.md) |
+| Ouman Ouflex, device 2.3.3, application 1.1.2 | Modbus TCP | Earlier hardware summary reports 240/240 point reads and 24/24 calendar block reads. No writes or LCD comparison in that run. Separate operator-reported numeric write/readback observations are recorded in issue 34. | Experimental branches; application-specific map required, no general write, renaming or HA acceptance claim. [Physical summary](https://github.com/artepe/Open-HVAC/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/hardware-summary.json), [issue 34 limitations](https://github.com/artepe/Open-HVAC/blob/feature/issue-34-ouflex-tool/docs/ouman/ouflex/research/ISSUE34.md) |
 
 ## Ouman development and research
 
@@ -36,8 +36,8 @@ Choose the module that matches your equipment. Download branches are generated f
 
 | Module | Status | Download / instructions |
 |---|---|---|
-| Ouman EH-800B legacy | Hardware-tested v0.1.2, one controller | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/ouman-eh800b-legacy) |
-| Mango Tuya Local VILP | Device-specific beta; partial physical evidence | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/mango-tuya-local) |
+| Ouman EH-800B legacy | Hardware-tested v0.1.2, one controller | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/ouman-eh800b-legacy) |
+| Mango Tuya Local VILP | Device-specific beta; partial physical evidence | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/mango-tuya-local) |
 | Thermia Genesis Diagnostics | Standalone read-only; TCP read evidence, register profile experimental | [Module guide](modules/thermia-genesis/README.md) |
 
 ### Experimental core and Ouman prototype
@@ -46,12 +46,12 @@ These packages are available for development and controlled testing. They are no
 
 | Module | Download / instructions |
 |---|---|
-| OpenLVI Bridge Core | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/openlvi-bridge), [guide](docs/OPENLVI_BRIDGE.md) |
-| ESP32-S3 Ouman demo | [ZIP branch](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/download/esp32-s3-ouman-demo), [guide](esp32_s3/README.md) |
+| OpenLVI Bridge Core | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/openlvi-bridge), [guide](docs/OPENLVI_BRIDGE.md) |
+| ESP32-S3 Ouman demo | [ZIP branch](https://github.com/artepe/Open-HVAC/tree/download/esp32-s3-ouman-demo), [guide](esp32_s3/README.md) |
 
 Other experimental examples (ventilation, SCADA, Jäspi, Roth and DEVIreg) remain available in the [research and example archive](research/README.md#experimental-example-archive). They are not active driver priorities.
 
-[Distribution catalog](modules/catalog.json) | [Download guide and checksums](docs/DOWNLOADS.md) | [Releases](https://github.com/artepe/Open-HVACBridge-homeassistant/releases) | [Package workflow](https://github.com/artepe/Open-HVACBridge-homeassistant/actions/workflows/module-packages.yml)
+[Distribution catalog](modules/catalog.json) | [Download guide and checksums](docs/DOWNLOADS.md) | [Releases](https://github.com/artepe/Open-HVAC/releases) | [Package workflow](https://github.com/artepe/Open-HVAC/actions/workflows/module-packages.yml)
 
 The download branches are not individual HACS repositories. A single HACS-installable core is not currently offered.
 
@@ -81,6 +81,6 @@ Keep native frost, pressure, pump, fire, ventilation and over-temperature protec
 
 Hardware testers and developers are welcome. Submit an issue with the exact model, firmware, transport, tested commit, expected and observed behavior, and redacted evidence. Submit focused pull requests with tests. Report failures and skipped tests as well as successful results.
 
-[Issues](https://github.com/artepe/Open-HVACBridge-homeassistant/issues) | [Contributing guide](CONTRIBUTING.md) | [Changelog](CHANGELOG.md) | [Core test workflow](https://github.com/artepe/Open-HVACBridge-homeassistant/actions/workflows/openlvi-core.yml) | [MIT license](LICENSE)
+[Issues](https://github.com/artepe/Open-HVAC/issues) | [Contributing guide](CONTRIBUTING.md) | [Changelog](CHANGELOG.md) | [Core test workflow](https://github.com/artepe/Open-HVAC/actions/workflows/openlvi-core.yml) | [MIT license](LICENSE)
 
 Independent project. Not affiliated with or endorsed by device manufacturers.
