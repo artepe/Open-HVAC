@@ -1,6 +1,6 @@
 # Ouflex RPC property client
 
-Experimental Python library for a controller you administer on an isolated network. This is separate from Home Assistant's Modbus integration. No vendor library is needed. **Writes are enabled by default.** Use `Client(host, allow_writes=False)` for a read-only session. Reading a property never initiates a write.
+Experimental Python library for a controller you administer on an isolated network. This is separate from Home Assistant's Modbus integration. No vendor library is needed. **Read-only by default.** Explicitly pass `allow_writes=True` to permit writes. Reading a property never initiates a write.
 
 From the project root, import `Client` from `tools.outool`. Supply the controller IPv4 address and the object, property and optional index from your own verified application map.
 
@@ -11,7 +11,7 @@ def read_setting(host, obj, prop, index=0xffffffff):
     return Client(host, allow_writes=False).read(obj, prop, index)
 ```
 
-The result is a pair of wire type and value. For a verified setting on your test controller, use `client = Client(host)` and call `client.write(obj, prop, dtype, value, expected=previous, minimum=lower, maximum=upper, index=index)`. Omit the limits for booleans and text.
+The result is a pair of wire type and value. For a verified setting on your test controller, use `client = Client(host, allow_writes=True)` and call `client.write(obj, prop, dtype, value, expected=previous, minimum=lower, maximum=upper, index=index)`. Omit the limits for booleans and text.
 
 | Type code | Value |
 | --- | --- |

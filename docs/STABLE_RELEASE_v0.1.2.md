@@ -1,7 +1,6 @@
 # Stable release v0.1.2 — Ouman EH-800B / EH-800 USB for Home Assistant
 
-**Verified legacy source:** `custom_components/ouman_eh800` in `main`,
-or the pinned `stable/v0.1.2` branch.
+**Verified legacy source:** the pinned `stable/v0.1.2` branch. This document describes that historical release, not the current development branch.
 
 **Status (12 October 2026):** v0.1.2 is the last version reported working with the project's physical EH-800B controller. This designation is based on that installation, **not** a multi-device compatibility certification. Newer experimental code has not been promoted to the stable integration.
 
@@ -22,8 +21,7 @@ The 28 data channels are not all fully decoded. The stable version has no `ouman
 
 ## Installation
 
-1. Copy **only** `custom_components/ouman_eh800` from the `main`
-   branch (or pinned `stable/v0.1.2` branch) into
+1. Copy **only** `custom_components/ouman_eh800` from the pinned `stable/v0.1.2` branch into
    `/config/custom_components/ouman_eh800` on Home Assistant.
 2. Confirm the connected USB serial path in your installation. The tested path was `/dev/serial/by-id/usb-OUMAN_Ouman_EH-800-if00`.
 3. Add these platforms to `configuration.yaml` (merge with any existing `sensor:` / `number:` definitions instead of duplicating the YAML keys):

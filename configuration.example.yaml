@@ -2,6 +2,8 @@ sensor:
   - platform: ouman_eh800
     port: /dev/serial/by-id/usb-OUMAN_Ouman_EH-800-if00
 
-number:
-  - platform: ouman_eh800
-    port: /dev/serial/by-id/usb-OUMAN_Ouman_EH-800-if00
+# Optional real controls: enable only after verifying the device and backup.
+# number:
+#   - platform: ouman_eh800
+#     port: /dev/serial/by-id/usb-OUMAN_Ouman_EH-800-if00
+#     allow_writes: true

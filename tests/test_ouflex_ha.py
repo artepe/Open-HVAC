@@ -94,6 +94,9 @@ class AdapterTests(unittest.TestCase):
         async def construct():
             return self.coordinator_module.OuflexCoordinator(self.hass, self.entry)
         c = asyncio.run(construct())
+        self.assertFalse(c.can_write(self.points[1]))
+        self.entry.options['allow_writes'] = True
+        c = asyncio.run(construct())
         self.assertTrue(c.can_write(self.points[1]))
         asyncio.run(c.async_write(self.points[1], 21.5))
         self.assertEqual(c.last_write["interpreted"], 21.5)

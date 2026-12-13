@@ -12,12 +12,17 @@ def reply(value):
 
 class RpcTests(unittest.TestCase):
     def setUp(self):
-        self.client = Client("127.0.0.1")
+        self.client = Client("127.0.0.1", allow_writes=True)
         self.client._call = Mock()
 
     def change(self, value=2.5):
         return self.client.write(1, 2, 8, value, index=3, expected=1.5,
                                  minimum=1, maximum=3)
+
+    def test_default_read_only(self):
+        self.client = Client('127.0.0.1')
+        with self.assertRaises(PermissionError):
+            self.change()
 
     def test_explicit_read_only(self):
         for flag in (False, "false"):
@@ -58,7 +63,7 @@ class RpcTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             encode(3, 65536)
 
-    def test_default_write_all_scalars(self):
+    def test_opt_in_write_all_scalars(self):
         for dtype in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 29]:
             with self.subTest(dtype=dtype):
                 old, new, bounds = 1, 2, dict(minimum=0, maximum=3)

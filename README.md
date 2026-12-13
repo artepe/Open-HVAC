@@ -15,7 +15,7 @@ The operator reports testing almost all features on the EH-800B and Ouflex bench
 
 Copy [ouman_eh800](custom_components/ouman_eh800) into Home Assistant's `/config/custom_components/`. Follow the [USB setup guide](docs/STABLE_RELEASE_v0.1.2.md). Start with the sensor block in [configuration.example.yaml](configuration.example.yaml) and set the serial path for your host.
 
-The integration polls 28 indexed channels. Some channel meanings remain unknown. The optional number platform exposes real controls without automatic rollback. Read the [PID and valve warning](docs/PID_KNOWN_ISSUES.md) before enabling it.
+The integration polls 28 indexed channels and rejects incomplete frames. Some channel meanings remain unknown. The optional number platform requires `allow_writes: true`, starts with unknown values instead of placeholders, and exposes real controls without automatic rollback. Write acknowledgements are checked, but are not independent device readback. IDs now include a hash of the configured serial path; existing Home Assistant registries and dashboards may need migration. Read the [PID and valve warning](docs/PID_KNOWN_ISSUES.md) before enabling it.
 
 ## Ouflex
 
@@ -23,9 +23,9 @@ The integration polls 28 indexed channels. Some channel meanings remain unknown.
 2. Open Settings → Devices & services → Add integration. Search for Ouflex and enter the controller address, Modbus TCP port and unit ID.
 3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Check units and values against the panel before changing a setting.
 
-**Home Assistant 0.3.0** enables mapped controls by default. A normalized JSON point needs RW holding access, a source, numeric bounds and a number, switch or select entity. Explicit write restrictions remain in effect. A nonempty policy requires a matching map digest, identity and individual verification. Use the integration options to disable writes. FTP and Ounet XML imports remain read-only. Alarm acknowledgements and manual-mode registers are excluded.
+The Home Assistant integration is read-only by default; enable writes explicitly in integration options. Replacing the point map resets write access and policy. A normalized JSON point needs RW holding access, a source, numeric bounds and a number, switch or select entity. Explicit write restrictions remain in effect. A nonempty policy requires a matching map digest, identity and individual verification. Use the integration options to disable writes. FTP and Ounet XML imports remain read-only. Alarm acknowledgements and manual-mode registers are excluded.
 
-One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
+One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **explicitly enabled scalar writes**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 
@@ -70,6 +70,10 @@ def change_setting(host, unit, model, firmware, key, current_panel_value, reques
 ```
 
 Use a Modbus TCP endpoint or an RTU gateway. List controls with `settings(model, firmware)`. The client checks the previous value, skips unchanged settings and reads back after one write. These checks are separate transactions. A concurrent change can occur between them. On timeout or mismatch inspect the panel before retrying. There is no automatic rollback.
+
+## Verification and release policy
+
+Distinguish a protocol investigation, a simulator test, a single-controller bench test, and a production field test. Keep controller model, firmware, tested operations and observed outcomes with the evidence. A valid acknowledgement is not proof of persistent configuration or physical safety. Do not retry an uncertain write automatically. Automatic restoration exists for the isolated Ouflex write-test transaction only; ordinary writes require an operator recovery plan. Do not expose unauthenticated controller services to the internet. This hardening change requires simulator, Home Assistant and isolated bench verification before release.
 
 ## Local checks
 

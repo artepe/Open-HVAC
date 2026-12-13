@@ -1,4 +1,4 @@
-"""Ouflex property client. Scalar writes enabled by default."""
+"""Ouflex property client. Scalar writes require explicit opt-in."""
 import ipaddress
 import math
 import secrets
@@ -126,7 +126,7 @@ def property_value(data):
 
 
 class Client:
-    def __init__(self, host, source=None, timeout=6, trace=None, allow_writes=True):
+    def __init__(self, host, source=None, timeout=6, trace=None, allow_writes=False):
         self.allow_writes = allow_writes is True
         self.host = str(ipaddress.IPv4Address(host))
         self.source = (str(ipaddress.IPv4Address(source)), 0) if source else None

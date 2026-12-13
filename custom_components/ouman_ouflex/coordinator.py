@@ -39,7 +39,7 @@ class OuflexCoordinator(DataUpdateCoordinator):
         policy = json.loads(entry.options.get('write_policy', '{}'))
         if not isinstance(policy, dict):
             raise ValueError('Write policy must be a JSON object')
-        self.write_enabled = entry.options.get('allow_writes', True) is True
+        self.write_enabled = entry.options.get('allow_writes', False) is True
         self.client = Client(entry.data['host'], entry.data.get('port', 502),
                              entry.data.get('unit_id', 1), 3, self._audit)
         self.session = Session(self.client, self.doc, self.points, policy,

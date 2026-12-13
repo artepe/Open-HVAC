@@ -44,21 +44,22 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     )
     await coordinator.async_config_entry_first_refresh()
     async_add_entities([
-        OumanMeasurement(coordinator, i, NAMES.get(i, f"Measurement {i}"))
+        OumanMeasurement(coordinator, hub.device_key, i, NAMES.get(i, f"Measurement {i}"))
         for i in range(1, 29)
     ])
 
 class OumanMeasurement(CoordinatorEntity, SensorEntity):
-    def __init__(self, coordinator, index, name):
+    def __init__(self, coordinator, device_key, index, name):
         super().__init__(coordinator)
         self.index = index
+        self.device_key = device_key
         self._attr_name = f"Ouman {name}"
-        self._attr_unique_id = f"ouman_eh800_measurement_{index}"
+        self._attr_unique_id = f"ouman_eh800_{device_key}_measurement_{index}"
 
     @property
     def device_info(self):
         return DeviceInfo(
-            identifiers={(DOMAIN, "eh800_usb")},
+            identifiers={(DOMAIN, self.device_key)},
             name="Ouman EH-800B",
             manufacturer="Ouman",
             model="EH-800 / EH-800B",

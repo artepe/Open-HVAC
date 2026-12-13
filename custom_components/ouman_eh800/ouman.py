@@ -1,4 +1,5 @@
 from __future__ import annotations
+import hashlib
 import logging
 import re
 import threading
@@ -22,6 +23,8 @@ def _port_lock(port: str) -> threading.RLock:
 class OumanUSB:
     def __init__(self, port: str):
         self.port = port
+        # Stable for the configured serial path; use /dev/serial/by-id where available.
+        self.device_key = hashlib.sha256(port.encode('utf-8')).hexdigest()[:24]
         self.lock = _port_lock(port)
 
     def _command(self, command: str, wait: float = 0.18, retries: int = 3) -> str:
@@ -74,45 +77,25 @@ class OumanUSB:
             m = re.search(r"(-?\d+(?:\.\d+)?)\s*(C|%|dig)\s*$", line.strip(), re.I)
             if m:
                 result.append((float(m.group(1)), m.group(2)))
-        if not result:
-            raise RuntimeError(f"Unexpected EH-800 MEASUREMENTS response: {text!r}")
+        # The legacy channel mapping is positional. Never publish a short or
+        # overlong frame as valid data: missing rows would shift later sensors.
+        if len(result) != 28:
+            raise RuntimeError(f"Incomplete EH-800 MEASUREMENTS frame: {len(result)}/28 rows")
         return result
 
     def property(self, prop_id: int, value: int) -> tuple[int, str, int, int, int]:
         command = f"SET PROPERTY {prop_id} {value}"
-        last = ""
-
-        for attempt in range(1, 4):
-            text = self._command(command, 0.18, retries=1)
-            last = text
-            m = PROP_RE.search(text)
-            if m:
-                returned_id = int(m.group(1))
-                name = m.group(2)
-                range_text = m.group(3).strip()
-                returned_value = int(m.group(4))
-                rmin = rmax = 0
-                rm = re.match(r"\s*(\d+)\s*-\s*(\d+)\s*$", range_text)
-                if rm:
-                    rmin, rmax = int(rm.group(1)), int(rm.group(2))
-
-                if returned_id != prop_id:
-                    _LOGGER.warning(
-                        "EH-800 replied for property %s while writing %s: %r",
-                        returned_id,
-                        prop_id,
-                        text,
-                    )
-                    time.sleep(0.12)
-                    continue
-
-                return returned_id, name, rmin, rmax, returned_value
-
-            _LOGGER.warning(
-                "Unexpected EH-800 property response (attempt %s/3): %r",
-                attempt,
-                text,
-            )
-            time.sleep(0.15)
-
-        raise RuntimeError(f"Unexpected EH-800 response to {command!r}: {last!r}")
+        # A timeout may happen after a successful write. Never resend blindly.
+        text = self._command(command, 0.18, retries=1)
+        matches = list(PROP_RE.finditer(text))
+        if len(matches) != 1:
+            raise RuntimeError("EH-800 write outcome unknown; inspect controller before retrying")
+        m = matches[0]
+        returned_id, returned_value = int(m.group(1)), int(m.group(4))
+        if returned_id != prop_id or (returned_value & 0xFFFF) != (value & 0xFFFF):
+            raise RuntimeError("EH-800 write acknowledgement mismatch; inspect controller")
+        rmin = rmax = 0
+        rm = re.fullmatch(r"\s*(-?\d+)\s*-\s*(-?\d+)\s*", m.group(3))
+        if rm:
+            rmin, rmax = int(rm.group(1)), int(rm.group(2))
+        return returned_id, m.group(2), rmin, rmax, returned_value
