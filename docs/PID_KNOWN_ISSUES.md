@@ -8,9 +8,8 @@ causality and affected firmware versions are **not fully established**.
 - Changing L1 controller PID properties **56 (P band), 57 (I time) and
   58 (D time)** during experimentation coincided with **abnormal valve
   operation** and a possible controller or valve-control malfunction.
-- The original user subsequently restored previously captured
-  controller-specific properties (269 unique properties); the five-point
-  L1 heating curve returned to a normal-looking shape during recovery.
+- Previously captured controller-specific properties were restored;
+  the L1 heating curve returned to a normal-looking shape during recovery.
 - No controlled root-cause isolation, independent reproduction, or
   device firmware comparison has been completed.
 - Property **92** changes manual valve position and deserves special
@@ -38,10 +37,10 @@ CLI includes deliberate safeguards against accidental writes.
 Stop testing immediately if valve movement or water temperature
 deviates from expectations.
 
-## v0.2.2 Home Assistant regression (2026-10-10)
+## v0.2.2 Home Assistant regression
 
 During installation of the 0.2.2 experimental USB integration on the
-project author's EH-800B, Home Assistant started successfully and the
+tested EH-800B, Home Assistant started successfully and the
 manifest showed version 0.2.2. However, outdoor temperature, supply
 water and multiple other named Ouman entities became `unavailable` even
 under Developer Tools → States. The older Lovelace graph still contained
@@ -58,4 +57,4 @@ and writes have passed physical hardware acceptance tests.
 for comprehensive RAW/HEX protocol exploration use the separate
 `developer/usb-unrestricted-lab` branch on a controlled bench. It does not
 promise decoded names for every `MEASUREMENTS` channel or real-time GET
-access to all 269 snapshot properties.
+access to all snapshot properties.
