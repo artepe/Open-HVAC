@@ -38,13 +38,12 @@ class Framing(unittest.TestCase):
 
 
 class FakePump:
-    def __init__(self, values, deny=False, silent=False, drift=None):
-        self.values, self.deny, self.silent, self.drift, self.writes = dict(values), deny, silent, drift, []
+    def __init__(self, values, deny=False, silent=False, mute_reads=False):
+        self.values, self.deny, self.silent, self.mute_reads, self.writes = dict(values), deny, silent, mute_reads, []
 
     def read(self, register, size):
-        if self.drift and self.drift[0] == len(self.writes) and register in self.values:
-            self.values[register] = self.drift[1]
-            self.drift = None
+        if self.mute_reads:
+            raise Uncertain("no answer")
         return self.values[register]
 
     def write(self, register, raw, size):
@@ -127,6 +126,55 @@ class Control(unittest.TestCase):
         self.assertEqual(self.go(pump, apply=True), 5)
 
 
+class Fixes(unittest.TestCase):
+    def go(self, pump, **kw):
+        return nibe_write.run(args(**kw), pump, confirm=lambda _: "APPLY", out=lambda *_: None)
+
+    def test_no_answer_before_write_is_not_uncertain(self):
+        pump = FakePump({47011: 0}, mute_reads=True)
+        with self.assertRaises(nibe_write.NoAnswer):
+            self.go(pump, apply=True)
+        self.assertEqual(pump.writes, [])
+
+    def test_min_supply_must_stay_below_max(self):
+        pump = FakePump({47015: 200, 47019: 250})
+        with self.assertRaises(nibe_write.Refused):
+            self.go(pump, register=47015, expect=20.0, value=25.0, apply=True)
+        self.assertEqual(self.go(pump, register=47015, expect=20.0, value=24.5, apply=True), 0)
+
+    def test_own_curve_order(self):
+        curve = {47026: 45, 47025: 40, 47024: 35, 47023: 32, 47022: 26, 47021: 15, 47020: 15}
+        pump = FakePump(curve)
+        with self.assertRaises(nibe_write.Refused):  # P3 above P2
+            self.go(pump, register=47024, expect=35.0, value=41.0, apply=True)
+        with self.assertRaises(nibe_write.Refused):  # P6 below P7
+            self.go(pump, register=47021, expect=15.0, value=14.0, apply=True)
+        self.assertEqual(self.go(pump, register=47024, expect=35.0, value=37.0, apply=True), 0)
+
+    def test_audit_records_outcome(self):
+        import json, os, tempfile
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "audit.jsonl")
+            for pump, code in ((FakePump({47011: 0}, silent=True), 3), (FakePump({47011: 1}), 2),
+                               (FakePump({47011: 0}), 0)):
+                got = nibe_write.execute(args(apply=True, audit=path), pump, confirm=lambda _: "APPLY",
+                                         out=lambda *_: None, err=lambda *_: None)
+                self.assertEqual(got, code)
+            outcomes = [r["result"] for r in map(json.loads, open(path)) if r["stage"] == "outcome"]
+        self.assertEqual(outcomes, ["uncertain", "refused", "ok"])
+
+    def test_busy_port_exit_code(self):
+        holder = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        holder.bind(("0.0.0.0", 0))
+        port = holder.getsockname()[1]
+        try:
+            code = nibe_write.main(["--gateway", "127.0.0.1", "--register", "47011", "--expect", "0",
+                                    "--value", "-1", "--listen-port", str(port)])
+        finally:
+            holder.close()
+        self.assertEqual(code, 7)
+
+
 class UdpRoundTrip(unittest.TestCase):
     def test_client_over_loopback(self):
         gw = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -146,6 +194,10 @@ class UdpRoundTrip(unittest.TestCase):
         thread.start()
         try:
             self.assertEqual(client.read(43424, "s32"), 4853)
+            # A late "denied" answer from an earlier request is queued before this write: it must be ignored.
+            gw.sendto(bytes.fromhex("5c00206c01004d"), reply_to)
+            import time
+            time.sleep(0.1)
             self.assertTrue(client.write(48132, 4, "s8"))
         finally:
             thread.join(3)

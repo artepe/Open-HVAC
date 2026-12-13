@@ -72,11 +72,23 @@ Työkalun toiminta:
 - `--expect` on näytöltä tarkistettu nykyinen arvo. Jos pumpun arvo poikkeaa siitä, kirjoitusta ei tehdä.
 - `--apply` vaatii lisäksi sanan `APPLY` kirjoittamisen. Arvo luetaan uudelleen juuri ennen kirjoitusta.
 - Kirjoituksen jälkeen arvo luetaan takaisin, ja työkalu tulostaa palautuskomennon.
-- Jos vastausta ei tule (paluukoodi 3), kirjoitus on voinut jo tapahtua. Tarkista arvo näytöltä ennen uutta yritystä, sillä työkalu ei yritä uudelleen automaattisesti.
-- Paluukoodi 4 tarkoittaa, että pumppu hylkäsi kirjoituksen. Paluukoodi 5 tarkoittaa, että takaisinluettu arvo poikkeaa kirjoitetusta.
-- Paluukoodi 2 tarkoittaa, että jokin tarkistus esti kirjoituksen.
+- Ristiintarkistukset: menoveden minimin (47015) on oltava maksimia (47019) pienempi, ja oman käyrän pisteet eivät saa nousta järjestyksessä P1 → P7. Työkalu lukee vertailuarvot pumpulta ennen kirjoitusta.
 - `--site-min` ja `--site-max` rajaavat numeeriset arvot kohteen hyväksymiin rajoihin.
+- Ennen jokaista pyyntöä työkalu hylkää jonossa odottavat vanhat vastaukset. Kirjoituksen kuittauksessa ei ole rekisterinumeroa, joten myöhässä saapunut kuittaus voisi muuten sekoittua uuteen kirjoitukseen.
+- Audit-lokiin (`--audit`) kirjataan luku, kirjoitus, takaisinluku ja lopputulos, myös epäonnistumiset.
 
-Protokolla toteutettiin julkisen NibeGW-kuvauksen pohjalta: luku `C0 69`, kirjoitus `C0 6B`, vastaukset `0x6A` ja `0x6C`. Pyynnön XOR-tarkistussummaan lasketaan aloitustavu C0, vastauksen tarkistussummaan aloitustavua 5C ei lasketa. Testit (`test_nibe_control.py`) käyttävät julkaistuja tavuvektoreita ja simuloitua pumppua. **Fyysisellä F1355:llä kirjoitusta ei ole vielä testattu.** Pumppu vastaa vasta, kun se pollaa MODBUS 40 -lisävarustetta, joten vastaus voi viipyä sekunteja (oletusaikakatkaisu 10 s). Kun yhdyskäytävä poistetaan, kytke MODBUS 40 pois pumpun valikosta 5.2.4, jotta pumppu ei hälytä puuttuvasta lisävarusteesta.
+| Paluukoodi | Merkitys |
+|---|---|
+| 0 | Esikatselu tai kirjoitus onnistui ja arvo luettiin takaisin oikein |
+| 2 | Tarkistus esti kirjoituksen. Mitään ei kirjoitettu. |
+| 3 | Kirjoituspyynnön jälkeen ei tullut vastausta. Kirjoitus on voinut tapahtua. Tarkista arvo näytöltä ennen uutta yritystä, sillä työkalu ei yritä uudelleen automaattisesti. |
+| 4 | Pumppu hylkäsi kirjoituksen |
+| 5 | Takaisinluettu arvo poikkeaa kirjoitetusta |
+| 6 | Pumppu ei vastannut lukuun ennen kirjoitusta. Mitään ei kirjoitettu. |
+| 7 | Paikallinen UDP-portti on varattu |
+
+Yhdyskäytävä lähettää vastaukset vastaanottimen porttiin 9999, jota myös `nibe_live.py` käyttää. Pysäytä lukija kirjoituksen ajaksi, tai käytä `--listen-port`-valintaa, jos yhdyskäytävä on määritetty vastaamaan toiseen porttiin.
+
+Protokolla toteutettiin julkisen NibeGW-kuvauksen pohjalta: luku `C0 69`, kirjoitus `C0 6B`, vastaukset `0x6A` ja `0x6C`. Pyynnön XOR-tarkistussummaan lasketaan aloitustavu C0, vastauksen tarkistussummaan aloitustavua 5C ei lasketa. Testit (`test_nibe_control.py`) käyttävät julkaistuja tavuvektoreita ja simuloitua pumppua. Fyysisellä F1355:llä on aiemmin vaihdettu lämpökäyrä (47007) 6 → 7 ja palautettu USB-reitin kautta ([NIBE Direct USB](../development/nibe-direct-usb/README.md)). **Tämän NibeGW-työkalun kirjoitusta ei ole kirjattu testatuksi fyysisellä pumpulla.** Pumppu vastaa vasta, kun se pollaa MODBUS 40 -lisävarustetta, joten vastaus voi viipyä sekunteja (oletusaikakatkaisu 10 s). Kun yhdyskäytävä poistetaan, kytke MODBUS 40 pois pumpun valikosta 5.2.4, jotta pumppu ei hälytä puuttuvasta lisävarusteesta.
 
 [NibeGW-protokollan kuvaus](https://github.com/elupus/esphome-nibe) · [Home Assistantin NIBE-integraatio](https://www.home-assistant.io/integrations/nibe_heatpump/) · [NIBE F1355-tietokanta 8238](https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf)

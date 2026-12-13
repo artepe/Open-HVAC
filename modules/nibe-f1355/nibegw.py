@@ -78,6 +78,10 @@ class Denied(Exception):
     """The pump answered the write with result 0."""
 
 
+class PortBusy(Exception):
+    """The local UDP port is already used, typically by nibe_live.py."""
+
+
 class NibeGW:
     """Send read/write requests to a NibeGW gateway and wait for the matching pump answer.
 
@@ -87,10 +91,27 @@ class NibeGW:
     def __init__(self, gateway, read_port=9999, write_port=10000, listen=("0.0.0.0", 9999), timeout=10.0):
         self.gateway, self.read_port, self.write_port, self.timeout = gateway, read_port, write_port, timeout
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.sock.bind(listen)
+        try:
+            self.sock.bind(listen)
+        except OSError as error:
+            self.sock.close()
+            raise PortBusy(f"UDP port {listen[1]} is in use (stop nibe_live.py or use another --listen-port): {error}")
 
     def close(self):
         self.sock.close()
+
+    def _drain(self):
+        """Discard queued datagrams so a late answer to an earlier request is never taken as this one's.
+
+        A write answer (0x6C) carries no register number, so this matters most for writes."""
+        self.sock.setblocking(False)
+        try:
+            while True:
+                self.sock.recvfrom(2048)
+        except (BlockingIOError, InterruptedError):
+            pass
+        finally:
+            self.sock.setblocking(True)
 
     def _await(self, command, match):
         deadline = time.monotonic() + self.timeout
@@ -114,12 +135,14 @@ class NibeGW:
                     return payload
 
     def read(self, register, size):
+        self._drain()
         self.sock.sendto(read_request(register), (self.gateway, self.read_port))
         reg = register.to_bytes(2, "little")
         payload = self._await(READ_RESP, lambda p: len(p) >= 6 and p[:2] == reg)
         return decode_value(payload[2:6], size)
 
     def write(self, register, raw, size):
+        self._drain()
         self.sock.sendto(write_request(register, raw, size), (self.gateway, self.write_port))
         payload = self._await(WRITE_RESP, lambda p: len(p) == 1)
         if not payload[0]:
