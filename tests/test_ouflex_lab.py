@@ -1,6 +1,5 @@
 """Deterministic PDU tests plus an actual loopback TCP suite when allowed."""
 from __future__ import annotations
-import contextlib
 from dataclasses import asdict, replace
 import importlib.util
 import json

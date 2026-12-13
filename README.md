@@ -6,7 +6,7 @@ Independent project, not affiliated with Ouman Oy.
 
 | Controller | Interface | What you can use |
 | --- | --- | --- |
-| [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
+| [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.3 |
 | [Ouflex](#ouflex) | Modbus TCP and native RPC | Experimental Home Assistant integration and separate Python RPC client |
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
@@ -15,7 +15,7 @@ If you have one of these controllers and want to help, report your model, firmwa
 
 ## EH-800B
 
-Copy [ouman_eh800](custom_components/ouman_eh800) into Home Assistant's `/config/custom_components/`. Follow the [USB setup guide](docs/STABLE_RELEASE_v0.1.2.md). Start with the sensor block in [configuration.example.yaml](configuration.example.yaml) and set the serial path for your host.
+Copy [ouman_eh800](custom_components/ouman_eh800) into Home Assistant's `/config/custom_components/`. Follow the [USB setup guide](docs/EH800B_USB.md). Start with the sensor block in [configuration.example.yaml](configuration.example.yaml) and set the serial path for your host.
 
 There are 28 measurement channels; some still have generic names. The optional number platform changes actual controller settings. There is no automatic rollback. Read the [PID and valve warning](docs/PID_KNOWN_ISSUES.md) first.
 
@@ -29,7 +29,7 @@ In version 0.3.0, mapped controls are enabled by default. Turn off writes in the
 
 For JSON maps, writable points need RW holding access, a source, numeric limits and a number, switch or select entity type. If you supply a write policy, it must match the controller identity and map digest, with verification for each point. Alarm acknowledgements and manual-mode registers are excluded.
 
-Modbus point and calendar reads were observed in a bench session. Native RPC was exercised in a separate session. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
+Modbus point and calendar reads were observed in a bench session. Native RPC was exercised in a separate session. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) reads properties and writes scalar values; writes are enabled by default. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 

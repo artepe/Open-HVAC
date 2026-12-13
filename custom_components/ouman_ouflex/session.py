@@ -1,6 +1,5 @@
 """Allowlisted write transactions with durable intent and raw rollback."""
 from __future__ import annotations
-import json
 from datetime import datetime, timezone
 from .pointmap import encode, decode, map_digest
 

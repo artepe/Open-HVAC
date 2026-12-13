@@ -9,7 +9,7 @@ from pathlib import Path
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .modbus import Client
-from .pointmap import load_map, decode, map_digest
+from .pointmap import load_map, decode
 from .session import Session
 
 _LOGGER = logging.getLogger(__name__)
@@ -64,13 +64,21 @@ class OuflexCoordinator(DataUpdateCoordinator):
     def _poll(self):
         values, errors = {}, {}
         self.client.events.clear()
-        for point in self.points:
-            try:
-                raw = self.client.read(point.offset, point.count, point.function,
-                                       name=point.name, datatype=point.kind, decoder=lambda raw: decode(raw, point))
-                values[point.key] = decode(raw, point)
-            except Exception as err:
-                errors[point.key] = str(err)
+        # Only write transactions go to the persistent journal. Polling every
+        # point would otherwise grow the file without limit. Writes hold the
+        # same lock, so the callback cannot be missing during a write.
+        audit, self.client.audit = self.client.audit, None
+        try:
+            for point in self.points:
+                try:
+                    raw = self.client.read(point.offset, point.count, point.function,
+                                           name=point.name, datatype=point.kind,
+                                           decoder=lambda raw, point=point: decode(raw, point))
+                    values[point.key] = decode(raw, point)
+                except Exception as err:
+                    errors[point.key] = str(err)
+        finally:
+            self.client.audit = audit
         self.point_errors = errors
         self.last_events = self.client.events[-256:]
         return values

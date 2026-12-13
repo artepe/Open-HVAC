@@ -6,10 +6,10 @@ No targetdetails (site/person/address) are exported.
 """
 from dataclasses import asdict
 import hashlib
+import json
 import xml.etree.ElementTree as ET
 
 from .pointmap import Point, load_map
-import json
 
 
 def import_ounet(text, *, firmware, source='FTP /files/ounetDescrFile_fi-FI.xml'):

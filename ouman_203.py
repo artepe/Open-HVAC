@@ -4,7 +4,9 @@ Addresses are *1-based* in Ouman PDF tables. This module deliberately
 does not guess unknown registers, firmware versions or write permissions.
 """
 from __future__ import annotations
+import re
 from dataclasses import dataclass
+from decimal import Decimal
 
 @dataclass(frozen=True)
 class Register:
@@ -106,8 +108,6 @@ def eh203_profile(firmware: str) -> list[Register]:
     v2.0-only points (290-292, 308-311) are deliberately not assumed,
     because their value scaling has not been hardware-verified.
     """
-    import re
-
     match = re.fullmatch(r"([12])\.(\d{1,2})(?:[A-Za-z])?", firmware.strip())
     if not match:
         raise ValueError("EH-203 requires its documented 1.x/2.x firmware version (e.g. 2.18c)")
@@ -136,7 +136,6 @@ def settings(model, firmware):
     if model == "EH-203":
         eh203_profile(firmware)
     elif model in ("EH-201/V", "EH-201/L"):
-        import re
         if not isinstance(firmware, str) or not re.fullmatch(r"[12]\.\d{2}[a-zA-Z]?", firmware):
             raise ValueError("Identify EH-201 firmware first")
     else:
@@ -146,7 +145,6 @@ def settings(model, firmware):
 
 def write_setting(client, model, firmware, key, value, *, expected):
     """Write one setpoint. Expected must be the current panel value in degrees C."""
-    from decimal import Decimal
     point = next((p for p in settings(model, firmware) if p.key == key), None)
     if point is None:
         raise ValueError("No writable setting for this model and key")

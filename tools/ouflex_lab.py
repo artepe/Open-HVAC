@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import csv
 import ftplib
-import importlib
 import json
 import os
 from pathlib import Path

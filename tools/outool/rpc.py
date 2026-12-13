@@ -97,7 +97,7 @@ def property_value(data):
             raise ValueError("bad string length")
         raw = raw[:actual]
         if b"\0" in raw:
-            # A stored NUL corrupts the object file on the next save (the protocol research notes).
+            # Writing this text back would store a NUL, which corrupts the object file on the next save.
             raise ValueError("NUL inside stored text, object file at risk")
         try:
             value = raw.decode("utf8")

@@ -14,7 +14,7 @@ The bench had no physical sensors connected. Export decoding does not establish 
 
 USB service-port tests covered controller detection, measurements, parameter inspection and selected changes followed by readback and restoration. Display text was changed and restored; background image data was read and converted for viewing. Image writing on physical hardware is not established by that read test.
 
-Preserve parameter section order, including repeated identifiers. Check the unit and scaling against the controller before using an exported setting. Measurements were not independently calibrated. See the [legacy release limitations](../../STABLE_RELEASE_v0.1.2.md).
+Preserve parameter section order, including repeated identifiers. Check the unit and scaling against the controller before using an exported setting. Measurements were not independently calibrated. See the [EH-800B integration notes](../../EH800B_USB.md).
 
 ## Local verification tools
 
