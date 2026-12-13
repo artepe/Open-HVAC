@@ -9,7 +9,7 @@ Local monitoring and service tools for the EH-800B, Ouflex, EH-201 and 203 famil
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
-The operator reports testing almost all features on the EH-800B and Ouflex bench units. See the [test report and export tools](docs/ouman/bench/README.md) for recorded results and limitations. These observations apply to specific devices and software versions.
+See the [controller validation notes](docs/ouman/bench/README.md) for physical test observations and limitations. Results apply to the tested devices and firmware configurations.
 
 ## EH-800B
 
@@ -25,11 +25,11 @@ The integration polls 28 indexed channels. Some channel meanings remain unknown.
 
 **Home Assistant 0.3.0** enables mapped controls by default. A normalized JSON point needs RW holding access, a source, numeric bounds and a number, switch or select entity. Explicit write restrictions remain in effect. A nonempty policy requires a matching map digest, identity and individual verification. Use the integration options to disable writes. FTP and Ounet XML imports remain read-only. Alarm acknowledgements and manual-mode registers are excluded.
 
-One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
+Modbus point and calendar reads were observed in a bench session. Native RPC was exercised in a separate session. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 
-The [native library](ouman_native) uses 4800 baud, 8N1. A firmware 1.28 bench run returned data for 58 of 256 IDs and rejected 198. The [sanitized frames](tests/fixtures/ouman_eh201v/frames.json) cover identity, status and selected measurements. Native serial writes remain unverified. Use the MODBUS-200 path below for supported EH-201/V and EH-201/L settings. There is no Home Assistant component for this model here.
+The [native library](ouman_native) uses 4800 baud, 8N1. Native serial reads were observed on firmware 1.28; not all queried identifiers were supported. The [sanitized frames](tests/fixtures/ouman_eh201v/frames.json) cover identity, status and selected measurements. Native serial writes remain unverified. Use the MODBUS-200 path below for supported EH-201/V and EH-201/L settings. There is no Home Assistant component for this model here.
 
 ## 203 family
 
