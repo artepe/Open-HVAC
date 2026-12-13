@@ -20,19 +20,9 @@ Example,1000,Monitor,Input,0,100,85,0,
 
 These synthetic rows describe two connections sharing one reference. The second has no name. Counting only named rows would lose that connection.
 
-## Observed export
+## Interpret the export
 
-The December 2026 export produced the following counts.
-
-| Measure | Count |
-| --- | ---: |
-| Applications | 18 |
-| Distinct application and block pairs | 211 |
-| Connection rows | 2,092 |
-| Distinct object, property and index triples | 1,359 |
-| Rows with a blank name | 3 |
-
-The script groups references across the whole file. A reference can occur on several ports. Keep the application, block and port when tracing a signal. These counts describe one application configuration and do not establish a Modbus register map or write permissions.
+The analyzer reports application, block, connection and reference counts for the supplied local file. Results are specific to the installed application. A reference can occur on several ports; preserve the application, block and port when tracing a signal. Counts do not establish a Modbus register map or write permissions.
 
 ## Compare with Service Pro 0.8.0
 
@@ -43,8 +33,8 @@ The script groups references across the whole file. A reference can occur on sev
 
 ## Identify the display separately
 
-The EK1 research notes list device package 2.3.3 and platform 1.8.6. Check the panel version independently before choosing an image format.
+Check the device package, platform and physical panel version independently before choosing an image format.
 
-The local version 2.3.2 UI.bin sample contains a 240 × 64 bitmap at four bits per pixel. The offline emulator check covered all 15,360 pixels. Earlier 132 × 64 instructions apply to other displays. A bitmap preview is not an installable panel update.
+The offline emulator was used to check a local bitmap sample. Display dimensions and pixel formats vary by version. A bitmap preview is not an installable panel update.
 
 The physical panel version was reported by the operator. No panel dump was available for comparison. Installation and recovery were not verified on hardware.
