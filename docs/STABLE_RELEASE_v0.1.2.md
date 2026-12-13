@@ -3,7 +3,7 @@
 **Verified legacy source:** `custom_components/ouman_eh800` in `main`,
 or the pinned `stable/v0.1.2` branch.
 
-**Status (12 October 2026):** v0.1.2 is the last version reported working with the project's physical EH-800B controller. This designation is based on that installation, **not** a multi-device compatibility certification. Newer experimental code has not been promoted to the stable integration.
+**Validation status:** v0.1.2 is the last version reported working with the physical EH-800B test unit. This designation is based on that installation, **not** a multi-device compatibility certification. Newer experimental code has not been promoted to the stable integration.
 
 ## Included in the stable integration
 
