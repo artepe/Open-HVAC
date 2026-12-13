@@ -5,7 +5,7 @@ Local monitoring and service tools for the EH-800B, Ouflex, EH-201 and 203 famil
 | Controller | Interface | What you can use |
 | --- | --- | --- |
 | [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
-| [Ouflex](#ouflex) | Modbus TCP | Experimental Home Assistant integration with application-specific maps |
+| [Ouflex](#ouflex) | Modbus TCP and native RPC | Experimental Home Assistant integration and separate Python RPC client |
 | [EH-201/V](#eh-201v) | Native RS-232 | Read-only Python library with recorded frame tests |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Read-only Python register definitions |
 
@@ -23,7 +23,7 @@ The integration polls 28 indexed channels. Some channel meanings remain unknown.
 2. Open Settings → Devices & services → Add integration. Search for Ouflex and enter the controller address, Modbus TCP port and unit ID.
 3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Keep points read-only while checking units and values against the panel.
 
-One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. RPC-only installations can still use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
+One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 
