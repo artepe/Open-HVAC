@@ -6,6 +6,8 @@ OpenHVAC is an independent open-source project for heat pumps, heating controlle
 
 [Hardware evidence](#hardware-verified-development) | [Downloads](#download-modules) | [Research](research/README.md) | [Contributing](CONTRIBUTING.md)
 
+The operator reports testing almost all features on the Ouman Ouflex and EH-800B bench units. The [Ouflex and EH-800B test report](docs/ouman/bench/README.md) lists the checks backed by recorded results, remaining gaps and offline analysis tools. Coverage applies to the tested configurations only.
+
 ## Hardware-tested release
 
 | Model | Interface | Tested scope | Installation |
