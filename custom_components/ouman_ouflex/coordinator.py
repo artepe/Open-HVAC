@@ -37,11 +37,13 @@ class OuflexCoordinator(DataUpdateCoordinator):
         self.last_write = None
         self.last_events = []
         policy = json.loads(entry.options.get('write_policy', '{}'))
-        self.write_enabled = entry.options.get('allow_writes', False) is True
+        if not isinstance(policy, dict):
+            raise ValueError('Write policy must be a JSON object')
+        self.write_enabled = entry.options.get('allow_writes', True) is True
         self.client = Client(entry.data['host'], entry.data.get('port', 502),
                              entry.data.get('unit_id', 1), 3, self._audit)
         self.session = Session(self.client, self.doc, self.points, policy,
-                               self.write_enabled, physical=True)
+                               self.write_enabled, physical=True, mapped_controls=True)
 
     def _audit(self, event):
         # Audit failures propagate and prevent write attempts at intent phase.
@@ -82,7 +84,7 @@ class OuflexCoordinator(DataUpdateCoordinator):
 
     async def async_write(self, point, value):
         if not self.can_write(point):
-            raise ValueError('Point is not physically verified and enabled for writing')
+            raise ValueError('Point is not enabled for writing')
         async with self.lock:
             self.last_write = await self.hass.async_add_executor_job(self.session.write, point.key, value, 16)
         # Publish the confirmed device read-back immediately; HA may debounce

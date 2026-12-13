@@ -1,7 +1,7 @@
 {
   "domain": "ouman_ouflex",
   "name": "Open HVAC – Ouman Ouflex (experimental)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "documentation": "https://github.com/artepe/Open-HVAC/blob/main/README.md#ouflex",
   "issue_tracker": "https://github.com/artepe/Open-HVAC/issues",
   "config_flow": true,

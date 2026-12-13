@@ -6,10 +6,11 @@ from .pointmap import encode, decode, map_digest
 
 
 class Session:
-    def __init__(self, client, doc, points, policy=None, enabled=False, physical=False):
+    def __init__(self, client, doc, points, policy=None, enabled=False, physical=False, mapped_controls=False):
         self.client, self.doc = client, doc
         self.points = {p.key: p for p in points}
         self.policy, self.enabled, self.physical = policy or {}, enabled, physical
+        self.mapped_controls = mapped_controls
         self.audit_errors = []
 
     def point(self, key):
@@ -25,15 +26,23 @@ class Session:
     def permitted(self, key, require_physical=False):
         p = self.point(key)
         identity = self.doc['identity']
-        if not self.enabled or self.policy.get('map_sha256') != map_digest(self.doc):
-            raise ValueError('Writes disabled or policy does not match exact map digest')
-        if self.policy.get('identity') != identity:
-            raise ValueError('Write policy identity mismatch')
-        evidence = self.policy.get('points', {}).get(key, {})
-        if not evidence.get('documentation') or not evidence.get('reviewed_by'):
-            raise ValueError('Point requires documentation and reviewer in separate policy')
-        if (require_physical or self.physical) and evidence.get('physically_verified') is not True:
-            raise ValueError('Point has no physical verification in policy')
+        if not self.enabled:
+            raise ValueError('Writes disabled')
+        if self.mapped_controls and self.policy == {}:
+            if (self.doc.get('imported_permissions_only') or
+                    p.entity not in ('number', 'switch', 'select') or
+                    p.manual_reg is not None or p.metadata.get('write_authorized') is False):
+                raise ValueError('An explicit control map is required')
+        else:
+            if self.policy.get('map_sha256') != map_digest(self.doc):
+                raise ValueError('Writes disabled or policy does not match exact map digest')
+            if self.policy.get('identity') != identity:
+                raise ValueError('Write policy identity mismatch')
+            evidence = self.policy.get('points', {}).get(key, {})
+            if not evidence.get('documentation') or not evidence.get('reviewed_by'):
+                raise ValueError('Point requires documentation and reviewer in separate policy')
+            if (require_physical or self.physical) and evidence.get('physically_verified') is not True:
+                raise ValueError('Point has no physical verification in policy')
         if p.access != 'RW' or p.area != 'holding' or not p.source:
             raise ValueError('Point is not documented writable holding data')
         if p.minimum is None or p.maximum is None:

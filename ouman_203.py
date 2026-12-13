@@ -46,21 +46,21 @@ BASE = [
 ]
 PROFILE_MAPS = {
     "A203": BASE + [
-        Register("l1_room_target", "L1 room temperature setpoint", 818, "s16", 1, "°C", 5, 50, False),
-        Register("l2_room_target", "L2 room temperature setpoint", 905, "s16", 1, "°C", 5, 50, False),
+        Register("l1_room_target", "L1 room temperature setpoint", 818, "s16", 1, "°C", 5, 50, True),
+        Register("l2_room_target", "L2 room temperature setpoint", 905, "s16", 1, "°C", 5, 50, True),
     ],
     "S203": BASE + [
-        Register("l1_room_target", "L1 room temperature setpoint", 793, "s16", 1, "°C", 5, 50, False),
-        Register("l2_room_target", "L2 room temperature setpoint", 713, "s16", 1, "°C", 5, 50, False),
+        Register("l1_room_target", "L1 room temperature setpoint", 793, "s16", 1, "°C", 5, 50, True),
+        Register("l2_room_target", "L2 room temperature setpoint", 713, "s16", 1, "°C", 5, 50, True),
     ],
     "C203": BASE + [
-        Register("l1_room_target", "L1 room temperature setpoint", 585, "s16", 1, "°C", 5, 50, False),
-        Register("l2_room_target", "L2 room temperature setpoint", 751, "s16", 1, "°C", 5, 50, False),
+        Register("l1_room_target", "L1 room temperature setpoint", 585, "s16", 1, "°C", 5, 50, True),
+        Register("l2_room_target", "L2 room temperature setpoint", 751, "s16", 1, "°C", 5, 50, True),
     ],
 }
 # Unlike newer A203/S203 documentation, this official EH-200 table starts
-# at register ZERO (year is address 0). Clients should subtract one from
-# Register.address before talking to pymodbus. Add one here, ONCE.
+# at register ZERO (year is address 0). Subtract one from
+# Register.address for the wire address.
 # The table is not compatible with the EH-800(B), A203, S203 or C203 maps.
 EH203_SOURCE = "https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf"
 
@@ -115,3 +115,62 @@ def eh203_profile(firmware: str) -> list[Register]:
     if major == 1 and minor < 22:
         raise ValueError("EH-203 versions before 1.22 require a verified custom register profile")
     return list(EH203_READ_ONLY)
+
+
+def _setting(key, name, offset, low, high):
+    return Register(key, name, offset + 1, "s16", 1, "°C", low, high, True)
+
+
+_H1 = _setting("l1_room_target", "H1 room temperature", 143, 5, 45)
+_H2 = _setting("l2_room_target", "H2 room temperature", 148, 5, 45)
+_HW = _setting("dhw_target", "Domestic hot water setting", 172, 5, 95)
+_LEGACY = {"EH-201/V": (_HW,), "EH-201/L": (_H1,), "EH-203": (_H1, _H2, _HW)}
+
+
+def settings(model, firmware):
+    """Return only model-specific settings. Never infer the model from an address."""
+    if model in VERSIONS:
+        if firmware != VERSIONS[model]:
+            raise ValueError("Firmware does not match the register table")
+        return tuple(p for p in PROFILE_MAPS[model] if p.writable)
+    if model == "EH-203":
+        eh203_profile(firmware)
+    elif model in ("EH-201/V", "EH-201/L"):
+        import re
+        if not isinstance(firmware, str) or not re.fullmatch(r"[12]\.\d{2}[a-zA-Z]?", firmware):
+            raise ValueError("Identify EH-201 firmware first")
+    else:
+        raise ValueError("Unsupported controller")
+    return _LEGACY[model]
+
+
+def write_setting(client, model, firmware, key, value, *, expected):
+    """Write one setpoint. Expected must be the current panel value in degrees C."""
+    from decimal import Decimal
+    point = next((p for p in settings(model, firmware) if p.key == key), None)
+    if point is None:
+        raise ValueError("No writable setting for this model and key")
+
+    def raw(number):
+        if type(number) not in (int, float) or not point.minimum <= number <= point.maximum:
+            raise ValueError("Outside documented setting range")
+        scaled = Decimal(str(number)) * 10 ** point.decimals
+        if scaled != scaled.to_integral_value():
+            raise ValueError("Unsupported precision")
+        return int(scaled)
+
+    before, target = raw(expected), raw(value)
+    offset = point.address - 1
+
+    def read():
+        if model in _LEGACY and client.read(400, 1, 3) != [0]:
+            raise RuntimeError("MODBUS-200 is synchronizing. Check the panel")
+        return client.read(offset, 1, 3)
+
+    if read() != [before]:
+        raise ValueError("Panel value, address or scaling mismatch")
+    if target != before:
+        client.write(offset, [target], function=6 if model in _LEGACY else 16)
+        if read() != [target]:
+            raise RuntimeError("Unconfirmed change. Inspect the panel before retrying")
+    return target / 10 ** point.decimals

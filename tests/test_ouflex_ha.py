@@ -90,7 +90,19 @@ class AdapterTests(unittest.TestCase):
         self.entry.runtime_data=c
         return c
 
-    def test_read_only_by_default_and_entity_fallback(self):
+    def test_mapped_default_and_imported_permissions(self):
+        async def construct():
+            return self.coordinator_module.OuflexCoordinator(self.hass, self.entry)
+        c = asyncio.run(construct())
+        self.assertTrue(c.can_write(self.points[1]))
+        asyncio.run(c.async_write(self.points[1], 21.5))
+        self.assertEqual(c.last_write["interpreted"], 21.5)
+        self.doc["imported_permissions_only"] = True
+        self.entry.data["map_json"] = json.dumps(self.doc)
+        c = asyncio.run(construct())
+        self.assertFalse(c.can_write(self.points[1]))
+
+    def test_explicit_read_only_and_entity_fallback(self):
         c=self.coordinator()
         c.data=asyncio.run(c._async_update_data())
         self.assertEqual(c.data['target'],-12.3)

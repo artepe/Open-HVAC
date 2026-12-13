@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Ouflex and import application points",
-        "description": "Automatically read the device-specific Ounet XML via private LAN FTP; do not enter a JSON map unless disabling automatic import. All imported points start read-only.",
+        "description": "Automatic FTP import provides read-only points. Disable automatic import to supply a normalized JSON map with writable controls.",
         "data": {
           "host": "IP address",
           "port": "TCP port",
@@ -26,9 +26,9 @@
     "step": {
       "write_access": {
         "title": "Ouflex write access",
-        "description": "Controls require an exact map policy and individual physical verification. Imported RW flags alone do not enable writes.",
+        "description": "Mapped controls are enabled by default. A nonempty policy limits controls to individually verified points on that exact map.",
         "data": {
-          "allow_writes": "Enable verified register writes",
+          "allow_writes": "Enable mapped register writes",
           "write_policy": "Reviewed write policy JSON"
         }
       },
@@ -37,7 +37,7 @@
         "menu_options": {
           "register_browser": "Select mapped registers",
           "register_map": "Import application description",
-          "write_access": "Verified write access",
+          "write_access": "Mapped write access",
           "refresh_from_ftp": "Refresh all points from Ouflex FTP"
         }
       },
@@ -50,7 +50,7 @@
       },
       "register_map": {
         "title": "Import register map",
-        "description": "Paste normalized JSON or the observed Ounet controllertemplate XML. Import disables writes and resets the selection. Site details are discarded.",
+        "description": "Import an application map. Explicit RW controls with limits and a source are enabled unless disabled or restricted by a policy. Ounet XML remains read-only.",
         "data": {
           "map_json": "JSON map or Ounet XML",
           "firmware": "Firmware from deviceversion.txt"

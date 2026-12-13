@@ -112,7 +112,8 @@ class OuflexOptions(config_entries.OptionsFlow):
                     raise ValueError('At most 256 points')
                 updated = {**self.config_entry.options, 'map_json': json.dumps(doc),
                            'selected_points': [p.key for p in points],
-                           'allow_writes': False, 'write_policy': '{}'}
+                           'allow_writes': self.config_entry.options.get('allow_writes', True),
+                           'write_policy': self.config_entry.options.get('write_policy', '{}')}
                 return self.async_create_entry(title='', data=updated)
             except (ValueError, TypeError, KeyError):
                 errors['base'] = 'invalid_map'
@@ -127,13 +128,15 @@ class OuflexOptions(config_entries.OptionsFlow):
             try:
                 policy = json.loads(user_input['write_policy'])
                 doc, _ = load_map(self.config_entry.options.get('map_json', self.config_entry.data['map_json']))
-                if user_input['allow_writes'] and (policy.get('map_sha256') != map_digest(doc)
+                if not isinstance(policy, dict):
+                    raise ValueError('Policy must be an object')
+                if user_input['allow_writes'] and policy and (policy.get('map_sha256') != map_digest(doc)
                     or policy.get('identity') != doc['identity']):
                     raise ValueError('Policy identity/digest mismatch')
                 return self.async_create_entry(title='', data={**self.config_entry.options, **user_input})
             except (ValueError, TypeError, AttributeError):
                 errors['base'] = 'invalid_policy'
         return self.async_show_form(step_id='write_access', errors=errors, data_schema=vol.Schema({
-            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', False)): bool,
+            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', True)): bool,
             vol.Required('write_policy', default=self.config_entry.options.get('write_policy', '{}')): str,
         }))

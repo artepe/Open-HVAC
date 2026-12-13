@@ -6,8 +6,8 @@ Local monitoring and service tools for the EH-800B, Ouflex, EH-201 and 203 famil
 | --- | --- | --- |
 | [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
 | [Ouflex](#ouflex) | Modbus TCP and native RPC | Experimental Home Assistant integration and separate Python RPC client |
-| [EH-201/V](#eh-201v) | Native RS-232 | Read-only Python library with recorded frame tests |
-| [EH-203, A203, S203, C203](#203-family) | Modbus | Read-only Python register definitions |
+| [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
+| [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
 The operator reports testing almost all features on the EH-800B and Ouflex bench units. See the [test report and export tools](docs/ouman/bench/README.md) for recorded results and limitations. These observations apply to specific devices and software versions.
 
@@ -21,13 +21,15 @@ The integration polls 28 indexed channels. Some channel meanings remain unknown.
 
 1. Copy [ouman_ouflex](custom_components/ouman_ouflex) into `/config/custom_components/` and restart Home Assistant.
 2. Open Settings → Devices & services → Add integration. Search for Ouflex and enter the controller address, Modbus TCP port and unit ID.
-3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Keep points read-only while checking units and values against the panel.
+3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Check units and values against the panel before changing a setting.
+
+**Home Assistant 0.3.0** enables mapped controls by default. A normalized JSON point needs RW holding access, a source, numeric bounds and a number, switch or select entity. Explicit write restrictions remain in effect. A nonempty policy requires a matching map digest, identity and individual verification. Use the integration options to disable writes. FTP and Ounet XML imports remain read-only. Alarm acknowledgements and manual-mode registers are excluded.
 
 One Modbus run reported 240 of 240 point reads and 24 of 24 calendar block reads. A separate EK1 bench session used native RPC. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 
-The [native library](ouman_native) uses 4800 baud, 8N1. A firmware 1.28 bench run returned data for 58 of 256 IDs and rejected 198. The [sanitized frames](tests/fixtures/ouman_eh201v/frames.json) cover identity, status and selected measurements. EH-201/L remains unverified and the library rejects its identity. There is no Home Assistant component for this model here.
+The [native library](ouman_native) uses 4800 baud, 8N1. A firmware 1.28 bench run returned data for 58 of 256 IDs and rejected 198. The [sanitized frames](tests/fixtures/ouman_eh201v/frames.json) cover identity, status and selected measurements. Native serial writes remain unverified. Use the MODBUS-200 path below for supported EH-201/V and EH-201/L settings. There is no Home Assistant component for this model here.
 
 ## 203 family
 
@@ -41,6 +43,33 @@ for point in eh203_profile("2.18c"):
 ```
 
 The example prints zero-based wire addresses. All profiles store one-based addresses. Subtract one only when your client expects zero-based offsets.
+
+## Modbus setpoint writes
+
+The [Python API](ouman_203.py) exposes these experimental controls. It never writes during discovery. No physical writes were performed to validate this release.
+
+| Model | Keys accepted by write_setting | Register reference |
+| --- | --- | --- |
+| EH-201/V | dhw_target | [MODBUS-200](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf), address 172 |
+| EH-201/L | l1_room_target | MODBUS-200, address 143 |
+| EH-203 | l1_room_target, l2_room_target, dhw_target | MODBUS-200, addresses 143, 148 and 172 |
+| A203 | l1_room_target, l2_room_target | [2.0.2](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/A203/v202/A203_2.0.2_Modbus_fi-FI.pdf), table entries 818 and 905 |
+| S203 | l1_room_target, l2_room_target | [3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/S203/v3010/S203%2016MBModbus_FI.pdf), table entries 793 and 713 |
+| C203 | l1_room_target, l2_room_target | [3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v3010/C203_3.0.10_Modbus_fi.pdf), table entries 585 and 751 |
+
+Confirm the actual model, firmware, client address convention and panel reading before use. The A203 PDF carries an A203XL heading. Confirm the application map independently. Legacy offsets are zero-based. The modern profiles assume one-based tables. Every setting here assumes tenths of a degree. Check the register against the current panel value on your hardware. The documented protocol limits are not recommended operating temperatures.
+
+```python
+from custom_components.ouman_ouflex.modbus import Client
+from ouman_203 import settings, write_setting
+
+def change_setting(host, unit, model, firmware, key, current_panel_value, requested_value):
+    client = Client(host, unit=unit)
+    return write_setting(client, model, firmware, key, requested_value,
+                         expected=current_panel_value)
+```
+
+Use a Modbus TCP endpoint or an RTU gateway. List controls with `settings(model, firmware)`. The client checks the previous value, skips unchanged settings and reads back after one write. These checks are separate transactions. A concurrent change can occur between them. On timeout or mismatch inspect the panel before retrying. There is no automatic rollback.
 
 ## Local checks
 
