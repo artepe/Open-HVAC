@@ -4,8 +4,7 @@ Requires Genesis 14.00 and the Current limiter accessory. Check the installed
 meter and its wiring before interpreting consumption. This is measured circuit
 power, not heat output or COP. Other firmware including 9.01 is rejected.
 Offline tested only. Compare readings against the meter before using statistics.
-Phase power assumes unsigned import values. Export and missing sensor codes
-are unverified. A zero reading does not prove that the accessory is present.
+Phase power is signed. Verify direction and missing sensor codes locally. A zero reading does not prove that the accessory is present.
 
 Run from the repository root with Python 3, replacing the example host and BMS unit.
 
@@ -67,3 +66,20 @@ template:
 
 Check the generated entity ID if the name already exists. Failed commands
 can leave a previous reading visible. Monitor sample freshness separately.
+
+## Compatibility and implementation references
+
+- [CJNE/pythermiagenesis register map](https://github.com/CJNE/pythermiagenesis/blob/74400ad/pythermiagenesis/const.py)
+  agrees on offsets, low word first and scale 10, but marks these inputs
+  unavailable on Mega. The manufacturer lists them for the accessory.
+  Version detection alone cannot confirm hardware support.
+- [Niels Basjes Genesis 13 schema](https://github.com/nielsbasjes/modbus-devices/blob/5bb8867/modbus-device-thermia-genesis/ThermiaGenesis13.yaml)
+  uses signed phase watts and signed offset 81. These are working assumptions
+  for 14.00. Negative watts reduce the sum. Use only 83–84 for energy statistics.
+- [CJNE Home Assistant sensor definitions](https://github.com/CJNE/thermiagenesis/blob/4359b6e/custom_components/thermiagenesis/const.py)
+  use total_increasing for the cumulative sensor and disable it by default.
+
+As a conservative local policy the reader rejects negative current or voltage,
+32767 in a single-word field and an all-ones cumulative counter. These may
+include legitimate boundary values. The checks cannot detect every missing
+accessory or counter reset. Confirm measurements before enabling the example.

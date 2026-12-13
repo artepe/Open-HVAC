@@ -1,7 +1,8 @@
+import struct
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import call, patch
+from unittest.mock import Mock, call, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import thermia_meter as meter
@@ -38,3 +39,32 @@ class MeterTests(unittest.TestCase):
             call(None, 3, 2, 4, 69, 13),
             call(None, 3, 3, 4, 83, 2),
         ])
+
+    def test_signed_power_and_unsigned_counter(self):
+        data = meter.decode(PHASES[:9] + [65535, 100, 65436, 42], [65535, 1])
+        self.assertEqual(data["l1_w"], -1)
+        self.assertEqual(data["l3_w"], -100)
+        self.assertEqual(data["power_w"], -1)
+        self.assertEqual(data["total_kwh"], 13107.1)
+
+    def test_ambiguous_values_do_not_create_spikes(self):
+        for index, value in [(0, 65535), (4, 32767), (9, 32767)]:
+            words = PHASES.copy()
+            words[index] = value
+            with self.assertRaises(ValueError):
+                meter.decode(words, [0, 1])
+        with self.assertRaises(ValueError):
+            meter.decode(PHASES, [65535, 65535])
+
+    def test_wire_snapshot(self):
+        sock = Mock()
+        replies = []
+        requests = []
+        for tx, address, values in [(1, 57, [14, 0]), (2, 69, PHASES), (3, 83, [7, 1])]:
+            count = len(values)
+            requests.append(call(struct.pack(">HHHBBHH", tx, 0, 6, 3, 4, address, count)))
+            replies.append(struct.pack(">HHHB", tx, 0, 3 + count * 2, 3))
+            replies.append(struct.pack(f">BB{count}H", 4, count * 2, *values))
+        sock.recv.side_effect = replies
+        self.assertEqual(meter.snapshot(sock, 3)["total_kwh"], 6554.3)
+        self.assertEqual(sock.sendall.call_args_list, requests)
