@@ -6,7 +6,7 @@ ESPHome read-only monitoring of the unused, isolated Roth Touchline PL heat-sour
 
 **Validation:** manufacturer-documented / hardware-unverified  
 **Module:** roth-touchline-pl-contact-monitor  
-**Source commit:** 4207ce7acc8c75af491ae6d7408020e28b6702be
+**Source commit:** 68d20ffc8d21a6a2b4409c59006f2413e828b942
 
 ## Install
 
