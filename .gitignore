@@ -28,3 +28,4 @@ secrets.yaml
 
 # Locally generated module ZIPs
 dist/
+ouflex-results/
