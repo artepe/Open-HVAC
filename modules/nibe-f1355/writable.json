@@ -1,0 +1,252 @@
+{
+ "model": "F1355",
+ "source": "NIBE ModbusManager database 8238 (F1355), manufacturer register export; enum values from the register info text",
+ "source_url": "https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf",
+ "note": "Raw values (value = raw / factor). Only 8/16-bit settings. Excluded on purpose: Allow Heating/Additive Heating (47370/47371), cooling, pool and 32-bit registers.",
+ "registers": {
+  "47007": {
+   "title": "Heat Curve S1",
+   "info": "Heat curve, see manual for more information",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 15,
+   "raw_default": 9,
+   "max_step_raw": 1
+  },
+  "47011": {
+   "title": "Heat Offset S1",
+   "info": "Offset of the heat curve, see manual for more information",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": -10,
+   "raw_max": 10,
+   "raw_default": 0,
+   "max_step_raw": 2
+  },
+  "47010": {
+   "title": "Heat Offset S2",
+   "info": "Offset of the heat curve, see manual for more information",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": -10,
+   "raw_max": 10,
+   "raw_default": 0,
+   "max_step_raw": 2
+  },
+  "47015": {
+   "title": "Min Supply System 1",
+   "info": "",
+   "unit": "°C",
+   "size": "s16",
+   "factor": 10,
+   "raw_min": 50,
+   "raw_max": 700,
+   "raw_default": 200,
+   "max_step_raw": 50
+  },
+  "47019": {
+   "title": "Max Supply System 1",
+   "info": "",
+   "unit": "°C",
+   "size": "s16",
+   "factor": 10,
+   "raw_min": 50,
+   "raw_max": 800,
+   "raw_default": 600,
+   "max_step_raw": 50
+  },
+  "47020": {
+   "title": "Own Heating Curve P7",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 15,
+   "max_step_raw": 3
+  },
+  "47021": {
+   "title": "Own Heating Curve P6",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 15,
+   "max_step_raw": 3
+  },
+  "47022": {
+   "title": "Own Heating Curve P5",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 26,
+   "max_step_raw": 3
+  },
+  "47023": {
+   "title": "Own Heating Curve P4",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 32,
+   "max_step_raw": 3
+  },
+  "47024": {
+   "title": "Own Heating Curve P3",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 35,
+   "max_step_raw": 3
+  },
+  "47025": {
+   "title": "Own Heating Curve P2",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 40,
+   "max_step_raw": 3
+  },
+  "47026": {
+   "title": "Own Heating Curve P1",
+   "info": "User defined heating curve point",
+   "unit": "°C",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 5,
+   "raw_max": 80,
+   "raw_default": 45,
+   "max_step_raw": 3
+  },
+  "47398": {
+   "title": "Room sensor setpoint S1",
+   "info": "Sets the room temperature setpoint for the system",
+   "unit": "°C",
+   "size": "s16",
+   "factor": 10,
+   "raw_min": 50,
+   "raw_max": 300,
+   "raw_default": 200,
+   "max_step_raw": 20
+  },
+  "47394": {
+   "title": "Use room sensor S1",
+   "info": "When activated the system uses the room sensor 0=Off 1=On",
+   "unit": "",
+   "size": "u8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 1,
+   "raw_default": 0,
+   "allowed_raw": [
+    0,
+    1
+   ]
+  },
+  "47041": {
+   "title": "Hot water comfort mode",
+   "info": "Setting in menu 2.2. 0=Economy,1=Normal,2=Luxury,4=Smart Control 0=Economy 1=Normal 2=Luxury",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 4,
+   "raw_default": 1,
+   "allowed_raw": [
+    0,
+    1,
+    2,
+    4
+   ]
+  },
+  "48132": {
+   "title": "Temporary Lux",
+   "info": "0=Off, 1=3h, 2=6h, 3=12h, 4=One time increase",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 4,
+   "raw_default": 0,
+   "allowed_raw": [
+    0,
+    1,
+    2,
+    3,
+    4
+   ]
+  },
+  "47137": {
+   "title": "Operational mode",
+   "info": "The operational mode of the heat pump 0=Auto 1=Manual 2=Add. heat only",
+   "unit": "",
+   "size": "u8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 2,
+   "raw_default": 0,
+   "allowed_raw": [
+    0,
+    1,
+    2
+   ]
+  },
+  "48043": {
+   "title": "Holiday - Activated",
+   "info": "0=inactive, 10=active",
+   "unit": "",
+   "size": "u8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 10,
+   "raw_default": 0,
+   "allowed_raw": [
+    0,
+    10
+   ]
+  },
+  "47050": {
+   "title": "Periodic HW",
+   "info": "Activates the periodic hot water generation",
+   "unit": "",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 0,
+   "raw_max": 1,
+   "raw_default": 1,
+   "allowed_raw": [
+    0,
+    1
+   ]
+  },
+  "47051": {
+   "title": "Periodic HW Interval",
+   "info": "Interval between Periodic hot water sessions",
+   "unit": "days",
+   "size": "s8",
+   "factor": 1,
+   "raw_min": 1,
+   "raw_max": 90,
+   "raw_default": 14,
+   "max_step_raw": 7
+  }
+ }
+}

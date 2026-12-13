@@ -16,7 +16,7 @@ import package_modules as mod  # noqa: E402
 class ModuleDistributionTests(unittest.TestCase):
     def test_catalog_has_safe_unique_modules(self):
         modules = mod.module_catalog()
-        self.assertEqual(len(modules), 9)
+        self.assertEqual(len(modules), 10)
         self.assertEqual(len({x["slug"] for x in modules}), len(modules))
         self.assertNotIn("ezviz", json.dumps(modules).lower())
 
@@ -49,6 +49,14 @@ class ModuleDistributionTests(unittest.TestCase):
         self.assertTrue(all(p.startswith("modules/thermia-genesis/") for p in files))
         for name in ("thermia_driver.py", "thermia_quality.py", "thermia_registers.json", "thermia_genesis_9.json"):
             self.assertIn("modules/thermia-genesis/" + name, files)
+
+    def test_nibe_package_is_isolated(self):
+        module = next(m for m in mod.module_catalog() if m["slug"] == "nibe-f1355")
+        self.assertEqual(module["paths"], ["modules/nibe-f1355"])
+        files = {p.relative_to(ROOT).as_posix() for p in mod.module_files(module)}
+        self.assertTrue(all(p.startswith("modules/nibe-f1355/") for p in files))
+        for name in ("nibe_live.py", "nibegw.py", "nibe_write.py", "writable.json", "registers.json", "LOG.SET"):
+            self.assertIn("modules/nibe-f1355/" + name, files)
 
     def test_other_modules_paths_rejected(self):
         from unittest.mock import patch

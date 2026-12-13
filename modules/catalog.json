@@ -16,6 +16,19 @@
       "caution": "Genesis 9.01 register-by-register compatibility remains unverified. Pair the correct Modbus TCP settings with the documented register profile."
     },
     {
+      "slug": "nibe-f1355",
+      "name": "NIBE F1355 NibeGW",
+      "kind": "standalone",
+      "status": "offline protocol tests / no physical gateway test",
+      "summary": "Passive LOG.SET telemetry and allowlisted setting changes for NIBE F1355 through an ESP32 NibeGW (MODBUS 40 emulation).",
+      "paths": [
+        "modules/nibe-f1355"
+      ],
+      "documentation": "modules/nibe-f1355/README.md",
+      "target": "manual",
+      "caution": "Writes are limited to writable.json, need --apply and typed APPLY, and have not been run against a physical F1355. Disable the MODBUS 40 accessory in the pump menu when the gateway is removed."
+    },
+    {
       "slug": "openlvi-bridge",
       "name": "OpenLVI Bridge Core",
       "kind": "integration",

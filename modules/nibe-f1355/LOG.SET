@@ -1,0 +1,23 @@
+[NIBL;20261208;8310]
+Divisors		10	10	10	10	10	10	10	10	10	10	10	10	10	1	1	10	10	1	1	1
+Date	Time	BT1 Outdoor Temperature [C]	BT2 Supply temp S1 [C]	EB100-EP14-BT3 Return temp [C]	EB100-EP15-BT3 Return temp [C]	EB100-EP14-BT10 Brine In Temp [C]	EB100-EP14-BT11 Brine Out Temp [C]	EB100-EP15-BT10 Brine In Temp [C]	EB100-EP15-BT11 Brine Out Temp [C]	EB100-EP14-BT12 Condensor Out [C]	EB100-EP15-BT12 Condensor Out [C]	EB100-EP14-BT14 Hot Gas Temp [C]	EB100-EP15-BT14 Hot Gas Temp [C]	BT7 HW Top [C]	Compressor State EP15	Compressor State EP14	Compressor Frequency, Actual [Hz]	Degree Minutes (16 bit)	Supply Pump Speed EP15 [%]	Supply Pump Speed EP14 [%]	Alarm
+40004
+40008
+40012
+40011
+40015
+40016
+40100
+40085
+40017
+40086
+40018
+40087
+40013
+43426
+43427
+43136
+43005
+43436
+43437
+45001

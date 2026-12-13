@@ -15,7 +15,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "modules" / "catalog.json"
-SAFE_MODULE_PATHS = {"thermia-genesis": "modules/thermia-genesis"}
+SAFE_MODULE_PATHS = {"thermia-genesis": "modules/thermia-genesis", "nibe-f1355": "modules/nibe-f1355"}
 SAFE_PREFIXES = ("custom_components/", "blueprints/", "www/", "examples/", "esp32_s3/")
 ZIP_TIMESTAMP = (2020, 1, 1, 0, 0, 0)
 
