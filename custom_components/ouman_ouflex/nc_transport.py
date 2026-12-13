@@ -1,6 +1,7 @@
-"""Explicit macOS netcat transport for hosts with per-executable LAN permissions.
+"""Run Modbus through /usr/bin/nc.
 
-No shell, telnet escaping, retries or protocol changes. Used only when selected.
+For macOS, where local network access is granted per executable and the Python
+binary may not have it. Only used with transport='nc'.
 """
 import math
 import select

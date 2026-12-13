@@ -1,4 +1,4 @@
-"""Allowlisted write transactions with durable intent and raw rollback."""
+"""Checked writes: read the old value, log it, write, read back. write_test also restores."""
 from __future__ import annotations
 from datetime import datetime, timezone
 from .pointmap import encode, decode, map_digest
@@ -46,8 +46,8 @@ class Session:
             raise ValueError('Point is not documented writable holding data')
         if p.minimum is None or p.maximum is None:
             raise ValueError('Write bounds missing')
-        # Ack, calendar, firmware, destructive commands require separate semantics,
-        # not value restoration. Never use the generic control transaction for them.
+        # Alarm acks, calendars and commands can't be restored by writing the old
+        # value back, so this generic write doesn't handle them.
         if p.metadata.get('operation', 'value') != 'value':
             raise ValueError('Command/event register requires a dedicated adapter')
         return p

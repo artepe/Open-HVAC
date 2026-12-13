@@ -1,7 +1,4 @@
-"""HA adapter contract tests with explicit minimal framework doubles.
-
-These tests do not claim a complete Home Assistant runtime installation test.
-"""
+"""Ouflex integration tests with minimal stand-ins for Home Assistant classes."""
 from __future__ import annotations
 import asyncio
 from dataclasses import replace
@@ -83,7 +80,7 @@ class AdapterTests(unittest.TestCase):
         self.socket_patch.start();self.addCleanup(self.socket_patch.stop)
 
     def coordinator(self,enabled=False):
-        self.entry.options=dict(allow_writes=enabled,write_policy=json.dumps(self.policy))
+        self.entry.options=dict(allow_writes=enabled)
         async def construct():
             return self.coordinator_module.OuflexCoordinator(self.hass,self.entry)
         c=asyncio.run(construct())
@@ -124,11 +121,16 @@ class AdapterTests(unittest.TestCase):
         self.assertTrue(switch.is_on)
         self.assertTrue(Path(self.temp.name,'.storage','ouflex_test.jsonl').exists())
 
-    def test_write_policy_requires_actual_bool_physical_verification(self):
-        for value in (False,'true',None):
-            self.policy['points']['flag']['physically_verified']=value
-            c=self.coordinator(True)
-            self.assertFalse(c.can_write(self.points[0]))
+    def test_writes_disabled_and_manual_points(self):
+        self.assertFalse(self.coordinator(False).can_write(self.points[1]))
+        manual=replace(self.points[1],manual_reg=9)
+        self.assertFalse(self.coordinator(True).can_write(manual))
+
+    def test_polling_is_not_journaled(self):
+        c=self.coordinator()
+        asyncio.run(c._async_update_data())
+        self.assertFalse(Path(self.temp.name,'.storage','ouflex_test.jsonl').exists())
+        self.assertIsNotNone(c.client.audit)
 
     def test_partial_and_total_failure(self):
         c=self.coordinator()

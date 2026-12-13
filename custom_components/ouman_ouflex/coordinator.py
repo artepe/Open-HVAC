@@ -1,4 +1,4 @@
-"""Executor-based Ouflex coordinator with one lock for polling and writes."""
+"""Polls the mapped points. Polling and writes share one lock."""
 from __future__ import annotations
 import asyncio
 from datetime import timedelta
@@ -36,14 +36,12 @@ class OuflexCoordinator(DataUpdateCoordinator):
         self.point_errors = {}
         self.last_write = None
         self.last_events = []
-        policy = json.loads(entry.options.get('write_policy', '{}'))
-        if not isinstance(policy, dict):
-            raise ValueError('Write policy must be a JSON object')
         self.write_enabled = entry.options.get('allow_writes', True) is True
         self.client = Client(entry.data['host'], entry.data.get('port', 502),
                              entry.data.get('unit_id', 1), 3, self._audit)
-        self.session = Session(self.client, self.doc, self.points, policy,
-                               self.write_enabled, physical=True, mapped_controls=True)
+        # The map decides what is writable; ouflex_lab.py keeps the separate policy file.
+        self.session = Session(self.client, self.doc, self.points, {},
+                               self.write_enabled, mapped_controls=True)
 
     def _audit(self, event):
         # Audit failures propagate and prevent write attempts at intent phase.
@@ -56,7 +54,7 @@ class OuflexCoordinator(DataUpdateCoordinator):
 
     def can_write(self, point):
         try:
-            self.session.permitted(point.key, require_physical=True)
+            self.session.permitted(point.key)
             return point.manual_reg is None
         except ValueError:
             return False

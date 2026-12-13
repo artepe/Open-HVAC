@@ -1,4 +1,4 @@
-"""Ouflex property client. Scalar writes enabled by default."""
+"""Ouflex RPC property client. Writes are enabled unless allow_writes=False."""
 import ipaddress
 import math
 import secrets

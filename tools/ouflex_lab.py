@@ -15,7 +15,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-# Package __init__ is deliberately free of Home Assistant imports.
+# The package __init__ has no Home Assistant imports, so this works without HA.
 from custom_components.ouman_ouflex.modbus import Client, address_offset
 from custom_components.ouman_ouflex.pointmap import (Point, decode, alarm_state, load_map,
                                                     import_rows, map_digest, encode)
@@ -53,7 +53,7 @@ def get_map(args):
 
 
 def ftp_fetch(args):
-    # User/password are explicit. No credential guessing, upload or deletion.
+    # Download only. The password is read from the environment variable named by --password-env.
     destination = Path(args.destination)
     destination.mkdir(parents=True, exist_ok=True)
     result = dict(ip=args.host, port=args.port, directory=args.directory, files=[], errors=[])
@@ -311,7 +311,7 @@ def execute(args):
                              map_sha256=map_digest(doc))
                 client.events[-1] = event
             except Exception:
-                pass  # Complete failure event already durably logged by transport.
+                pass  # The failed request is already in client.events and the audit log.
             if client.events and not client.events[-1]['modbus_response']:
                 break
             time.sleep(0.2)

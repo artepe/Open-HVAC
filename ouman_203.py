@@ -1,7 +1,6 @@
-"""Documented Modbus register points; physical testing still required.
+"""Modbus registers for the Ouman EH-201, EH-203, A203, S203 and C203 from Ouman's documents.
 
-Addresses are *1-based* in Ouman PDF tables. This module deliberately
-does not guess unknown registers, firmware versions or write permissions.
+Addresses are stored one-based, as in the tables. Not yet tested on hardware.
 """
 from __future__ import annotations
 import re
@@ -21,7 +20,7 @@ class Register:
     writable: bool = False
     area: str = "holding"  # holding (FC03) or input (FC04)
     offset: float = 0.0  # Read-only engineering-unit correction, e.g. centikelvin
-    invalid_raw_values: tuple[int, ...] = ()  # Explicit 16-bit no-data markers
+    invalid_raw_values: tuple[int, ...] = ()  # Raw values that mean no data
 
     @property
     def count(self):
@@ -77,7 +76,7 @@ def eh203_register(key: str, name: str, documented_address: int,
 # Measurement scaling follows the manufacturer's two-decimal temperature
 # range (e.g. -50.00 .. +50.00 C). Valve position is integral percent.
 # Alarm/status words are exposed RAW, not misleading interpreted alerts.
-# The selected points are explicitly marked FC03 readable in the manual.
+# The manual lists all of these as readable with FC03.
 EH203_READ_ONLY = (
     eh203_register("outdoor", "Outdoor temperature", 231),
     eh203_register("l1_supply", "H1 supply water temperature", 232),

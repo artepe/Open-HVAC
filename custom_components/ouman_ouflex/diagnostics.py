@@ -1,4 +1,4 @@
-"""Redacted diagnostics; raw site maps and network addresses stay local."""
+"""Diagnostics without the point map, host address or point names."""
 async def async_get_config_entry_diagnostics(hass, entry):
     c = entry.runtime_data
     return dict(identity=c.doc['identity'], points=len(c.points),

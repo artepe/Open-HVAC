@@ -1,8 +1,4 @@
-"""Read-only, size-bounded local Ouflex Ounet map acquisition.
-
-FTP is used only for anonymous RETR of two documented device files.
-No site-specific raw XML or credentials are stored in the repository.
-"""
+"""Download the Ounet point description from an Ouflex controller over anonymous FTP."""
 from __future__ import annotations
 
 import ftplib

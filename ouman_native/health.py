@@ -1,4 +1,4 @@
-"""Descriptive health counters for sampled EH-201/V evidence."""
+"""Simple statistics over recent EH-201/V samples."""
 from collections import deque
 from statistics import mean, pstdev
 
