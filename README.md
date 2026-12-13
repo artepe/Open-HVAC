@@ -40,7 +40,7 @@ local ownership of equipment, and make device protocols openly testable.
 |---|---|---|---|
 | **Ouman EH-800B** | USB | Legacy v0.1.2 physically tested on one controller | [Downloadable legacy module](#download-modules) |
 | **NIBE F1355-28** | Direct EMMY COM / USB CDC ACM | Selected register reads; S1 heating curve register 47007 write, readback and restoration on display firmware 9445R7 | [Driver development](modules/development/nibe-direct-usb/README.md); alpha not released |
-| **Thermia Genesis** | Modbus TCP | Selected field reads; separate collector reported reading 445/445 addresses in one Genesis 12 inventory; register semantics and full module acceptance pending | [Driver development](modules/development/thermia-genesis/README.md) · [Experimental Mega 14.00 meter](docs/thermia-mega-energy.md) |
+| **Thermia Genesis** | Modbus TCP | Selected field reads; separate collector reported reading 445/445 addresses in one Genesis 12 inventory; register semantics and full module acceptance pending | [Driver development](modules/development/thermia-genesis/README.md) · [Service Studio and offline demo](docs/thermia-studio.md) · [Mega 14.00 meter](docs/thermia-mega-energy.md) |
 | **Mango Energy R290** | Local Tuya 3.5 | Partial evidence for a captured device profile | [Downloadable device-specific beta](#download-modules) |
 | **Ouman EH-800, A203, S203, C203, H23** | HTTP / limited model-specific Modbus | Experimental profiles | Experimental OpenLVI core |
 

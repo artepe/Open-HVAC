@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thermia Service Studio · OpenHVAC</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1180;padding:24px;background:#edf2f4;color:#163041;font:15px system-ui}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(23px,4vw,36px);letter-spacing:-.04em;margin:6px 0}h2{font-size:17px;margin:0 0 12px}
+small,label{color:#486376}strong{color:#047267;letter-spacing:.08em;font-size:12px}
+section,article{background:white;border:1px solid #d5e0e5;border-radius:14px;padding:18px;min-width:0;overflow:auto}
+.grid,#cards{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin:16px 0}
+#cards{grid-template-columns:repeat(4,1fr)}b{display:block;font-size:25px;margin-top:8px;font-variant-numeric:tabular-nums}
+svg{width:100%;height:145px;background:repeating-linear-gradient(#254558 0 1px,transparent 1px 35px)}
+#chart{background:#102f40;color:white}#chart small{color:#b6cfd9}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px 6px;text-align:left;border-bottom:1px solid #e3eaee}
+input,select{font:inherit;padding:9px;border-radius:7px;border:1px solid #abbdc5;background:white;color:inherit;max-width:100%}
+#events{max-height:190px;overflow:auto}#events p{border-left:3px solid #df8933;padding-left:9px}
+.warn{color:#a2450d}#status{margin:12px 0}#count{display:block;margin:10px 0}
+@media(max-width:740px){body{padding:12px}.grid{grid-template-columns:1fr}#cards{grid-template-columns:1fr 1fr}article{padding:12px}b{font-size:20px}}
+</style>
+<header><div><strong>OPENHVAC / THERMIA</strong><h1>Service Studio</h1></div><strong>{{MODE}} · Read only</strong></header>
+<div id="status" role="status">Loading recorder…</div>
+<div id="cards"></div>
+<div class="grid">
+<section id="chart"><h2>Compressor speed · rpm</h2>
+<svg viewBox="0 0 600 145" preserveAspectRatio="none" aria-label="Recent compressor speed">
+<polyline id="line" fill="none" stroke="#55e4bf" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+<small id="span"></small></section>
+<section><h2>Alarm and connection events</h2><div id="events"></div></section>
+</div>
+<section><div class="bar"><select id="view" aria-label="Data source"><option value="">Recorder readings</option>
+<option>10</option><option>12</option><option>14</option><option>17.1</option></select>
+<input type="search" id="filter" placeholder="Search name or address" aria-label="Search"></div>
+<small id="count"></small><table><thead id="head"></thead><tbody id="rows"></tbody></table></section>
+<script>
+const el=id=>document.getElementById(id), date=t=>new Date(t*1000).toLocaleString()
+const node=(tag,text)=>{const n=document.createElement(tag);n.textContent=text;return n}
+let readings=[], catalog=[]
+async function get(path){const r=await fetch('/api/'+path);if(!r.ok)throw Error();return r.json()}
+function render(){
+ const map=el('view').value, q=el('filter').value.toLowerCase()
+ const source=map?catalog:readings
+ const items=source.filter(r=>(r.name+' '+r.fc+'/'+r.address).toLowerCase().includes(q))
+ el('count').textContent=items.length+' / '+source.length+(map?' · Genesis reference map · zero-based addresses':' · Last recorded values')
+ const header=document.createElement('tr')
+ for(const title of ['FC / address','Parameter',...(map?['Divisor','Unit','Page']:['Value','Quality','Sample time'])])header.append(node('th',title))
+ el('head').replaceChildren(header)
+ el('rows').replaceChildren(...items.map(r=>{
+ const tr=document.createElement('tr')
+ for(const v of [r.fc+'/'+r.address,r.name,...(map?[r.divisor,r.unit,r.document_page]:[(r.value??r.raw??'—')+' '+r.unit,r.quality,date(r.time)])])tr.append(node('td',v??'—'))
+ if(!map&&(r.quality!=='response_received'||(r.name.endsWith('_alarm')&&r.value===1)))tr.className='warn'
+ return tr}))
+}
+function summary({events,rpm}){
+ const last=Math.max(0,...readings.map(r=>r.time))
+ el('status').textContent=last?'Latest sample · '+date(last):'Waiting for samples'
+ el('status').className=Date.now()/1000-last>60?'warn':''
+ el('cards').replaceChildren(...Object.entries({compressor_rpm:'Compressor',brine_in:'Brine inlet',condenser_out:'Condenser outlet',meter_energy:'Meter total'}).map(([name,label])=>{
+ const r=readings.find(i=>i.name===name), box=document.createElement('article')
+ box.append(node('small',label),node('b',r?.quality==='response_received'&&r.value!=null?r.value+' '+r.unit:'—'),node('small',r?date(r.time):'No sample'))
+ return box}))
+ el('events').replaceChildren(...(events.length?events.map(e=>node('p','#'+e.id+' · '+e.name.replaceAll('_',' ')+' · '+date(e.time))):[node('small','No recorded events')]))
+ const max=Math.max(1,...rpm.map(p=>p[1])),start=rpm[0]?.[0],end=rpm.at(-1)?.[0]
+ el('line').setAttribute('points',rpm.map(([t,v])=>[600*(t-start)/(end-start||1),141-136*v/max].join(',')).join(' '))
+ el('span').textContent=rpm.length?date(start)+' — '+date(end)+' · peak '+max+' rpm':'No speed samples'
+}
+async function refresh(){
+ try{const [data,history]=await Promise.all([get('latest'),get('history')]);readings=data;summary(history);if(!el('view').value)render()}
+ catch{el('status').className='warn';el('status').textContent='Recorder unavailable · last received values shown'}
+ setTimeout(refresh,5000)
+}
+el('view').onchange=async()=>{
+ const v=el('view').value;catalog=[];render()
+ if(v)try{const data=await get('map/'+v);if(v===el('view').value){catalog=data;render()}}catch{el('count').textContent='Map unavailable'}
+}
+el('filter').oninput=render;refresh()
+</script></html>

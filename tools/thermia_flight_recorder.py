@@ -250,6 +250,9 @@ def parser():
 def inventory(version):
     index = json.loads(Path(__file__).with_name("thermia_register_index.json").read_text())
     names = index.get("names", {}).get(version, {})
+    if version in ("14", "17.1"):
+        labels = Path(__file__).with_name("thermia_map_labels.json")
+        names = json.loads(labels.read_text(encoding="utf-8"))[version]
     for row in index["versions"][version]:
         result = dict(zip(index["columns"], row))
         fc, address = row[:2]

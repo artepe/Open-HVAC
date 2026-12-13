@@ -6,56 +6,22 @@ import json
 from pathlib import Path
 import sqlite3
 
+from thermia_flight_recorder import inventory
+
 COLUMNS = """time, fc, address, name, raw, value, unit, quality, latency_ms"""
-DASHBOARD = """<!doctype html>
-<html lang="en"><meta charset="utf-8"><title>Thermia monitor</title>
-<style>
-body{font:16px system-ui;margin:2rem;color:#1b3037;background:#f6faf9}
-header{display:flex;align-items:center;gap:1em;flex-wrap:wrap}
-table{border-collapse:collapse;width:100%;margin-top:1rem}
-th,td{text-align:left;border-bottom:1px solid #cbd9dc;padding:.5rem}
-input{font:inherit;padding:.45rem} small{color:#45626a}
-</style>
-<header><h1>Thermia monitor</h1><label>Filter <input id="filter"></label></header>
-<small id="status" role="status"></small>
-<table><thead><tr><th>Parameter</th><th>Value</th><th>Unit</th>
-<th>Quality</th><th>Time</th></tr></thead><tbody id="readings"></tbody></table>
-<script>
-const readings = document.querySelector('#readings');
-const filter = document.querySelector('#filter');
-const status = document.querySelector('#status');
-let rows = [];
-function render() {
-  const needle = filter.value.toLowerCase();
-  const output = document.createDocumentFragment();
-  for (const row of rows) {
-    if (!row.name.toLowerCase().includes(needle)) continue;
-    const tr = document.createElement('tr');
-    for (const item of [row.name, row.value ?? row.raw ?? '—', row.unit, row.quality,
-                         new Date(row.time * 1000).toLocaleString()]) {
-      const td = document.createElement('td');
-      td.textContent = item;
-      tr.append(td);
-    }
-    output.append(tr);
-  }
-  readings.replaceChildren(output);
-}
-async function refresh() {
-  try {
-    const response = await fetch('/api/latest');
-    if (!response.ok) throw new Error();
-    rows = await response.json();
-    status.textContent = rows.length + ' parameters · ' + new Date().toLocaleTimeString();
-    render();
-  } catch {
-    status.textContent = 'Recorder unavailable · showing last received values';
-  }
-  setTimeout(refresh, 5000);
-}
-filter.addEventListener('input', render);
-refresh();
-</script></html>"""
+
+
+def history(path):
+    with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
+        db.row_factory = sqlite3.Row
+        events = db.execute("SELECT id, time, name FROM events ORDER BY id DESC LIMIT 100")
+        trend = db.execute("""
+            SELECT time, value FROM samples WHERE name='compressor_rpm'
+            AND quality='response_received' AND value IS NOT NULL
+            ORDER BY rowid DESC LIMIT 120
+        """)
+        return {"events": [dict(row) for row in events],
+                "rpm": [list(row) for row in trend][::-1]}
 
 
 def latest(path):
@@ -95,14 +61,19 @@ def mqtt_messages(rows, device):
         yield {"topic": topic, "payload": state, "retain": True}
 
 
-def serve(path, port):
+def serve(path, port, demo=False):
+    dashboard = Path(__file__).with_name("thermia_studio.html").read_text(encoding="utf-8")
+    dashboard = dashboard.replace("{{MODE}}", "DEMO · Synthetic data" if demo else "Local recorder")
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.path == "/":
-                self.reply(200, "text/html", DASHBOARD)
-            elif self.path == "/api/latest":
+                self.reply(200, "text/html", dashboard)
+            elif self.path in {"/api/map/" + v for v in ("10", "12", "14", "17.1")}:
+                rows = list(inventory(self.path.split("/")[-1]))
+                self.reply(200, "application/json", json.dumps(rows))
+            elif self.path in ("/api/latest", "/api/history"):
                 try:
-                    self.reply(200, "application/json", json.dumps(latest(path)))
+                    self.reply(200, "application/json", json.dumps(latest(path) if self.path == "/api/latest" else history(path)))
                 except sqlite3.Error:
                     self.reply(503, "application/json", '{"error":"recorder unavailable"}')
             else:
