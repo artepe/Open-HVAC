@@ -23,15 +23,13 @@ There are 28 measurement channels; some still have generic names. The optional n
 
 [EK1 bench results and Python examples](docs/ouman/ouflex/README.md) cover alarm flags, delay fields, message history, calendar comparisons and heating loop behavior. The [read-only helpers](tools/outool/ek1.py) work with local data.
 
-1. Copy [ouman_ouflex](custom_components/ouman_ouflex) into `/config/custom_components/` and restart Home Assistant.
-2. Open Settings → Devices & services → Add integration. Search for Ouflex and enter the controller address, Modbus TCP port and unit ID.
-3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Check units and values against the panel before changing a setting.
+1. Copy [custom_components/ouman_ouflex](custom_components/ouman_ouflex) to `/config/custom_components/` and restart Home Assistant.
+2. Add the Ouflex integration and enter the controller IP, Modbus TCP port and unit ID.
+3. By default the point map is downloaded from the controller over FTP. Those points are read-only. To get writable controls, turn off the FTP import and paste a JSON map. A point becomes a control when it has `access: RW`, `minimum`, `maximum`, a `source` and an `entity` of `number`, `switch` or `select`.
 
-In version 0.3.0, mapped controls are enabled by default. Turn off writes in the integration options for monitoring only. FTP and Ounet XML maps are read-only.
+Writes can be turned off in the integration options.
 
-For JSON maps, writable points need RW holding access, a source, numeric limits and a number, switch or select entity type. If you supply a write policy, it must match the controller identity and map digest, with verification for each point. Alarm acknowledgements and manual-mode registers are excluded.
-
-Modbus point and calendar reads were observed in a bench session. Native RPC was exercised in a separate session. The Home Assistant integration requires Modbus TCP. The [RPC client](tools/outool/README.md) supports property reads and **scalar writes enabled by default**. For local exports use the [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
+[tools/outool](tools/outool/README.md) is a separate Python client for the Ouflex native RPC interface. It reads and writes single properties by object and property number. For local exports there is an [offline connection analyzer](docs/ouman/ouflex/offline/README.md).
 
 ## EH-201/V
 

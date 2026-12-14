@@ -1,10 +1,10 @@
 {
-  "title": "Open HVAC – Ouman Ouflex (experimental)",
+  "title": "Ouman Ouflex (experimental)",
   "config": {
     "step": {
       "user": {
         "title": "Connect Ouflex and import application points",
-        "description": "Automatic FTP import provides read-only points. Disable automatic import to supply a normalized JSON map with writable controls.",
+        "description": "Points imported from FTP are read-only. To get writable controls, turn off the FTP import and paste a JSON map.",
         "data": {
           "host": "IP address",
           "port": "TCP port",
@@ -26,10 +26,9 @@
     "step": {
       "write_access": {
         "title": "Ouflex write access",
-        "description": "Mapped controls are enabled by default. A nonempty policy limits controls to individually verified points on that exact map.",
+        "description": "Controls come from points marked RW with limits in a JSON map. Points imported from FTP or Ounet XML are always read-only.",
         "data": {
-          "allow_writes": "Enable mapped register writes",
-          "write_policy": "Reviewed write policy JSON"
+          "allow_writes": "Allow writes to mapped controls"
         }
       },
       "init": {
@@ -43,14 +42,14 @@
       },
       "register_browser": {
         "title": "Register browser",
-        "description": "Select documented points to create entities. Labels include source address, address base and type. Writes require separate verification.",
+        "description": "Choose which points become entities. Labels show the address, address base and data type.",
         "data": {
           "selected_points": "Points to add to Home Assistant"
         }
       },
       "register_map": {
         "title": "Import register map",
-        "description": "Import an application map. Explicit RW controls with limits and a source are enabled unless disabled or restricted by a policy. Ounet XML remains read-only.",
+        "description": "Paste a JSON map or Ounet XML. In a JSON map, points with access RW, limits, a source and an entity of number, switch or select become controls. Ounet XML points are read-only.",
         "data": {
           "map_json": "JSON map or Ounet XML",
           "firmware": "Firmware from deviceversion.txt"
@@ -58,14 +57,13 @@
       },
       "refresh_from_ftp": {
         "title": "Refresh Ouflex application map from FTP",
-        "description": "Fetch the Ouflex point map directly from its private LAN FTP server. Replaces the current map and selection, and disables all write permissions. No Modbus writes or FTP uploads.",
+        "description": "Download the point map again from the controller's FTP server. This replaces the current map and selection and turns writes off.",
         "data": {
           "confirm": "Confirm read-only import of all documented points"
         }
       }
     },
     "error": {
-      "invalid_policy": "Write policy must match the application identity and map digest",
       "invalid_map": "Invalid map or point selection",
       "not_confirmed": "Confirm the import first",
       "ftp_import_failed": "Could not read or parse the Ouflex FTP application map"

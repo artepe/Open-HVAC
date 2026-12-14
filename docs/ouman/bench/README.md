@@ -4,11 +4,11 @@ This document summarizes physical bench observations for specific controller and
 
 ## Ouflex EK1
 
-Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. Modbus TCP timed out during this session; earlier successful Modbus reads belong to a separate test run.
-
-For signal tracing, match the application, block, port and complete object/property/index reference. Distinguish current values from configuration values. See the [offline connection analyzer](../ouflex/offline/README.md).
-
-The bench had no physical sensors connected. Export decoding does not establish sensor accuracy or complete physical control behavior. Object creation and deletion were not tested. Display image checks used an emulator; physical installation and panel recovery remain unverified.
+- Over native RPC I read the application structure, the object list, live property values and the panel menus. I changed some single values, read them back and set them back.
+- Modbus TCP point and calendar reads worked in an earlier session. In the RPC session Modbus timed out.
+- No sensors were connected, so readings say nothing about sensor accuracy.
+- I didn't test creating or deleting objects. Display images were only checked in an emulator.
+- To trace a signal, see the [offline connection analyzer](../ouflex/offline/README.md).
 
 ## EH-800B
 

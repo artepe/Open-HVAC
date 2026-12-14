@@ -1,4 +1,4 @@
-"""Independent experimental Ouflex integration; no built-in register guesses."""
+"""Ouman Ouflex over Modbus TCP. Points come from a map imported per controller."""
 
 DOMAIN = "ouman_ouflex"
 PLATFORMS = ["sensor", "binary_sensor", "number", "select", "switch"]
