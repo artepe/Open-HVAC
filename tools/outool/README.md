@@ -27,3 +27,11 @@ Compound properties and firmware operations are outside this client. The control
 Verify the units, allowed range and permission to change that specific setting independently. The caller supplies the limits. Save the original value first. The client checks the type and previous value immediately before writing, skips unchanged values, then verifies a new read against the encoded target. There is a race between the check and the write. A matching read does not prove persistence after restart.
 
 If a timeout, refusal or mismatch occurs, check the device state before any further action. There is no automatic retry or rollback. The tests simulate RPC responses. This version has not been tested against physical hardware.
+
+## Engineering project reader
+
+`tools/outool/project.py` decodes the controller's `/root/tool_data.zip` offline. The archive is
+a 7z file holding Ouflex Tool's `device.dev`, a .NET BinaryFormatter project. The reader yields
+applications, blocks, wires, I/O, menus and time programs without credentials. It uses only the
+standard library and does no network I/O. See
+[docs/ouman/ouflex/project](../../docs/ouman/ouflex/project/README.md).
