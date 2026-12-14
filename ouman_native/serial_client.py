@@ -1,4 +1,4 @@
-"""Throttled serial transport. Control writes have no entry point."""
+"""Serial client with a minimum gap between requests. Reads only."""
 from __future__ import annotations
 
 from collections import Counter

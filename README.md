@@ -35,7 +35,7 @@ Modbus point and calendar reads were observed in a bench session. Native RPC was
 
 ## EH-201/V
 
-The [native library](ouman_native) uses 4800 baud, 8N1. Native serial reads were observed on firmware 1.28; not all queried identifiers were supported. The [sanitized frames](tests/fixtures/ouman_eh201v/frames.json) cover identity, status and selected measurements. Native serial writes remain unverified. Use the MODBUS-200 path below for supported EH-201/V and EH-201/L settings. There is no Home Assistant component for this model here.
+[ouman_native](ouman_native) reads the EH-201/V over its native serial protocol (4800 baud, 8N1). I tested it on firmware 1.28, and the [frames in tests/fixtures](tests/fixtures/ouman_eh201v/frames.json) are from that unit. It only reads. Setpoints are written through MODBUS-200 (see below). There is no Home Assistant component for this model here.
 
 ## 203 family
 
