@@ -21,6 +21,8 @@ There are 28 measurement channels; some still have generic names. The optional n
 
 ## Ouflex
 
+[EK1 bench results and Python examples](docs/ouman/ouflex/README.md) cover alarm flags, delay fields, message history, calendar comparisons and heating loop behavior. The [read-only helpers](tools/outool/ek1.py) work with local data.
+
 1. Copy [ouman_ouflex](custom_components/ouman_ouflex) into `/config/custom_components/` and restart Home Assistant.
 2. Open Settings → Devices & services → Add integration. Search for Ouflex and enter the controller address, Modbus TCP port and unit ID.
 3. Import the application map from a trusted local network or disable automatic FTP import and supply a normalized JSON map. Check units and values against the panel before changing a setting.
