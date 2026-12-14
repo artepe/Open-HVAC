@@ -35,6 +35,4 @@ The analyzer reports application, block, connection and reference counts for the
 
 Check the device package, platform and physical panel version independently before choosing an image format.
 
-The offline emulator was used to check a local bitmap sample. Display dimensions and pixel formats vary by version. A bitmap preview is not an installable panel update.
-
-The physical panel version was reported by the operator. No panel dump was available for comparison. Installation and recovery were not verified on hardware.
+A bitmap preview is not an installable panel update. On the EK1 bench unit the start image is embedded in the integrated display firmware (UI 2.3.2) and was installed with the manufacturer's procedure. See [the display notes](../display/README.md).
