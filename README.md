@@ -7,7 +7,7 @@ Independent project, not affiliated with Ouman Oy.
 | Controller | Interface | What you can use |
 | --- | --- | --- |
 | [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
-| [Ouflex](#ouflex) | Modbus TCP and native RPC | Experimental Home Assistant integration and separate Python RPC client |
+| [Ouflex](#ouflex) | Modbus TCP and native RPC | Stable Home Assistant integration and separate Python RPC client |
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
