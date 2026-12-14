@@ -1,23 +1,27 @@
 # Open-HVAC
 
-Local tools for reading, monitoring and servicing Ouman controllers. The idea is to keep existing heating controls in service and connect them to Home Assistant or other local software, without replacing the controller.
+Tools for reading and adjusting Ouman heating controllers locally, mainly from Home Assistant. The point is to keep an old controller in service instead of replacing it just to get it on the network.
 
-Independent project, not affiliated with Ouman Oy.
+Not affiliated with Ouman Oy.
 
 | Controller | Interface | What you can use |
 | --- | --- | --- |
-| [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
+| [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.3 (stable) |
 | [Ouflex](#ouflex) | Modbus TCP and native RPC | Experimental Home Assistant integration and separate Python RPC client |
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
-If you have one of these controllers and want to help, report your model, firmware and connection type in [Issues](https://github.com/artepe/Open-HVAC/issues). Start with reads. The [bench notes](docs/ouman/bench/README.md) cover the tests performed on real controllers.
+I've tested the EH-800B, Ouflex and EH-201/V on my own units. The 203 family is built from Ouman's Modbus documents and hasn't been tried on hardware. If you have one of these controllers, open an [issue](https://github.com/artepe/Open-HVAC/issues) with the model, firmware and how you connected it. The [bench notes](docs/ouman/bench/README.md) list what was tested on real controllers.
+
+**Writing settings changes the real controller.** Note the current value from the panel first so you can put it back. Nothing here rolls back automatically.
 
 ## EH-800B
 
-Copy [ouman_eh800](custom_components/ouman_eh800) into Home Assistant's `/config/custom_components/`. Follow the [USB setup guide](docs/STABLE_RELEASE_v0.1.2.md). Start with the sensor block in [configuration.example.yaml](configuration.example.yaml) and set the serial path for your host.
+**v0.1.3 is the stable version.** The EH-800B has a text command shell on its service Mini-USB port. The integration polls `MEASUREMENTS` for 28 measurement channels and reads and writes 15 L1 settings with `GET PROPERTY` / `SET PROPERTY`. These commands and the rest of the shell were tested on an EH-800B with firmware V3.1.3 in December 2026.
 
-There are 28 measurement channels; some still have generic names. The optional number platform changes actual controller settings. There is no automatic rollback. Read the [PID and valve warning](docs/PID_KNOWN_ISSUES.md) first.
+Copy [custom_components/ouman_eh800](custom_components/ouman_eh800) to `/config/custom_components/` and add the platforms from [configuration.example.yaml](configuration.example.yaml). Setup details are in [docs/EH800B_USB.md](docs/EH800B_USB.md). The commands, properties, files and display image format are described in [docs/EH800B_USB_PROTOCOL.md](docs/EH800B_USB_PROTOCOL.md).
+
+Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Don't drive the manual valve position from an automation. See [docs/PID_KNOWN_ISSUES.md](docs/PID_KNOWN_ISSUES.md).
 
 ## Ouflex
 
@@ -77,9 +81,7 @@ def change_setting(host, unit, model, firmware, key, current_panel_value, reques
 
 Use a Modbus TCP endpoint or RTU gateway. List available controls with `settings(model, firmware)`. Writes check the old value, skip unchanged values and read back the result. The check and write are separate transactions, so another client can change the setting in between. If a write times out or readback differs, check the panel before retrying. There is no automatic rollback.
 
-## Local checks
-
-Run these commands from the repository root in a Python virtual environment. Tests use fixtures and a local simulator.
+## Tests
 
 ```sh
 python3 -m pip install pyserial==3.5
@@ -87,4 +89,6 @@ python3 -m unittest discover -s tests
 python3 -m unittest discover -s docs/ouman/bench
 ```
 
-Keep controller exports, credentials and logs outside the repository. See [LICENSE](LICENSE).
+The tests run against fixtures and a local Modbus simulator; no controller needed. Keep controller exports, credentials and logs out of the repository.
+
+MIT license, see [LICENSE](LICENSE).

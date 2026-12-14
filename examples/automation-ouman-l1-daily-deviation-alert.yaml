@@ -3,11 +3,9 @@
 # Paste this automation into Home Assistant automation YAML editor.
 # Check the two entity IDs in Developer Tools > States.
 #
-# This example ONLY creates a persistent notification.
-# Never call ouman_eh800.restore_original automatically just because
-# the measured water temperature is below its calculated target.
-# A heating system can legitimately lag behind the target during
-# warm-up, defrost or insufficient heat production.
+# This example only creates a persistent notification. Do not change
+# controller settings automatically from it: supply water can lag behind
+# the target during warm-up, defrost or low heat production.
 #
 # Checks once per day at noon. If the measured supply is at least
 # 3 C below the calculated target at 12:00, watches for recovery
@@ -55,8 +53,6 @@ actions:
         Current supply: {{ states('sensor.ouman_l1_supply_water_temperature') }} C;
         calculated target: {{ states('sensor.ouman_l1_calculated_supply_target') }} C.
         Check sensor readings, heat source, circulation, valve operation,
-        heating curve and USB communications before considering recovery.
-        See docs/RESTORE_AND_BACKUPS.md. Do not automatically execute
-        ouman_eh800.restore_original.
+        heating curve and the USB connection.
 
 mode: single

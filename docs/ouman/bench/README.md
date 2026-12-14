@@ -1,6 +1,6 @@
-# Ouman controller validation
+# Bench tests
 
-This document summarizes physical bench observations for specific controller and firmware configurations. It is not a comprehensive compatibility or production certification.
+What I've tested on real controllers, and what I haven't.
 
 ## Ouflex EK1
 
@@ -12,13 +12,20 @@ The bench had no physical sensors connected. Export decoding does not establish 
 
 ## EH-800B
 
-USB service-port tests covered controller detection, measurements, parameter inspection and selected changes followed by readback and restoration. Display text was changed and restored; background image data was read and converted for viewing. Image writing on physical hardware is not established by that read test.
+Firmware V3.1.3, over the service USB port, December 2026:
 
-Preserve parameter section order, including repeated identifiers. Check the unit and scaling against the controller before using an exported setting. Measurements were not independently calibrated. See the [legacy release limitations](../../STABLE_RELEASE_v0.1.2.md).
+- Detection, `MEASUREMENTS`, the clock and network commands, the hidden `GET` and `SET` commands, and all 302 property numbers.
+- Numeric settings written, read back and set back: 201 ordinary settings and 65 mode, relay and sensor-type settings. Eight settings that already held a value outside their own range were left alone, because any write would have clamped them. Property 84 replied too slowly for the test.
+- Text settings, and the file commands (`LIST`, `TYPE`, `UPLOAD`, `DOWNLOAD`, `RENAME`, `DELETE`) on a test file.
+- PID writes and a supply water step test, see [PID_KNOWN_ISSUES.md](../../PID_KNOWN_ISSUES.md).
+- Display images were read and decoded. Writing them back hasn't been tested.
+- Not tested: `FORMAT`, `FIRMWARE` and `PTESTER`. Measurements weren't checked against a reference thermometer.
 
-## Local verification tools
+The details are in [EH800B_USB_PROTOCOL.md](../../EH800B_USB_PROTOCOL.md).
 
-Keep device-specific exports outside the public repository. Run these tools locally with Python 3.9 or later:
+## Counting exported records
+
+`ouman_counts.py` counts records in a local export without printing names or values. Useful for checking that an export is complete before you compare it with anything.
 
 ```sh
 python3 ouman_counts.py ouflex /path/to/all_properties_decoded.csv
@@ -26,6 +33,4 @@ python3 ouman_counts.py eh800b /path/to/objects.ini.txt
 python3 -m unittest test_ouman_counts
 ```
 
-The Ouflex reader expects UTF-8 CSV with decimal object and property columns and a kind column. The EH-800B reader recognizes numeric section identifiers and signed integer bounds in Latin-1 text. Counts describe the contents of the local export, not the number of physically verified functions.
-
-Before writing, confirm controller identity, firmware, access rights, scaling and operating limits. Preserve original values and a recovery plan. Do not infer universal compatibility or automatic rollback from an isolated successful test.
+The Ouflex input is UTF-8 CSV with `object`, `property` and `kind` columns. The EH-800B input is `objects.ini` from the controller (Latin-1). Keep exports out of the repository.

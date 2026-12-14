@@ -78,41 +78,41 @@ class OumanUSB:
             raise RuntimeError(f"Unexpected EH-800 MEASUREMENTS response: {text!r}")
         return result
 
-    def property(self, prop_id: int, value: int) -> tuple[int, str, int, int, int]:
-        command = f"SET PROPERTY {prop_id} {value}"
+    def _property_command(self, command: str, prop_id: int) -> tuple[int, str, int, int, int]:
         last = ""
-
         for attempt in range(1, 4):
             text = self._command(command, 0.18, retries=1)
             last = text
-            m = PROP_RE.search(text)
+            matches = list(PROP_RE.finditer(text))
+            # A late reply to an earlier command can arrive in the same read; use the newest
+            # reply for this property and ignore the rest.
+            m = next((m for m in reversed(matches) if int(m.group(1)) == prop_id), None)
             if m:
-                returned_id = int(m.group(1))
-                name = m.group(2)
-                range_text = m.group(3).strip()
-                returned_value = int(m.group(4))
                 rmin = rmax = 0
-                rm = re.match(r"\s*(\d+)\s*-\s*(\d+)\s*$", range_text)
+                rm = re.match(r"\s*(\d+)\s*-\s*(\d+)\s*$", m.group(3))
                 if rm:
                     rmin, rmax = int(rm.group(1)), int(rm.group(2))
+                return prop_id, m.group(2), rmin, rmax, int(m.group(4))
 
-                if returned_id != prop_id:
-                    _LOGGER.warning(
-                        "EH-800 replied for property %s while writing %s: %r",
-                        returned_id,
-                        prop_id,
-                        text,
-                    )
-                    time.sleep(0.12)
-                    continue
-
-                return returned_id, name, rmin, rmax, returned_value
-
-            _LOGGER.warning(
-                "Unexpected EH-800 property response (attempt %s/3): %r",
-                attempt,
-                text,
-            )
+            if matches:
+                _LOGGER.warning(
+                    "EH-800 replied for property %s to %r: %r",
+                    int(matches[-1].group(1)),
+                    command,
+                    text,
+                )
+            else:
+                _LOGGER.warning(
+                    "Unexpected EH-800 property response (attempt %s/3): %r",
+                    attempt,
+                    text,
+                )
             time.sleep(0.15)
 
         raise RuntimeError(f"Unexpected EH-800 response to {command!r}: {last!r}")
+
+    def get_property(self, prop_id: int) -> tuple[int, str, int, int, int]:
+        return self._property_command(f"GET PROPERTY {prop_id}", prop_id)
+
+    def property(self, prop_id: int, value: int) -> tuple[int, str, int, int, int]:
+        return self._property_command(f"SET PROPERTY {prop_id} {value}", prop_id)
