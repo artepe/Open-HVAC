@@ -39,7 +39,7 @@ The [native library](ouman_native) uses 4800 baud, 8N1. Native serial reads were
 
 ## 203 family
 
-[ouman_203.py](ouman_203.py) contains register metadata. Supply your own Modbus client. EH-203 requires a MODBUS-200 interface or equivalent gateway. Its native serial port alone does not provide Modbus. The EH-203 subset covers firmware 1.22 and later 1.x versions and 2.x. A203, S203 and C203 each have separate tables for the versions in `VERSIONS`. Physical verification is pending.
+[ouman_203.py](ouman_203.py) has register tables for the EH-203 (through a MODBUS-200 interface) and for A203, S203 and C203 at the firmware versions in `VERSIONS`. Bring your own Modbus client. The tables are built from Ouman's Modbus documents and haven't been tried on hardware.
 
 ```python
 from ouman_203 import eh203_profile
@@ -48,34 +48,30 @@ for point in eh203_profile("2.18c"):
     print(point.key, point.address - 1, point.decimals)
 ```
 
-The example prints zero-based wire addresses. All profiles store one-based addresses. Subtract one only when your client expects zero-based offsets.
+Addresses are stored one-based, as in Ouman's tables. Subtract one if your client uses zero-based offsets.
 
 ## Modbus setpoint writes
 
-The [Python API](ouman_203.py) supports the settings below. Discovery does not write anything. These particular controls still need hardware write tests.
-
-| Model | Keys accepted by write_setting | Register reference |
-| --- | --- | --- |
-| EH-201/V | dhw_target | [MODBUS-200](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf), address 172 |
-| EH-201/L | l1_room_target | MODBUS-200, address 143 |
-| EH-203 | l1_room_target, l2_room_target, dhw_target | MODBUS-200, addresses 143, 148 and 172 |
-| A203 | l1_room_target, l2_room_target | [2.0.2](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/A203/v202/A203_2.0.2_Modbus_fi-FI.pdf), table entries 818 and 905 |
-| S203 | l1_room_target, l2_room_target | [3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/S203/v3010/S203%2016MBModbus_FI.pdf), table entries 793 and 713 |
-| C203 | l1_room_target, l2_room_target | [3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v3010/C203_3.0.10_Modbus_fi.pdf), table entries 585 and 751 |
-
-Check the model, firmware, addressing and value against the controller panel before writing. Legacy offsets are zero-based; modern profiles use one-based tables. These settings use tenths of a degree. The A203 reference PDF is headed A203XL, so verify its map separately. Protocol limits are not safe operating limits.
+`write_setting` changes one setpoint. It checks that the controller currently holds the value you pass as `expected`, writes the new value and reads it back. The check and the write are separate requests. If a write times out or the readback differs, check the panel before trying again.
 
 ```python
 from custom_components.ouman_ouflex.modbus import Client
-from ouman_203 import settings, write_setting
+from ouman_203 import write_setting
 
-def change_setting(host, unit, model, firmware, key, current_panel_value, requested_value):
-    client = Client(host, unit=unit)
-    return write_setting(client, model, firmware, key, requested_value,
-                         expected=current_panel_value)
+client = Client("192.168.1.50", unit=1)
+write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 ```
 
-Use a Modbus TCP endpoint or RTU gateway. List available controls with `settings(model, firmware)`. Writes check the old value, skip unchanged values and read back the result. The check and write are separate transactions, so another client can change the setting in between. If a write times out or readback differs, check the panel before retrying. There is no automatic rollback.
+| Model | Keys | Source |
+| --- | --- | --- |
+| EH-201/V | dhw_target | [MODBUS-200](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf), address 172 |
+| EH-201/L | l1_room_target | MODBUS-200, address 143 |
+| EH-203 | l1_room_target, l2_room_target, dhw_target | MODBUS-200, addresses 143, 148, 172 |
+| A203 | l1_room_target, l2_room_target | [A203 2.0.2](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/A203/v202/A203_2.0.2_Modbus_fi-FI.pdf), entries 818, 905 |
+| S203 | l1_room_target, l2_room_target | [S203 3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/S203/v3010/S203%2016MBModbus_FI.pdf), entries 793, 713 |
+| C203 | l1_room_target, l2_room_target | [C203 3.0.10](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v3010/C203_3.0.10_Modbus_fi.pdf), entries 585, 751 |
+
+None of these writes have been tested on hardware yet. The A203 document is titled A203XL, so check that map against your unit.
 
 ## Local checks
 
