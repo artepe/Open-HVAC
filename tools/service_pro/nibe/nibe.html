@@ -1,0 +1,116 @@
+<div data-workspace="nibe" id="nibe" hidden>
+<style>
+#nibe{font-variant-numeric:tabular-nums;--n-ok:#3dd6a8;--n-warn:#ffb866;--n-bad:#ff7b8a;--n-quiet:color-mix(in srgb,var(--panel),var(--fg) 5%)}
+:root[data-theme=light] #nibe{--n-ok:#087657;--n-warn:#9b5200;--n-bad:#b3261e}
+#nibe [hidden]{display:none!important}
+#nibe section{padding:16px 18px;border-radius:13px;border:1px solid var(--line);margin-bottom:12px}
+#nibe button,#nibe input,#nibe select{margin:0;width:auto;font-size:13px;min-height:34px;padding:7px 11px}
+#nibe button{font-weight:550;white-space:nowrap;cursor:pointer;background:var(--n-quiet);color:var(--fg);border:1px solid var(--line)}
+#nibe button:disabled{opacity:.5;cursor:default}
+#nibe .nprimary{color:white;background:#096ad5;border-color:#096ad5}
+#nibe .ndanger{color:white;background:#b3261e;border-color:#b3261e}
+#nibe .nbar{display:flex;flex-flow:row wrap;gap:8px;align-items:center}
+#nibe .nhead{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 12px}
+#nibe .ntag{font-size:12px;border-radius:16px;padding:4px 11px;font-weight:650;background:color-mix(in srgb,var(--muted) 14%,transparent);color:var(--muted)}
+#nibe .ntag.ok{background:color-mix(in srgb,var(--n-ok) 13%,transparent);color:var(--n-ok)}
+#nibe .ntag.warn{background:color-mix(in srgb,var(--n-warn) 13%,transparent);color:var(--n-warn)}
+#nibe .ntag.bad{background:color-mix(in srgb,var(--n-bad) 13%,transparent);color:var(--n-bad)}
+#nibe .nminor,#nibe small{color:var(--muted);font-size:12px}
+#nibe small{display:block;line-height:1.55}
+#nibe .nwarn{color:var(--n-warn)}
+#nibe .nbad{color:var(--n-bad)}
+#nibe #nNote{font-size:13px;margin-top:10px;line-height:1.55;min-height:1em}
+#nibe progress{width:100%;height:7px;margin:10px 0 0;accent-color:var(--n-ok)}
+#nibe .ntabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+#nibe .ntabs button[aria-selected=true]{background:var(--panel);border-color:var(--cyan);color:var(--cyan)}
+#nibe .ngrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#nibe .nmetric{padding:13px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+#nibe .nmetric b{font-size:13px;font-weight:550}
+#nibe .nmetric strong{display:block;font-size:clamp(21px,2vw,28px);letter-spacing:-.6px;font-weight:620;line-height:1.35;margin:4px 0}
+#nibe .nmetric strong span{font-size:.6em;color:var(--muted);font-weight:500;letter-spacing:0}
+#nibe .ngroups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px}
+#nibe .ngroups h4{margin:6px 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+#nibe .ntablewrap{max-height:56vh;overflow:auto;margin-top:10px;border-top:1px solid var(--line)}
+#nibe table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;table-layout:fixed}
+#nibe th,#nibe td{text-align:left;padding:7px 9px;overflow-wrap:anywhere;vertical-align:top;border-bottom:1px solid var(--line);font-size:13px}
+#nibe th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:12px;z-index:1}
+#nibe td.nnum{text-align:right;white-space:nowrap}
+#nibe td.nval{color:var(--cyan);white-space:nowrap}
+#nibe tr:hover td{background:var(--n-quiet)}
+#nibe h3{margin:0;font-size:17px}
+#nibe input[type=search]{width:clamp(200px,24vw,360px);flex:1}
+#nibe input[type=number]{width:110px}
+#nibe label{display:flex;gap:6px;align-items:center;margin:0;font-size:13px}
+#nibe label input{min-height:0}
+#nibe .nedit{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#nibe code{font-size:11px}
+@media(max-width:1050px){#nibe .ngrid{grid-template-columns:repeat(2,1fr)}#nibe .ngroups{grid-template-columns:1fr}}
+</style>
+<section>
+ <div class="nhead"><div class="nbar"><b>NIBE F1345 · EMMY COM USB</b><span class="nminor" id="nIdent"></span></div><span class="ntag" id="nTag">Ei yhteyttä</span></div>
+ <div class="nbar"><button id="nStart" class="nprimary">Avaa istunto</button><button id="nResync" hidden>Tahdista konsoli</button>
+ <button id="nDevRefresh" title="Päivitä laitetila" aria-label="Päivitä laitetila">↻</button><span class="nminor" id="nDev"></span></div>
+ <progress id="nProgress" hidden></progress><div id="nNote" role="status" aria-live="polite"></div>
+ <small>Istunto avataan kerran ja pidetään auki, vaikka sovellus suljetaan. Portin sulkeminen jumittaa EMMY-konsolin macOS:llä. Lopeta istunto irrottamalla USB-kaapeli silloin, kun luku ei ole käynnissä. Uuden kytkennän jälkeen odota 6 min ennen avausta.</small>
+</section>
+<nav class="ntabs" aria-label="NIBE-näkymät">
+ <button data-ntab="overview" aria-selected="true">Yleiskuva</button><button data-ntab="compressors" aria-selected="false">Kompressorit</button>
+ <button data-ntab="settings" aria-selected="false">Asetukset</button><button data-ntab="snapshots" aria-selected="false">Tilannekuvat</button>
+ <button data-ntab="research" aria-selected="false">Tutkimus</button><button data-ntab="log" aria-selected="false">Muutosloki</button>
+</nav>
+<div data-npane="overview">
+ <section>
+  <div class="nhead"><h3>Yleiskuva</h3><div class="nbar"><label><input type="checkbox" id="nAuto"> Päivitä 10 s välein</label><button id="nRead">Lue nyt</button><button id="nCsv">Vie historia CSV</button></div></div>
+  <div class="ngrid" id="nMetrics"></div>
+  <div class="ngroups" id="nGroups"><span class="nminor">Avaa istunto ja lue arvot.</span></div>
+ </section>
+</div>
+<div data-npane="compressors" hidden>
+ <section>
+  <div class="nhead"><h3>Kompressorit EP14 ja EP15</h3><span class="nminor" id="nTime"></span></div>
+  <div id="nThresholds" class="nbar"></div>
+  <small>Käynnistysrajat on varmennettu 15.12.2026: EP15 käynnistyi asteminuuteilla −62 ja EP14 asteminuuteilla −121,5 (47206 − 47540). Piiloasetus 49229 (−200) ei ollut EP14:n raja lämmityksessä.</small>
+  <div class="ntablewrap"><table><colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>
+  <thead><tr><th>Suure</th><th>EP14</th><th>EP15</th></tr></thead><tbody id="nComp"></tbody></table></div>
+ </section>
+</div>
+<div data-npane="settings" hidden>
+ <section>
+  <div class="nhead"><h3>Asetukset</h3><div class="nbar"><button id="nSetRead">Lue asetukset</button>
+  <label class="nwarn"><input type="checkbox" id="nAllow"> Salli kirjoitus 10 min</label><span class="nminor" id="nAllowLeft"></span></div></div>
+  <div class="nbar"><input id="nSetQuery" type="search" placeholder="Hae nimeä tai rekisteriä" aria-label="Hae asetusta">
+  <label><input type="checkbox" id="nSetChanged"> Vain oletuksesta poikkeavat</label><span class="nminor" id="nSetCount"></span></div>
+  <small>Kirjoitus: arvo luetaan juuri ennen vahvistusta, kirjoitetaan komennolla WI ja luetaan takaisin. Jokainen kirjoitus kirjataan muutoslokiin ja kuluttaa yhden EEPROM-tallennuksen. Rajat ovat NIBE-taulun raaka-arvoja.</small>
+  <div class="ntablewrap"><table><colgroup><col style="width:9%"><col style="width:39%"><col style="width:17%"><col style="width:20%"><col style="width:15%"></colgroup>
+  <thead><tr><th>Rek.</th><th>Asetus</th><th>Arvo</th><th>Alue · oletus</th><th></th></tr></thead><tbody id="nSetRows"></tbody></table></div>
+ </section>
+</div>
+<div data-npane="snapshots" hidden>
+ <section>
+  <div class="nhead"><h3>Tilannekuvat</h3><div class="nbar"><input id="nSnapLabel" placeholder="Merkintä, esim. ennen huoltoa" maxlength="80" aria-label="Merkintä">
+  <button id="nSnap">Ota tilannekuva</button><button id="nSnapWide">Laaja tilannekuva</button><button id="nCancel" hidden>Keskeytä</button></div></div>
+  <small>Tilannekuva lukee kaikki taulun 1577 rekisteriä. Laaja lukee lisäksi Tutkimus-välilehdellä löydetyt piilorekisterit. Kahden kuvan vertailu näyttää muuttuneet rekisterit, esimerkiksi näytöltä tehdyn asetusmuutoksen.</small>
+  <div class="nbar" style="margin-top:10px"><label>A <select id="nSnapA" aria-label="Tilannekuva A"></select></label><label>B <select id="nSnapB" aria-label="Tilannekuva B"></select></label>
+  <button id="nDiff">Vertaa</button><button id="nSnapCsv">Vie A CSV</button><span class="nminor" id="nDiffCount"></span></div>
+  <div class="ntablewrap"><table><colgroup><col style="width:10%"><col style="width:44%"><col style="width:23%"><col style="width:23%"></colgroup>
+  <thead><tr><th>Rek.</th><th>Nimi</th><th>A</th><th>B</th></tr></thead><tbody id="nDiffRows"></tbody></table></div>
+ </section>
+</div>
+<div data-npane="research" hidden>
+ <section>
+  <div class="nhead"><h3>Piilorekisterit</h3><div class="nbar"><button id="nDiscover">Etsi rekisterit 30000–49999</button></div></div>
+  <small>Haku lukee koko alueen komennolla RL (noin minuutti). Konsoli vastaa ERR rekisteriin, jota ei ole. Nimiehdokkaat tulevat muiden NIBE-mallien tauluista, eikä niitä ole varmennettu tälle koneelle. Piilorekistereihin ei kirjoiteta.</small>
+  <div class="nbar" style="margin-top:10px"><input id="nHidQuery" type="search" placeholder="Hae rekisteriä tai nimeä" aria-label="Hae piilorekisteriä">
+  <label><input type="checkbox" id="nHidNamed"> Vain nimetyt</label><label><input type="checkbox" id="nHidNonzero"> Vain nollasta poikkeavat</label><span class="nminor" id="nHidCount"></span></div>
+  <div class="ntablewrap"><table><colgroup><col style="width:10%"><col style="width:15%"><col style="width:75%"></colgroup>
+  <thead><tr><th>Rek.</th><th>Raaka-arvo</th><th>Nimi tai ehdokkaat</th></tr></thead><tbody id="nHidRows"></tbody></table></div>
+ </section>
+</div>
+<div data-npane="log" hidden>
+ <section>
+  <div class="nhead"><h3>Muutosloki</h3><button id="nLogRefresh" aria-label="Päivitä muutosloki">↻</button></div>
+  <div class="ntablewrap"><table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:17%"><col style="width:10%"><col style="width:13%"><col style="width:12%"></colgroup>
+  <thead><tr><th>Aika</th><th>Rekisteri</th><th>Ennen → uusi</th><th>Takaisinluku</th><th>EEPROM</th><th></th></tr></thead><tbody id="nLogRows"></tbody></table></div>
+ </section>
+</div>
+</div>
