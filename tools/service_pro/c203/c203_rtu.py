@@ -1,0 +1,342 @@
+"""Read-only Ouman C203 1.5.4. One physical adapter, one request in flight."""
+from __future__ import annotations
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import struct
+import threading
+import time
+
+import serial
+from serial.tools import list_ports
+if __package__:
+    from .c203_map import blocks
+else:
+    from c203_map import blocks
+
+BRIDGE = "OpenHVAC-RTU-20261215.3"
+QUICK = {201,203,205,207,209,211,213,215,217,262,272,278,541,720,739}
+VALID = {"quick", "all"}
+
+
+def now():
+    return datetime.now().astimezone().isoformat(timespec="milliseconds")
+
+
+def ports():
+    out = []
+    for p in list_ports.comports():
+        if not p.device.startswith("/dev/cu.usb"):
+            continue
+        bridge = (p.vid,p.pid) == (0x303A,0x1001)
+        if not bridge and p.vid not in (0x0403,0x1A86,0x10C4,0x067B,0x4348):
+            continue
+        out.append({"port":p.device, "bridge":bridge,
+                    "title":("ESP32-S3" if bridge else "USB–RS485")+" · "+p.device})
+    return sorted(out, key=lambda x:(not x["bridge"],x["port"]))
+
+
+def crc(data):
+    n = 0xffff
+    for byte in data:
+        n ^= byte
+        for _ in range(8):
+            n=(n>>1) ^ (0xa001 if n&1 else 0)
+    return n
+
+
+def request(unit,offset,count):
+    if any(type(x) is not int for x in (unit,offset,count)) or not (
+            1<=unit<=247 and 1<=count<=120 and 0<=offset<=65536-count):
+        raise ValueError("Virheellinen rekisteriluku")
+    body=struct.pack(">BBHH",unit,3,offset,count)
+    return body+struct.pack("<H",crc(body))
+
+
+class DeviceException(Exception):
+    def __init__(self,code):
+        self.code=code
+        super().__init__(f"Modbus 0x{code:02X}")
+
+
+class BadCRC(IOError):
+    pass
+
+
+def parse(data,unit,count):
+    if len(data)<5:
+        raise IOError("Vajaa RTU-vastaus")
+    if crc(data):
+        raise BadCRC("CRC-virhe")
+    if data[0]!=unit:
+        raise IOError("Väärä laiteosoite")
+    if data[1]==0x83 and len(data)==5:
+        raise DeviceException(data[2])
+    if data[1]!=3 or data[2]!=2*count or len(data)!=5+2*count:
+        raise IOError("Virheellinen vastaustyyppi tai pituus")
+    return list(struct.unpack(f">{count}H",data[3:-2]))
+
+
+class Reader:
+    def __init__(self,device,unit):
+        self.port=device["port"]
+        self.bridge=device["bridge"]
+        self.unit=unit
+        self.last=0
+        self.active=False
+
+    def __enter__(self):
+        self.usb=serial.Serial(self.port,115200 if self.bridge else 9600,bytesize=8,
+                               stopbits=1,parity="N",timeout=.06,write_timeout=1,exclusive=True)
+        try:
+            if self.bridge:
+                self.console("STATUS","STATUS "+BRIDGE+" ")
+                self.console("PASSIVE","CONFIG ",suffix=" PASSIVE")
+                self.console("CONFIG 9600 8N1","CONFIG 9600 8N1 PASSIVE")
+            self.quiet(.8)
+            if self.bridge:
+                self.active=True
+                self.console("ENABLE_READ","CONFIG 9600 8N1 READ")
+            return self
+        except BaseException:
+            self.__exit__(None,None,None)
+            raise
+
+    def __exit__(self,*args):
+        try:
+            if self.active:
+                self.console("PASSIVE","CONFIG 9600 8N1 PASSIVE")
+        finally:
+            self.usb.close()
+
+    def quiet(self,seconds):
+        until=time.monotonic()+seconds
+        while time.monotonic()<until or self.usb.in_waiting:
+            if self.usb.read(1):
+                raise IOError("Väylällä on muuta liikennettä. Tarkista kytkentä.")
+
+    def lines(self,timeout):
+        until=time.monotonic()+timeout
+        data=bytearray()
+        while time.monotonic()<until:
+            data.extend(self.usb.read_until(b"\n",size=640))
+            if len(data)>640:
+                raise IOError("Virheellinen USB-viesti")
+            if data.endswith(b"\n"):
+                line=data.decode("ascii").strip()
+                data.clear()
+                if line.startswith(("REJECT","UART_ERROR","BUS_BUSY","TX_ERROR")):
+                    raise IOError(line)
+                if line:
+                    yield line
+        raise TimeoutError("USB- tai RTU-vastauksen aikakatkaisu")
+
+    def console(self,cmd,prefix,suffix=""):
+        self.usb.write((cmd+"\n").encode("ascii"))
+        for line in self.lines(1.5):
+            if line.startswith(prefix) and line.endswith(suffix):
+                return
+            if line.startswith("RX "):
+                raise IOError("Väylällä on muuta liikennettä")
+
+    def via_bridge(self,tx,offset,count):
+        self.usb.write(f"READ {self.unit} 3 {offset} {count}\n".encode("ascii"))
+        ack=done=False
+        for line in self.lines(2.2):
+            f=line.split()
+            if f[0]=="TX":
+                if len(f)!=5 or f[2:4]!=["9600","8N1"] or bytes.fromhex(f[4])!=tx:
+                    raise IOError("Lähetyskuittaus poikkeaa pyynnöstä")
+                ack=True
+            elif f[0]=="TX_DONE":
+                done=ack and len(f)==3 and f[-1]=="8"
+            elif f[0]=="RX":
+                if not done or len(f)!=6 or f[2:5]!=["9600","8N1","OK"]:
+                    raise IOError("Virheellinen vastaanottokuittaus")
+                return bytes.fromhex(f[5])
+
+    def direct(self,tx):
+        self.usb.write(tx)
+        self.usb.flush()
+        data=bytearray()
+        end=time.monotonic()+2
+        n=3
+        while time.monotonic()<end:
+            data.extend(self.usb.read(n-len(data)))
+            if len(data)>=3:
+                n=5 if data[1]&0x80 else 5+data[2]
+                if len(data)==n:
+                    return bytes(data)
+        raise TimeoutError("RTU-vastauksen aikakatkaisu")
+
+    def read(self,offset,count):
+        tx=request(self.unit,offset,count)
+        self.quiet(max(0,self.last+.65-time.monotonic()))
+        data=self.via_bridge(tx,offset,count) if self.bridge else self.direct(tx)
+        self.last=time.monotonic()
+        return parse(data,self.unit,count)
+
+
+def decode(p,words):
+    if len(words)!=p["count"]:
+        raise ValueError("Väärä sanamäärä")
+    if p["kind"]=="BLOCK":
+        return None, "30 tietuetta"
+    raw=int.from_bytes(struct.pack(f">{len(words)}H",*words),"big",signed=p["kind"].startswith("S"))
+    value=raw/(10**p["decimals"]) if p["decimals"] else raw
+    enum=dict(item.split("=",1) for item in p["enum"].split(";") if "=" in item)
+    if p["mask"]:
+        return value, "Aktiivinen" if raw & p["mask"] else "Ei aktiivinen"
+    return value,enum.get(str(raw),"")
+
+
+def snapshot(points,records,mode,unit,port):
+    data={}
+    for rec in records:
+        for i in range(rec["count"]):
+            data[rec["start"]+i]=(rec["data"][i] if rec["state"]=="success" else None,rec)
+    rows=[]
+    for p in points:
+        pairs=[data.get(i,(None,{})) for i in range(p["offset"],p["offset"]+p["count"])]
+        words=[w for w,_ in pairs]
+        failed=next((r for w,r in pairs if w is None),None)
+        status="ok"
+        if failed is None:
+            value,text=decode(p,words)
+        else:
+            value,text=None,""
+            status=(f"Modbus 0x{failed['data']:02X}" if failed.get("state")=="exception"
+                    else failed.get("state","Ei luettu"))
+        rows.append(dict(p,words=words,value=value,text=text,status=status,
+                         time=pairs[0][1].get("time")))
+    by_addr={r["address"]:r for r in rows}
+    for reg,circuit in ((203,262),(205,262),(209,278),(211,278),(215,541),(217,541)):
+        r=by_addr.get(reg)
+        if r and r["status"]=="ok":
+            if by_addr.get(circuit,{}).get("value")==0:
+                r["text"]="Ei käytössä"
+            elif r["value"]==-50:
+                r["text"]="Alarajalla"
+    return dict(model="C203",version="1.5.4",mode=mode,unit=unit,port=port,
+                start=records[0]["time"] if records else None,
+                end=records[-1]["time"] if records else None,
+                words=sum(w is not None for w,_ in data.values()),rows=rows,
+                ok=sum(r["status"]=="ok" for r in rows),
+                errors={k:sum(r["state"]==k for r in records)
+                        for k in ("timeout","crc","exception","io")}, requests=len(records))
+
+
+def acquire(reader,points,stop,progress,record):
+    plan=list(blocks(points))
+    def run(batch):
+        if stop.is_set():
+            raise InterruptedError("Luku keskeytettiin")
+        start=batch[0][0]
+        count=sum(n for _,n in batch)
+        state="success"
+        try:
+            result=reader.read(start,count)
+        except DeviceException as exc:
+            state,result="exception",exc.code
+        except (OSError,ValueError) as exc:
+            state="timeout" if isinstance(exc,TimeoutError) else "crc" if isinstance(exc,BadCRC) else "io"
+            record(dict(time=now(),start=start,count=count,state=state,data=str(exc)))
+            raise
+        record(dict(time=now(),start=start,count=count,state=state,data=result))
+        if state=="exception" and len(batch)>1:
+            mid=len(batch)//2
+            run(batch[:mid])
+            run(batch[mid:])
+    progress(0,len(plan))
+    for i,batch in enumerate(plan):
+        run(batch)
+        progress(i+1,len(plan))
+
+
+def save(path,data):
+    temp=path.with_suffix(".tmp")
+    with temp.open("w",encoding="utf-8") as f:
+        os.chmod(temp,0o600)
+        json.dump(data,f,ensure_ascii=False)
+    os.replace(temp,path)
+
+
+class Service:
+    def __init__(self,root,data):
+        self.home=Path(data)/"C203"
+        self.home.mkdir(mode=0o700,parents=True,exist_ok=True)
+        doc=json.loads((Path(root)/"c203.json").read_text(encoding="utf-8"))
+        if doc["model"]!="C203" or doc["version"]!="1.5.4":
+            raise ValueError("Väärä C203-kartta")
+        self.points=doc["points"]
+        self.lock=threading.Lock()
+        self.stop=threading.Event()
+        self.job=None
+        self.state=dict(running=False,done=0,total=0,error="",mode="all")
+
+    def progress(self,done,total):
+        with self.lock:
+            self.state.update(done=done,total=total)
+
+    def worker(self,device,unit,mode):
+        records=[]
+        selected=[p for p in self.points if mode=="all" or p["address"] in QUICK]
+        error=""
+        try:
+            with Reader(device,unit) as bus:
+                acquire(bus,selected,self.stop,self.progress,records.append)
+        except Exception as exc:
+            error=str(exc) or type(exc).__name__
+        try:
+            result=snapshot(selected,records,mode,unit,device["port"])
+            result["error"]=error
+            result["records"]=records
+            save(self.home/"latest.json",result)
+            if not error:
+                save(self.home/(mode+".json"),result)
+        except Exception as exc:
+            error=f"Tallennus epäonnistui. {exc}"
+        finally:
+            with self.lock:
+                self.state.update(running=False,error=error)
+
+    def handle(self,action,d):
+        if action=="ports":
+            return {"ports":ports()}
+        if action=="status":
+            with self.lock:
+                return dict(self.state)
+        if action=="cancel":
+            self.stop.set()
+            return {"ok":True}
+        if action=="result":
+            mode=d.get("mode","all")
+            if mode not in VALID|{"latest"}:
+                raise ValueError("Virheellinen tallenne")
+            path=self.home/(mode+".json")
+            if not path.is_file():
+                return {"rows":[]}
+            return json.loads(path.read_text(encoding="utf-8"))
+        if action!="read":
+            raise ValueError("Vain C203-luku on käytössä")
+        mode=d.get("mode")
+        unit=d.get("unit")
+        if mode not in VALID or type(unit) is not int or not 1<=unit<=247:
+            raise ValueError("Tarkista luku ja osoite 1–247")
+        device=next((x for x in ports() if x["port"]==d.get("port")),None)
+        if not device:
+            raise ValueError("Valittua USB-porttia ei löydy")
+        with self.lock:
+            if self.state["running"]:
+                raise RuntimeError("C203-luku on jo käynnissä")
+            self.stop.clear()
+            self.state=dict(running=True,done=0,total=0,error="",mode=mode)
+            self.job=threading.Thread(target=self.worker,args=(device,unit,mode),daemon=False)
+            self.job.start()
+            return dict(self.state)
+
+    def close(self):
+        self.stop.set()
+        if self.job:
+            self.job.join()

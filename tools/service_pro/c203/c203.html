@@ -1,0 +1,59 @@
+<div data-workspace="c203" id="c203" hidden>
+<style>
+#c203{font-variant-numeric:tabular-nums;--c-ok:#3dd6a8;--c-warn:#ffb866;--c-quiet:color-mix(in srgb,var(--panel),var(--fg) 5%)}
+:root[data-theme=light] #c203{--c-ok:#087657;--c-warn:#9b5200}
+#c203 [hidden]{display:none!important}
+#c203 section{padding:16px 18px;border-radius:13px;border:1px solid var(--line)}
+#c203 button,#c203 input,#c203 select{margin:0;width:auto;font-size:13px;min-height:34px;padding:7px 11px}
+#c203 button{font-weight:550;white-space:nowrap;cursor:pointer;background:var(--c-quiet);color:var(--fg);border:1px solid var(--line)}
+#c203 button:disabled{opacity:.5;cursor:default}
+#c203 #cQuick{color:white;background:#096ad5;border-color:#096ad5}
+#c203 .cbar{display:flex;flex-flow:row wrap;gap:8px;align-items:center}
+#c203 .chead{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 14px}
+#c203 .ctag{font-size:12px;border-radius:16px;background:color-mix(in srgb,var(--c-ok) 11%,transparent);color:var(--c-ok);padding:4px 11px;font-weight:650}
+#c203 .cminor,#c203 small{color:var(--muted);font-size:12px}
+#c203 small{display:block;line-height:1.55;overflow-wrap:anywhere}
+#c203 #cPort{max-width:290px;min-width:140px}
+#c203 #cAddr{width:64px}
+#c203 #cNote{font-size:13px;margin-top:12px;line-height:1.55}
+#c203 .cwarn{color:var(--c-warn)}
+#c203 progress{width:100%;height:7px;margin:12px 0 0;accent-color:var(--c-ok)}
+#c203 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#c203 .cmetric{padding:14px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+#c203 .cmetric strong{display:block;font-size:clamp(22px,2.1vw,30px);letter-spacing:-.7px;font-weight:620;line-height:1.35;margin:5px 0}
+#c203 .cmetric strong span{font-size:.61em;color:var(--muted);font-weight:500;letter-spacing:0}
+#c203 .cmetric b{font-size:13px;font-weight:550}
+#c203 .cmetric svg{display:inline-block;width:16px;height:16px;margin-right:6px;vertical-align:-3px}
+#c203 .ctable{max-height:51vh;overflow:auto;margin-top:10px;border-top:1px solid var(--line)}
+#c203 #cData{min-width:0;width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0}
+#c203 th,#c203 td{text-align:left;padding:9px 10px;overflow-wrap:anywhere;white-space:normal;vertical-align:top;border-bottom:1px solid var(--line);font-size:13px}
+#c203 th{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:12px}
+#c203 td strong{font-weight:600}
+#c203 td:nth-child(3){color:var(--cyan)}
+#c203 tr:hover td{background:var(--c-quiet)}
+#c203 h3{margin:0;font-size:17px}
+#c203 input[type=search]{width:clamp(200px,23vw,370px);flex:1}
+#c203 details{border:0;margin:0;background:transparent;padding:0}
+#c203 summary{font-size:12px;color:var(--cyan);cursor:pointer}
+#c203 code{font-size:11px}
+@media(max-width:1050px){#c203 .cgrid{grid-template-columns:repeat(2,1fr)}#c203 .cmetric{padding:9px 13px}}
+</style>
+<section>
+ <div class="chead"><div class="cbar"><b>C203 · 1.5.4</b><span class="cminor">Modbus RTU · 9600 8N1 · COM2</span></div><span class="ctag">Vain luku · FC03</span></div>
+ <div class="cbar"><select id="cPort" aria-label="USB-sarjaportti"></select><button id="cRefresh" title="Hae USB-portit" aria-label="Hae USB-portit">↻</button>
+ <label for="cAddr" style="margin:0">Osoite</label><input id="cAddr" value="10" type="number" min="1" max="247">
+ <button id="cQuick">Lue mittaukset</button><button id="cAll">Lue kaikki 764 pistettä</button><button id="cCancel" hidden>Keskeytä</button></div>
+ <div id="cNoPort" class="cminor" hidden style="margin-top:10px">Kytke USB-sovitin ja päivitä portit painikkeella ↻. Voit tarkastella tallennetta ilman laitetta.</div>
+ <progress id="cProgress" hidden></progress><div id="cNote" role="status" aria-live="polite"></div>
+</section>
+<div class="cgrid" id="cMetrics"></div>
+<section>
+ <div class="chead"><h3>Rekisterit</h3><div class="cbar"><button id="cSaved">Avaa koko kartan tallenne</button><button id="cExport">Vie CSV</button><button id="cJson">Vie JSON</button></div></div>
+ <div class="cbar"><input id="cQuery" type="search" placeholder="Hae nimeä tai rekisteriä" aria-label="Hae rekisteriä">
+ <select id="cGroup" aria-label="Pisteryhmä"></select>
+ <select id="cFilter" aria-label="Tila"><option value="">Kaikki tilat</option><option value="fault">Lukuvirheet</option><option value="alarm">Aktiiviset hälytykset</option></select><span class="cminor" id="cCount"></span></div>
+ <div id="cInfo" class="cminor" style="margin-top:10px"></div>
+ <div class="ctable"><table id="cData"><colgroup><col style="width:13%"><col style="width:35%"><col style="width:21%"><col style="width:17%"><col style="width:14%"></colgroup>
+ <thead><tr><th>Rek. / PDU</th><th>Piste</th><th>Arvo</th><th>Raakasanat</th><th>Luettu</th></tr></thead><tbody id="cRows"></tbody></table></div>
+</section>
+</div>
