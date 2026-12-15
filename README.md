@@ -1,9 +1,9 @@
 # Open-HVAC
 
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
-Local, open-source tools for reading and controlling Ouman heating controllers. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, source-available tools for reading and controlling Ouman heating controllers. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy.
 
@@ -134,4 +134,6 @@ Reports from other controllers, firmware versions and connection types are welco
 
 ## License
 
-[MIT](LICENSE). Ouman device templates and manuals referenced here belong to Ouman Oy and are not redistributed; the map generators download them from Ouman's public site.
+The current version of OpenHVAC is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX: `PolyForm-Noncommercial-1.0.0`). Personal, hobby and other permitted uses are allowed under the license. Commercial use outside the permitted purposes, including paid customer installations and commercial monitoring services, requires a separate license from the copyright holder. For commercial licensing inquiries, contact [Petteri Arte](https://github.com/artepe).
+
+Previously released MIT-licensed versions remain subject to their original license. Third-party materials and dependencies remain subject to their respective licenses. Ouman device templates and manuals referenced here belong to Ouman Oy and are not redistributed; the map generators download them from Ouman's public site.
