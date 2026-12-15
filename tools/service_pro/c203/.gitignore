@@ -1,0 +1,8 @@
+c203.json
+*.xml
+*.csv
+*.jsonl
+*.log
+*.app/
+C203/
+firmware/build/

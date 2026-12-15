@@ -8,6 +8,7 @@ Independent project, not affiliated with Ouman Oy.
 | --- | --- | --- |
 | [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
 | [Ouflex](#ouflex) | Modbus TCP and native RPC | Stable Home Assistant integration and separate Python RPC client |
+| [C203 1.5.4](tools/service_pro/c203/README.md) | Modbus RTU over USB or ESP32-S3 | Read-only Service Pro view, register export and CLI |
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
@@ -39,7 +40,9 @@ The [native library](ouman_native) uses 4800 baud, 8N1. Native serial reads were
 
 ## 203 family
 
-[ouman_203.py](ouman_203.py) contains register metadata. Supply your own Modbus client. EH-203 requires a MODBUS-200 interface or equivalent gateway. Its native serial port alone does not provide Modbus. The EH-203 subset covers firmware 1.22 and later 1.x versions and 2.x. A203, S203 and C203 each have separate tables for the versions in `VERSIONS`. Physical verification is pending.
+The [C203 1.5.4 RTU reader](tools/service_pro/c203/README.md) uses the manufacturer’s version-specific XML files and supports an optional macOS Service Pro add-on. Its temperature measurements use signed 32-bit values in two words. The existing C203 3.0.10 tables use different offsets and widths. Check the application version before choosing a profile.
+
+[ouman_203.py](ouman_203.py) contains register metadata. Supply your own Modbus client. EH-203 requires a MODBUS-200 interface or equivalent gateway. Its native serial port alone does not provide Modbus. The EH-203 subset covers firmware 1.22 and later 1.x versions and 2.x. A203, S203 and C203 each have separate tables for the versions in `VERSIONS`. Physical verification of these register subsets is pending.
 
 ```python
 from ouman_203 import eh203_profile
