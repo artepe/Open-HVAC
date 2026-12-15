@@ -1,11 +1,14 @@
 {
   "domain": "ouman_eh800",
   "name": "Ouman EH-800B / EH-800 USB",
-  "version": "0.1.3",
+  "codeowners": [
+    "@artepe"
+  ],
   "documentation": "https://github.com/artepe/Open-HVAC/blob/main/docs/EH800B_USB.md",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/artepe/Open-HVAC/issues",
   "requirements": [
     "pyserial==3.5"
   ],
-  "codeowners": [],
-  "iot_class": "local_polling"
+  "version": "1.0.0"
 }

@@ -1,0 +1,18 @@
+# Security policy
+
+## Reporting a vulnerability
+
+Please report security problems privately through [GitHub security advisories](https://github.com/artepe/Open-HVAC/security/advisories/new) rather than in a public issue. You should get an answer within a week.
+
+## Scope
+
+Open-HVAC talks to heating controllers on a local network or over USB. Relevant problems include:
+
+- a way to send commands outside a tool's allow-list (for example file, format, boot or firmware commands)
+- a write that skips the limit, current-value or readback checks
+- leaking credentials, site details or controller backups into logs, exports or the repository.
+
+## Deployment advice
+
+- Keep controllers on an isolated network. Do not expose Modbus TCP, FTP or the Ouflex RPC port to the internet.
+- Keep controller exports, backups, logs and credentials outside the repository.

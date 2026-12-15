@@ -23,6 +23,21 @@ Firmware V3.1.3, over the service USB port, December 2026:
 
 The details are in [EH800B_USB_PROTOCOL.md](../../EH800B_USB_PROTOCOL.md).
 
+## C203
+
+Application 1.5.4 on Ouflex C 4.3.4, December 2026:
+
+- Modbus RTU through the ESP32-S3 bridge: 763 of 764 points in one full pass, no timeouts or CRC errors. Details in the [C203 guide](../../../tools/service_pro/c203/README.md#validation).
+- COM5 Mini-USB: 749 of 749 mapped points; 348 of 349 settings matched the Modbus read. Details in [USB.md](../../../tools/service_pro/c203/USB.md).
+- Setting writes use FC16 over Modbus and `SETVALUE` over USB, the same console command verified on the S203.
+
+## S203
+
+S203 16M, application 3.0.10 on Ouflex C 5.1.30, over Mini-USB:
+
+- All 640 mapped points read without errors.
+- `SETVALUE` and `SETVALUESTRUCT` writes on real and enumerated settings, out-of-range rejection by the controller, readback and restore; 314 settings compared before and after with no differences. Details in [USB.md](../../../tools/service_pro/s203/USB.md).
+
 ## Counting exported records
 
 `ouman_counts.py` counts records in a local export without printing names or values. Useful for checking that an export is complete before you compare it with anything.

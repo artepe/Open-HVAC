@@ -4,12 +4,12 @@
 
 ## Status
 
-**v0.1.3 is the stable version.**
+**Version 1.0.0** (part of Open-HVAC 1.0.0).
 
 - The commands it uses (`MEASUREMENTS`, `GET PROPERTY`, `SET PROPERTY`) were tested on an EH-800B with firmware V3.1.3 in December 2026, along with the rest of the USB shell. Every numeric setting was written, read back and set back. The [protocol reference](EH800B_USB_PROTOCOL.md) has the details.
 - The 15 number entities use the same property numbers, names and limits as the controller's own property list.
 - The USB driver is covered by unit tests.
-- v0.1.3 fixes three problems in v0.1.2. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. A late reply to an earlier command no longer hides the reply the driver is waiting for.
+- Compared with v0.1.2, this version fixes three problems. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. A late reply to an earlier command no longer hides the reply the driver is waiting for.
 - v0.1.2 stays on the [`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) branch.
 
 ## What it provides
