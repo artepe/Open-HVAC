@@ -1,4 +1,4 @@
-"""Executor-based Ouflex coordinator with one lock for polling and writes."""
+"""Polls the mapped points. Polling and writes share one lock."""
 from __future__ import annotations
 import asyncio
 from datetime import timedelta
@@ -9,7 +9,7 @@ from pathlib import Path
 
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from .modbus import Client
-from .pointmap import load_map, decode, map_digest
+from .pointmap import load_map, decode
 from .session import Session
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,14 +36,12 @@ class OuflexCoordinator(DataUpdateCoordinator):
         self.point_errors = {}
         self.last_write = None
         self.last_events = []
-        policy = json.loads(entry.options.get('write_policy', '{}'))
-        if not isinstance(policy, dict):
-            raise ValueError('Write policy must be a JSON object')
         self.write_enabled = entry.options.get('allow_writes', True) is True
         self.client = Client(entry.data['host'], entry.data.get('port', 502),
                              entry.data.get('unit_id', 1), 3, self._audit)
-        self.session = Session(self.client, self.doc, self.points, policy,
-                               self.write_enabled, physical=True, mapped_controls=True)
+        # The map decides what is writable; ouflex_lab.py keeps the separate policy file.
+        self.session = Session(self.client, self.doc, self.points, {},
+                               self.write_enabled, mapped_controls=True)
 
     def _audit(self, event):
         # Audit failures propagate and prevent write attempts at intent phase.
@@ -56,7 +54,7 @@ class OuflexCoordinator(DataUpdateCoordinator):
 
     def can_write(self, point):
         try:
-            self.session.permitted(point.key, require_physical=True)
+            self.session.permitted(point.key)
             return point.manual_reg is None
         except ValueError:
             return False
@@ -64,13 +62,21 @@ class OuflexCoordinator(DataUpdateCoordinator):
     def _poll(self):
         values, errors = {}, {}
         self.client.events.clear()
-        for point in self.points:
-            try:
-                raw = self.client.read(point.offset, point.count, point.function,
-                                       name=point.name, datatype=point.kind, decoder=lambda raw: decode(raw, point))
-                values[point.key] = decode(raw, point)
-            except Exception as err:
-                errors[point.key] = str(err)
+        # Only write transactions go to the persistent journal. Polling every
+        # point would otherwise grow the file without limit. Writes hold the
+        # same lock, so the callback cannot be missing during a write.
+        audit, self.client.audit = self.client.audit, None
+        try:
+            for point in self.points:
+                try:
+                    raw = self.client.read(point.offset, point.count, point.function,
+                                           name=point.name, datatype=point.kind,
+                                           decoder=lambda raw, point=point: decode(raw, point))
+                    values[point.key] = decode(raw, point)
+                except Exception as err:
+                    errors[point.key] = str(err)
+        finally:
+            self.client.audit = audit
         self.point_errors = errors
         self.last_events = self.client.events[-256:]
         return values

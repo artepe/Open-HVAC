@@ -1,15 +1,15 @@
-"""Adapter for observed Ounet controllertemplate XML, not arbitrary vendor XML.
+"""Convert an Ounet controllertemplate XML file into a point map.
 
-Address indices are documented one-based. Access levels are retained as evidence,
-never translated into authorization. Calendar structures remain raw read ranges.
-No targetdetails (site/person/address) are exported.
+Ounet addresses are one-based. Read and write access levels are kept as metadata,
+but every imported point is read-only. Calendars are kept as raw register ranges.
+Site and owner details in the XML are not copied.
 """
 from dataclasses import asdict
 import hashlib
+import json
 import xml.etree.ElementTree as ET
 
 from .pointmap import Point, load_map
-import json
 
 
 def import_ounet(text, *, firmware, source='FTP /files/ounetDescrFile_fi-FI.xml'):
@@ -36,7 +36,7 @@ def import_ounet(text, *, firmware, source='FTP /files/ounetDescrFile_fi-FI.xml'
                 continue
             alarm = a.get('pointtype') == '14'
             if alarm:
-                # Explicit packed alarm masks establish a 16-bit holding word.
+                # Alarm points are 16-bit words with active=bit 0 and unacknowledged=bit 1.
                 if a.get('mask') != '1' or a.get('addressackmask') != '2':
                     raise ValueError('Unsupported alarm layout')
                 kind = 'u16'

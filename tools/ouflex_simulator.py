@@ -105,7 +105,7 @@ class Handler(socketserver.BaseRequestHandler):
                 return
             tid = tid + 1 if model.bad_transaction else tid
             packet = struct.pack('>HHHB', tid, 0, len(reply)+1, unit) + reply
-            # Deliberate fragmentation exercises exact-read implementation.
+            # Send in two pieces to test reassembly of split TCP reads.
             self.request.sendall(packet[:4])
             self.request.sendall(packet[4:])
         except Exception:

@@ -1,4 +1,4 @@
-"""Explicit map import; connection validation only uses reads."""
+"""Config and options flow. Setup only reads from the controller."""
 from __future__ import annotations
 import json
 import voluptuous as vol
@@ -6,7 +6,7 @@ from homeassistant import config_entries
 from homeassistant.helpers import selector
 from . import DOMAIN
 from .modbus import Client
-from .pointmap import load_map, map_digest
+from .pointmap import load_map
 from .ftp_map import fetch_application_map
 
 
@@ -39,7 +39,7 @@ class OuflexFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     '%s:%s:%s' % (data['host'], data['port'], data['unit_id']))
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
-                    title='Open HVAC · ' + doc['identity']['model'], data=data)
+                    title='Ouflex ' + data['host'], data=data)
             except (ValueError, KeyError, TypeError, json.JSONDecodeError):
                 errors['base'] = 'invalid_map'
             except Exception:
@@ -71,7 +71,7 @@ class OuflexOptions(config_entries.OptionsFlow):
                     updated = {**self.config_entry.options,
                                'map_json': json.dumps(doc, ensure_ascii=False),
                                'selected_points': [p.key for p in points],
-                               'allow_writes': False, 'write_policy': '{}'}
+                               'allow_writes': False}
                     return self.async_create_entry(title='', data=updated)
                 except Exception:
                     errors['base'] = 'ftp_import_failed'
@@ -112,8 +112,7 @@ class OuflexOptions(config_entries.OptionsFlow):
                     raise ValueError('At most 256 points')
                 updated = {**self.config_entry.options, 'map_json': json.dumps(doc),
                            'selected_points': [p.key for p in points],
-                           'allow_writes': self.config_entry.options.get('allow_writes', True),
-                           'write_policy': self.config_entry.options.get('write_policy', '{}')}
+                           'allow_writes': self.config_entry.options.get('allow_writes', True)}
                 return self.async_create_entry(title='', data=updated)
             except (ValueError, TypeError, KeyError):
                 errors['base'] = 'invalid_map'
@@ -123,20 +122,9 @@ class OuflexOptions(config_entries.OptionsFlow):
         }))
 
     async def async_step_write_access(self, user_input=None):
-        errors = {}
         if user_input is not None:
-            try:
-                policy = json.loads(user_input['write_policy'])
-                doc, _ = load_map(self.config_entry.options.get('map_json', self.config_entry.data['map_json']))
-                if not isinstance(policy, dict):
-                    raise ValueError('Policy must be an object')
-                if user_input['allow_writes'] and policy and (policy.get('map_sha256') != map_digest(doc)
-                    or policy.get('identity') != doc['identity']):
-                    raise ValueError('Policy identity/digest mismatch')
-                return self.async_create_entry(title='', data={**self.config_entry.options, **user_input})
-            except (ValueError, TypeError, AttributeError):
-                errors['base'] = 'invalid_policy'
-        return self.async_show_form(step_id='write_access', errors=errors, data_schema=vol.Schema({
+            options = {k: v for k, v in self.config_entry.options.items() if k != 'write_policy'}
+            return self.async_create_entry(title='', data={**options, **user_input})
+        return self.async_show_form(step_id='write_access', data_schema=vol.Schema({
             vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', True)): bool,
-            vol.Required('write_policy', default=self.config_entry.options.get('write_policy', '{}')): str,
         }))

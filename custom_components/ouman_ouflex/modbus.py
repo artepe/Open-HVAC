@@ -1,7 +1,6 @@
-"""Small dependency-free Modbus TCP transport. Each request owns one socket.
+"""Minimal Modbus TCP client. Opens a new socket for each request and does not retry.
 
-No RTU-over-TCP guessing, retries, discovery writes, or implicit address offsets.
-The Ouflex gateways use TCP MBAP framing; unit identifies the RTU destination.
+Addresses are zero-based wire offsets. The unit ID selects the device behind a gateway.
 """
 from __future__ import annotations
 

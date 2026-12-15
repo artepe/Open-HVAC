@@ -1,7 +1,6 @@
-"""Strict normalized map plus explicit-field CSV/XML adapters.
+"""Point map format, register decoding and CSV/XML import.
 
-Vendor schemas vary. Unknown fields are retained, never interpreted as addresses.
-Imported permissions describe documentation, not a verified write authorization.
+Unknown columns are kept in metadata and never used as addresses.
 """
 from __future__ import annotations
 import csv
@@ -160,7 +159,7 @@ def map_digest(doc):
                                      ensure_ascii=False).encode()).hexdigest()
 
 
-# Only explicit columns; never infer a register from an unrelated ID.
+# Column names accepted as aliases for Point fields.
 ALIASES = {
     'technicalname': 'key', 'description': 'name', 'modbusreg': 'address',
     'registertype': 'area', 'addressformat': 'kind', 'desimals': 'decimals',
@@ -205,7 +204,7 @@ def import_rows(text, format, *, identity, address_base, source):
                     normalized[key] = v
                 else:
                     extras[str(k)] = v
-            # Address base is an operator decision, never imported silently.
+            # The address base comes from the caller, not from the file.
             normalized.update(address_base=address_base, source=source, metadata={'source_row': row, 'extra': extras})
             for k in ('address', 'decimals', 'manual_reg'):
                 if k in normalized:
