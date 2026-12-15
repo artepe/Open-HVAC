@@ -40,11 +40,16 @@ def install(source,output,docs,swift=None):
             work=Path(tmp)/"swift"
             shutil.copytree(swift,work)
             main=work/"OpenHVACApp.swift"
-            edit(main,"        .defaultLaunchBehavior(.suppressed)\n","")
-            edit(main,".defaultSize(width: 1280, height: 815)",
-                 ".defaultSize(width: 1280, height: 815)\n        .defaultLaunchBehavior(.suppressed)")
-            edit(main,'Window("OpenHVAC Service Pro", id: "service")',
-                 'Window("OpenHVAC Service Pro · C203", id: "service")')
+            # SwiftUI launches the first declared window. Put Service Pro first
+            # and leave the engineering workspace available from its toolbar.
+            text=main.read_text(encoding="utf-8")
+            studio=text.index('        Window("OpenHVAC Service Pro · Ouflex Engineering Studio"')
+            service=text.index('        Window("OpenHVAC Service Pro", id: "service")',studio)
+            end=text.index("\n    }",service)
+            secondary=text[studio:service].rstrip()+"\n        .defaultLaunchBehavior(.suppressed)"
+            primary=text[service:end].replace(".defaultLaunchBehavior(.suppressed)",".defaultLaunchBehavior(.presented)")
+            primary=primary.replace('Window("OpenHVAC Service Pro",','Window("OpenHVAC Service Pro · C203",')
+            main.write_text(text[:studio]+primary+"\n"+secondary+text[end:],encoding="utf-8")
             subprocess.run(["swiftc","-parse-as-library",*sorted(work.glob("*.swift")),
                             "-o",contents/"MacOS"/plist["CFBundleExecutable"]],check=True)
         for name in ("c203_rtu.py","c203_map.py","c203.js"):
