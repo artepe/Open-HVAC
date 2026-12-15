@@ -26,14 +26,14 @@ The document uses one-based addresses. The transport subtracts one exactly once.
 
 ## Get the version-specific map
 
-Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_fi-FI.xml) and [Finnish PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_fi.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
+Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install pyserial==3.5
 base=https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154
 curl -fLSO "$base/C203_1.5.4_RTU.xml"
-curl -fLSO "$base/C203_1.5.4_Ounet_fi-FI.xml"
+curl -fLSO "$base/C203_1.5.4_Ounet_en-GB.xml"
 .venv/bin/python c203_map.py . c203.json
 .venv/bin/python -m serial.tools.list_ports -v
 ```
@@ -57,13 +57,13 @@ This add-on expects an existing local 0.8 Studio build with the EH-800 view and 
 .venv/bin/python build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro C203.app" .
 ```
 
-Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Lue mittaukset** reads the 15-point overview. **Lue kaikki 764 pistettä** captures all mapped values. **Avaa koko kartan tallenne** restores the last full snapshot. Filters affect the table. Both export buttons use the complete displayed snapshot.
+Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Read measurements** reads the 15-point overview. **Read all 764 points** captures all mapped values. **Open full-map snapshot** restores the last full snapshot. Filters affect the table. Both export buttons use the complete displayed snapshot.
 
 ## Change settings
 
 The map marks 360 points as writable: 297 numeric settings (Ounet point type 13, with the vendor's minimum and maximum) and 63 selections (point type 12, enumerated, for example control modes). Measurements, outputs, alarms, the clock and schedules are not writable here.
 
-In Service Pro, writable rows show a **Muuta** button after a read. From Python:
+In Service Pro, writable rows show a **Change** button after a read. From Python:
 
 ```python
 from c203_rtu import Reader, ports, set_point

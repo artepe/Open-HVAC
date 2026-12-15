@@ -49,7 +49,7 @@ with Session("/dev/cu.usbmodem0001A00000001", write=True) as s:
 
 ## Sources
 
-- Ouflex M BA user manual (YM0014E v2.11): "USB-laite -liitin: Työkalun online yhteys, COM5".
+- Ouflex M BA user manual (YM0014E v2.11): "USB device connector: online connection for the tool, COM5" (translated from Finnish).
 - Ouflex BA Tool user manual (YM0009C): COM5 is Mini USB, fixed at 115200 (p. 36). Process monitoring and trend monitoring over the USB COM port use the "Ouman API" protocol and need the same application in the tool and the device (p. 55–56).
 - Modbus guide (YM0105): C203, S203, H23, Ouflex M and Ouflex M BA run on the Ouflex C platform. RS-485 terminals 21–23 carry Modbus RTU.
 - Ouflex BA Tool 2.130 (local analysis of `OuFlexDevice.dll`): `CDeviceConnection.ReadOu6000Property` sends `GETVALUESTRUCT {0} {1}\r`. Port discovery opens Windows serial-device COM ports at 115200 8N1 and sends `GETVALUE 1 31`.

@@ -7,7 +7,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 First release with all supported controllers in one place and writes enabled on every transport that has a known write command.
 
 ### Added
-- C203 1.5.4: setting writes over Modbus RTU (FC16) and over the COM5 Mini-USB console (`SETVALUE`). 360 settings and selections are writable; the Service Pro view has a **Muuta** button for them.
+- C203 1.5.4: setting writes over Modbus RTU (FC16) and over the COM5 Mini-USB console (`SETVALUE`). 360 settings and selections are writable; the Service Pro view has a **Change** button for them.
 - ESP32-S3 RS-485 bridge firmware 20261215.4 with a `WRITE` command (FC16, one to four registers).
 - S203 16M 3.0.10: Mini-USB console tool and point map (640 points, 618 with a Modbus register); `s203_usb.py set` changes a setting and keeps it.
 - C203 1.5.4: Modbus RTU reader, COM5 USB reader, Service Pro add-on and map generator.
@@ -18,7 +18,8 @@ First release with all supported controllers in one place and writes enabled on 
 ### Changed
 - Ouflex: settings and selections in Ounet/FTP imports become number and select entities; CSV rows marked RW with limits become number entities. Refreshing the map from FTP keeps the write option as it was. The separate write policy JSON is no longer used by the Home Assistant integration.
 - EH-800B: number entities show the controller's real values (read with `GET PROPERTY` every five minutes) instead of built-in starting values.
-- README rewritten; documentation in plain English.
+- Everything is in English: documentation, tool messages, the C203 Service Pro view, and the C203 and S203 point maps (generated from Ouman's English device templates; S203 keeps the Finnish name as `name_fi`). The Ouflex FTP import prefers the controller's English point description.
+- Each controller has its own release archive (`tools/release/build_releases.py`, notes in `docs/releases/`).
 
 ### Fixed
 - EH-800B: the sensor platform failed to start on current Home Assistant because it called a config-entry-only refresh from a YAML platform.

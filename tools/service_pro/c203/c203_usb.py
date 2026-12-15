@@ -64,7 +64,7 @@ def check(cmd, write=False):
     if isinstance(cmd, str) and (any(r.fullmatch(cmd) for r in _ALLOWED)
                                  or (write and _WRITE.fullmatch(cmd))):
         return cmd
-    raise Refused("Komento ei ole sallittu: %r" % (cmd,))
+    raise Refused("Command not allowed: %r" % (cmd,))
 
 
 def ports():
@@ -80,9 +80,9 @@ def parse_struct(line, obj, prop):
     """Parse '<obj> <prop>:<type>#<flags>#<payload>' from GETVALUESTRUCT."""
     m = re.fullmatch(r"(\d+) (\d+):(\d+)#(\d+)#(.*)", line)
     if not m:
-        raise DeviceError("Tuntematon vastaus: %r" % line[:80])
+        raise DeviceError("Unknown response: %r" % line[:80])
     if (int(m[1]), int(m[2])) != (obj, prop):
-        raise DeviceError("Vastaus kuuluu toiselle pisteelle: %r" % line[:80])
+        raise DeviceError("Response belongs to another point: %r" % line[:80])
     dtype, flags, payload = int(m[3]), int(m[4]), m[5]
     if dtype == 8:          # REAL, printed with three decimals
         value = float(payload.split("#", 1)[0])
@@ -91,7 +91,7 @@ def parse_struct(line, obj, prop):
     elif dtype == 10:       # character string: {size#length#text}
         s = re.fullmatch(r"\{(\d+)#(\d+)#(.*)\}#?", payload)
         if not s or len(s[3]) != int(s[2]):
-            raise DeviceError("Virheellinen merkkijono: %r" % line[:80])
+            raise DeviceError("Invalid string: %r" % line[:80])
         value = s[3]
     else:
         value = None        # kept raw; not yet observed on this controller
@@ -109,7 +109,7 @@ class Session:
 
     def __enter__(self):
         if not any(p["port"] == self.port for p in ports()):
-            raise IOError("Porttia ei löydy tai se ei ole C203:n COM5 (2764:1770)")
+            raise IOError("Port not found or not a C203 COM5 port (2764:1770)")
         s = serial.Serial()
         s.port, s.baudrate, s.bytesize, s.parity, s.stopbits = self.port, BAUD, 8, "N", 1
         s.timeout, s.write_timeout = 0.05, 2
@@ -142,7 +142,7 @@ class Session:
         while time.monotonic() - sent < self.timeout:
             data.extend(self.usb.read(512))
             if len(data) > 8192:
-                raise DeviceError("Liian pitkä vastaus")
+                raise DeviceError("Response too long")
             while b"\r\n" in data:
                 raw, _, rest = bytes(data).partition(b"\r\n")
                 data = bytearray(rest)
@@ -156,7 +156,7 @@ class Session:
                         raise DeviceError("ERROR")
                     return lines
         self._log(cmd=cmd, reply=lines, ms=None, error="timeout")
-        raise TimeoutError("COM5-vastauksen aikakatkaisu (%s)" % cmd)
+        raise TimeoutError("COM5 response timeout (%s)" % cmd)
 
     def struct(self, obj, prop):
         line = self.command("GETVALUESTRUCT %d %d" % (obj, prop))[0]
@@ -168,19 +168,19 @@ class Session:
 def format_value(p, value):
     """Engineering value -> SETVALUE argument. Raises if the point is not a writable setting."""
     if not p.get("writable") or not p.get("objectid"):
-        raise ValueError("%s ei ole kirjoitettava asetus" % p["name"])
+        raise ValueError("%s is not a writable setting" % p["name"])
     if type(value) not in (int, float) or value != value:
-        raise ValueError("Arvon pitää olla luku")
+        raise ValueError("The value must be a number")
     enum = dict(item.split("=", 1) for item in p.get("enum", "").split(";") if "=" in item)
     if enum:
         if value != int(value) or str(int(value)) not in enum:
-            raise ValueError("Sallitut arvot: %s" % p["enum"])
+            raise ValueError("Allowed values: %s" % p["enum"])
         return str(int(value))
     if not p["min"] <= value <= p["max"]:
-        raise ValueError("Arvo %s on rajojen %g…%g ulkopuolella" % (value, p["min"], p["max"]))
+        raise ValueError("%s is outside %g…%g" % (value, p["min"], p["max"]))
     dec = p.get("decimals", 0)
     if abs(round(value * 10 ** dec) - value * 10 ** dec) > 1e-6:
-        raise ValueError("Tarkkuus on %d desimaalia" % dec)
+        raise ValueError("Precision is %d decimals" % dec)
     return "%.*f" % (dec, value) if dec else str(int(round(value)))
 
 
@@ -190,14 +190,14 @@ def set_point(session, p, value, expected):
     obj, prop = p["objectid"], p["propertyid"]
     before = session.struct(obj, prop)["value"]
     if expected is not None and abs(before - expected) > 1e-9:
-        raise ValueError("Nykyinen arvo on %s, ei %s. Mitään ei kirjoitettu." % (before, expected))
+        raise ValueError("Current value is %s, not %s. Nothing was written." % (before, expected))
     if before != value:
         reply = session.command("SETVALUE %d %d %s" % (obj, prop, arg))[0]
         if reply != "OK":
-            raise DeviceError("Säädin vastasi %r" % reply[:80])
+            raise DeviceError("Controller answered %r" % reply[:80])
     after = session.struct(obj, prop)["value"]
     if after is None or abs(after - value) > 1e-9:
-        raise IOError("Takaisinluku %s poikkeaa kirjoitetusta arvosta %s. Tarkista säädin." % (after, value))
+        raise IOError("Readback %s differs from the written value %s. Check the controller." % (after, value))
     return dict(address=p["address"], name=p["name"], before=before, value=after, time=now())
 
 
@@ -225,7 +225,7 @@ def decode(p, r):
     if r["type"] == 29 and str(value) in enum:
         text = enum[str(value)]
     if p.get("pointtype") == 14:
-        text = "Ei hälytystä" if value == 0 else "Hälytystila %s" % value
+        text = "No alarm" if value == 0 else "Alarm state %s" % value
     return value, text
 
 
@@ -241,14 +241,14 @@ def acquire(session, points, stop, progress):
     progress(0, len(points))
     for i, p in enumerate(points):
         if stop.is_set():
-            raise InterruptedError("Luku keskeytettiin")
+            raise InterruptedError("Read cancelled")
         row = dict(p, time=now(), raw="", type=None, value=None, text="", status="ok")
         try:
             r = session.struct(p["objectid"], p["propertyid"])
             row.update(raw=r["raw"], type=r["type"], flags=r["flags"])
             row["value"], row["text"] = decode(p, r)
             if r["value"] is None:
-                row["status"] = "tyyppi %d" % r["type"]
+                row["status"] = "type %d" % r["type"]
         except DeviceError as exc:
             row["status"] = str(exc)
         rows.append(row)
@@ -262,9 +262,9 @@ def snapshot(info, rows, mode, port, start, error, log):
         r = by.get(reg)
         if r and r["status"] == "ok":
             if by.get(circuit, {}).get("value") == 0:
-                r["text"] = "Ei käytössä"
+                r["text"] = "Not in use"
             elif r["value"] is not None and r["value"] <= -50:
-                r["text"] = "Alarajalla"
+                r["text"] = "At lower limit"
     return dict(model="C203", version=MAP_VERSION, transport="COM5 USB", mode=mode, port=port,
                 identity=info, start=start,
                 end=now(), rows=rows, ok=sum(r["status"] == "ok" for r in rows),
@@ -288,10 +288,10 @@ class Service:
         self.home.mkdir(mode=0o700, parents=True, exist_ok=True)
         doc = json.loads((Path(root) / "c203.json").read_text(encoding="utf-8"))
         if doc["model"] != "C203" or doc["version"] != MAP_VERSION:
-            raise ValueError("Väärä C203-kartta")
+            raise ValueError("Wrong C203 map")
         self.points = doc["points"]
         if not any(p.get("objectid") for p in self.points):
-            raise ValueError("C203-kartasta puuttuvat objektitunnukset")
+            raise ValueError("The C203 map has no object references")
         self.lock = threading.Lock()
         self.stop = threading.Event()
         self.job = None
@@ -308,7 +308,7 @@ class Service:
             with Session(port, log.append) as s:
                 info = identity(s)
                 if info.get("description") != "C203" or info.get("application") != MAP_VERSION:
-                    raise ValueError("Laite ei ole C203 %s (laite: %s %s). Kartta ei sovi."
+                    raise ValueError("The device is not a C203 %s (device: %s %s). The map does not fit."
                                      % (MAP_VERSION, info.get("description"), info.get("application")))
                 rows = acquire(s, selected(self.points, mode), self.stop, self.progress)
         except Exception as exc:
@@ -319,7 +319,7 @@ class Service:
             if not error:
                 save(self.home / (mode + ".json"), result)
         except Exception as exc:
-            error = "Tallennus epäonnistui. %s" % exc
+            error = "Saving failed. %s" % exc
         finally:
             with self.lock:
                 self.state.update(running=False, error=error)
@@ -336,21 +336,21 @@ class Service:
         if action == "result":
             mode = d.get("mode", "all")
             if mode not in VALID | {"latest"}:
-                raise ValueError("Virheellinen tallenne")
+                raise ValueError("Invalid snapshot")
             path = self.home / (mode + ".json")
             return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"rows": []}
         if action == "write":
             return self.write(d)
         if action != "read":
-            raise ValueError("Tuntematon toiminto")
+            raise ValueError("Unknown action")
         mode, port = d.get("mode"), d.get("port")
         if mode not in VALID:
-            raise ValueError("Virheellinen lukutapa")
+            raise ValueError("Invalid read mode")
         if not any(p["port"] == port for p in ports()):
-            raise ValueError("Valittua C203 COM5 -porttia ei löydy")
+            raise ValueError("The selected C203 COM5 port was not found")
         with self.lock:
             if self.state["running"]:
-                raise RuntimeError("C203-luku on jo käynnissä")
+                raise RuntimeError("A C203 read is already running")
             self.stop.clear()
             self.state = dict(running=True, done=0, total=0, error="", mode=mode)
             self.job = threading.Thread(target=self.worker, args=(port, mode), daemon=False)
@@ -361,19 +361,19 @@ class Service:
         port = d.get("port")
         p = next((x for x in self.points if x["address"] == d.get("address")), None)
         if p is None:
-            raise ValueError("Pistettä ei ole kartassa")
+            raise ValueError("The point is not in the map")
         if not any(x["port"] == port for x in ports()):
-            raise ValueError("Valittua C203 COM5 -porttia ei löydy")
+            raise ValueError("The selected C203 COM5 port was not found")
         with self.lock:
             if self.state["running"]:
-                raise RuntimeError("C203-luku on käynnissä. Odota sen valmistumista.")
+                raise RuntimeError("A C203 read is running. Wait for it to finish.")
             self.state["running"] = True
         try:
             log = []
             with Session(port, log.append, write=True) as s:
                 info = identity(s)
                 if info.get("description") != "C203" or info.get("application") != MAP_VERSION:
-                    raise ValueError("Laite ei ole C203 %s" % MAP_VERSION)
+                    raise ValueError("The device is not a C203 %s" % MAP_VERSION)
                 result = set_point(s, p, d.get("value"), d.get("expected"))
             with (self.home / "writes.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(dict(result, port=port, log=log), ensure_ascii=False) + "\n")

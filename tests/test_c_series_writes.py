@@ -10,13 +10,13 @@ from tools.service_pro.c203 import c203_usb as usb
 from tools.service_pro.s203 import s203_usb as s203
 from tests.test_c203_usb import FakePort as UsbPort, VALUES
 
-SHIFT = dict(address=720, offset=719, count=2, kind="S32", name="L2 · Suuntaissiirto", enum="",
+SHIFT = dict(address=720, offset=719, count=2, kind="S32", name="H2 · Parallel shift", enum="",
              mask=0, decimals=1, pointtype=13, min=-15.0, max=15.0, writable=True,
              objectid=254, propertyid=85)
-MODE = dict(address=259, offset=258, count=2, kind="S32", name="LV · Ohjaustapa",
-            enum="0=Automaatti;4=Käsiajo", mask=0, decimals=0, pointtype=12,
+MODE = dict(address=259, offset=258, count=2, kind="S32", name="DHW · Control mode",
+            enum="0=Automatic;4=Manual", mask=0, decimals=0, pointtype=12,
             min=-8388608.0, max=8388608.0, writable=True, objectid=246, propertyid=85)
-SENSOR = dict(SHIFT, address=201, offset=200, pointtype=6, writable=False, name="Ulkolämpötila")
+SENSOR = dict(SHIFT, address=201, offset=200, pointtype=6, writable=False, name="Outdoor temperature")
 
 
 class FakeBus:
@@ -169,9 +169,9 @@ class S203Set(unittest.TestCase):
 
 OUNET = """<?xml version="1.0"?>
 <controllertemplate name="EK1" version="1.0" type="Modbus" addressindexstart="1"><groups><group name="g">
-<point name="Ulko" pointid="a" pointtype="6" registertype="Holding" addressformat="S16" addressindex="201" decimals="1" scaling="10" min="-50" max="130"/>
-<point name="Suuntaissiirto" pointid="b" pointtype="13" registertype="Holding" addressformat="S16" addressindex="301" decimals="1" scaling="10" min="-15" max="15"/>
-<point name="Ohjaustapa" pointid="c" pointtype="12" registertype="Holding" addressformat="U16" addressindex="302" enum="0=Automaatti;1=Käsiajo" decimals="0" scaling="0"/>
+<point name="Outdoor" pointid="a" pointtype="6" registertype="Holding" addressformat="S16" addressindex="201" decimals="1" scaling="10" min="-50" max="130"/>
+<point name="Parallel shift" pointid="b" pointtype="13" registertype="Holding" addressformat="S16" addressindex="301" decimals="1" scaling="10" min="-15" max="15"/>
+<point name="Control mode" pointid="c" pointtype="12" registertype="Holding" addressformat="U16" addressindex="302" enum="0=Automatic;1=Manual" decimals="0" scaling="0"/>
 </group></groups></controllertemplate>"""
 
 
@@ -179,9 +179,9 @@ class OuflexOunetControls(unittest.TestCase):
     def test_settings_become_controls(self):
         doc = import_ounet(OUNET, firmware="2.3.3")
         by = {p["name"]: p for p in doc["points"]}
-        self.assertEqual((by["Ulko"]["entity"], by["Ulko"]["access"]), ("sensor", "R"))
-        self.assertEqual((by["Suuntaissiirto"]["entity"], by["Suuntaissiirto"]["access"]), ("number", "RW"))
-        self.assertEqual((by["Ohjaustapa"]["entity"], by["Ohjaustapa"]["access"]), ("select", "RW"))
+        self.assertEqual((by["Outdoor"]["entity"], by["Outdoor"]["access"]), ("sensor", "R"))
+        self.assertEqual((by["Parallel shift"]["entity"], by["Parallel shift"]["access"]), ("number", "RW"))
+        self.assertEqual((by["Control mode"]["entity"], by["Control mode"]["access"]), ("select", "RW"))
         self.assertNotIn("imported_permissions_only", doc)
 
 

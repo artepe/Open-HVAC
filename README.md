@@ -19,6 +19,19 @@ Open-HVAC is an independent project. It is not affiliated with or endorsed by Ou
 
 Every write path checks the value against the documented limits, reads the current value first, writes once and reads the value back. Nothing retries automatically. What was tested on which hardware is listed in the [bench notes](docs/ouman/bench/README.md).
 
+## Downloads
+
+Each controller has its own release on the [Releases page](https://github.com/artepe/Open-HVAC/releases):
+
+| Release | Contents |
+| --- | --- |
+| `eh800b-v1.0.0` | EH-800B Home Assistant integration, protocol reference, examples |
+| `ouflex-v1.0.0` | Ouflex Home Assistant integration and RPC client |
+| `c203-v1.0.0` | C203 tools, Service Pro view, ESP32-S3 bridge firmware image |
+| `s203-v1.0.0` | S203 USB tool and point map |
+| `modbus-203-v1.0.0` | Modbus setpoints for EH-201, EH-203, A203, S203 and C203 |
+| `eh201v-v1.0.0` | EH-201/V native serial reader |
+
 ## Quick start
 
 Python 3.9 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
@@ -116,7 +129,7 @@ These tools change settings on controllers that run real heating systems.
 
 ## Contributing
 
-Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md).
+Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`.
 
 ## License
 

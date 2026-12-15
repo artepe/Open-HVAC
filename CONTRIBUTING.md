@@ -39,4 +39,4 @@ Every new write must:
 ## Style
 
 - Python 3.9 compatible, standard library plus `pyserial` where possible.
-- Documentation in plain English; user-facing strings in the Service Pro tools are in Finnish.
+- Everything in English: code, messages, user interfaces and documentation.

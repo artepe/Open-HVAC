@@ -4,8 +4,8 @@
     const call = (action, data={}) => api('/api/c203/'+action, data);
     let sample={rows:[]}, checking=false;
     const node=(tag,text='')=>{const n=document.createElement(tag); n.textContent=text; return n};
-    const clock=s=>s ? new Date(s).toLocaleTimeString('fi-FI',{hour12:false}) : '—';
-    const number=r=>r?.value==null?'—':r.value.toLocaleString('fi-FI',{minimumFractionDigits:r.decimals,maximumFractionDigits:r.decimals,useGrouping:false});
+    const clock=s=>s ? new Date(s).toLocaleTimeString('en-GB',{hour12:false}) : '—';
+    const number=r=>r?.value==null?'—':r.value.toLocaleString('en-GB',{minimumFractionDigits:r.decimals,maximumFractionDigits:r.decimals,useGrouping:false});
     const note=(text,warn=false)=>{el('Note').textContent=text; el('Note').classList.toggle('cwarn',warn)};
     function busy(b){
         for(const id of ['Quick','All','Port','Addr','Saved','Refresh']) el(id).disabled=b;
@@ -15,7 +15,7 @@
     function renderTable(){
         const term=el('Query').value.toLowerCase().trim(), group=el('Group').value, filter=el('Filter').value;
         const rows=sample.rows.filter(r=>(!group||r.group===group)&&
-            (!filter||(filter==='alarm'?r.mask&&r.text==='Aktiivinen':r.status!=='ok'))&&
+            (!filter||(filter==='alarm'?r.mask&&r.text==='Active':r.status!=='ok'))&&
             [r.name,r.technical,r.address,r.offset].join(' ').toLowerCase().includes(term));
         el('Count').textContent=rows.length+' / '+sample.rows.length;
         const fragment=document.createDocumentFragment();
@@ -27,16 +27,16 @@
             const value=cell(''), bad=r.status!=='ok';
             const text=bad?r.status:r.text||(number(r)+(r.unit?' '+r.unit:''));
             const v=node('strong',text);
-            if(bad||r.text==='Aktiivinen'||r.text==='Alarajalla') v.className='cwarn';
-            if(r.text==='Ei käytössä') v.className='cminor';
+            if(bad||r.text==='Active'||r.text==='Alarajalla') v.className='cwarn';
+            if(r.text==='Not in use') v.className='cminor';
             value.append(v,node('small',r.kind==='BLOCK'?'120 × U16':r.kind+(r.decimals?' / '+10**r.decimals:'')));
             if(r.writable&&!bad&&r.value!=null){
-                const b=node('button','Muuta');b.className='cedit';
+                const b=node('button','Change');b.className='cedit';
                 b.onclick=guard(()=>change(r));value.append(b);
             }
             const raw=cell('');
             if(r.kind==='BLOCK'&&!bad){
-                const d=node('details');d.append(node('summary','Näytä 120 sanaa'));
+                const d=node('details');d.append(node('summary','Show 120 words'));
                 for(let i=0;i<120;i+=4)d.append(node('small',(r.address+i)+' · '+r.words.slice(i,i+4).join(' ')));
                 raw.append(d);
             } else raw.append(node('code',bad?'—':r.words.join(' ')));
@@ -46,15 +46,15 @@
     }
     async function change(r){
         const limits=r.enum?r.enum.replace(/;/g,', '):r.min+' … '+r.max+(r.unit?' '+r.unit:'');
-        const input=prompt(r.name+'\nNykyinen arvo: '+number(r)+'\nSallittu: '+limits+'\n\nUusi arvo:',number(r));
+        const input=prompt(r.name+'\nCurrent value: '+number(r)+'\nAllowed: '+limits+'\n\nNew value:',number(r));
         if(input===null)return;
-        const value=Number(input.replace(',','.'));
-        if(!Number.isFinite(value))throw Error('Anna luku.');
+        const value=Number(input.trim());
+        if(!Number.isFinite(value))throw Error('Enter a number.');
         busy(true);
         try{
             const w=await call('write',{port:el('Port').value,unit:Number(el('Addr').value),address:r.address,value,expected:r.value});
             r.value=w.value;r.text=w.text||'';r.time=w.time;
-            note(r.name+': '+w.before+' → '+w.value+(r.unit?' '+r.unit:'')+' · kirjoitettu ja luettu takaisin');
+            note(r.name+': '+w.before+' → '+w.value+(r.unit?' '+r.unit:'')+' · written and read back');
             renderTable();
         }finally{busy(false)}
     }
@@ -63,14 +63,14 @@
         const rows=d.rows, by=new Map(rows.map(r=>[r.address,r]));
         const current=k=>{const r=by.get(k);return r?.text||number(r)+(r?.unit?' '+r.unit:'')};
         el('Export').disabled=el('Json').disabled=!rows.length;
-        el('Group').replaceChildren(new Option('Kaikki ryhmät',''),...[...new Set(rows.map(r=>r.group))].map(x=>new Option(x,x)));
+        el('Group').replaceChildren(new Option('All groups',''),...[...new Set(rows.map(r=>r.group))].map(x=>new Option(x,x)));
         el('Query').value=el('Filter').value='';
         const metrics=el('Metrics');metrics.replaceChildren();
         const cards=[
-            [201,'Ulkolämpötila','Rekisteri 201 · S32','#74c9f8'],
-            [209,'L2 menovesi','Tavoite '+current(272),'#f3aa64'],
-            [211,'L2 paluuvesi', 'Suuntaissiirto '+current(720),'#78d2be'],
-            [215,'LV menovesi','Kierto '+current(217),'#f28799']
+            [201,'Outdoor temperature','Register 201 · S32','#74c9f8'],
+            [209,'H2 supply water','Target '+current(272),'#f3aa64'],
+            [211,'H2 return water', 'Parallel shift '+current(720),'#78d2be'],
+            [215,'DHW supply water','Circulation '+current(217),'#f28799']
         ];
         for(const [id,title,sub,color] of cards){
             const r=by.get(id),item=node('div');item.className='cmetric';
@@ -88,19 +88,19 @@
             item.append(head,val,node('small',sub));metrics.append(item);
         }
         renderTable();
-        if(!rows.length){note('Valitse USB-portti ja lue mittaukset.');el('Info').textContent='';return}
-        const e=d.errors, label=saved?'Tallenne':'Lukutulos';
-        if(!d.start){note(d.error||'Ei onnistuneita lukuja',true);el('Info').textContent='';return}
-        note((d.error?d.error+' · ':'')+label+' '+new Date(d.start).toLocaleDateString('fi-FI')+' klo '+clock(d.start)+'–'+clock(d.end)+
-            ' · osoite '+d.unit+' · '+d.ok+'/'+rows.length+' pistettä · '+d.words.toLocaleString('fi-FI')+' rekisteriä'+
-            (by.get(262)?.value===0?' · L1 ei käytössä':''),!!d.error);
-        el('Info').textContent=d.requests+' pyyntöä · '+e.timeout+' aikakatkaisua · '+e.crc+' CRC-virhettä · '+e.exception+' Modbus-poikkeusta · '+e.io+' yhteysvirhettä';
+        if(!rows.length){note('Select a USB port and read the measurements.');el('Info').textContent='';return}
+        const e=d.errors, label=saved?'Snapshot':'Read result';
+        if(!d.start){note(d.error||'No successful reads',true);el('Info').textContent='';return}
+        note((d.error?d.error+' · ':'')+label+' '+new Date(d.start).toLocaleDateString('en-GB')+' '+clock(d.start)+'–'+clock(d.end)+
+            ' · address '+d.unit+' · '+d.ok+'/'+rows.length+' points · '+d.words.toLocaleString('en-GB')+' registers'+
+            (by.get(262)?.value===0?' · H1 not in use':''),!!d.error);
+        el('Info').textContent=d.requests+' requests · '+e.timeout+' timeouts · '+e.crc+' CRC errors · '+e.exception+' Modbus exceptions · '+e.io+' connection errors';
     }
     async function refresh(){
         const prev=el('Port').value, {ports}=await call('ports');
         el('Port').replaceChildren(...ports.map(p=>new Option(p.title,p.port)));
         if(ports.some(p=>p.port===prev))el('Port').value=prev;
-        if(!ports.length)el('Port').add(new Option('Ei USB-sovitinta',''));
+        if(!ports.length)el('Port').add(new Option('No USB adapter',''));
         el('NoPort').hidden=ports.length>0;
         el('Quick').disabled=el('All').disabled=checking||!ports.length;
     }
@@ -111,16 +111,16 @@
             let s=await call('status');
             while(s.running){
                 busy(true);el('Progress').max=s.total||1;el('Progress').value=s.done;
-                note('Luetaan osoitetta '+el('Addr').value+' · '+s.done+' / '+(s.total||'…')+' lohkoa. Pidä USB-yhteys kytkettynä.');
+                note('Reading address '+el('Addr').value+' · '+s.done+' / '+(s.total||'…')+' blocks. Keep the USB cable connected.');
                 await new Promise(resolve=>setTimeout(resolve,650));s=await call('status');
             }
             const result=await call('result',{mode:'latest'});
             if(result.rows.length)display(result,false);
-            if(s.error)note(s.error+' · Tarkista portti ja kytkentä. Edellinen kokonainen tallenne on säilytetty.',true);
+            if(s.error)note(s.error+' · Check the port and wiring. The previous complete snapshot was kept.',true);
         }finally{busy(false);checking=false}
     }
     async function read(mode){
-        if(!el('Port').value)throw Error('Kytke USB-sovitin ja päivitä porttilista.');
+        if(!el('Port').value)throw Error('Connect a USB adapter and refresh the port list.');
         busy(true);
         try{
             await call('read',{mode,port:el('Port').value,unit:Number(el('Addr').value)});
@@ -129,10 +129,10 @@
     }
     function exportData(json){
         const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-        const csv=[['Rekisteri','PDU','Piste','Tunniste','Tyyppi','Arvo','Yksikkö','Tila','Raakasanat','Luettu'],
-            ...sample.rows.map(r=>[r.address,r.offset,r.name,r.technical,r.kind,r.text==='Ei käytössä'&&r.unit==='°C'?'':String(r.value??'').replace('.',','),r.unit,
+        const csv=[['Register','PDU','Point','Technical name','Type','Value','Unit','Status','Raw words','Read at'],
+            ...sample.rows.map(r=>[r.address,r.offset,r.name,r.technical,r.kind,r.text==='Not in use'&&r.unit==='°C'?'':String(r.value??''),r.unit,
                 r.status==='ok'?r.text||'OK':r.status,r.words.join(' '),r.time])];
-        const blob=new Blob([json?JSON.stringify(sample,null,2):'\uFEFF'+csv.map(a=>a.map(q).join(';')).join('\r\n')],
+        const blob=new Blob([json?JSON.stringify(sample,null,2):'\uFEFF'+csv.map(a=>a.map(q).join(',')).join('\r\n')],
             {type:json?'application/json':'text/csv;charset=utf-8'});
         const a=node('a');a.href=URL.createObjectURL(blob);a.download='C203-'+sample.unit+'-'+sample.mode+(json?'.json':'.csv');
         document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
@@ -144,7 +144,7 @@
     el('Cancel').onclick=guard(()=>call('cancel'));
     el('Saved').onclick=guard(async()=>{
         const result=await call('result',{mode:'all'});
-        if(result.rows.length)display(result,true);else note('Koko kartan lukua ei ole vielä tallennettu.');
+        if(result.rows.length)display(result,true);else note('No full-map snapshot has been saved yet.');
     });
     el('Query').oninput=el('Group').onchange=el('Filter').onchange=renderTable;
     el('Export').onclick=()=>exportData(false);el('Json').onclick=()=>exportData(true);
