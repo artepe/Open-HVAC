@@ -38,5 +38,5 @@ Every new write must:
 
 ## Style
 
-- Python 3.9 compatible, standard library plus `pyserial` where possible.
+- Python 3.10 compatible, standard library plus `pyserial` where possible.
 - Everything in English: code, messages, user interfaces and documentation.

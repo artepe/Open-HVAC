@@ -35,7 +35,7 @@ Each controller has its own release on the [Releases page](https://github.com/ar
 
 ## Quick start
 
-Python 3.9 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
+Python 3.10 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
 
 ```sh
 git clone https://github.com/artepe/Open-HVAC.git

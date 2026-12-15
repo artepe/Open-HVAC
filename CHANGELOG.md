@@ -13,7 +13,7 @@ First release with all supported controllers in one place and writes enabled on 
 - C203 1.5.4: Modbus RTU reader, COM5 USB reader, Service Pro add-on and map generator.
 - Ouflex: engineering project reader (`tools/outool/project.py`, `nrbf.py`), integrated display notes and the 14 Dec 2026 research status.
 - EH-800B: USB protocol reference (`docs/EH800B_USB_PROTOCOL.md`) and setup guide (`docs/EH800B_USB.md`).
-- Project files: CONTRIBUTING, SECURITY, issue and pull request templates, pyproject.toml, and a GitHub Actions test workflow (Python 3.9, 3.12, 3.13).
+- Project files: CONTRIBUTING, SECURITY, issue and pull request templates, pyproject.toml, and a GitHub Actions test workflow (Python 3.10, 3.12, 3.13).
 
 ### Changed
 - Ouflex: settings and selections in Ounet/FTP imports become number and select entities; CSV rows marked RW with limits become number entities. Refreshing the map from FTP keeps the write option as it was. The separate write policy JSON is no longer used by the Home Assistant integration.
