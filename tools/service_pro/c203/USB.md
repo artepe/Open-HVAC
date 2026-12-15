@@ -4,7 +4,7 @@ Status: interim. The reader, map references and offline tests are in place. The 
 
 ## Physically verified (one C203, 15 Dec 2026)
 
-Controller: C203 application 1.5.4 on Ouflex C platform 4.3.4, hardware 2.0, platform build date 8 Feb 2019. Host: macOS on Apple silicon.
+Controller: C203 application 1.5.4 on Ouflex C platform 4.3.4, hardware 2.0, platform build date 8 Feb 2019. Host: macOS 27.2 on Apple silicon.
 
 | Item | Observation |
 | --- | --- |
@@ -18,7 +18,7 @@ Controller: C203 application 1.5.4 on Ouflex C platform 4.3.4, hardware 2.0, pla
 | Identity | `GETVALUE 1 31` → `OuflexC`. Object 1: property 28 `C203`, 70 `Ouflex C`, 12 `1.5.4`, 630 `4.3.4`, 629 `4.3.4 4MB` (read with GETVALUE only). `FIRMWARE` and `READHWVER` return the platform build and `2.0` |
 | Value format | `GETVALUESTRUCT <obj> <prop>` → `<obj> <prop>:<type>#<flags>#<payload>`. Seen: type 8 REAL with three decimals, type 29 integer or enumeration, type 10 string `{size#length#text}`. Flags were 0 in every answer. Unknown objects or properties answer `ERROR` |
 | Full read | 749 of 749 mapped points plus 4 identity reads: 753 commands in 109 s (10:13:34–10:15:23 EET) with no `ERROR`, no timeout and no slow answer |
-| Cross-check with Modbus RTU (COM2, same morning) | 348 of 349 settings identical. The exception is a running-hours counter that had advanced. 162 of 162 manual-mode flags identical. 48 of 48 alarms inactive on both paths. 22 measurements had changed after one hour, as expected |
+| Cross-check with the Modbus RTU read (COM2, about 70 minutes earlier) | 348 of 349 settings identical. The other one is a running-hours counter: 40808.871 h over COM5, 40808 h over Modbus. All 162 manual-mode flags that both paths could read were identical. All 48 alarms were inactive on both paths. 167 measurements matched and 22 had changed, as expected for live values |
 | Extra coverage | Register 1404 (UI13 manual status) answers Modbus exception 0x13, but its native point, object 184 property 661, reads normally over COM5 |
 
 The controller's own `LISTOFCOMMANDS` lists 47 commands with Finnish help text, including SET, file transfer, format, erase, boot and firmware update commands. Only read commands were sent.
@@ -40,16 +40,16 @@ The quick read covers sensors, valve and relay outputs, pumps, alarms, both heat
 ## Sources
 
 - Ouflex M BA user manual (YM0014E v2.11): "USB-laite -liitin: Työkalun online yhteys, COM5".
-- Ouflex BA Tool user manual (YM0009C): COM5 is Mini USB, fixed at 115200; process monitoring and trend monitoring for Ouflex M BA use a COM or USB port.
-- Modbus guide (YM0105): C203, S203, H23, Ouflex M and Ouflex M BA run on the Ouflex C platform. COM2 terminals 21–23 carry Modbus RTU.
-- Ouflex BA Tool 2.130 (local analysis): `CDeviceConnection.ReadOu6000Property` sends `GETVALUESTRUCT {0} {1}\r`; port discovery sends `GETVALUE 1 31` to "USB Serial Device" ports.
+- Ouflex BA Tool user manual (YM0009C): COM5 is Mini USB, fixed at 115200 (p. 36). Process monitoring and trend monitoring over the USB COM port use the "Ouman API" protocol and need the same application in the tool and the device (p. 55–56).
+- Modbus guide (YM0105): C203, S203, H23, Ouflex M and Ouflex M BA run on the Ouflex C platform. RS-485 terminals 21–23 carry Modbus RTU.
+- Ouflex BA Tool 2.130 (local analysis of `OuFlexDevice.dll`): `CDeviceConnection.ReadOu6000Property` sends `GETVALUESTRUCT {0} {1}\r`. Port discovery opens Windows serial-device COM ports at 115200 8N1 and sends `GETVALUE 1 31`.
 
 No public Ouman document describes the COM5 command protocol.
 
 ## Assumptions
 
 - Other C203 1.5.4 units on Ouflex C 4.3.x answer the same way. Other application versions need their own Ounet map, and the reader refuses them.
-- Flags are a status field. They were always 0, so their meaning is unknown.
+- The second field is assumed to be a status flag. It was 0 in all 753 answers, so its meaning is unknown.
 - In the vendor's 4.2.0 firmware image, the handlers for `GETVALUESTRUCT`, `FIRMWARE` and `LISTOFCOMMANDS` only look up and print values, and `READHWVER` calls a reader into an 11-byte buffer. The unit runs 4.3.4 with the same help text, but its handlers were not disassembled.
 
 ## Open items
