@@ -26,9 +26,12 @@ First release with all supported controllers in one place and writes enabled on 
 - EH-800B: a late reply to an earlier command no longer hides the reply the driver is waiting for; negative values read back correctly.
 - Ouflex: poll reads are no longer appended to the audit journal, which grew without limit.
 
+### Repository
+- Old feature and research branches are kept as `archive/<branch>` tags instead of branches. Restore one with `git push origin refs/tags/archive/<branch>:refs/heads/<branch>`.
+
 ## [0.1.2] - 2026-11
 
 EH-800B USB integration, kept on the [`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) branch.
 
-[1.0.0]: https://github.com/artepe/Open-HVAC/compare/stable/v0.1.2...v1.0.0
+[1.0.0]: https://github.com/artepe/Open-HVAC/releases?q=v1.0.0
 [0.1.2]: https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2
