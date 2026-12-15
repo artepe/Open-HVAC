@@ -1,20 +1,30 @@
-# EH-800B PID and valve warning
+# EH-800B PID and valve notes
 
-These are notes from one EH-800B installation. The cause and the affected firmware versions have not been established.
+Notes from one EH-800B installation with firmware V3.1.3, tested in December 2026. The valve is driven by the controller's L1 circuit.
 
-## What happened
+## PID settings 56, 57 and 58
 
-- Changing the L1 PID properties **56 (P band), 57 (I time) and 58 (D time)** during testing coincided with abnormal valve operation.
-- Restoring the previously read values for that controller brought the L1 heating curve back to normal.
-- There has been no controlled reproduction, no root-cause isolation and no comparison between firmware versions.
-- Property **92** sets the manual valve position. It is not a PID parameter, but it moves the real valve.
+The P band (56), I time (57) and D time (58) were each raised by one step and set straight back while the valve and the supply water were logged every two seconds. The controller stored every value, and the reported valve position didn't change after any of the three writes. The supply water was above its setting at the time, so the valve was already at 0 %.
 
-## What this means for the integration
+## Step test
 
-The `ouman_eh800` number platform exposes properties 56, 57, 58 and 92 as writable entities. Do not change them on a heating system in use. There is no automatic rollback.
+The supply water point at −10 °C (property 69) was lowered from 56 °C to 30 °C. At −8 °C outdoors this dropped the calculated supply setting from 54.1 °C to 32.8 °C.
 
-Before changing any setting, write down its current value from the controller panel so you can set it back. Stop immediately if the valve movement or water temperature does not behave as expected.
+- The controller closed the valve from 37 % to 13 % in about 110 seconds and then held it there while the water cooled.
+- The supply water started to fall about 90 seconds after the step and went from 53.5 °C to 37.4 °C in 3.5 minutes, without oscillating.
+- The USB connection dropped at that point, so the settling time and the step back up weren't recorded.
 
-## Unreleased v0.2.2
+## Control mode, manual position and valve direction
 
-An experimental 0.2.2 version of the USB integration was installed on the same EH-800B and failed there: outdoor temperature, supply water and several other entities stayed `unavailable` in Developer Tools → States, although old Lovelace graphs still showed history. The cause was not found. That version is not in this repository.
+Writing the control mode (59), the manual valve position (92) and the valve direction (94), even when each was set straight back, made the controller re-initialise the valve. It looked like a calibration run: the reported valve position jumped between 0 % and 100 %, and the supply water swung between about 41 °C and 54 °C for about 15 minutes.
+
+Afterwards the reported position was out of step with the real valve for a while. It showed 0 % while the supply water stayed at its maximum, so when the curve was lowered the controller didn't close the valve. Writing every setting back from a backup taken before the tests brought normal control back, and the step test above was run after that.
+
+In this test the PID writes on their own didn't cause that, so an earlier report that changing the PID values upset the valve may have had the same cause.
+
+## What this means
+
+- Change the PID values in small steps and watch the supply water for a few minutes after each change.
+- Don't write 59, 92 or 94 from scripts or automations. The integration doesn't expose 59 or 94. It does expose 92, which moves the real valve in manual mode.
+- If the reported valve position no longer matches the supply water (for example 0 % with the supply water at its maximum), check the settings against your notes and write back any that differ. That is what brought control back here.
+- Every `SET PROPERTY` is saved to flash immediately and there is no automatic rollback. Write down the current value before you change it.

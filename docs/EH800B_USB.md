@@ -2,22 +2,29 @@
 
 `custom_components/ouman_eh800` talks to an EH-800B over its service Mini-USB port (USB CDC ACM). It is a YAML platform without a config flow and needs `pyserial==3.5`.
 
-## Versions
+## Status
 
-- **v0.1.2** ([`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2)) is the last version confirmed working on the physical EH-800B test unit. That is one installation, not a compatibility certification.
-- **v0.1.3** (`main`) fixes two problems in v0.1.2. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. The `GET PROPERTY` command was tested on the same controller, but v0.1.3 as a whole has not been run on hardware yet.
+**v0.1.3 is the stable version.**
+
+- The commands it uses (`MEASUREMENTS`, `GET PROPERTY`, `SET PROPERTY`) were tested on an EH-800B with firmware V3.1.3 in December 2026, along with the rest of the USB shell. Every numeric setting was written, read back and set back. The [protocol reference](EH800B_USB_PROTOCOL.md) has the details.
+- The 15 number entities use the same property numbers, names and limits as the controller's own property list.
+- The USB driver is covered by unit tests.
+- v0.1.3 fixes three problems in v0.1.2. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. A late reply to an earlier command no longer hides the reply the driver is waiting for.
+- v0.1.2 stays on the [`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) branch.
 
 ## What it provides
 
 - One `MEASUREMENTS` request every 15 seconds and 28 indexed measurement sensors. Some channels are identified; the rest keep generic names. Measurements have not been calibrated independently.
 - Fifteen L1 number entities. Values are read with `GET PROPERTY` every five minutes and written with `SET PROPERTY`. The sensor and number platforms share one lock on the serial port.
+- The five curve entities are the points of the 5-point heating curve at its default outdoor temperatures (−20, −10, 0, +10 and +20 °C). They only take effect when the controller uses the 5-point curve.
 - An example dashboard in [lovelace-ouman-l1-dashboard.yaml](../examples/lovelace-ouman-l1-dashboard.yaml).
 
 ## Safety
 
-**Do not change PID properties 56, 57 and 58 (P band, I time, D time)** on a heating system in use. They are writable here, and changing them coincided with abnormal valve operation on the test controller. Property 92 (manual valve position) moves the real valve. See the [PID and valve warning](PID_KNOWN_ISSUES.md).
-
-There is no restore action and no automatic rollback. Write down your controller settings before changing them.
+- Every write is saved to the controller's flash straight away, and there is no undo. Write down the current value before you change it.
+- The controller clamps out-of-range values without an error. The entity then shows the value that was actually stored.
+- Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Property 92 (manual valve position) moves the real valve when the controller is in manual mode; don't drive it from an automation. See the [PID and valve notes](PID_KNOWN_ISSUES.md).
+- Use one program at a time on the USB port. Stop Home Assistant's polling before you use another tool on the shell, and don't send `KEYECHO`: it restarts the controller.
 
 ## Installation
 

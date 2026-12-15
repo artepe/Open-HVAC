@@ -4,16 +4,24 @@ What I've tested on real controllers, and what I haven't.
 
 ## Ouflex EK1
 
-- Over native RPC I read the application structure, the object list, live property values and the panel menus. I changed some single values, read them back and set them back.
-- Modbus TCP point and calendar reads worked in an earlier session. In the RPC session Modbus timed out.
-- No sensors were connected, so readings say nothing about sensor accuracy.
-- I didn't test creating or deleting objects. Display images were only checked in an emulator.
+Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. Modbus TCP timed out during this session; earlier successful Modbus reads belong to a separate test run.
+
+For signal tracing, match the application, block, port and complete object/property/index reference. Distinguish current values from configuration values. See the [offline connection analyzer](../ouflex/offline/README.md).
+
+The bench had no physical sensors connected. Export decoding does not establish sensor accuracy or complete physical control behavior. Object creation and deletion were not tested. Display image checks used an emulator; physical installation and panel recovery remain unverified.
 
 ## EH-800B
 
-- Over the service USB port: detection, `MEASUREMENTS`, reading all parameters, and changing some settings with readback and restore.
-- I changed a display text and changed it back. Background images were read and converted, but not written back on hardware.
-- Measurements weren't checked against a reference thermometer.
+Firmware V3.1.3, over the service USB port, December 2026:
+
+- Detection, `MEASUREMENTS`, the clock and network commands, the hidden `GET` and `SET` commands, and all 302 property numbers.
+- Numeric settings written, read back and set back: 201 ordinary settings and 65 mode, relay and sensor-type settings. Eight settings that already held a value outside their own range were left alone, because any write would have clamped them. Property 84 replied too slowly for the test.
+- Text settings, and the file commands (`LIST`, `TYPE`, `UPLOAD`, `DOWNLOAD`, `RENAME`, `DELETE`) on a test file.
+- PID writes and a supply water step test, see [PID_KNOWN_ISSUES.md](../../PID_KNOWN_ISSUES.md).
+- Display images were read and decoded. Writing them back hasn't been tested.
+- Not tested: `FORMAT`, `FIRMWARE` and `PTESTER`. Measurements weren't checked against a reference thermometer.
+
+The details are in [EH800B_USB_PROTOCOL.md](../../EH800B_USB_PROTOCOL.md).
 
 ## Counting exported records
 

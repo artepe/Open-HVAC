@@ -27,6 +27,19 @@ class PropertyTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 self.hub.property(54, 140)
 
+    def test_late_reply_for_other_property_is_skipped(self):
+        reply = (
+            "PROPERTY(84):'L1_HUONEKOMPENSOINNIN_I_MAKSIMIRAJA'(1-150) = 60\r\n"
+            "PROPERTY(67):'L1_KAYRAN_MENOVESI_5A'(0-1000) = 580\r\n"
+        )
+        with mock.patch.object(self.hub, "_command", return_value=reply) as command:
+            self.assertEqual(self.hub.get_property(67), (67, "L1_KAYRAN_MENOVESI_5A", 0, 1000, 580))
+        command.assert_called_once()
+
+    def test_negative_value_comes_back_unsigned(self):
+        reply = "PROPERTY(134):'L1_HIENOSAATO_VESI'(65496-40) = 65516\r\n"
+        with mock.patch.object(self.hub, "_command", return_value=reply):
+            self.assertEqual(self.hub.get_property(134)[4], 65516)
 
 if __name__ == "__main__":
     unittest.main()
