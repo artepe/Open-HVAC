@@ -1,8 +1,6 @@
 # Ouman C203 1.5.4 · Modbus RTU
 
-A second, read-only path over the controller's COM5 Mini USB service interface is in [USB.md](USB.md) (interim).
-
-Read a C203 from a Mac using either a USB–RS485 adapter with automatic direction control or a Waveshare ESP32-S3-Relay-1CH running the included USB bridge. The optional Service Pro view adds a quick read, a full snapshot, filterable readings, protocol counters and CSV and JSON export. The reader sends only FC03 requests. Opening a saved snapshot requires no hardware.
+Read a C203 from a Mac using either a USB–RS485 adapter with automatic direction control or a Waveshare ESP32-S3-Relay-1CH running the included USB bridge. The command-line tool supports quick and full snapshots. The reader sends only FC03 requests. Opening a saved snapshot requires no hardware.
 
 ## Connection
 
@@ -48,16 +46,6 @@ Replace the example port with your listed USB device. The host checks the USB de
 ```
 
 The output folder contains C203/quick.json, C203/all.json and the latest attempt in C203/latest.json. Keep operational data private. The full read takes about 100 seconds. Each row has its own timestamp.
-
-## Add to Service Pro Studio on macOS
-
-This add-on expects an existing local 0.8 Studio build with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app and uses its own Application Support directory. The original bundle is left intact. When building with the matching Studio Swift sources, append `--swift /path/to/tools/service_pro/macos` to open the Service Pro window first. Otherwise open the Service Pro window from Studio.
-
-```sh
-.venv/bin/python build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro C203.app" .
-```
-
-Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Lue mittaukset** reads the 15-point overview. **Lue kaikki 764 pistettä** captures all mapped values. **Avaa koko kartan tallenne** restores the last full snapshot. Filters affect the table. Both export buttons use the complete displayed snapshot.
 
 ## Validation
 

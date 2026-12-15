@@ -55,17 +55,10 @@ def convert(folder):
         for stem, prefix in (("HeatingControl1","L1"),("HeatingControl2","L2"),("DHW_Control","LV")):
             if technical.startswith(stem) and not label.startswith(prefix):
                 label = prefix+" · "+label
-        # Ounet also names the native object and property behind each register.
-        # The COM5 USB service interface reads those directly.
-        native = x.get("objectid"), x.get("propertyid")
-        if any(native) and not all(v and v.isdigit() for v in native):
-            raise ValueError(f"Invalid object reference at {addr}")
         points.append(dict(address=addr, offset=addr-1, count=count, kind=kind,
                            name=label, technical=technical, group=group, unit=r.get("unit",""),
                            decimals=int(r.get("decimals","0")), enum=r.get("enum",""),
-                           mask=int(r.get("mask","0")), pointtype=int(x.get("pointtype","-1")),
-                           objectid=int(native[0]) if native[0] else None,
-                           propertyid=int(native[1]) if native[1] else None))
+                           mask=int(r.get("mask","0"))))
     if len(groups) != 743 or len(points)!=764 or len(seen)!=2250:
         raise ValueError("Unexpected C203 1.5.4 map size")
     return dict(model="C203",version="1.5.4",sources=sources, points=sorted(points,key=lambda p:p["address"]))
