@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Ouflex and import application points",
-        "description": "Points imported from FTP are read-only. To get writable controls, turn off the FTP import and paste a JSON map.",
+        "description": "Settings and selections imported from FTP become controls. Measurements and alarms are read-only.",
         "data": {
           "host": "IP address",
           "port": "TCP port",
@@ -26,7 +26,7 @@
     "step": {
       "write_access": {
         "title": "Ouflex write access",
-        "description": "Controls come from points marked RW with limits in a JSON map. Points imported from FTP or Ounet XML are always read-only.",
+        "description": "Controls come from settings in an FTP or Ounet XML import and from points marked RW with limits in a JSON or CSV map. Turn writes off here for monitoring only.",
         "data": {
           "allow_writes": "Allow writes to mapped controls"
         }
@@ -49,7 +49,7 @@
       },
       "register_map": {
         "title": "Import register map",
-        "description": "Paste a JSON map or Ounet XML. In a JSON map, points with access RW, limits, a source and an entity of number, switch or select become controls. Ounet XML points are read-only.",
+        "description": "Paste a JSON map or Ounet XML. In a JSON map, points with access RW, limits, a source and an entity of number, switch or select become controls. In Ounet XML, settings (point type 13) and selections (point type 12) become controls.",
         "data": {
           "map_json": "JSON map or Ounet XML",
           "firmware": "Firmware from deviceversion.txt"
@@ -59,7 +59,7 @@
         "title": "Refresh Ouflex application map from FTP",
         "description": "Download the point map again from the controller's FTP server. This replaces the current map and selection and turns writes off.",
         "data": {
-          "confirm": "Confirm read-only import of all documented points"
+          "confirm": "Confirm import of all documented points"
         }
       }
     },

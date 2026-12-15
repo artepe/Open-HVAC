@@ -1,8 +1,12 @@
 """Ouman S203 16M (Ouflex C 5.1.x) Mini USB service console.
 
   snapshot MAP OUT.json        read every mapped point (GETVALUESTRUCT), read-only
+  set OBJ PROP VALUE --expect CURRENT [--map s203.json]
+                               change one setting and keep it: the current value must equal
+                               CURRENT, the value must be inside the map limits, then SETVALUE
+                               and readback.
   write OBJ PROP VALUE --expect ORIGINAL
-                               one guarded SETVALUE: readback, restore the original in
+                               write test: SETVALUE, readback, restore the original in
                                `finally`, verify. The controller rejects out-of-range values.
 
 Only GETVALUE, GETVALUESTRUCT, SETVALUE and SETVALUESTRUCT are ever sent. File, format,
@@ -106,6 +110,46 @@ class Console:
         return result
 
 
+def writable(p):
+    """Settings (type 13, with limits) and selections (type 12, enumerated) are writable."""
+    return ((p.get("pointtype") == 13 and p.get("min") is not None and p.get("max") is not None)
+            or (p.get("pointtype") == 12 and "=" in (p.get("enum") or "")))
+
+
+def check_value(p, value):
+    """Return the SETVALUE argument for a map point, or raise."""
+    if not writable(p):
+        raise ValueError("%s/%s %s is not a writable setting" % (p["object"], p["property"], p["name"]))
+    v = float(value)
+    enum = dict(i.split("=", 1) for i in (p.get("enum") or "").split(";") if "=" in i)
+    if enum:
+        if v != int(v) or str(int(v)) not in enum:
+            raise ValueError("allowed values: %s" % p["enum"])
+        return str(int(v))
+    lo, hi = float(p["min"]), float(p["max"])
+    if not lo <= v <= hi:
+        raise ValueError("%s is outside %g..%g" % (value, lo, hi))
+    return str(value)
+
+
+def set_value(con, p, value, expect):
+    """Persistent change of one setting with a current-value check and readback."""
+    arg = check_value(p, value)
+    obj, prop = p["object"], p["property"]
+    before = con.get(obj, prop)
+    if before is None:
+        raise SystemExit("cannot read %d/%d" % (obj, prop))
+    if float(before["value"]) != float(expect):
+        raise SystemExit("current %s != expected %s, nothing written" % (before["value"], expect))
+    reply = con.cmd("SETVALUE %d %d %s" % (obj, prop, arg))
+    if reply != "OK":
+        raise SystemExit("controller answered %r" % reply)
+    after = con.get(obj, prop)
+    ok = after is not None and float(after["value"]) == float(arg)
+    return {"object": obj, "property": prop, "before": before["value"],
+            "after": after and after["value"], "ok": ok}
+
+
 def snapshot(con, points):
     rows = []
     for p in points:
@@ -121,11 +165,21 @@ def main(argv=None):
     s = sp.add_parser("snapshot"); s.add_argument("map"); s.add_argument("out")
     w = sp.add_parser("write"); w.add_argument("obj", type=int); w.add_argument("prop", type=int)
     w.add_argument("value"); w.add_argument("--expect", required=True); w.add_argument("--hold", type=int, default=3)
-    for x in (s, w):
+    c = sp.add_parser("set"); c.add_argument("obj", type=int); c.add_argument("prop", type=int)
+    c.add_argument("value"); c.add_argument("--expect", required=True)
+    c.add_argument("--map", default=str(__import__("pathlib").Path(__file__).with_name("s203.json")))
+    for x in (s, w, c):
         x.add_argument("--log")
     a = ap.parse_args(argv)
+    point = None
+    if a.mode == "set":
+        pts = json.load(open(a.map, encoding="utf-8"))["points"]
+        point = next((p for p in pts if (p["object"], p["property"]) == (a.obj, a.prop)), None)
+        if point is None:
+            raise SystemExit("%d/%d is not in the map" % (a.obj, a.prop))
+        check_value(point, a.value)
     log = open(a.log, "a", encoding="utf-8") if a.log else None
-    con = Console.open(log, write=a.mode == "write")
+    con = Console.open(log, write=a.mode in ("write", "set"))
     try:
         desc, app = con.identify()
         if a.mode == "snapshot":
@@ -133,6 +187,10 @@ def main(argv=None):
             rows = snapshot(con, pts)
             json.dump({"model": desc, "app": app, "points": rows}, open(a.out, "w"), ensure_ascii=False, indent=1)
             print(len(rows), "points,", sum(r["value"] is None for r in rows), "errors")
+        elif a.mode == "set":
+            r = set_value(con, point, a.value, a.expect)
+            print(json.dumps(r, ensure_ascii=False))
+            sys.exit(0 if r["ok"] else 2)
         else:
             r = con.guarded_write(a.obj, a.prop, a.value, a.expect, a.hold)
             sys.exit(0 if r["restored"] else 2)

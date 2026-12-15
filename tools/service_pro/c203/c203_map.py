@@ -1,4 +1,8 @@
-"""Generate read-only metadata from the two matching Ouman C203 1.5.4 exports."""
+"""Generate point metadata from the two matching Ouman C203 1.5.4 exports.
+
+Settings (point type 13, numeric with limits) and selections (point type 12, enumerated)
+are marked writable. Measurements, outputs, alarms, clock and schedules are not.
+"""
 import hashlib
 import json
 from pathlib import Path
@@ -60,10 +64,18 @@ def convert(folder):
         native = x.get("objectid"), x.get("propertyid")
         if any(native) and not all(v and v.isdigit() for v in native):
             raise ValueError(f"Invalid object reference at {addr}")
+        lo, hi = x.get("min") or r.get("min"), x.get("max") or r.get("max")
+        ptype = int(x.get("pointtype","-1"))
+        enum = r.get("enum","")
+        writable = kind != "BLOCK" and not int(r.get("mask","0")) and (
+            (ptype == 13 and lo is not None and hi is not None) or (ptype == 12 and "=" in enum))
         points.append(dict(address=addr, offset=addr-1, count=count, kind=kind,
                            name=label, technical=technical, group=group, unit=r.get("unit",""),
                            decimals=int(r.get("decimals","0")), enum=r.get("enum",""),
-                           mask=int(r.get("mask","0")), pointtype=int(x.get("pointtype","-1")),
+                           mask=int(r.get("mask","0")), pointtype=ptype,
+                           min=float(lo) if lo is not None else None,
+                           max=float(hi) if hi is not None else None,
+                           writable=writable,
                            objectid=int(native[0]) if native[0] else None,
                            propertyid=int(native[1]) if native[1] else None))
     if len(groups) != 743 or len(points)!=764 or len(seen)!=2250:

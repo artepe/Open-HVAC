@@ -70,8 +70,7 @@ class OuflexOptions(config_entries.OptionsFlow):
                     _, points = load_map(json.dumps(doc))
                     updated = {**self.config_entry.options,
                                'map_json': json.dumps(doc, ensure_ascii=False),
-                               'selected_points': [p.key for p in points],
-                               'allow_writes': False}
+                               'selected_points': [p.key for p in points]}
                     return self.async_create_entry(title='', data=updated)
                 except Exception:
                     errors['base'] = 'ftp_import_failed'

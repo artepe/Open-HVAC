@@ -30,6 +30,10 @@
             if(bad||r.text==='Aktiivinen'||r.text==='Alarajalla') v.className='cwarn';
             if(r.text==='Ei käytössä') v.className='cminor';
             value.append(v,node('small',r.kind==='BLOCK'?'120 × U16':r.kind+(r.decimals?' / '+10**r.decimals:'')));
+            if(r.writable&&!bad&&r.value!=null){
+                const b=node('button','Muuta');b.className='cedit';
+                b.onclick=guard(()=>change(r));value.append(b);
+            }
             const raw=cell('');
             if(r.kind==='BLOCK'&&!bad){
                 const d=node('details');d.append(node('summary','Näytä 120 sanaa'));
@@ -39,6 +43,20 @@
             cell(clock(r.time)); fragment.append(tr);
         }
         el('Rows').replaceChildren(fragment);
+    }
+    async function change(r){
+        const limits=r.enum?r.enum.replace(/;/g,', '):r.min+' … '+r.max+(r.unit?' '+r.unit:'');
+        const input=prompt(r.name+'\nNykyinen arvo: '+number(r)+'\nSallittu: '+limits+'\n\nUusi arvo:',number(r));
+        if(input===null)return;
+        const value=Number(input.replace(',','.'));
+        if(!Number.isFinite(value))throw Error('Anna luku.');
+        busy(true);
+        try{
+            const w=await call('write',{port:el('Port').value,unit:Number(el('Addr').value),address:r.address,value,expected:r.value});
+            r.value=w.value;r.text=w.text||'';r.time=w.time;
+            note(r.name+': '+w.before+' → '+w.value+(r.unit?' '+r.unit:'')+' · kirjoitettu ja luettu takaisin');
+            renderTable();
+        }finally{busy(false)}
     }
     function display(d,saved){
         sample=d;

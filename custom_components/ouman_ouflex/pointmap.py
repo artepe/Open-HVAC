@@ -223,11 +223,15 @@ def import_rows(text, format, *, identity, address_base, source):
                 normalized['access'] = normalized['access'].upper().replace('/', '').replace(' ', '')
             if 'enums' in normalized and isinstance(normalized['enums'], str):
                 normalized['enums'] = json.loads(normalized['enums']) if normalized['enums'].strip() else {}
+            # A row marked RW with limits and no explicit entity becomes a number control.
+            if ('entity' not in normalized and normalized.get('access') == 'RW'
+                    and normalized.get('minimum') is not None and normalized.get('maximum') is not None):
+                normalized['entity'] = 'number'
             points.append(asdict(Point(**normalized)))
         except (TypeError, ValueError) as err:
             rejected.append(dict(row=index+1, error=str(err), original=row))
     doc = dict(schema_version=1, identity=identity, points=points,
-               source=source, rejected_rows=rejected, imported_permissions_only=True)
+               source=source, rejected_rows=rejected)
     if not points:
         raise ValueError('No valid explicitly addressed points: ' + json.dumps(rejected, ensure_ascii=False))
     load_map(json.dumps(doc))

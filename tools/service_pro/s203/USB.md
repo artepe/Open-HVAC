@@ -77,7 +77,8 @@ The Modbus side was not tested live on this unit (no RS-485 bridge was connected
 ```sh
 python s203_map.py VENDOR_DIR s203.json        # VENDOR_DIR: the two files listed in s203.json "sources"
 python s203_usb.py snapshot s203.json out.json --log usb.jsonl
-python s203_usb.py write 459 85 3.5 --expect 4.0 --log usb.jsonl   # guarded: readback, restore, verify
+python s203_usb.py set 459 85 3.5 --expect 4.0 --log usb.jsonl     # change a setting and keep it
+python s203_usb.py write 459 85 3.5 --expect 4.0 --log usb.jsonl   # write test: readback, restore, verify
 ```
 
-Before any write on a live controller, take a snapshot. Prefer points of an unused circuit, and keep the USB cable connected until the restore is verified.
+`set` accepts settings (point type 13, inside the map's min and max) and selections (point type 12, one of the enumerated values). It stops if the current value differs from `--expect`, requires `OK` from the controller and checks the readback. Take a snapshot before changing many settings, so you can compare or restore them.

@@ -1,6 +1,6 @@
-# Ouman C203 · COM5 Mini USB service interface (read-only, interim)
+# Ouman C203 · COM5 Mini USB service interface
 
-Status: interim. The reader, map references and offline tests are in place. The Service Pro view and app build integration are not finished yet.
+Status: reads verified on one C203; setting writes use the `SETVALUE` syntax verified on an S203 (same Ouflex C console). The Service Pro view and app build integration for this transport are not finished yet.
 
 ## Physically verified (one C203, 15 Dec 2026)
 
@@ -21,11 +21,11 @@ Controller: C203 application 1.5.4 on Ouflex C platform 4.3.4, hardware 2.0, pla
 | Cross-check with the Modbus RTU read (COM2, about 70 minutes earlier) | 348 of 349 settings identical. The other one is a running-hours counter: 40808.871 h over COM5, 40808 h over Modbus. All 162 manual-mode flags that both paths could read were identical. All 48 alarms were inactive on both paths. 167 measurements matched and 22 had changed, as expected for live values |
 | Extra coverage | Register 1404 (UI13 manual status) answers Modbus exception 0x13, but its native point, object 184 property 661, reads normally over COM5 |
 
-The controller's own `LISTOFCOMMANDS` lists 47 commands with Finnish help text, including SET, file transfer, format, erase, boot and firmware update commands. Only read commands were sent.
+The controller's own `LISTOFCOMMANDS` lists 47 commands with Finnish help text, including SET, file transfer, format, erase, boot and firmware update commands.
 
 ## How the reader works
 
-`c203_usb.py` refuses every command except `GETVALUESTRUCT <obj> <prop>`, `FIRMWARE` and `READHWVER` before writing a byte. It checks VID:PID, opens the port exclusively, verifies the description `C203` and application `1.5.4` before reading map points, and paces commands at least 30 ms apart. It does not read the serial number, so snapshots carry no unit identifier.
+`c203_usb.py` refuses every command except `GETVALUESTRUCT <obj> <prop>`, `FIRMWARE` and `READHWVER` before writing a byte. A session opened with `write=True` also accepts `SETVALUE <obj> <prop> <value>`; file, format, erase, boot, key and firmware commands are always refused. It checks VID:PID, opens the port exclusively, verifies the description `C203` and application `1.5.4` before reading map points, and paces commands at least 30 ms apart. It does not read the serial number, so snapshots carry no unit identifier.
 
 `c203_map.py` now keeps `objectid`, `propertyid` and `pointtype` from the vendor's Ounet XML for each register. 749 of the 764 points have a native reference. Clock and schedule blocks are Modbus-only.
 
@@ -36,6 +36,16 @@ The controller's own `LISTOFCOMMANDS` lists 47 commands with Finnish help text, 
 ```
 
 The quick read covers sensors, valve and relay outputs, pumps, alarms, both heating curves and the main setpoints.
+
+### Change a setting
+
+```python
+from c203_usb import Session, set_point
+with Session("/dev/cu.usbmodem0001A00000001", write=True) as s:
+    set_point(s, point, 1.5, expected=0.0)   # point: a writable row from c203.json
+```
+
+`set_point` checks the map limits or enumeration, reads the current value and stops if it differs from `expected`, sends `SETVALUE`, requires `OK` and reads the value back. The controller also enforces its own limits and answers `ERROR` to out-of-range values. The Service Pro back end (`/api/c203usb/write`) logs each write to `C203-USB/writes.jsonl`.
 
 ## Sources
 
