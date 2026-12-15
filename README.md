@@ -1,5 +1,6 @@
 # Open-HVAC
 
+[![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Local, open-source tools for reading and controlling Ouman heating controllers. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.

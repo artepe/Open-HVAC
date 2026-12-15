@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: pip install -r requirements-dev.txt
+      - run: python -m compileall -q custom_components ouman_native ouman_203.py tools
+      - run: python -m pytest -q
+      - name: Validate JSON files
+        run: |
+          for f in $(git ls-files '*.json'); do python -m json.tool "$f" > /dev/null || exit 1; done
+
