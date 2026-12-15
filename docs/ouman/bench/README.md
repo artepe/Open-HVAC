@@ -4,11 +4,11 @@ What I've tested on real controllers, and what I haven't.
 
 ## Ouflex EK1
 
-Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. Modbus TCP timed out during this session; earlier successful Modbus reads belong to a separate test run.
+Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. Modbus TCP answers only unit id 9 on port 502; earlier timeouts came from probing unit 1. A setpoint write through Modbus FC16 was read back over both Modbus and RPC and restored.
 
 For signal tracing, match the application, block, port and complete object/property/index reference. Distinguish current values from configuration values. See the [offline connection analyzer](../ouflex/offline/README.md).
 
-The bench had no physical sensors connected. Export decoding does not establish sensor accuracy or complete physical control behavior. Object creation and deletion were not tested. Display image checks used an emulator; physical installation and panel recovery remain unverified.
+The bench had no physical sensors connected. Export decoding does not establish sensor accuracy or complete physical control behavior. Object creation and deletion were not tested. A custom start image was installed on the integrated display with the manufacturer's display update procedure. The operator confirmed the image after a power cycle. Recovery with the vendor firmware file uses the same steps but has not been run. See the [display notes](../ouflex/display/README.md) and the [interim status](../ouflex/research/STATUS-2026-12-14.md).
 
 ## EH-800B
 

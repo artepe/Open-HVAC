@@ -33,4 +33,12 @@ client.write(obj, prop, dtype, 21.5, expected=21.0, minimum=5, maximum=30)
 
 The read and the write are separate calls, so another client could change the value in between. A successful readback doesn't prove the value survives a restart.
 
-Compound properties and firmware operations aren't supported. The tests use simulated RPC replies; the write path hasn't been run against a controller yet.
+Compound properties and firmware operations aren't supported. Scalar float writes were tested on the EK1 bench controller and restored by readback; the unit tests use simulated RPC replies.
+
+## Engineering project reader
+
+`tools/outool/project.py` decodes the controller's `/root/tool_data.zip` offline. The archive is
+a 7z file holding Ouflex Tool's `device.dev`, a .NET BinaryFormatter project. The reader yields
+applications, blocks, wires, I/O, menus and time programs without credentials. It uses only the
+standard library and does no network I/O. See
+[docs/ouman/ouflex/project](../../docs/ouman/ouflex/project/README.md).
