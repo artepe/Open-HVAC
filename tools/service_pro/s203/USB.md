@@ -1,6 +1,19 @@
 # Ouman S203 · Mini USB service console and Modbus map
 
-Status: protocol verified on one S203 on 15 Dec 2026. The tool is a command-line tool and has no Service Pro view yet.
+Status: **tested on a physical S203 controller** on 15 Dec 2026. The controller was in live use (outdoor sensor, heating circuit L1 and domestic hot water active), connected to a Mac (macOS 27.2, Apple silicon) by its Mini USB port. The tool is a command-line tool and has no Service Pro view yet.
+
+## Hardware verification summary
+
+| Test on the physical controller | Result |
+| --- | --- |
+| USB enumeration and identity check (`S203 16M`, 3.0.10) | passed |
+| Full read of all 640 mapped points (values, settings, manual modes, alarms, time-program states) | 640/640, no errors |
+| Guarded writes on an unused circuit (real, enumeration, out-of-range, struct syntax) | behaved as documented below. Every value was restored and verified by readback |
+| Full before/after comparison of 314 settings and alarms | 0 differences |
+| Flash directory listing (`DIR A:`) | 90 files listed |
+| Modbus RTU on this unit | not tested (no RS-485 bridge connected) |
+
+Over USB you can read every value needed for monitoring: temperatures, setpoints, calculated targets, actuator and relay outputs, inputs, alarms, manual modes and time-program states. The exceptions are the controller clock and the time-program switching times, which are available only over Modbus.
 
 ## Device
 
