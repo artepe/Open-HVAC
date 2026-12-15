@@ -1,5 +1,7 @@
 # Ouman C203 1.5.4 · Modbus RTU
 
+A second, read-only path over the controller's COM5 Mini USB service interface is in [USB.md](USB.md) (interim).
+
 Read a C203 from a Mac using either a USB–RS485 adapter with automatic direction control or a Waveshare ESP32-S3-Relay-1CH running the included USB bridge. The optional Service Pro view adds a quick read, a full snapshot, filterable readings, protocol counters and CSV and JSON export. The reader sends only FC03 requests. Opening a saved snapshot requires no hardware.
 
 ## Connection

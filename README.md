@@ -8,7 +8,7 @@ Independent project, not affiliated with Ouman Oy.
 | --- | --- | --- |
 | [EH-800B](#eh-800b) | USB CDC ACM | Home Assistant YAML integration, v0.1.2 |
 | [Ouflex](#ouflex) | Modbus TCP and native RPC | Stable Home Assistant integration and separate Python RPC client |
-| [C203 1.5.4](tools/service_pro/c203/README.md) | Modbus RTU over USB or ESP32-S3 | Read-only Service Pro view, register export and CLI |
+| [C203 1.5.4](tools/service_pro/c203/README.md) | Modbus RTU over USB or ESP32-S3; COM5 Mini USB service interface | Read-only Service Pro view, register export and CLI; [COM5 USB reader](tools/service_pro/c203/USB.md) (interim) |
 | [EH-201/V and EH-201/L](#eh-201v) | MODBUS-200 | Selected setpoint writes and separate native RS-232 reads for EH-201/V |
 | [EH-203, A203, S203, C203](#203-family) | Modbus | Python register definitions and selected setpoint writes |
 
