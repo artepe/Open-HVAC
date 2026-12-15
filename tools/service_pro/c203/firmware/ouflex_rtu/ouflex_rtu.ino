@@ -22,7 +22,7 @@ int64_t lastTransmit = -1000000;
 int64_t lastActivity = -1000000;
 int64_t readSession = 0;
 uint32_t receivedBytes = 0, uartErrors = 0, sentFrames = 0;
-static constexpr char VERSION[] = "OpenHVAC-RTU-20261215.3";
+static constexpr char VERSION[] = "OpenHVAC-RTU-20261215.4";
 
 // Observe logic on the MCU pads without changing the RS485 drive signals.
 volatile uint32_t txEdges = 0, rxEdges = 0;
@@ -163,22 +163,56 @@ void handleCommand() {
     configure(baud, mode);
     return;
   }
-  if (!active || sscanf(command, "READ %d %d %d %d %c", &id, &fc, &address, &count, &extra) != 4 ||
-      id < 1 || id > 247 || address < 0 || address > 65535 ||
-      count < 1 || count > 120 || address + count > 65536 ||
-      !((fc >= 1 && fc <= 4) || (fc == 43 && address <= 255 && count == 1)) ||
-      esp_timer_get_time() - lastTransmit < 500000) {
-    Serial.println("REJECT");
-    return;
-  }
-  uint8_t request[8] = {uint8_t(id), uint8_t(fc), uint8_t(address >> 8),
-                        uint8_t(address), uint8_t(count >> 8), uint8_t(count)};
-  size_t len = 6;
-  if (fc == 43) {
-    request[2] = 14;
-    request[3] = 1;
-    request[4] = uint8_t(address);
-    len = 5;
+  // WRITE <id> <address> <hex words>: FC16, 1..4 registers, e.g. WRITE 1 719 00000019
+  char hex[17];
+  uint8_t request[17];
+  size_t len = 0;
+  bool write = sscanf(command, "WRITE %d %d %16s %c", &id, &address, hex, &extra) == 3;
+  if (write) {
+    size_t digits = strlen(hex);
+    count = digits / 4;
+    bool ok = active && digits % 4 == 0 && count >= 1 && count <= 4 &&
+              id >= 1 && id <= 247 && address >= 0 && address + count <= 65536 &&
+              esp_timer_get_time() - lastTransmit >= 500000;
+    for (size_t i = 0; ok && i < digits; ++i) ok = isxdigit((unsigned char)hex[i]);
+    if (!ok) {
+      Serial.println("REJECT");
+      return;
+    }
+    request[0] = uint8_t(id);
+    request[1] = 16;
+    request[2] = uint8_t(address >> 8);
+    request[3] = uint8_t(address);
+    request[4] = 0;
+    request[5] = uint8_t(count);
+    request[6] = uint8_t(2 * count);
+    len = 7;
+    for (int i = 0; i < 2 * count; ++i) {
+      char pair[3] = {hex[2 * i], hex[2 * i + 1], 0};
+      request[len++] = uint8_t(strtoul(pair, nullptr, 16));
+    }
+  } else {
+    if (!active || sscanf(command, "READ %d %d %d %d %c", &id, &fc, &address, &count, &extra) != 4 ||
+        id < 1 || id > 247 || address < 0 || address > 65535 ||
+        count < 1 || count > 120 || address + count > 65536 ||
+        !((fc >= 1 && fc <= 4) || (fc == 43 && address <= 255 && count == 1)) ||
+        esp_timer_get_time() - lastTransmit < 500000) {
+      Serial.println("REJECT");
+      return;
+    }
+    request[0] = uint8_t(id);
+    request[1] = uint8_t(fc);
+    request[2] = uint8_t(address >> 8);
+    request[3] = uint8_t(address);
+    request[4] = uint8_t(count >> 8);
+    request[5] = uint8_t(count);
+    len = 6;
+    if (fc == 43) {
+      request[2] = 14;
+      request[3] = 1;
+      request[4] = uint8_t(address);
+      len = 5;
+    }
   }
   uint16_t crc = crc16(request, len);
   request[len++] = uint8_t(crc);

@@ -90,7 +90,7 @@ class Protocol(unittest.TestCase):
         d=c.snapshot(pts,rows,"all",10,"test")
         self.assertEqual(d["ok"],2)
         self.assertEqual(d["words"],3)
-        self.assertEqual(d["rows"][0]["text"],"Ei käytössä")
+        self.assertEqual(d["rows"][0]["text"],"Not in use")
         self.assertEqual(d["rows"][2]["status"],"Modbus 0x13")
         self.assertIsNone(d["rows"][2]["value"])
 

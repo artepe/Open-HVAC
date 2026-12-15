@@ -1,8 +1,9 @@
 from __future__ import annotations
 from datetime import timedelta
+import logging
 import voluptuous as vol
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, CoordinatorEntity
 from .const import DEFAULT_PORT, DOMAIN
@@ -13,6 +14,7 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend({
     vol.Optional(CONF_PORT, default=DEFAULT_PORT): cv.string,
 })
 SCAN_INTERVAL = timedelta(seconds=15)
+_LOGGER = logging.getLogger(__name__)
 
 NAMES = {
     1: "L1 calculated supply target",
@@ -37,12 +39,13 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
 
     coordinator = DataUpdateCoordinator(
         hass,
-        logger=__import__("logging").getLogger(__name__),
+        logger=_LOGGER,
         name="Ouman EH-800 measurements",
         update_method=_update,
         update_interval=SCAN_INTERVAL,
     )
-    await coordinator.async_config_entry_first_refresh()
+    # YAML platform: there is no config entry, so the config-entry refresh helper cannot be used.
+    await coordinator.async_refresh()
     async_add_entities([
         OumanMeasurement(coordinator, i, NAMES.get(i, f"Measurement {i}"))
         for i in range(1, 29)

@@ -1,4 +1,4 @@
-"""Offline, single-value XDR encoder. No socket or transport."""
+"""XDR encoding of single property values."""
 import math
 import re
 import struct

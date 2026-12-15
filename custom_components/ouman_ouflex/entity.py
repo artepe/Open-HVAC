@@ -1,4 +1,4 @@
-"""Shared Ouflex entity identity, availability, and protected control calls."""
+"""Base entity for Ouflex points."""
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.exceptions import HomeAssistantError
 from . import DOMAIN

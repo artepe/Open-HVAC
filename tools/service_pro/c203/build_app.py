@@ -1,4 +1,4 @@
-"""Install the read-only C203 view into a new copy of a local Service Pro Studio app."""
+"""Install the C203 view into a new copy of a local Service Pro Studio app."""
 import argparse
 import json
 from pathlib import Path

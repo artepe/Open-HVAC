@@ -6,8 +6,6 @@ from datetime import datetime
 
 from .protocol import ProtocolError
 
-TREND = "https://ouman.fi/ouman-sovellukset/"
-EVIDENCE = "physical_frame+model_profile"
 BAD_SENSOR_WORD = 0x865A
 
 

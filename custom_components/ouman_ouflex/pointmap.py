@@ -1,7 +1,6 @@
-"""Strict normalized map plus explicit-field CSV/XML adapters.
+"""Point map format, register decoding and CSV/XML import.
 
-Vendor schemas vary. Unknown fields are retained, never interpreted as addresses.
-Imported permissions describe documentation, not a verified write authorization.
+Unknown columns are kept in metadata and never used as addresses.
 """
 from __future__ import annotations
 import csv
@@ -160,7 +159,7 @@ def map_digest(doc):
                                      ensure_ascii=False).encode()).hexdigest()
 
 
-# Only explicit columns; never infer a register from an unrelated ID.
+# Column names accepted as aliases for Point fields.
 ALIASES = {
     'technicalname': 'key', 'description': 'name', 'modbusreg': 'address',
     'registertype': 'area', 'addressformat': 'kind', 'desimals': 'decimals',
@@ -205,7 +204,7 @@ def import_rows(text, format, *, identity, address_base, source):
                     normalized[key] = v
                 else:
                     extras[str(k)] = v
-            # Address base is an operator decision, never imported silently.
+            # The address base comes from the caller, not from the file.
             normalized.update(address_base=address_base, source=source, metadata={'source_row': row, 'extra': extras})
             for k in ('address', 'decimals', 'manual_reg'):
                 if k in normalized:
@@ -224,11 +223,15 @@ def import_rows(text, format, *, identity, address_base, source):
                 normalized['access'] = normalized['access'].upper().replace('/', '').replace(' ', '')
             if 'enums' in normalized and isinstance(normalized['enums'], str):
                 normalized['enums'] = json.loads(normalized['enums']) if normalized['enums'].strip() else {}
+            # A row marked RW with limits and no explicit entity becomes a number control.
+            if ('entity' not in normalized and normalized.get('access') == 'RW'
+                    and normalized.get('minimum') is not None and normalized.get('maximum') is not None):
+                normalized['entity'] = 'number'
             points.append(asdict(Point(**normalized)))
         except (TypeError, ValueError) as err:
             rejected.append(dict(row=index+1, error=str(err), original=row))
     doc = dict(schema_version=1, identity=identity, points=points,
-               source=source, rejected_rows=rejected, imported_permissions_only=True)
+               source=source, rejected_rows=rejected)
     if not points:
         raise ValueError('No valid explicitly addressed points: ' + json.dumps(rejected, ensure_ascii=False))
     load_map(json.dumps(doc))

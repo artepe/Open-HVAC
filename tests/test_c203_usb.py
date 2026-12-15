@@ -57,10 +57,10 @@ def session(values=VALUES, record=None):
 
 
 POINTS = [
-    dict(address=201, name="Ulkolämpötila", objectid=20, propertyid=85, pointtype=6, enum="", decimals=1),
+    dict(address=201, name="Outdoor temperature", objectid=20, propertyid=85, pointtype=6, enum="", decimals=1),
     dict(address=209, name="L2 menovesi", objectid=24, propertyid=85, pointtype=6, enum="", decimals=1),
-    dict(address=278, name="L2 säätöpiiri", objectid=246, propertyid=85, pointtype=13,
-         enum="0=Ei käytössä;1=Käytössä", decimals=0),
+    dict(address=278, name="H2 control circuit", objectid=246, propertyid=85, pointtype=13,
+         enum="0=Not in use;1=In use", decimals=0),
     dict(address=517, name="UI1 anturivika", objectid=2838, propertyid=662, pointtype=14, enum="", decimals=0),
     dict(address=999, name="Puuttuva", objectid=999, propertyid=85, pointtype=13, enum="", decimals=0),
     dict(address=2, name="Vuosi", objectid=None, propertyid=None, pointtype=0, enum="", decimals=0),
@@ -120,8 +120,8 @@ class Reading(unittest.TestCase):
         by = {r["address"]: r for r in rows}
         self.assertEqual(len(rows), 5)  # clock point has no native object
         self.assertEqual(by[201]["value"], -8.691)
-        self.assertEqual(by[278]["text"], "Käytössä")
-        self.assertEqual(by[517]["text"], "Ei hälytystä")
+        self.assertEqual(by[278]["text"], "In use")
+        self.assertEqual(by[517]["text"], "No alarm")
         self.assertEqual(by[999]["status"], "ERROR")
         self.assertTrue(all(c.startswith(b"GETVALUESTRUCT ") for c in s.usb.sent))
 
@@ -166,7 +166,7 @@ class ServiceFlow(unittest.TestCase):
         values = dict(VALUES)
         values[(1, 12)] = "10#0#{5#5#1.5.3}"
         state, result = self.run_service(values)
-        self.assertIn("Kartta ei sovi", state["error"])
+        self.assertIn("The map does not fit", state["error"])
         self.assertEqual(result["rows"], [])
 
     def test_rejects_unknown_port_and_action(self):

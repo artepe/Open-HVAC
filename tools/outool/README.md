@@ -1,29 +1,44 @@
-# Ouflex RPC property client
+# Ouflex RPC client
 
-Experimental Python library for a controller you administer on an isolated network. This is separate from Home Assistant's Modbus integration. No vendor library is needed. **Writes are enabled by default.** Use `Client(host, allow_writes=False)` for a read-only session. Reading a property never initiates a write.
-
-From the project root, import `Client` from `tools.outool`. Supply the controller IPv4 address and the object, property and optional index from your own verified application map.
+Reads and writes single properties over the Ouflex native RPC interface (ONC RPC, portmapper on port 111). Standard library only. Run from the repository root.
 
 ```python
 from tools.outool import Client
 
-def read_setting(host, obj, prop, index=0xffffffff):
-    return Client(host, allow_writes=False).read(obj, prop, index)
+ro = Client("192.168.1.60", allow_writes=False)
+dtype, value = ro.read(obj, prop)          # index defaults to 0xffffffff
 ```
 
-The result is a pair of wire type and value. For a verified setting on your test controller, use `client = Client(host)` and call `client.write(obj, prop, dtype, value, expected=previous, minimum=lower, maximum=upper, index=index)`. Omit the limits for booleans and text.
+`read` returns the wire type code and the value. Object and property numbers come from your own controller's application.
 
 | Type code | Value |
 | --- | --- |
 | 1 | Boolean |
-| 2, 3, 4 | Unsigned 8, 16, 32-bit integer |
-| 5, 6, 7 | Signed 8, 16, 32-bit integer |
-| 8, 9 | Float32, float64 |
-| 10 | ASCII text subject to controller formatting limits |
-| 29 | Unsigned enumeration |
+| 2, 3, 4 | Unsigned 8, 16, 32-bit |
+| 5, 6, 7 | Signed 8, 16, 32-bit |
+| 8, 9 | float32, float64 |
+| 10 | ASCII text |
+| 29 | Unsigned enum |
 
-Compound properties and firmware operations are outside this client. The controller determines actual write permissions. This setting does not change Home Assistant access.
+## Writing
 
-Verify the units, allowed range and permission to change that specific setting independently. The caller supplies the limits. Save the original value first. The client checks the type and previous value immediately before writing, skips unchanged values, then verifies a new read against the encoded target. There is a race between the check and the write. A matching read does not prove persistence after restart.
+Writes are enabled by default (`Client(host)`).
 
-If a timeout, refusal or mismatch occurs, check the device state before any further action. There is no automatic retry or rollback. The tests simulate RPC responses. This version has not been tested against physical hardware.
+```python
+client = Client("192.168.1.60")
+client.write(obj, prop, dtype, 21.5, expected=21.0, minimum=5, maximum=30)
+```
+
+`write` reads the property first and stops if its type or current value doesn't match `expected`. If the value is already the target, nothing is written. After writing it reads the property back and raises if the value differs. You supply `minimum` and `maximum` for numbers; leave them out for booleans and text. It never retries.
+
+The read and the write are separate calls, so another client could change the value in between. A successful readback doesn't prove the value survives a restart.
+
+Compound properties and firmware operations aren't supported. Scalar float writes were tested on the EK1 bench controller and restored by readback; the unit tests use simulated RPC replies.
+
+## Engineering project reader
+
+`tools/outool/project.py` decodes the controller's `/root/tool_data.zip` offline. The archive is
+a 7z file holding Ouflex Tool's `device.dev`, a .NET BinaryFormatter project. The reader yields
+applications, blocks, wires, I/O, menus and time programs without credentials. It uses only the
+standard library and does no network I/O. See
+[docs/ouman/ouflex/project](../../docs/ouman/ouflex/project/README.md).

@@ -1,60 +1,30 @@
-# EH-800B PID / valve issues observed during reverse engineering
+# EH-800B PID and valve notes
 
-**Status:** Investigative notes from one physical EH-800B installation;
-causality and affected firmware versions are **not fully established**.
+Notes from one EH-800B installation with firmware V3.1.3, tested in December 2026. The valve is driven by the controller's L1 circuit.
 
-## Observations
+## PID settings 56, 57 and 58
 
-- Changing L1 controller PID properties **56 (P band), 57 (I time) and
-  58 (D time)** during experimentation coincided with **abnormal valve
-  operation** and a possible controller or valve-control malfunction.
-- Previously captured controller-specific properties were restored;
-  the L1 heating curve returned to a normal-looking shape during recovery.
-- No controlled root-cause isolation, independent reproduction, or
-  device firmware comparison has been completed.
-- Property **92** changes manual valve position and deserves special
-  caution; it is **not** one of the PID parameters.
+The P band (56), I time (57) and D time (58) were each raised by one step and set straight back while the valve and the supply water were logged every two seconds. The controller stored every value, and the reported valve position didn't change after any of the three writes. The supply water was above its setting at the time, so the valve was already at 0 %.
 
-## Production policy
+## Step test
 
-- Hide 56/57/58 from writable HA Number entities.
-- Saved PID snapshot information can be displayed as **read-only** sensors.
-  A timestamp belongs to the backup file, not necessarily a live read.
-- Never issue `SET PROPERTY` to discover a property value.
-- Regular supported L1 writes are limited to documented property IDs
-  and validated raw boundaries; physical effect remains to be tested
-  for every exposed property.
-- A manually invoked **full restore** is separate emergency recovery.
-  It may write PID properties deliberately because it replays a
-  known-good snapshot from the **same unit**; this is a hazardous
-  exception, not general PID editing.
+The supply water point at −10 °C (property 69) was lowered from 56 °C to 30 °C. At −8 °C outdoors this dropped the calculated supply setting from 54.1 °C to 32.8 °C.
 
-## Developer experimentation
+- The controller closed the valve from 37 % to 13 % in about 110 seconds and then held it there while the water cooled.
+- The supply water started to fall about 90 seconds after the step and went from 53.5 °C to 37.4 °C in 3.5 minutes, without oscillating.
+- The USB connection dropped at that point, so the settling time and the step back up weren't recorded.
 
-See the separate `developer/usb-unrestricted-lab` Git branch. That
-branch is **not** intended for a running heating installation, and its
-CLI includes deliberate safeguards against accidental writes.
-Stop testing immediately if valve movement or water temperature
-deviates from expectations.
+## Control mode, manual position and valve direction
 
-## v0.2.2 Home Assistant regression
+Writing the control mode (59), the manual valve position (92) and the valve direction (94), even when each was set straight back, made the controller re-initialise the valve. It looked like a calibration run: the reported valve position jumped between 0 % and 100 %, and the supply water swung between about 41 °C and 54 °C for about 15 minutes.
 
-During installation of the 0.2.2 experimental USB integration on the
-tested EH-800B, Home Assistant started successfully and the
-manifest showed version 0.2.2. However, outdoor temperature, supply
-water and multiple other named Ouman entities became `unavailable` even
-under Developer Tools → States. The older Lovelace graph still contained
-historical values; its history does not prove current readings are valid.
+Afterwards the reported position was out of step with the real valve for a while. It showed 0 % while the supply water stayed at its maximum, so when the curve was lowered the controller didn't close the valve. Writing every setting back from a backup taken before the tests brought normal control back, and the step test above was run after that.
 
-**Severity:** non-production / unreliable live monitoring. The root cause
-has not been proven (potential serial transport and/or polling regressions
-remain unconfirmed hypotheses). A configuration check and synthetic tests
-are insufficient to demonstrate a working hardware integration. Avoid
-installing v0.2.2 as a replacement for a working v0.1.2 until its readings
-and writes have passed physical hardware acceptance tests.
+In this test the PID writes on their own didn't cause that, so an earlier report that changing the PID values upset the valve may have had the same cause.
 
-**Recommendation:** v0.1.2 was the last known working local HA installation;
-for comprehensive RAW/HEX protocol exploration use the separate
-`developer/usb-unrestricted-lab` branch on a controlled bench. It does not
-promise decoded names for every `MEASUREMENTS` channel or real-time GET
-access to all snapshot properties.
+## What this means
+
+- Change the PID values in small steps and watch the supply water for a few minutes after each change.
+- Don't write 59, 92 or 94 from scripts or automations. The integration doesn't expose 59 or 94. It does expose 92, which moves the real valve in manual mode.
+- If the reported valve position no longer matches the supply water (for example 0 % with the supply water at its maximum), check the settings against your notes and write back any that differ. That is what brought control back here.
+- Every `SET PROPERTY` is saved to flash immediately and there is no automatic rollback. Write down the current value before you change it.

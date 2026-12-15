@@ -1,6 +1,5 @@
-"""Deterministic PDU tests plus an actual loopback TCP suite when allowed."""
+"""Modbus client, point map and session tests, partly over a local TCP simulator."""
 from __future__ import annotations
-import contextlib
 from dataclasses import asdict, replace
 import importlib.util
 import json

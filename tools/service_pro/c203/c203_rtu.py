@@ -1,4 +1,8 @@
-"""Read-only Ouman C203 1.5.4. One physical adapter, one request in flight."""
+"""Ouman C203 1.5.4 over Modbus RTU. One physical adapter, one request in flight.
+
+Reads use FC03. Settings marked writable in the map are written with FC16 after
+the current value has been checked, and are read back afterwards.
+"""
 from __future__ import annotations
 from datetime import datetime
 import json
@@ -15,7 +19,7 @@ if __package__:
 else:
     from c203_map import blocks
 
-BRIDGE = "OpenHVAC-RTU-20261215.3"
+BRIDGE = "OpenHVAC-RTU-20261215.4"
 QUICK = {201,203,205,207,209,211,213,215,217,262,272,278,541,720,739}
 VALID = {"quick", "all"}
 
@@ -49,9 +53,31 @@ def crc(data):
 def request(unit,offset,count):
     if any(type(x) is not int for x in (unit,offset,count)) or not (
             1<=unit<=247 and 1<=count<=120 and 0<=offset<=65536-count):
-        raise ValueError("Virheellinen rekisteriluku")
+        raise ValueError("Invalid register read")
     body=struct.pack(">BBHH",unit,3,offset,count)
     return body+struct.pack("<H",crc(body))
+
+
+def write_request(unit,offset,words):
+    if (any(type(x) is not int for x in (unit,offset,*words)) or not 1<=unit<=247
+            or not 1<=len(words)<=4 or not 0<=offset<=65536-len(words)
+            or any(not 0<=w<=0xffff for w in words)):
+        raise ValueError("Invalid register write")
+    body=struct.pack(f">BBHHB{len(words)}H",unit,16,offset,len(words),2*len(words),*words)
+    return body+struct.pack("<H",crc(body))
+
+
+def parse_write(data,unit,offset,count):
+    if len(data)<5:
+        raise IOError("Truncated RTU response")
+    if crc(data):
+        raise BadCRC("CRC error")
+    if data[0]!=unit:
+        raise IOError("Wrong slave address")
+    if data[1]==0x90 and len(data)==5:
+        raise DeviceException(data[2])
+    if len(data)!=8 or data[1]!=16 or struct.unpack(">HH",data[2:6])!=(offset,count):
+        raise IOError("Write acknowledgement does not match the request")
 
 
 class DeviceException(Exception):
@@ -66,15 +92,15 @@ class BadCRC(IOError):
 
 def parse(data,unit,count):
     if len(data)<5:
-        raise IOError("Vajaa RTU-vastaus")
+        raise IOError("Truncated RTU response")
     if crc(data):
-        raise BadCRC("CRC-virhe")
+        raise BadCRC("CRC error")
     if data[0]!=unit:
-        raise IOError("Väärä laiteosoite")
+        raise IOError("Wrong slave address")
     if data[1]==0x83 and len(data)==5:
         raise DeviceException(data[2])
     if data[1]!=3 or data[2]!=2*count or len(data)!=5+2*count:
-        raise IOError("Virheellinen vastaustyyppi tai pituus")
+        raise IOError("Invalid response function or length")
     return list(struct.unpack(f">{count}H",data[3:-2]))
 
 
@@ -114,7 +140,7 @@ class Reader:
         until=time.monotonic()+seconds
         while time.monotonic()<until or self.usb.in_waiting:
             if self.usb.read(1):
-                raise IOError("Väylällä on muuta liikennettä. Tarkista kytkentä.")
+                raise IOError("Other traffic on the bus. Check the wiring.")
 
     def lines(self,timeout):
         until=time.monotonic()+timeout
@@ -122,7 +148,7 @@ class Reader:
         while time.monotonic()<until:
             data.extend(self.usb.read_until(b"\n",size=640))
             if len(data)>640:
-                raise IOError("Virheellinen USB-viesti")
+                raise IOError("Invalid USB message")
             if data.endswith(b"\n"):
                 line=data.decode("ascii").strip()
                 data.clear()
@@ -130,7 +156,7 @@ class Reader:
                     raise IOError(line)
                 if line:
                     yield line
-        raise TimeoutError("USB- tai RTU-vastauksen aikakatkaisu")
+        raise TimeoutError("USB or RTU response timeout")
 
     def console(self,cmd,prefix,suffix=""):
         self.usb.write((cmd+"\n").encode("ascii"))
@@ -138,22 +164,22 @@ class Reader:
             if line.startswith(prefix) and line.endswith(suffix):
                 return
             if line.startswith("RX "):
-                raise IOError("Väylällä on muuta liikennettä")
+                raise IOError("Other traffic on the bus")
 
-    def via_bridge(self,tx,offset,count):
-        self.usb.write(f"READ {self.unit} 3 {offset} {count}\n".encode("ascii"))
+    def via_bridge(self,tx,offset,count,command=None):
+        self.usb.write((command or f"READ {self.unit} 3 {offset} {count}").encode("ascii")+b"\n")
         ack=done=False
         for line in self.lines(2.2):
             f=line.split()
             if f[0]=="TX":
                 if len(f)!=5 or f[2:4]!=["9600","8N1"] or bytes.fromhex(f[4])!=tx:
-                    raise IOError("Lähetyskuittaus poikkeaa pyynnöstä")
+                    raise IOError("Transmit acknowledgement does not match the request")
                 ack=True
             elif f[0]=="TX_DONE":
-                done=ack and len(f)==3 and f[-1]=="8"
+                done=ack and len(f)==3 and f[-1]==str(len(tx))
             elif f[0]=="RX":
                 if not done or len(f)!=6 or f[2:5]!=["9600","8N1","OK"]:
-                    raise IOError("Virheellinen vastaanottokuittaus")
+                    raise IOError("Invalid receive acknowledgement")
                 return bytes.fromhex(f[5])
 
     def direct(self,tx):
@@ -165,10 +191,10 @@ class Reader:
         while time.monotonic()<end:
             data.extend(self.usb.read(n-len(data)))
             if len(data)>=3:
-                n=5 if data[1]&0x80 else 5+data[2]
+                n=5 if data[1]&0x80 else 8 if data[1]==16 else 5+data[2]
                 if len(data)==n:
                     return bytes(data)
-        raise TimeoutError("RTU-vastauksen aikakatkaisu")
+        raise TimeoutError("RTU response timeout")
 
     def read(self,offset,count):
         tx=request(self.unit,offset,count)
@@ -177,17 +203,62 @@ class Reader:
         self.last=time.monotonic()
         return parse(data,self.unit,count)
 
+    def write(self,offset,words):
+        tx=write_request(self.unit,offset,list(words))
+        self.quiet(max(0,self.last+.65-time.monotonic()))
+        if self.bridge:
+            data=self.via_bridge(tx,offset,len(words),
+                                 f"WRITE {self.unit} {offset} "+"".join(f"{w:04X}" for w in words))
+        else:
+            data=self.direct(tx)
+        self.last=time.monotonic()
+        parse_write(data,self.unit,offset,len(words))
+
+
+def encode(p,value):
+    """Engineering value -> register words. Raises if the point is not a writable setting."""
+    if not p.get("writable"):
+        raise ValueError(f"{p['name']} is not a writable setting")
+    if type(value) not in (int,float) or value!=value:
+        raise ValueError("The value must be a number")
+    enum=dict(item.split("=",1) for item in p["enum"].split(";") if "=" in item)
+    if enum:
+        if value!=int(value) or str(int(value)) not in enum:
+            raise ValueError(f"Allowed values: {p['enum']}")
+    elif not p["min"]<=value<=p["max"]:
+        raise ValueError(f"{value} is outside {p['min']:g}…{p['max']:g}")
+    raw=round(value*10**p["decimals"])
+    if abs(raw-value*10**p["decimals"])>1e-6:
+        raise ValueError(f"Precision is {p['decimals']} decimals")
+    size=2*p["count"]
+    data=raw.to_bytes(size,"big",signed=True) if p["kind"].startswith("S") else raw.to_bytes(size,"big")
+    return list(struct.unpack(f">{p['count']}H",data))
+
+
+def set_point(bus,p,value,expected):
+    """Write one setting. `expected` must equal the current value, or nothing is written."""
+    words=encode(p,value)
+    before,_=decode(p,bus.read(p["offset"],p["count"]))
+    if expected is not None and abs(before-expected)>1e-9:
+        raise ValueError(f"Current value is {before}, not {expected}. Nothing was written.")
+    if before!=value:
+        bus.write(p["offset"],words)
+    after,text=decode(p,bus.read(p["offset"],p["count"]))
+    if after!=value:
+        raise IOError(f"Readback {after} differs from the written value {value}. Check the controller.")
+    return dict(address=p["address"],name=p["name"],before=before,value=after,text=text,time=now())
+
 
 def decode(p,words):
     if len(words)!=p["count"]:
-        raise ValueError("Väärä sanamäärä")
+        raise ValueError("Wrong word count")
     if p["kind"]=="BLOCK":
-        return None, "30 tietuetta"
+        return None, "30 entries"
     raw=int.from_bytes(struct.pack(f">{len(words)}H",*words),"big",signed=p["kind"].startswith("S"))
     value=raw/(10**p["decimals"]) if p["decimals"] else raw
     enum=dict(item.split("=",1) for item in p["enum"].split(";") if "=" in item)
     if p["mask"]:
-        return value, "Aktiivinen" if raw & p["mask"] else "Ei aktiivinen"
+        return value, "Active" if raw & p["mask"] else "Inactive"
     return value,enum.get(str(raw),"")
 
 
@@ -207,7 +278,7 @@ def snapshot(points,records,mode,unit,port):
         else:
             value,text=None,""
             status=(f"Modbus 0x{failed['data']:02X}" if failed.get("state")=="exception"
-                    else failed.get("state","Ei luettu"))
+                    else failed.get("state","Not read"))
         rows.append(dict(p,words=words,value=value,text=text,status=status,
                          time=pairs[0][1].get("time")))
     by_addr={r["address"]:r for r in rows}
@@ -215,9 +286,9 @@ def snapshot(points,records,mode,unit,port):
         r=by_addr.get(reg)
         if r and r["status"]=="ok":
             if by_addr.get(circuit,{}).get("value")==0:
-                r["text"]="Ei käytössä"
+                r["text"]="Not in use"
             elif r["value"]==-50:
-                r["text"]="Alarajalla"
+                r["text"]="At lower limit"
     return dict(model="C203",version="1.5.4",mode=mode,unit=unit,port=port,
                 start=records[0]["time"] if records else None,
                 end=records[-1]["time"] if records else None,
@@ -231,7 +302,7 @@ def acquire(reader,points,stop,progress,record):
     plan=list(blocks(points))
     def run(batch):
         if stop.is_set():
-            raise InterruptedError("Luku keskeytettiin")
+            raise InterruptedError("Read cancelled")
         start=batch[0][0]
         count=sum(n for _,n in batch)
         state="success"
@@ -268,7 +339,7 @@ class Service:
         self.home.mkdir(mode=0o700,parents=True,exist_ok=True)
         doc=json.loads((Path(root)/"c203.json").read_text(encoding="utf-8"))
         if doc["model"]!="C203" or doc["version"]!="1.5.4":
-            raise ValueError("Väärä C203-kartta")
+            raise ValueError("Wrong C203 map")
         self.points=doc["points"]
         self.lock=threading.Lock()
         self.stop=threading.Event()
@@ -296,7 +367,7 @@ class Service:
             if not error:
                 save(self.home/(mode+".json"),result)
         except Exception as exc:
-            error=f"Tallennus epäonnistui. {exc}"
+            error=f"Saving failed. {exc}"
         finally:
             with self.lock:
                 self.state.update(running=False,error=error)
@@ -313,28 +384,54 @@ class Service:
         if action=="result":
             mode=d.get("mode","all")
             if mode not in VALID|{"latest"}:
-                raise ValueError("Virheellinen tallenne")
+                raise ValueError("Invalid snapshot")
             path=self.home/(mode+".json")
             if not path.is_file():
                 return {"rows":[]}
             return json.loads(path.read_text(encoding="utf-8"))
+        if action=="write":
+            return self.write(d)
         if action!="read":
-            raise ValueError("Vain C203-luku on käytössä")
+            raise ValueError("Unknown action")
         mode=d.get("mode")
         unit=d.get("unit")
         if mode not in VALID or type(unit) is not int or not 1<=unit<=247:
-            raise ValueError("Tarkista luku ja osoite 1–247")
+            raise ValueError("Check the read mode and address 1–247")
         device=next((x for x in ports() if x["port"]==d.get("port")),None)
         if not device:
-            raise ValueError("Valittua USB-porttia ei löydy")
+            raise ValueError("The selected USB port was not found")
         with self.lock:
             if self.state["running"]:
-                raise RuntimeError("C203-luku on jo käynnissä")
+                raise RuntimeError("A C203 read is already running")
             self.stop.clear()
             self.state=dict(running=True,done=0,total=0,error="",mode=mode)
             self.job=threading.Thread(target=self.worker,args=(device,unit,mode),daemon=False)
             self.job.start()
             return dict(self.state)
+
+    def write(self,d):
+        unit=d.get("unit")
+        if type(unit) is not int or not 1<=unit<=247:
+            raise ValueError("Check the address 1–247")
+        p=next((x for x in self.points if x["address"]==d.get("address")),None)
+        if p is None:
+            raise ValueError("The register is not in the map")
+        device=next((x for x in ports() if x["port"]==d.get("port")),None)
+        if not device:
+            raise ValueError("The selected USB port was not found")
+        with self.lock:
+            if self.state["running"]:
+                raise RuntimeError("A C203 read is running. Wait for it to finish.")
+            self.state["running"]=True
+        try:
+            with Reader(device,unit) as bus:
+                result=set_point(bus,p,d.get("value"),d.get("expected"))
+            with (self.home/"writes.jsonl").open("a",encoding="utf-8") as f:
+                f.write(json.dumps(dict(result,unit=unit,port=device["port"]),ensure_ascii=False)+"\n")
+            return result
+        finally:
+            with self.lock:
+                self.state["running"]=False
 
     def close(self):
         self.stop.set()

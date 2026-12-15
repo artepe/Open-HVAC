@@ -6,3 +6,4 @@ c203.json
 *.app/
 C203/
 firmware/build/
+firmware/ouflex_rtu/build/
