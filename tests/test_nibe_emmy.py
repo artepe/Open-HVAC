@@ -9,6 +9,7 @@ import time
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools" / "service_pro" / "nibe"))
 import emmy_session as es  # noqa: E402
@@ -387,6 +388,44 @@ class ServiceTest(Base):
         wide = self.svc.handle("snapshot-rows", {"id": self.svc.handle("snapshots", {})["rows"][0]["id"]})
         self.assertTrue(any(r["reg"] == 41000 and r["hidden"] for r in wide["rows"]))
         self.check_wire()
+
+
+@unittest.skipUnless(sys.platform == "darwin", "the session process targets macOS")
+class SlowOpenTest(unittest.TestCase):
+    """An open that waited for a lost SET_LINE_CODING: nothing more is sent and the port stays open."""
+
+    def test_slow_open_sends_nothing_and_keeps_port(self):
+        master, slave = os.openpty()
+        path = os.ttyname(slave)
+        os.close(slave)
+        pump = FakePump(master)
+        real_open, line_calls, log = os.open, [], []
+        saved = es.SLOW_OPEN, es.Console.lines
+
+        def slow_open(p, flags, *args):
+            if p == path:
+                time.sleep(0.05)
+            return real_open(p, flags, *args)
+
+        es.SLOW_OPEN = 0.01
+        es.Console.lines = lambda console, rts=None, dtr=None: line_calls.append((rts, dtr))
+        console = es.Console(path, lambda kind, data=None, **kw: log.append(kind))
+        try:
+            with mock.patch.object(es.os, "open", slow_open):
+                with self.assertRaises(es.SlowOpen):
+                    console.open()
+            self.assertIsNotNone(console.fd)
+            self.assertFalse(console.armed)
+            self.assertEqual(log, ["opened", "open-slow"])
+            self.assertEqual(line_calls, [])
+            time.sleep(0.05)
+            self.assertEqual(pump.lines, [])
+        finally:
+            es.SLOW_OPEN, es.Console.lines = saved
+            pump.stop.set()
+            if console.fd is not None:
+                os.close(console.fd)
+            os.close(master)
 
 
 class MapTest(unittest.TestCase):

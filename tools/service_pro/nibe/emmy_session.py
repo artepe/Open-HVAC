@@ -12,10 +12,18 @@ Measured on macOS with an F1345-30, display software 8670R2, 2026-12-15:
   stalls it. Later control requests then time out until the device drops off
   the bus. This process therefore never closes the port while the device is
   present.
-* Changing the line speed sends SET_LINE_CODING, which the firmware answers too
-  slowly. The open keeps the speed and switches the tty to raw mode only.
-* Opens within a few minutes of enumeration failed. The caller passes a
-  minimum device age, read from the IORegistry session ID.
+* The first open after each enumeration sends SET_LINE_CODING, also when the
+  speed is kept (an open with no speed change took 2.2 s, 2026-12-15 17:22).
+  Mostly the firmware completes it within milliseconds. When it does not, the
+  macOS timeout is 2 s, so the open itself takes over 2 s, and the device left
+  the bus about 15 s later. An open slower than SLOW_OPEN therefore stops the
+  session before anything else is sent: no termios change, no RTS, no CRLF.
+  The port stays open until the device is gone.
+* The open keeps the speed and switches the tty to raw mode only, so no
+  further SET_LINE_CODING is needed.
+* The caller passes a minimum device age, read from the IORegistry session
+  ID. Of the opens measured, every one that failed followed a wedge or a cable
+  replug; age alone did not decide it (361 s failed, 362 s and 605 s worked).
 * A reply of 64 bytes or more can stay in the device until the next request.
   One request line carries at most five registers, which keeps every reply
   below 64 bytes.
@@ -50,7 +58,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "20261215.1"
+VERSION = "20261216.1"
 VID, PID = 0x03EB, 0x6119
 CRLF = b"\r\n"
 MAX_LINE = 61
@@ -64,6 +72,7 @@ EEPROM = (40969, 40965, 40967)
 WRITE_GAP = 2.0
 MAX_WRITES = 200
 MAX_REQUEST = 1000
+SLOW_OPEN = 1.0     # s; a completed SET_LINE_CODING takes milliseconds, a lost one 2 s
 ARM_WAIT = 0.2      # after raising RTS, as in the upstream client
 DISARM_WAIT = 0.1   # after the disarm CRLF
 QUIET = 0.05        # drain: stop after this long without input
@@ -75,6 +84,10 @@ class ConsoleError(RuntimeError):
 
 class DeviceGone(ConsoleError):
     pass
+
+
+class SlowOpen(ConsoleError):
+    """The open waited for a control request the device did not complete."""
 
 
 GONE = (errno.ENXIO, errno.ENODEV, errno.EIO)
@@ -172,8 +185,15 @@ class Console:
             raise ConsoleError(f"USB-portti on varattu ({r.stdout.split() or r.returncode})")
         t0 = time.monotonic()
         self.fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        took = time.monotonic() - t0
+        self.log("opened", ms=round(took * 1000, 1))
+        if took > SLOW_OPEN:
+            # The device did not complete the open's SET_LINE_CODING. Any further
+            # control request (termios, RTS) would only queue behind it, so send none.
+            self.log("open-slow", ms=round(took * 1000, 1))
+            raise SlowOpen(f"Laite ei kuitannut avauksen ohjauspyyntöä ({took:.1f} s), joten konsolille ei "
+                           "lähetetty mitään. Odota, että laite poistuu väylältä, tai irrota kaapeli.")
         self.armed = True  # the kernel raises DTR and RTS on open
-        self.log("opened", ms=round((time.monotonic() - t0) * 1000, 1))
         fcntl.ioctl(self.fd, termios.TIOCEXCL)
         attrs = termios.tcgetattr(self.fd)
         self.log("termios", iflag=attrs[0], oflag=attrs[1], cflag=attrs[2], lflag=attrs[3],
@@ -619,10 +639,11 @@ def main() -> int:
             return 5
         # The port is open: keep it open (closing is what wedges the device) and go idle.
         holder.error = f"Avaus epäonnistui: {e}"
-        try:
-            console.disarm()
-        except Exception as d:  # noqa: BLE001
-            log("disarm-error", error=str(d))
+        if not isinstance(e, SlowOpen):
+            try:
+                console.disarm()
+            except Exception as d:  # noqa: BLE001
+                log("disarm-error", error=str(d))
     subprocess.Popen(["/usr/bin/caffeinate", "-i", "-w", str(os.getpid())],
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
