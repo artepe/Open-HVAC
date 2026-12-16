@@ -69,6 +69,8 @@ Settings (Ounet point type 13) become number entities and selections (point type
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 
+Ouman also sells a second-generation **Ouflex A** (platform 2.1x) under the same name. It keeps the Modbus TCP slave, so the integration above works on it, but it has no ONC RPC interface, so the RPC client does not — it uses an HTTPS JSON-RPC API instead. [docs/ouman/ouflex/ouflex-a.md](docs/ouman/ouflex/ouflex-a.md) explains how to tell the generations apart and what each interface exposes.
+
 ## C203 and S203
 
 Both controllers run the Ouflex C platform and share a text service console on the Mini-USB port.

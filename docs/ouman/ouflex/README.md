@@ -1,7 +1,10 @@
 # Ouflex EK1 bench notes
 
 These observations are from one EK1 1.1.2 application on device 2.3.3 and
-platform 1.8.6. Check the installed map before applying them to another site.
+platform 1.8.6 — the legacy Ouflex with the native ONC RPC interface. The
+second-generation [Ouflex A](ouflex-a.md) (platform 2.1x) drops that interface
+for an HTTPS JSON-RPC API but keeps the same Modbus slave and object model.
+Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
 [display notes](display/README.md) cover the integrated display firmware and
