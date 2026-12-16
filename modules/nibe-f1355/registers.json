@@ -1,0 +1,511 @@
+{
+  "model": "F1355",
+  "evidence": "documented_shared_profile_hardware_unverified",
+  "source": "https://github.com/yozik04/nibe/blob/8774cd096d39327bbe76626184fd959b7202c7c0/nibe/data/f1145_f1245_f1345_f1355.csv",
+  "scale": "engineering_value = raw / factor",
+  "registers": {
+    "40004": {
+      "key": "outdoor_temperature",
+      "label": "BT1 Outdoor Temperature",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40008": {
+      "key": "supply_s1",
+      "label": "BT2 Supply temp S1",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40011": {
+      "key": "return_ep15",
+      "label": "EB100-EP15-BT3 Return temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40012": {
+      "key": "return_ep14",
+      "label": "EB100-EP14-BT3 Return temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40013": {
+      "key": "dhw_top",
+      "label": "BT7 HW Top",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40014": {
+      "key": "dhw_charge",
+      "label": "BT6 HW Load",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40015": {
+      "key": "brine_in_ep14",
+      "label": "EB100-EP14-BT10 Brine In Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40016": {
+      "key": "brine_out_ep14",
+      "label": "EB100-EP14-BT11 Brine Out Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40017": {
+      "key": "condenser_out_ep14",
+      "label": "EB100-EP14-BT12 Condensor Out",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40018": {
+      "key": "hot_gas_ep14",
+      "label": "EB100-EP14-BT14 Hot Gas Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40071": {
+      "key": "external_supply",
+      "label": "BT25 Ext. Supply",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40085": {
+      "key": "brine_out_ep15",
+      "label": "EB100-EP15-BT11 Brine Out Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40086": {
+      "key": "condenser_out_ep15",
+      "label": "EB100-EP15-BT12 Condensor Out",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40087": {
+      "key": "hot_gas_ep15",
+      "label": "EB100-EP15-BT14 Hot Gas Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40100": {
+      "key": "brine_in_ep15",
+      "label": "EB100-EP15-BT10 Brine In Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40131": {
+      "key": "bp8_temperature_ep15",
+      "label": "EB100-EP15-BP8 Pressure Transmitter",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40132": {
+      "key": "bp8_temperature_ep14",
+      "label": "EB100-EP14-BP8 Pressure Transmitter",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40152": {
+      "key": "external_return",
+      "label": "BT71 Ext. Return Temp",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "40615": {
+      "key": "thermal_dhw_ep15",
+      "label": "Heat Meter - HW Cpr EP15",
+      "size": "u32",
+      "factor": 10,
+      "unit": "kWh",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "energy",
+      "state_class": "total_increasing"
+    },
+    "40617": {
+      "key": "thermal_heating_ep15",
+      "label": "Heat Meter - Heat Cpr EP15",
+      "size": "u32",
+      "factor": 10,
+      "unit": "kWh",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "energy",
+      "state_class": "total_increasing"
+    },
+    "40857": {
+      "key": "bm1_pressure",
+      "label": "BM1 Pressure",
+      "size": "s16",
+      "factor": 10,
+      "unit": "kPa",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "pressure",
+      "state_class": "measurement"
+    },
+    "40995": {
+      "key": "external_energy_meter_2",
+      "label": "External Energy Meter 2 Accumulated Energy",
+      "size": "u32",
+      "factor": 100,
+      "unit": "kWh",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "energy",
+      "state_class": "total_increasing"
+    },
+    "40997": {
+      "key": "external_energy_meter_1",
+      "label": "External Energy Meter 1 Accumulated Energy",
+      "size": "u32",
+      "factor": 100,
+      "unit": "kWh",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "energy",
+      "state_class": "total_increasing"
+    },
+    "43005": {
+      "key": "degree_minutes",
+      "label": "Degree Minutes (16 bit)",
+      "size": "s16",
+      "factor": 10,
+      "unit": null,
+      "access": "R/W",
+      "entity_type": "sensor"
+    },
+    "43136": {
+      "key": "compressor_frequency_actual",
+      "label": "Compressor Frequency, Actual",
+      "size": "u16",
+      "factor": 10,
+      "unit": "Hz",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "frequency",
+      "state_class": "measurement"
+    },
+    "43414": {
+      "key": "starts_ep15",
+      "label": "Compressor starts EB100-EP15",
+      "size": "s32",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "sensor"
+    },
+    "43416": {
+      "key": "starts_ep14",
+      "label": "Compressor starts EB100-EP14",
+      "size": "s32",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "sensor"
+    },
+    "43418": {
+      "key": "runtime_ep15",
+      "label": "Tot. op.time compr. EB100-EP15",
+      "size": "s32",
+      "factor": 1,
+      "unit": "h",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "duration"
+    },
+    "43420": {
+      "key": "runtime_ep14",
+      "label": "Tot. op.time compr. EB100-EP14",
+      "size": "s32",
+      "factor": 1,
+      "unit": "h",
+      "access": "R",
+      "entity_type": "sensor",
+      "device_class": "duration"
+    },
+    "43426": {
+      "key": "compressor_state_ep15",
+      "label": "Compressor State EP15",
+      "size": "u8",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "sensor",
+      "states": {
+        "20": "stopped",
+        "40": "starting",
+        "60": "running",
+        "100": "stopping"
+      }
+    },
+    "43427": {
+      "key": "compressor_state_ep14",
+      "label": "Compressor State EP14",
+      "size": "u8",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "sensor",
+      "states": {
+        "20": "stopped",
+        "40": "starting",
+        "60": "running",
+        "100": "stopping"
+      }
+    },
+    "43434": {
+      "key": "compressor_on_ep15",
+      "label": "Cpr Status EP15",
+      "size": "u8",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "binary_sensor"
+    },
+    "43435": {
+      "key": "compressor_on_ep14",
+      "label": "Cpr Status EP14",
+      "size": "u8",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "binary_sensor"
+    },
+    "43436": {
+      "key": "supply_pump_ep15",
+      "label": "Supply Pump Speed EP15",
+      "size": "u8",
+      "factor": 1,
+      "unit": "%",
+      "access": "R",
+      "entity_type": "sensor",
+      "state_class": "measurement"
+    },
+    "43437": {
+      "key": "supply_pump_ep14",
+      "label": "Supply Pump Speed EP14",
+      "size": "u8",
+      "factor": 1,
+      "unit": "%",
+      "access": "R",
+      "entity_type": "sensor",
+      "state_class": "measurement"
+    },
+    "43438": {
+      "key": "brine_pump_ep15",
+      "label": "EP15-GP2 Brine Pump Status",
+      "size": "u8",
+      "factor": 1,
+      "unit": "%",
+      "access": "R",
+      "entity_type": "sensor",
+      "state_class": "measurement"
+    },
+    "43439": {
+      "key": "brine_pump_ep14",
+      "label": "EP14-GP2 Brine Pump Status EP14",
+      "size": "u8",
+      "factor": 1,
+      "unit": "%",
+      "access": "R",
+      "entity_type": "sensor",
+      "state_class": "measurement"
+    },
+    "45001": {
+      "key": "most_severe_alarm",
+      "label": "Alarm",
+      "size": "s16",
+      "factor": 1,
+      "unit": null,
+      "access": "R",
+      "entity_type": "sensor"
+    },
+    "47007": {
+      "key": "heat_curve_s1",
+      "label": "Heat Curve S1",
+      "size": "s8",
+      "factor": 1,
+      "unit": null,
+      "access": "R/W",
+      "entity_type": "sensor"
+    },
+    "47041": {
+      "key": "dhw_mode",
+      "label": "Hot water comfort mode",
+      "size": "s8",
+      "factor": 1,
+      "unit": null,
+      "access": "R/W",
+      "entity_type": "sensor"
+    },
+    "47043": {
+      "key": "dhw_start_luxury",
+      "label": "Start temperature HW Luxury",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47044": {
+      "key": "dhw_start_normal",
+      "label": "Start temperature HW Normal",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47045": {
+      "key": "dhw_start_economy",
+      "label": "Start temperature HW Economy",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47046": {
+      "key": "dhw_stop_periodic",
+      "label": "Stop temperature Periodic HW",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47047": {
+      "key": "dhw_stop_luxury",
+      "label": "Stop temperature HW Luxury",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47048": {
+      "key": "dhw_stop_normal",
+      "label": "Stop temperature HW Normal",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    },
+    "47049": {
+      "key": "dhw_stop_economy",
+      "label": "Stop temperature HW Economy",
+      "size": "s16",
+      "factor": 10,
+      "unit": "°C",
+      "access": "R/W",
+      "entity_type": "sensor",
+      "device_class": "temperature",
+      "state_class": "measurement"
+    }
+  }
+}

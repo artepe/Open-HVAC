@@ -3,7 +3,7 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 
-Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345 heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345/F1355 heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
 
@@ -18,6 +18,7 @@ Open-HVAC is an independent project. It is not affiliated with or endorsed by Ou
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
+| [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
 Every write path checks the value against the documented limits, reads the current value first, writes once and reads the value back. Nothing retries automatically. What was tested on which hardware is listed in the [bench notes](docs/ouman/bench/README.md).
 
@@ -114,7 +115,9 @@ custom_components/   Home Assistant integrations (ouman_eh800, ouman_ouflex)
 ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 family
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
-tools/service_pro/   C203 and S203 tools, Service Pro add-on, ESP32-S3 bridge firmware
+tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
+modules/nibe-f1355/  Experimental F1355 NibeGW module
+modules/development/nibe-direct-usb/  F1355 USB research status
 docs/                Protocol references and bench results
 examples/            Home Assistant dashboard and automation examples
 tests/               Unit tests with fixtures and simulators; no hardware needed

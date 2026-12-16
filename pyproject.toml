@@ -1,12 +1,12 @@
 [project]
 name = "open-hvac"
 version = "1.0.0"
-description = "Local tools and Home Assistant integrations for Ouman heating controllers"
+description = "Local tools and Home Assistant integrations for Ouman heating controllers and NIBE heat pumps"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
 dependencies = ["pyserial==3.5"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "docs/ouman/bench"]
+testpaths = ["tests", "docs/ouman/bench", "modules/nibe-f1355"]
 python_files = ["test_*.py"]
