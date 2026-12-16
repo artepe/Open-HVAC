@@ -1,0 +1,81 @@
+"""Supported combinations of controller, firmware and transport."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from ipaddress import IPv4Address
+from os.path import realpath
+
+from .drivers import ouman_203
+from .drivers.pointmap import load_map
+
+TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
+UDP_PORTS = {"f1345": 10134, "f1355": 9999}
+PROFILES = {
+    "eh800": "Ouman EH-800 / EH-800B · USB",
+    "ouflex": "Ouman Ouflex · Modbus TCP",
+    "eh201v": "Ouman EH-201/V · RS-232",
+    "c203_usb": "Ouman C203 1.5.4 · Mini USB",
+    "c203_rtu": "Ouman C203 1.5.4 · Modbus RTU",
+    "s203_usb": "Ouman S203 16M 3.0.10 · Mini USB",
+    **{model: f"Ouman {model} · Modbus TCP" for model in TCP_MODELS if model.startswith("EH-")},
+    **{model: f"Ouman {model} {version} · Modbus TCP"
+       for model, version in ouman_203.VERSIONS.items()},
+    "f1345": "NIBE F1345 · Service Pro (macOS)",
+    "f1355": "NIBE F1355 · NibeGW",
+}
+
+
+@dataclass(frozen=True)
+class Point:
+    key: str
+    name: str
+    value: float | int | bool | None
+    unit: str | None = None
+    binary: bool = False
+    device_class: str | None = None
+    state_class: str | None = None
+    setting: ouman_203.Register | None = None
+
+
+def registers(model, firmware):
+    settings = list(ouman_203.settings(model, firmware))
+    if model in ouman_203.VERSIONS:
+        return [p for p in ouman_203.PROFILE_MAPS[model] if not p.writable] + settings
+    if model == "EH-203":
+        return ouman_203.eh203_profile(firmware) + settings
+    return settings
+
+
+def ouflex_points(text):
+    try:
+        _, points = load_map(text)
+    except (AttributeError, KeyError, TypeError, RecursionError) as err:
+        raise ValueError("Invalid Ouflex map") from err
+    if len(points) > 256:
+        raise ValueError("At most 256 Ouflex points")
+    return points
+
+
+def endpoint(data):
+    """Validate before opening anything. Each serial line or UDP port has one owner."""
+    profile = data["profile"]
+    if profile not in PROFILES:
+        raise ValueError("Unknown profile")
+    if profile in UDP_PORTS:
+        ip = IPv4Address(data["host"])
+        if ip.is_unspecified or ip.is_multicast or int(ip) == 0xffffffff:
+            raise ValueError("A single source address is required")
+        return f"udp:{data['port']}"
+    if profile in TCP_MODELS or profile == "ouflex":
+        host = data["host"]
+        if not host or any(c.isspace() or c in "/@" for c in host):
+            raise ValueError("Expected a hostname or IP address")
+        if profile == "ouflex":
+            ouflex_points(data["map_json"])
+        else:
+            registers(profile, data["firmware"])
+        return f"tcp:{host.lower()}:{data['port']}:{data['unit_id']}"
+    path = realpath(data["device"])
+    if not data["device"].startswith("/dev/") or not path.startswith("/dev/"):
+        raise ValueError("Select an explicit local serial port")
+    return f"serial:{path}"

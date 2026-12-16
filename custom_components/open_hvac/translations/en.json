@@ -1,0 +1,37 @@
+{
+  "title": "Open HVAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose a controller and connection",
+        "description": "Select the application version shown on your controller. Use one integration per serial port, TCP unit or UDP listening port.",
+        "data": {
+          "profile": "Controller"
+        }
+      },
+      "connection": {
+        "title": "Connect {model}",
+        "description": "For Ouman, close other serial tools before setup. For NIBE, enter the sender’s IPv4 address and the local UDP port. The telemetry sensor turns on when valid measurements arrive.",
+        "data": {
+          "device": "Serial device path",
+          "unit_id": "Modbus unit ID",
+          "bridge": "Use the OpenHVAC ESP32-S3 USB bridge",
+          "host": "Controller or gateway address",
+          "port": "Port",
+          "map_json": "Ouflex point map (normalized JSON)",
+          "firmware": "Controller application or firmware version",
+          "allow_writes": "Enable changes to documented temperature setpoints",
+          "assume_f1355": "I verified the F1355 model on the display. Accept readings without product information."
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Check the address, serial device, firmware version or point map.",
+      "cannot_connect": "No valid readings. Check the controller, application version and connection.",
+      "port_in_use": "Cannot open this UDP port. Choose a free port and configure the sender to use it."
+    },
+    "abort": {
+      "already_configured": "This connection is already configured."
+    }
+  }
+}

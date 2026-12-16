@@ -7,6 +7,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, CoordinatorEntity
 from .const import DEFAULT_PORT, DOMAIN
+from .eh800_names import NAMES
 from .ouman import OumanUSB
 
 CONF_PORT = "port"
@@ -15,21 +16,6 @@ PLATFORM_SCHEMA = PLATFORM_SCHEMA.extend({
 })
 SCAN_INTERVAL = timedelta(seconds=15)
 _LOGGER = logging.getLogger(__name__)
-
-NAMES = {
-    1: "L1 calculated supply target",
-    7: "L1 calculated supply target 2",
-    9: "L1 supply water temperature",
-    10: "Outdoor temperature",
-    11: "Outdoor temperature adjusted",
-    15: "L1 valve calculated position",
-    16: "L1 valve position",
-    19: "Measurement 19",
-    20: "Measurement 20",
-    21: "Delayed outdoor temperature",
-    27: "Measurement 27",
-    28: "Digital input",
-}
 
 async def async_setup_platform(hass, config, async_add_entities, discovery_info=None):
     hub = OumanUSB(config[CONF_PORT])

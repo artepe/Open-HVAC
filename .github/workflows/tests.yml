@@ -9,6 +9,21 @@ permissions:
   contents: read
 
 jobs:
+  home-assistant:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -r requirements-dev.txt homeassistant==2026.12.2
+      - run: python tools/release/build_releases.py home-assistant
+      - run: python tools/release/check_ha.py dist/open-hvac-home-assistant-1.0.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-hvac-home-assistant
+          path: dist/open-hvac-home-assistant-*.zip
+
   test:
     runs-on: ubuntu-latest
     strategy:

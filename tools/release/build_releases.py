@@ -16,6 +16,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
+    "home-assistant": ("1.0.0", "docs/HOME_ASSISTANT.md", [
+        "custom_components/open_hvac/*", "tools/service_pro/nibe/ha_relay.py",
+        "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
+        "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
     "eh800b": ("1.0.0", "docs/EH800B_USB.md", [
         "custom_components/ouman_eh800/*", "docs/EH800B_USB.md", "docs/EH800B_USB_PROTOCOL.md",
         "docs/PID_KNOWN_ISSUES.md", "examples/*", "configuration.example.yaml"]),
@@ -31,6 +35,30 @@ COMPONENTS = {
         "ouman_native/*"]),
 }
 EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
+
+# Ship the same drivers as the command line tools. Never bundle local maps,
+# captures, settings, firmware or additional files from the build machine.
+HA_DRIVERS = (
+    "ouman_203.py",
+    "ouman_native/__init__.py", "ouman_native/profile.py",
+    "ouman_native/serial_client.py", "ouman_native/protocol.py",
+    "custom_components/ouman_ouflex/modbus.py",
+    "custom_components/ouman_ouflex/pointmap.py",
+    "custom_components/ouman_eh800/eh800_names.py",
+    "custom_components/ouman_eh800/ouman.py",
+    "tools/service_pro/c203/c203_map.py", "tools/service_pro/c203/c203_rtu.py",
+    "tools/service_pro/c203/c203_usb.py", "tools/service_pro/s203/s203_usb.py",
+    "tools/service_pro/nibe/f1345_points.py",
+    "modules/nibe-f1355/nibe_live.py", "modules/nibe-f1355/registers.json",
+)
+
+
+def ha_drivers(files):
+    for src in HA_DRIVERS:
+        if src not in files:
+            raise ValueError(f"Missing tracked driver: {src}")
+        name = src if src.startswith("ouman_native/") else Path(src).name
+        yield src, "custom_components/open_hvac/drivers/" + name
 
 
 def tracked():
@@ -55,7 +83,18 @@ def build(name, out, files):
             info = zipfile.ZipInfo("%s/%s" % (stem, f), date_time=(2026, 12, 15, 0, 0, 0))
             info.external_attr = 0o644 << 16
             z.writestr(info, (ROOT / f).read_bytes(), zipfile.ZIP_DEFLATED)
-        for src, dst in (("LICENSE", "LICENSE"), (readme, "README.md")):
+        extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
+        if name == "home-assistant":
+            if __package__:
+                from .guides import documents
+            else:
+                from guides import documents
+            extra.extend(ha_drivers(files))
+            for filename, pdf in documents():
+                info = zipfile.ZipInfo(f"{stem}/guides/{filename}", date_time=(2026, 12, 16, 0, 0, 0))
+                info.external_attr = 0o644 << 16
+                z.writestr(info, pdf, zipfile.ZIP_DEFLATED)
+        for src, dst in extra:
             info = zipfile.ZipInfo("%s/%s" % (stem, dst), date_time=(2026, 12, 15, 0, 0, 0))
             info.external_attr = 0o644 << 16
             z.writestr(info, (ROOT / src).read_bytes(), zipfile.ZIP_DEFLATED)

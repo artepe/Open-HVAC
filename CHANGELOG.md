@@ -2,6 +2,11 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Added the Open HVAC Home Assistant setup wizard for Ouman and NIBE, a read-only F1345 Service Pro relay and 16 illustrated English installation sheets.
+- Added Linux serial paths and stable serial links to the C203 service console reader.
+
 ## [1.0.0] - 2026-12-15
 
 First release with all supported controllers in one place and writes enabled on every transport that has a known write command.

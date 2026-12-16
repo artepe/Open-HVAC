@@ -1,0 +1,78 @@
+"""One coordinator per connection. Never overlap setpoint writes with polling."""
+from __future__ import annotations
+
+import asyncio
+from dataclasses import replace
+from datetime import timedelta
+import logging
+
+from homeassistant.core import callback
+from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
+from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+
+from . import ouman
+from .nibe import Receiver
+from .profiles import UDP_PORTS
+
+_LOGGER = logging.getLogger(__name__)
+IO_ERRORS = (OSError, ValueError, RuntimeError, ouman.modbus.ModbusError,
+             ouman.c203_rtu.DeviceException)
+
+
+class ControllerCoordinator(DataUpdateCoordinator):
+    def __init__(self, hass, entry):
+        self.push = entry.data["profile"] in UDP_PORTS
+        self.lock = asyncio.Lock()
+        super().__init__(hass, _LOGGER, name=entry.title, config_entry=entry,
+                         update_interval=None if self.push else timedelta(seconds=30),
+                         always_update=False)
+
+    async def async_start(self):
+        if not self.push:
+            await self.async_config_entry_first_refresh()
+            return
+        entry = self.config_entry
+        self.data = {}
+        receiver = await self.hass.async_add_executor_job(
+            Receiver, entry.data, self.async_set_updated_data)
+        try:
+            transport, _ = await self.hass.loop.create_datagram_endpoint(
+                lambda: receiver, local_addr=("0.0.0.0", entry.data["port"]))
+        except OSError as err:
+            raise ConfigEntryNotReady("Cannot open telemetry port") from err
+
+        @callback
+        def expire(now):
+            receiver.expire()
+
+        @callback
+        def close():
+            transport.close()
+
+        entry.async_on_unload(close)
+        entry.async_on_unload(async_track_time_interval(self.hass, expire, timedelta(seconds=5)))
+
+    async def _async_update_data(self):
+        if self.push:
+            return self.data
+        async with self.lock:
+            try:
+                return await self.hass.async_add_executor_job(ouman.poll, self.config_entry.data)
+            except IO_ERRORS as err:
+                raise UpdateFailed("Controller read failed") from err
+
+    async def async_write(self, key, value):
+        point = self.data[key]
+        if not self.last_update_success or point.setting is None or point.value is None:
+            raise HomeAssistantError("A fresh setpoint reading is required")
+        async with self.lock:
+            if not self.last_update_success or self.data[key] != point:
+                raise HomeAssistantError("Setpoint changed, check the panel")
+            try:
+                confirmed = await self.hass.async_add_executor_job(
+                    ouman.write, self.config_entry.data, key, value, point.value)
+            except IO_ERRORS as err:
+                self.async_set_updated_data({**self.data, key: replace(point, value=None)})
+                raise HomeAssistantError("Change unconfirmed. Check the panel before retrying") from err
+            self.async_set_updated_data({**self.data, key: replace(point, value=confirmed)})

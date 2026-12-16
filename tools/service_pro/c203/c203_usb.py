@@ -70,7 +70,7 @@ def check(cmd, write=False):
 def ports():
     out = []
     for p in list_ports.comports():
-        if (p.vid, p.pid) == (VID, PID) and p.device.startswith("/dev/cu."):
+        if (p.vid, p.pid) == (VID, PID) and p.device.startswith(("/dev/cu.", "/dev/ttyACM", "/dev/ttyUSB")):
             out.append({"port": p.device, "title": "C203 COM5 · " + p.device,
                         "product": p.product or "", "manufacturer": p.manufacturer or ""})
     return sorted(out, key=lambda x: x["port"])
@@ -108,7 +108,7 @@ class Session:
         self.last = 0.0
 
     def __enter__(self):
-        if not any(p["port"] == self.port for p in ports()):
+        if not any(p["port"] == os.path.realpath(self.port) for p in ports()):
             raise IOError("Port not found or not a C203 COM5 port (2764:1770)")
         s = serial.Serial()
         s.port, s.baudrate, s.bytesize, s.parity, s.stopbits = self.port, BAUD, 8, "N", 1

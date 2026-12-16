@@ -329,6 +329,17 @@ class ServiceTest(Base):
         self.assertEqual(self.svc.handle("history", {})["rows"][0][1], -92.5)
         self.check_wire()
 
+    def test_home_assistant_relay_uses_existing_session(self):
+        import ha_relay
+        message = json.loads(ha_relay.packet(self.svc))
+        self.assertEqual(message["model"], "F1345")
+        self.assertEqual(message["values"]["40940"], -92.5)
+        self.assertEqual(message["values"]["40004"], -0.3)
+        self.assertEqual(message["values"]["43427"], 20)
+        self.assertNotIn("identity", message)
+        self.assertFalse(any(line.startswith("WI ") for line in self.pump.lines))
+        self.check_wire()
+
     def test_settings_write_undo_and_log(self):
         s = self.svc.handle("settings", {"fresh": True})
         row = next(r for r in s["rows"] if r["reg"] == 47206)

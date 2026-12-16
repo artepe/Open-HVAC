@@ -7,6 +7,12 @@ Local, source-available tools for reading and controlling Ouman heating controll
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
 
+## Home Assistant
+
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers every controller listed below. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+
+After installing the development requirements, run `python tools/release/build_releases.py home-assistant`. The ZIP in `dist/` contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
+
 ## Supported controllers
 
 | Controller | Connection | What you get | Writes |
@@ -47,7 +53,7 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-The Home Assistant integrations are installed by copying a folder from `custom_components/` into `/config/custom_components/` and restarting Home Assistant.
+The two standalone Ouman integrations below can also be installed directly from the source tree.
 
 ## EH-800B
 
@@ -111,7 +117,7 @@ write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 ## Repository layout
 
 ```
-custom_components/   Home Assistant integrations (ouman_eh800, ouman_ouflex)
+custom_components/   Home Assistant integrations (open_hvac, ouman_eh800, ouman_ouflex)
 ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 family
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder

@@ -28,4 +28,5 @@ secrets.yaml
 
 # Locally generated module ZIPs
 dist/
+output/pdf/
 ouflex-results/
