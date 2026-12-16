@@ -1,0 +1,20 @@
+name: NIBE fake console
+on:
+  push:
+    branches: [test/nibe-emmy-macos]
+permissions:
+  contents: read
+jobs:
+  fake-console:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: F1345 fake console
+        run: python -m unittest discover -s tests -p test_nibe_emmy.py -v
+      - name: F1355 simulated gateway
+        working-directory: modules/nibe-f1355
+        run: python -m unittest -v
