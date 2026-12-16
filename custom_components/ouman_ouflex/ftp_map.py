@@ -1,8 +1,4 @@
-"""Read-only, size-bounded local Ouflex Ounet map acquisition.
-
-FTP is used only for anonymous RETR of two documented device files.
-No site-specific raw XML or credentials are stored in the repository.
-"""
+"""Download the Ounet point description from an Ouflex controller over anonymous FTP."""
 from __future__ import annotations
 
 import ftplib
@@ -27,7 +23,10 @@ def _get_file(ftp: ftplib.FTP, name: str, limit: int) -> bytes:
 
 
 def fetch_application_map(host: str) -> dict:
-    """Retrieve /deviceversion.txt and /files/ounetDescrFile_fi-FI.xml.
+    """Retrieve /deviceversion.txt and the Ounet point description.
+
+    The English description (ounetDescrFile_en-GB.xml) is used when the controller has
+    one; otherwise the Finnish file, which every tested controller has.
 
     Only private, non-loopback IPv4 hosts are accepted. The caller must run
     this in an executor; Home Assistant's event loop must not be blocked.
@@ -46,9 +45,15 @@ def fetch_application_map(host: str) -> dict:
         if not firmware or any(ord(c) < 32 for c in firmware):
             raise ValueError("Invalid firmware version from deviceversion.txt")
         ftp.cwd("/files")
-        xml = _get_file(ftp, "ounetDescrFile_fi-FI.xml", _MAX_XML)
+        for name in ("ounetDescrFile_en-GB.xml", "ounetDescrFile_fi-FI.xml"):
+            try:
+                xml = _get_file(ftp, name, _MAX_XML)
+                break
+            except ftplib.error_perm:
+                if name.endswith("fi-FI.xml"):
+                    raise
 
-    doc = import_ounet(xml.decode("utf-8-sig"), firmware=firmware)
+    doc = import_ounet(xml.decode("utf-8-sig"), firmware=firmware, source="FTP /files/" + name)
     count = len(doc["points"])
     if not 1 <= count <= 256:
         raise ValueError("Home Assistant supports 1..256 Ouflex points per entry")

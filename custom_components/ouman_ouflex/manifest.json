@@ -1,12 +1,14 @@
 {
   "domain": "ouman_ouflex",
-  "name": "Open HVAC – Ouman Ouflex (experimental)",
-  "version": "0.3.0",
-  "documentation": "https://github.com/artepe/Open-HVAC/blob/main/README.md#ouflex",
-  "issue_tracker": "https://github.com/artepe/Open-HVAC/issues",
+  "name": "Ouman Ouflex",
+  "codeowners": [
+    "@artepe"
+  ],
   "config_flow": true,
+  "documentation": "https://github.com/artepe/Open-HVAC#ouflex",
   "integration_type": "device",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/artepe/Open-HVAC/issues",
   "requirements": [],
-  "codeowners": []
+  "version": "1.0.0"
 }

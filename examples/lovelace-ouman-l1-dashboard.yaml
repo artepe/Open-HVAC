@@ -2,8 +2,8 @@ type: vertical-stack
 cards:
   - type: markdown
     content: |
-      # 🔥 Ouman EH-800B
-      ### L1 heating circuit control room
+      # Ouman EH-800B
+      L1 heating circuit
   - type: grid
     columns: 2
     square: false
@@ -33,21 +33,21 @@ cards:
         max: 100
         needle: true
   - type: entities
-    title: 🔥 L1 heating curve — SETTINGS
+    title: L1 heating curve
     show_header_toggle: false
     entities:
       - entity: number.ouman_l1_curve_20c
-        name: ❄️ -20 °C → supply
+        name: Supply at -20 °C
       - entity: number.ouman_l1_curve_10c
-        name: ❄️ -10 °C → supply
+        name: Supply at -10 °C
       - entity: number.ouman_l1_curve_0c
-        name: 🌡️ 0 °C → supply
+        name: Supply at 0 °C
       - entity: number.ouman_l1_curve_10c_2
-        name: ☀️ +10 °C → supply
+        name: Supply at +10 °C
       - entity: number.ouman_l1_curve_20c_2
-        name: ☀️ +20 °C → supply
+        name: Supply at +20 °C
   - type: entities
-    title: 📊 Ouman live measurements
+    title: Measurements
     show_header_toggle: false
     entities:
       - entity: sensor.ouman_l1_calculated_supply_target
@@ -59,7 +59,7 @@ cards:
       - entity: sensor.ouman_l1_valve_position
         name: Valve position
   - type: history-graph
-    title: 📈 Supply water — 12 h
+    title: Supply water, 12 h
     hours_to_show: 12
     entities:
       - entity: sensor.ouman_l1_supply_water_temperature

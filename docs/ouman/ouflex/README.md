@@ -2,7 +2,11 @@
 
 These observations are from one EK1 1.1.2 application on device 2.3.3 and
 platform 1.8.6. Check the installed map before applying them to another site.
-The [offline connection analyzer](offline/README.md) explains how to follow a
+The [interim research status](research/STATUS-2026-12-14.md) lists what is
+verified on hardware, in a simulator, partly known or still open. The
+[display notes](display/README.md) cover the integrated display firmware and
+start image. The [project notes](project/README.md) describe the Ouflex Tool project stored on
+the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
 signal across blocks. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
 
@@ -26,11 +30,13 @@ print(len(slots))
 | Field | Mask | Evidence |
 | --- | --- | --- |
 | Active | `0x01` | Matched event state and the active list for 21 objects |
-| Unacknowledged | `0x02` | Ounet XML mapping. Acknowledgement transition untested |
+| Unacknowledged | `0x02` | Ounet XML mapping. Seen briefly on alarm entry; acknowledgement transition untested |
 | Priority | `0x1c` | Shift right 2. Matched 21 severity values |
 | Group | `0x1e0` | Shift right 5. Matched property 613 for 21 objects |
 
-Testing bit 3 alone counted ten active alarms when five were active.
+Testing bit 3 alone counted ten active alarms when five were active. Bits
+`0x08` and `0x20` belong to the priority and group fields (`0x2D` is active,
+priority 3, group 1). They do not mean "unacknowledged" or "enabled".
 For objects 38600714 through 38600724, the third and fourth big-endian
 32-bit words in the 44-byte type 24 body of property 83 matched entry
 and exit delay in seconds on all eleven corresponding blocks. Pass the
@@ -87,10 +93,14 @@ date stamps. Physical calibration and full PID dynamics remain unverified.
 
 The 158 writable map entries were exercised in a local register model.
 Selected scalar changes were separately read back and restored on the
-controller. Model coverage does not confirm hardware write support.
-A settings export cannot restore panel firmware. The integrated display
-version was operator-reported. Bitmap preview and a reversible menu title
-change do not establish boot image installation or recovery.
+controller. Model coverage does not confirm hardware write support. Reading
+a value back after a reboot has not been recorded.
+
+A settings export cannot restore panel firmware. The integrated display start
+image is part of the display firmware. It was replaced and verified on the
+physical panel with the manufacturer's display update procedure, as described in
+[display/README.md](display/README.md). Recovery uses the same procedure with the
+vendor firmware file.
 
 Run the offline suite with
 `python3 -m unittest discover -s tests -p 'test_ouflex*.py'`.

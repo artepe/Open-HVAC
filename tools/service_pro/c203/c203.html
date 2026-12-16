@@ -17,6 +17,7 @@
 #c203 #cAddr{width:64px}
 #c203 #cNote{font-size:13px;margin-top:12px;line-height:1.55}
 #c203 .cwarn{color:var(--c-warn)}
+#c203 .cedit{margin-left:8px;font-size:12px;padding:2px 8px}
 #c203 progress{width:100%;height:7px;margin:12px 0 0;accent-color:var(--c-ok)}
 #c203 .cgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
 #c203 .cmetric{padding:14px 15px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
@@ -39,21 +40,21 @@
 @media(max-width:1050px){#c203 .cgrid{grid-template-columns:repeat(2,1fr)}#c203 .cmetric{padding:9px 13px}}
 </style>
 <section>
- <div class="chead"><div class="cbar"><b>C203 · 1.5.4</b><span class="cminor">Modbus RTU · 9600 8N1 · COM2</span></div><span class="ctag">Vain luku · FC03</span></div>
- <div class="cbar"><select id="cPort" aria-label="USB-sarjaportti"></select><button id="cRefresh" title="Hae USB-portit" aria-label="Hae USB-portit">↻</button>
- <label for="cAddr" style="margin:0">Osoite</label><input id="cAddr" value="10" type="number" min="1" max="247">
- <button id="cQuick">Lue mittaukset</button><button id="cAll">Lue kaikki 764 pistettä</button><button id="cCancel" hidden>Keskeytä</button></div>
- <div id="cNoPort" class="cminor" hidden style="margin-top:10px">Kytke USB-sovitin ja päivitä portit painikkeella ↻. Voit tarkastella tallennetta ilman laitetta.</div>
+ <div class="chead"><div class="cbar"><b>C203 · 1.5.4</b><span class="cminor">Modbus RTU · 9600 8N1 · COM2</span></div><span class="ctag">FC03 read · FC16 write</span></div>
+ <div class="cbar"><select id="cPort" aria-label="USB serial port"></select><button id="cRefresh" title="Refresh USB ports" aria-label="Refresh USB ports">↻</button>
+ <label for="cAddr" style="margin:0">Address</label><input id="cAddr" value="10" type="number" min="1" max="247">
+ <button id="cQuick">Read measurements</button><button id="cAll">Read all 764 points</button><button id="cCancel" hidden>Cancel</button></div>
+ <div id="cNoPort" class="cminor" hidden style="margin-top:10px">Connect a USB adapter and refresh the ports with ↻. Saved snapshots can be viewed without a device.</div>
  <progress id="cProgress" hidden></progress><div id="cNote" role="status" aria-live="polite"></div>
 </section>
 <div class="cgrid" id="cMetrics"></div>
 <section>
- <div class="chead"><h3>Rekisterit</h3><div class="cbar"><button id="cSaved">Avaa koko kartan tallenne</button><button id="cExport">Vie CSV</button><button id="cJson">Vie JSON</button></div></div>
- <div class="cbar"><input id="cQuery" type="search" placeholder="Hae nimeä tai rekisteriä" aria-label="Hae rekisteriä">
- <select id="cGroup" aria-label="Pisteryhmä"></select>
- <select id="cFilter" aria-label="Tila"><option value="">Kaikki tilat</option><option value="fault">Lukuvirheet</option><option value="alarm">Aktiiviset hälytykset</option></select><span class="cminor" id="cCount"></span></div>
+ <div class="chead"><h3>Registers</h3><div class="cbar"><button id="cSaved">Open full-map snapshot</button><button id="cExport">Export CSV</button><button id="cJson">Export JSON</button></div></div>
+ <div class="cbar"><input id="cQuery" type="search" placeholder="Search name or register" aria-label="Search registers">
+ <select id="cGroup" aria-label="Point group"></select>
+ <select id="cFilter" aria-label="Status"><option value="">All statuses</option><option value="fault">Read errors</option><option value="alarm">Active alarms</option></select><span class="cminor" id="cCount"></span></div>
  <div id="cInfo" class="cminor" style="margin-top:10px"></div>
  <div class="ctable"><table id="cData"><colgroup><col style="width:13%"><col style="width:35%"><col style="width:21%"><col style="width:17%"><col style="width:14%"></colgroup>
- <thead><tr><th>Rek. / PDU</th><th>Piste</th><th>Arvo</th><th>Raakasanat</th><th>Luettu</th></tr></thead><tbody id="cRows"></tbody></table></div>
+ <thead><tr><th>Reg. / PDU</th><th>Point</th><th>Value</th><th>Raw words</th><th>Read at</th></tr></thead><tbody id="cRows"></tbody></table></div>
 </section>
 </div>

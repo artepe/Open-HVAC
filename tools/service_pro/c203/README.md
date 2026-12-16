@@ -1,14 +1,14 @@
 # Ouman C203 1.5.4 · Modbus RTU
 
-A second, read-only path over the controller's COM5 Mini USB service interface is in [USB.md](USB.md) (interim).
+A second path over the controller's COM5 Mini USB service interface is in [USB.md](USB.md).
 
-Read a C203 from a Mac using either a USB–RS485 adapter with automatic direction control or a Waveshare ESP32-S3-Relay-1CH running the included USB bridge. The optional Service Pro view adds a quick read, a full snapshot, filterable readings, protocol counters and CSV and JSON export. The reader sends only FC03 requests. Opening a saved snapshot requires no hardware.
+Read a C203 from a Mac using either a USB–RS485 adapter with automatic direction control or a Waveshare ESP32-S3-Relay-1CH running the included USB bridge. The optional Service Pro view adds a quick read, a full snapshot, filterable readings, protocol counters and CSV and JSON export. Reads use FC03. Settings are changed with FC16 (see [Change settings](#change-settings)). Opening a saved snapshot requires no hardware.
 
 ## Connection
 
 The tested installation used the C203 COM2 bus on terminals 22 and 23 with slave address 10 at 9600 baud, 8N1. Verify the panel settings, terminal markings and application version. Use a single Modbus master on the segment. Close other serial tools before opening the adapter.
 
-The ESP32 bridge exposes a USB serial console at 115200 baud. Its RS485 side runs at 9600 baud, with TX on GPIO17, RX on GPIO18 and direction on GPIO21. It starts and returns to receive mode. The console checks the transmitted bytes and reports UART faults. The firmware in this directory implements read requests only. Build it with Arduino CLI, Espressif core 3.3.12 and the board options in [firmware/build.sh](firmware/build.sh). The host expects bridge version 20261215.3. The second transport uses a conventional USB–RS485 adapter at 9600 baud directly.
+The ESP32 bridge exposes a USB serial console at 115200 baud. Its RS485 side runs at 9600 baud, with TX on GPIO17, RX on GPIO18 and direction on GPIO21. It starts and returns to receive mode. The console checks the transmitted bytes and reports UART faults. The firmware in this directory implements `READ` (FC01–04) and `WRITE` (FC16, one to four registers). Build it with Arduino CLI, Espressif core 3.3.12 and the board options in [firmware/build.sh](firmware/build.sh). The host expects bridge version 20261215.4; reflash a bridge running 20261215.3. The second transport uses a conventional USB–RS485 adapter at 9600 baud directly.
 
 Check the connection on the C203 panel before assigning units. The application version determines the register layout. Ouflex platform and display versions are separate.
 
@@ -26,14 +26,14 @@ The document uses one-based addresses. The transport subtracts one exactly once.
 
 ## Get the version-specific map
 
-Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_fi-FI.xml) and [Finnish PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_fi.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
+Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
 
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install pyserial==3.5
 base=https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154
 curl -fLSO "$base/C203_1.5.4_RTU.xml"
-curl -fLSO "$base/C203_1.5.4_Ounet_fi-FI.xml"
+curl -fLSO "$base/C203_1.5.4_Ounet_en-GB.xml"
 .venv/bin/python c203_map.py . c203.json
 .venv/bin/python -m serial.tools.list_ports -v
 ```
@@ -57,7 +57,24 @@ This add-on expects an existing local 0.8 Studio build with the EH-800 view and 
 .venv/bin/python build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro C203.app" .
 ```
 
-Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Lue mittaukset** reads the 15-point overview. **Lue kaikki 764 pistettä** captures all mapped values. **Avaa koko kartan tallenne** restores the last full snapshot. Filters affect the table. Both export buttons use the complete displayed snapshot.
+Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Read measurements** reads the 15-point overview. **Read all 764 points** captures all mapped values. **Open full-map snapshot** restores the last full snapshot. Filters affect the table. Both export buttons use the complete displayed snapshot.
+
+## Change settings
+
+The map marks 360 points as writable: 297 numeric settings (Ounet point type 13, with the vendor's minimum and maximum) and 63 selections (point type 12, enumerated, for example control modes). Measurements, outputs, alarms, the clock and schedules are not writable here.
+
+In Service Pro, writable rows show a **Change** button after a read. From Python:
+
+```python
+from c203_rtu import Reader, ports, set_point
+import json
+points = {p["address"]: p for p in json.load(open("c203.json"))["points"]}
+device = next(d for d in ports() if d["port"] == "/dev/cu.usbmodem101")
+with Reader(device, 10) as bus:
+    set_point(bus, points[720], 1.5, expected=0.0)   # L2 parallel shift 0.0 -> 1.5 °C
+```
+
+`set_point` checks the value against the map limits or enumeration, reads the register and stops if it differs from `expected`, writes with FC16 (both words of an S32 in one request) and reads the register back. Service Pro appends every write to `C203/writes.jsonl`. There is no automatic rollback; if a write times out, read the point before trying again.
 
 ## Validation
 

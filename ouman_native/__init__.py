@@ -1,1 +1,1 @@
-"""Read-only native Ouman EH-200 protocol and model-specific profiles."""
+"""Native serial protocol of the Ouman EH-200 series (read only)."""
