@@ -74,6 +74,8 @@ The Modbus side was not tested live on this unit (no RS-485 bridge was connected
 
 ## Usage
 
+Both setting commands validate the selected point and its limits against the S203 16M 3.0.10 map. The test command returns success only after the controller accepts the change, the new value is read back, and restoration is accepted and verified. A zero hold time still checks the value. If another value appears during the test, the tool stops without overwriting it. Inspect the panel after any unconfirmed restoration.
+
 ```sh
 python s203_map.py VENDOR_DIR s203.json        # VENDOR_DIR: the two files listed in s203.json "sources"
 python s203_usb.py snapshot s203.json out.json --log usb.jsonl

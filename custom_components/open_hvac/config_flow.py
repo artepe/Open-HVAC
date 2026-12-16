@@ -4,6 +4,7 @@ from __future__ import annotations
 import socket
 
 from homeassistant import config_entries
+from homeassistant.core import callback
 from homeassistant.helpers import selector
 import voluptuous as vol
 
@@ -31,7 +32,6 @@ def schema(profile):
                 selector.TextSelectorConfig(multiline=True))
         else:
             fields[vol.Required("firmware")] = str
-            fields[vol.Required("allow_writes", default=False)] = bool
     else:
         fields[vol.Required("device")] = str
         if profile == "c203_rtu":
@@ -50,6 +50,16 @@ def check_connection(data):
 
 class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
+
+    @classmethod
+    @callback
+    def async_supports_options_flow(cls, config_entry):
+        return config_entry.data["profile"] in TCP_MODELS
+
+    @staticmethod
+    @callback
+    def async_get_options_flow(config_entry):
+        return SetpointOptions()
 
     async def async_step_user(self, user_input=None):
         if user_input is not None:
@@ -84,3 +94,44 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
             form = self.add_suggested_values_to_schema(form, user_input)
         return self.async_show_form(step_id="connection", data_schema=form, errors=errors,
                                     description_placeholders={"model": PROFILES[self.profile]})
+
+
+class SetpointOptions(config_entries.OptionsFlowWithReload):
+    """Compare a panel reading before changing a monitoring entry into controls."""
+
+    async def async_step_init(self, user_input=None):
+        entry = self.config_entry
+        data = entry.data
+        profile = data["profile"]
+        if profile not in TCP_MODELS:
+            return self.async_abort(reason="read_only")
+        point = ouman.ouman_203.settings(profile, data["firmware"])[0]
+        errors = {}
+        if user_input is not None:
+            if not user_input["allow_writes"]:
+                return self.async_create_entry(data={"allow_writes": False})
+            if not user_input.get("confirmed") or "panel_value" not in user_input:
+                errors["base"] = "confirm_panel"
+            elif entry.state != config_entries.ConfigEntryState.LOADED:
+                errors["base"] = "identity_failed"
+            else:
+                try:
+                    async with entry.runtime_data.lock:
+                        readings = await self.hass.async_add_executor_job(
+                            ouman.poll, {**data, "allow_writes": True})
+                except (OSError, RuntimeError, ValueError, ouman.modbus.ModbusError):
+                    errors["base"] = "identity_failed"
+                else:
+                    if readings[point.key].value == user_input["panel_value"]:
+                        return self.async_create_entry(data={"allow_writes": True})
+                    errors["base"] = "panel_mismatch"
+        return self.async_show_form(
+            step_id="init", errors=errors,
+            description_placeholders={"model": profile, "firmware": data["firmware"],
+                                      "setting": point.name},
+            data_schema=vol.Schema({
+                vol.Required("allow_writes", default=entry.options.get("allow_writes", False)): bool,
+                vol.Optional("confirmed", default=False): bool,
+                vol.Optional("panel_value"): vol.Coerce(float),
+            }),
+        )

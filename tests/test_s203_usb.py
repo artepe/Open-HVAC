@@ -1,6 +1,7 @@
 """Offline checks for the S203 USB console tool. No serial port or vendor files needed."""
 import json
 import unittest
+from unittest.mock import patch, Mock
 from pathlib import Path
 
 from tools.service_pro.s203 import s203_usb as u
@@ -68,13 +69,53 @@ class S203Usb(unittest.TestCase):
         port = FakePort({(459, 85): 4.0})
         r = console(port, write=True).guarded_write(459, 85, "3.5", "4.0", hold=0, out=lambda r: None)
         self.assertEqual((r["set"], r["restore"], r["restored"]), ("OK", "OK", True))
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["readback"], ["3.500"])
         self.assertEqual(port.values[(459, 85)], 4.0)
+
+    def test_wrong_device_or_mismatched_response(self):
+        con = console(None, write=True)
+        con.cmd = Mock(side_effect=["S203 other", "3.0.10", "458 85:8#0#4.000#", "459 85:8#1#4.000#"])
+        with self.assertRaises(SystemExit):
+            con.identify()
+        self.assertIsNone(con.get(459, 85))
+        self.assertIsNone(con.get(459, 85))
 
     def test_guarded_write_out_of_range(self):
         port = FakePort({(459, 85): 4.0}, limits={(459, 85): (0.5, 5.0)})
-        r = console(port, write=True).guarded_write(459, 85, "9.0", "4.0", hold=0, out=lambda r: None)
-        self.assertEqual(r["set"], "ERROR")
-        self.assertTrue(r["restored"])
+        for obj, value in [(459, "9.0"), (21, "1"), (99999, "0")]:
+            with self.assertRaises(ValueError):
+                console(port, write=True).guarded_write(obj, 85, value, "4.0", hold=0)
+        self.assertFalse(port.sent)
+
+    def test_rejected_write_has_nonzero_cli_status_even_if_original_is_intact(self):
+        port = FakePort({(459, 85): 4.0}, limits={(459, 85): (4, 5)})
+        port.close = Mock()
+        with patch.object(u.Console, "open", return_value=console(port, write=True)):
+            with self.assertRaises(SystemExit) as exc:
+                u.main(["write", "459", "85", "3.5", "--expect", "4", "--hold", "0"])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertEqual([cmd for cmd in port.sent if cmd.startswith(b"SET")], [b"SETVALUE 459 85 3.5\r"])
+
+    def test_false_ack_change_during_hold_and_failed_restore(self):
+        for reading, current, restore, after in [
+                ("4.0", "4.0", None, "4.0"), ("3.5", "4.5", None, "4.5"),
+                ("3.5", "3.5", "ERROR", "4.0"), ("3.5", "3.5", "OK", "3.5"),
+                (None, "3.5", "OK", "4.0")]:
+            con = console(None, write=True)
+            con.get = Mock(side_effect=[{"value": v} if v else None for v in ("4.0", reading, current, after)])
+            con.cmd = Mock(side_effect=["OK", restore])
+            result = con.guarded_write(459, 85, "3.5", "4", hold=0, out=lambda r: None)
+            self.assertFalse(result["ok"])
+            self.assertEqual(con.cmd.call_count, 2 if restore else 1)
+
+    def test_lost_ack_restores_only_if_target_was_applied(self):
+        con = console(None, write=True)
+        con.get = Mock(side_effect=[{"value": v} for v in ("4", "3.5", "4.000")])
+        con.cmd = Mock(side_effect=["", "OK"])
+        result = con.guarded_write(459, 85, "3.5", "4", hold=0, out=lambda r: None)
+        self.assertTrue(result["restored"])
+        self.assertFalse(result["ok"])
 
     def test_guarded_write_aborts_on_unexpected_original(self):
         port = FakePort({(459, 85): 4.5})

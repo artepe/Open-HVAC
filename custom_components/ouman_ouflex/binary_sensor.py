@@ -14,7 +14,9 @@ class OuflexBinary(OuflexEntity, BinarySensorEntity):
     def is_on(self):
         if self.value is None:
             return None
-        return bool(int(self.value) & 1) if self.point.entity == 'alarm' else bool(self.value)
+        if self.point.entity == 'alarm':
+            return alarm_state(self.value, self.point.metadata.get('alarm_masks'))['active']
+        return bool(self.value)
 
     @property
     def extra_state_attributes(self):

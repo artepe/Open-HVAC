@@ -71,6 +71,10 @@ class Point:
             raise ValueError('Enum labels must be unique')
         if self.entity == 'select' and not self.enums:
             raise ValueError('Select requires explicit enum values')
+        if not isinstance(self.metadata, dict):
+            raise ValueError('Point metadata must be an object')
+        if self.entity == 'alarm':
+            alarm_state(0, self.metadata.get('alarm_masks'))
         if ((self.entity == 'alarm' and self.count != 1) or
             (self.entity in ('alarm', 'binary_sensor', 'switch') and self.decimals)):
             raise ValueError('Binary/alarm entities require unscaled 16-bit data')
@@ -124,7 +128,7 @@ def encode(value, point):
 def alarm_state(value, masks=None):
     value = int(value)
     if masks is not None:
-        if set(masks) != {'active', 'unacknowledged', 'priority', 'group'} or any(
+        if not isinstance(masks, dict) or set(masks) != {'active', 'unacknowledged', 'priority', 'group'} or any(
                 type(m) is not int or not 0 < m <= 65535 for m in masks.values()):
             raise ValueError('Invalid documented alarm masks')
         def field(mask):

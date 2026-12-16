@@ -100,6 +100,18 @@ class WritablePort(UsbPort):
 
 
 class UsbWrites(unittest.TestCase):
+    def test_both_transports_require_a_valid_expected_reading(self):
+        for expected in [None, False, "0", float("nan"), float("inf")]:
+            with self.subTest(expected=expected):
+                bus = FakeBus({719: 0, 720: 0})
+                session = self.session()
+                with self.assertRaises(ValueError):
+                    rtu.set_point(bus, SHIFT, 1.5, expected)
+                with self.assertRaises(ValueError):
+                    usb.set_point(session, SHIFT, 1.5, expected)
+                self.assertFalse(bus.writes)
+                self.assertFalse(any(c.startswith(b"SET") for c in session.usb.sent))
+
     def session(self, write=True):
         s = usb.Session("test", gap=0, write=write)
         s.usb = WritablePort({**VALUES, (254, 85): "8#0#0.000#"})
@@ -130,6 +142,13 @@ class UsbWrites(unittest.TestCase):
     def test_read_session_cannot_write(self):
         s = self.session(write=False)
         with self.assertRaises(usb.Refused):
+            usb.set_point(s, SHIFT, 1.5, expected=0.0)
+        self.assertFalse(any(c.startswith(b"SET") for c in s.usb.sent))
+
+    def test_flagged_usb_response_blocks_write(self):
+        s = self.session()
+        s.usb.values[(254, 85)] = "8#1#0.000#"
+        with self.assertRaises(usb.DeviceError):
             usb.set_point(s, SHIFT, 1.5, expected=0.0)
         self.assertFalse(any(c.startswith(b"SET") for c in s.usb.sent))
 

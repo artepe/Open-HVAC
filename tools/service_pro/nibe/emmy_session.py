@@ -58,7 +58,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-VERSION = "20261216.1"
+VERSION = "20261216.2"
 VID, PID = 0x03EB, 0x6119
 CRLF = b"\r\n"
 MAX_LINE = 61
@@ -490,6 +490,8 @@ class Holder:
         lo, hi = self.writable[reg]
         if not lo <= value <= hi:
             raise ConsoleError(f"Value {value} is outside {lo}…{hi}")
+        if type(req.get("expect")) is not int:
+            raise ConsoleError("Read the current setting before writing")
         if not self.identity.get("product", "").startswith(self.model):
             raise ConsoleError("The device has not been identified")
         if self.writes >= MAX_WRITES:
@@ -502,7 +504,7 @@ class Holder:
             before = self.c.registers("RI", [reg])
             res["eeprom_before"] = {str(k): v for k, v in self.c.registers("RL", list(EEPROM)).items()}
             res["before"] = before[reg]
-            if "expect" in req and req["expect"] != before[reg]:
+            if req["expect"] != before[reg]:
                 raise ConsoleError(f"The value has changed: {before[reg]}, the view showed {req['expect']}")
             self.last_write = time.monotonic()
             self.writes += 1

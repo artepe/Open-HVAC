@@ -26,7 +26,7 @@ After installing the development requirements, run `python tools/release/build_r
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
-Every write path checks the value against the documented limits, reads the current value first, writes once and reads the value back. Nothing retries automatically. What was tested on which hardware is listed in the [bench notes](docs/ouman/bench/README.md).
+Start with monitoring and compare the readings with the controller panel. For Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device, including when upgrading from 1.0.0. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
 ## Downloads
 
@@ -73,7 +73,7 @@ The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus
 2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
-Settings (Ounet point type 13) become number entities and selections (point type 12) become select entities. Measurements and alarms are sensors. Writes are on by default; turn them off in the integration options for monitoring only.
+Monitoring is the default. Verify the map and enable **Ouflex write access** in the integration options to expose settings as numbers and selections as select entities. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 
@@ -87,6 +87,8 @@ Both controllers run the Ouflex C platform and share a text service console on t
 The point maps are generated from Ouman's public Ounet and Modbus device templates for the exact application version. A different application version needs its own map.
 
 ## Modbus setpoints for the 203 family and EH-201
+
+**MODBUS-200 alarm warning.** The card automatically acknowledges alarms and can silence the local buzzer. Verify alarm delivery independently. EH-201 and EH-203 controls require a gateway that passes device identification. See the [alarm notes](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7) and [FC43 identity fields](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24).
 
 [ouman_203.py](ouman_203.py) holds register tables and a `write_setting` function. Bring your own Modbus client, or use the one in `custom_components/ouman_ouflex/modbus.py`.
 

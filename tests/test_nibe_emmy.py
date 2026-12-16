@@ -196,6 +196,7 @@ class SessionTest(Base):
     def test_write_guard(self):
         es.WRITE_GAP = 0
         for req in ({"reg": 45171, "value": 1}, {"reg": 47206, "value": -20}, {"reg": 47206, "value": "-61"},
+                    {"reg": 47206, "value": -61}, {"reg": 47206, "value": -61, "expect": -60.0},
                     {"reg": 47206, "value": -61, "expect": -59}):
             with self.assertRaises(es.ConsoleError, msg=req):
                 self.holder.handle({"op": "write", **req})
@@ -207,7 +208,7 @@ class SessionTest(Base):
         self.assertFalse(self.pump.rts)
         es.WRITE_GAP = 60
         with self.assertRaises(es.ConsoleError):
-            self.holder.handle({"op": "write", "reg": 47206, "value": -60})
+            self.holder.handle({"op": "write", "reg": 47206, "value": -60, "expect": -61})
         self.check_wire()
 
     def test_timeout_then_resync(self):
@@ -348,7 +349,8 @@ class ServiceTest(Base):
             self.svc.handle("write", {"reg": 47206, "value": -61, "expect": -60})
         self.svc.handle("allow", {"on": True})
         for bad in ({"reg": 47206, "value": -5}, {"reg": 47206, "value": -60.5}, {"reg": 43427, "value": 60},
-                    {"reg": 40004, "value": 1.0}, {"reg": 47206, "value": True}):
+                    {"reg": 40004, "value": 1.0}, {"reg": 47206, "value": True},
+                    {"reg": 47206, "value": -61}, {"reg": 47206, "value": -61, "expect": None}):
             with self.assertRaises(ValueError, msg=bad):
                 self.svc.handle("write", bad)
         e = self.svc.handle("write", {"reg": 47206, "value": -61, "expect": -60})

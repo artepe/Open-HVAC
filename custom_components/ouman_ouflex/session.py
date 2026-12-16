@@ -84,30 +84,39 @@ class Session:
         finally:
             self.client.audit = original_audit
 
-    def write(self, key, value, function=16):
+    def _checked_original(self, p, expected):
+        if expected is None:
+            raise ValueError('A previous reading is required')
+        expected_words = encode(expected, p)
+        original, original_value = self.read(p.key)
+        if encode(original_value, p) != original:
+            raise ValueError('Original value does not match documented representation')
+        if original != expected_words:
+            raise ValueError('Controller value changed since the previous reading')
+        return original, original_value
+
+    def write(self, key, value, function=16, *, expected=None):
         p = self.permitted(key)
         if p.manual_reg is not None:
             raise ValueError('Manual-mode point: use isolated write-test transaction')
         words = encode(value, p)
         if function == 6 and p.count != 1:
             raise ValueError('32-bit values require atomic FC16')
-        original, original_value = self.read(key)
-        if encode(original_value, p) != original:
-            raise ValueError('Original value does not match documented representation')
+        original, _ = self._checked_original(p, expected)
         self._journal('original', key=key, raw=original)
-        self._put(p, words, function, 'write')
+        if words != original:
+            self._put(p, words, function, 'write')
         return dict(key=key, success=True, raw=words, interpreted=decode(words, p))
 
-    def write_test(self, key, value, function=16, disconnected=False, display_note=None, observer=None):
+    def write_test(self, key, value, function=16, disconnected=False, display_note=None, observer=None,
+                   *, expected=None):
         if not disconnected:
             raise ValueError('Physical disconnection confirmation required')
         p = self.permitted(key)
         words = encode(value, p)
         if function == 6 and p.count != 1:
             raise ValueError('32-bit values require atomic FC16')
-        original, original_value = self.read(key)
-        if encode(original_value, p) != original:
-            raise ValueError('Original value does not match documented representation')
+        original, original_value = self._checked_original(p, expected)
         manual_original, manual = None, None
         if p.manual_reg is not None:
             # Separate point, independently documented/reviewed in the policy.

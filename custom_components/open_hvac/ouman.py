@@ -120,6 +120,8 @@ def tcp(data):
     bus = tcp_client(data)
     if model.startswith("EH-") and bus.read(400, 1, 3) != [0]:
         raise OSError("MODBUS-200 is synchronizing")
+    if model.startswith("EH-") and data.get("allow_writes") is True:
+        ouman_203.verify_modbus200(bus, model, data["firmware"])
     for p in points:
         try:
             words = bus.read(p.address - 1, p.count, 3)
@@ -149,7 +151,10 @@ def ouflex(data):
                 raise
             value = None
         if binary and value is not None:
-            value = bool(int(value) & 1) if p.entity == "alarm" else bool(value)
+            if p.entity == "alarm":
+                value = pointmap.alarm_state(value, p.metadata.get("alarm_masks"))["active"]
+            else:
+                value = bool(value)
         yield Point(p.key, p.name, value, p.unit, binary=binary)
 
 

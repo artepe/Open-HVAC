@@ -60,6 +60,8 @@ def test_model_specific_addresses_and_opt_in(bundle, model, firmware, offset, co
     driver = bundle.ouman
     data = dict(profile=model, host="controller", port=502, unit_id=1, firmware=firmware)
     bus = Mock()
+    bus.identify.return_value = {"objects": {
+        "0": "OUMAN", "1": model[3:].replace("/", ""), "2": firmware.replace(".", "")}}
     bus.read.side_effect = lambda addr, n, fc: [{400: 0, 200: 65506, 231: 65236}.get(addr, 210)]
     with patch.object(driver, "tcp_client", return_value=bus):
         points = driver.poll(data)
@@ -74,6 +76,10 @@ def test_model_specific_addresses_and_opt_in(bundle, model, firmware, offset, co
             driver.poll(dict(data, firmware="0.0"))
         data["allow_writes"] = True
         setting = next(p for p in driver.poll(data).values() if p.setting)
+        if model.startswith("EH-"):
+            bus.identify.return_value = {"objects": {"0": "OUMAN", "1": "Other", "2": "144"}}
+            with pytest.raises(ValueError, match="model mismatch"):
+                driver.poll(data)
         with pytest.raises(ValueError):
             driver.write(data, setting.key, 21.5, 22)
         bus.write.assert_not_called()
@@ -95,6 +101,21 @@ def test_ouflex_and_sync_guard(bundle):
             driver.poll({"profile": "EH-203", "firmware": "2.18c"})
         with pytest.raises(ValueError):
             driver.poll({"profile": "ouflex", "map_json": "[]"})
+
+
+def test_ouflex_uses_documented_active_mask(bundle):
+    driver = bundle.ouman
+    masks = {"active": 4, "unacknowledged": 2, "priority": 24, "group": 224}
+    doc = {"schema_version": 1, "identity": {"application": "Test", "firmware": "1", "model": "Ouflex"},
+           "points": [{"key": "alarm", "name": "Alarm", "address_base": 1, "address": 5,
+                       "kind": "u16", "entity": "alarm", "metadata": {"alarm_masks": masks}}]}
+    with patch.object(driver, "tcp_client") as build_client:
+        for word, active in ((4, True), (1, False), (6, True)):
+            build_client.return_value.read.return_value = [word]
+            assert driver.poll({"profile": "ouflex", "map_json": json.dumps(doc)})["alarm"].value is active
+        masks["active"] = 0
+        with pytest.raises(ValueError, match="alarm masks"):
+            bundle.profiles.ouflex_points(json.dumps(doc))
 
 
 def test_native_fault_and_bits(bundle):
@@ -193,6 +214,32 @@ def test_gateway_expiry_and_model_change(bundle):
     rx.datagram_received(frame(0x6d, b"\x01\x12\x34F1255-12"), SOURCE)
     rx.datagram_received(data, SOURCE)
     assert all(p.value is None for p in updates[-1].values())
+
+
+def test_relay_orders_each_register_and_expires_from_source_time(bundle):
+    updates = []
+    rx = bundle.nibe.Receiver({"profile": "f1345", "host": SOURCE[0]}, updates.append)
+
+    def send(timestamp, values):
+        packet = json.dumps({"model": "F1345", "time": timestamp, "values": values})
+        rx.datagram_received(packet.encode(), SOURCE)
+
+    with patch.object(bundle.nibe.time, "time", return_value=1000), \
+            patch.object(bundle.nibe.time, "monotonic", return_value=200) as clock:
+        send(1000, {40004: 2.4})
+        send(980, {40004: 1.1, 40067: 3.2})
+        send(960, {40004: 0.2})
+        send(1000, {40004: None})
+        send(1006, {40004: 7})
+        assert len(updates) == 2 and updates[-1]["40004"].value == 2.4
+        assert updates[-1]["40067"].value == 3.2
+        clock.return_value = 240
+        rx.expire()
+        assert updates[-1]["40067"].value is None
+        assert updates[-1]["40004"].value == 2.4
+        clock.return_value = 260
+        rx.expire()
+        assert updates[-1]["40004"].value is None
 
 
 def test_mac_relay(bundle):

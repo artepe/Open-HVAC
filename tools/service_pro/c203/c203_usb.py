@@ -188,15 +188,21 @@ def set_point(session, p, value, expected):
     """Write one setting. `expected` must equal the current value, or nothing is written."""
     arg = format_value(p, value)
     obj, prop = p["objectid"], p["propertyid"]
-    before = session.struct(obj, prop)["value"]
-    if expected is not None and abs(before - expected) > 1e-9:
+    def read_setting():
+        reading = session.struct(obj, prop)
+        if reading["flags"] != 0 or type(reading["value"]) not in (int, float):
+            raise DeviceError("Invalid setting response. Check the controller.")
+        return reading["value"]
+
+    before = read_setting()
+    if type(expected) not in (int, float) or before != expected:
         raise ValueError("Current value is %s, not %s. Nothing was written." % (before, expected))
     if before != value:
         reply = session.command("SETVALUE %d %d %s" % (obj, prop, arg))[0]
         if reply != "OK":
             raise DeviceError("Controller answered %r" % reply[:80])
-    after = session.struct(obj, prop)["value"]
-    if after is None or abs(after - value) > 1e-9:
+    after = read_setting()
+    if after != value:
         raise IOError("Readback %s differs from the written value %s. Check the controller." % (after, value))
     return dict(address=p["address"], name=p["name"], before=before, value=after, time=now())
 

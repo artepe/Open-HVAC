@@ -122,6 +122,7 @@ def build_parser():
             p.add_argument('--map', required=True)
         if command in ('write', 'write-test', 'restore'):
             p.add_argument('--key', required=True, help='Restore accepts only one explicitly selected point')
+            p.add_argument('--expect', required=True, help='Current point value in engineering units')
             if command != 'restore':
                 p.add_argument('--value', required=True)
             p.add_argument('--policy', required=True)
@@ -282,7 +283,7 @@ def execute(args):
         value = decode(words, p)
         if encode(value, p) != words:
             raise ValueError('Snapshot value is not exactly representable inside documented bounds')
-        result = session.write(p.key, value, args.function)
+        result = session.write(p.key, value, args.function, expected=args.expect)
         save(args.out, result)
         return result
     if command in ('write', 'write-test'):
@@ -296,9 +297,10 @@ def execute(args):
                 if not sys.stdin.isatty():
                     raise ValueError('--observe-display requires an interactive terminal')
                 observer = lambda result: input('Test value is active. Compare LCD, enter observation (Enter restores): ')
-            result = session.write_test(args.key, args.value, args.function, True, args.display_note, observer)
+            result = session.write_test(args.key, args.value, args.function, True, args.display_note, observer,
+                                        expected=args.expect)
         else:
-            result = session.write(args.key, args.value, args.function)
+            result = session.write(args.key, args.value, args.function, expected=args.expect)
         save(args.out, result)
         return result
     if command == 'capture-map':

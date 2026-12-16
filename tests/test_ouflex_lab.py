@@ -184,10 +184,20 @@ class ProtocolTests(unittest.TestCase):
         if policy_change:policy_change(policy)
         return Session(self.client,doc,points,policy,enabled)
 
+    def test_missing_and_changed_expected_values_block_writes(self):
+        self.model.holding[0] = 0
+        session = self.session()
+        for expected in (None, 1):
+            with self.assertRaises(ValueError):
+                session.write('flag', 1, expected=expected)
+            with self.assertRaises(ValueError):
+                session.write_test('flag', 1, disconnected=True, expected=expected)
+        self.assertTrue(all(p[0] in (3, 4) for p in self.model.requests))
+
     def test_write_gates_before_network(self):
         for session in [self.session(False),self.session(policy_change=lambda p:p.update(map_sha256='bad')),
                         self.session(policy_change=lambda p:p.update(points={}))]:
-            with self.assertRaises(ValueError):session.write('flag',1,6)
+            with self.assertRaises(ValueError):session.write('flag',1,6,expected=0)
         self.assertEqual(self.model.requests,[])
         with self.assertRaises(ValueError):self.session().write_test('flag',1,disconnected=False)
         with self.assertRaises(ValueError):self.session().write('target',1,6)
@@ -195,7 +205,7 @@ class ProtocolTests(unittest.TestCase):
 
     def test_original_outside_map_bounds_stops_test(self):
         self.model.holding[0]=7
-        with self.assertRaises(ValueError):self.session().write_test('flag',1,6,True)
+        with self.assertRaises(ValueError):self.session().write_test('flag',1,6,True,expected=0)
         self.assertTrue(all(p[0] in (3,4) for p in self.model.requests))
 
     def test_u16_and_s32_test_restore(self):
@@ -203,7 +213,7 @@ class ProtocolTests(unittest.TestCase):
         s=self.session()
         for key,value,fc in [('flag',1,6),('flag',1,16),('target',-14.2,16)]:
             original=dict(self.model.holding)
-            result=s.write_test(key,value,fc,True)
+            result=s.write_test(key,value,fc,True,expected=0 if key=='flag' else -12.3)
             self.assertTrue(result['success'])
             self.assertEqual(self.model.holding,original)
             self.assertEqual(result['display_comparison'],'not performed')
@@ -211,7 +221,7 @@ class ProtocolTests(unittest.TestCase):
     def test_timeout_after_write_still_restores(self):
         self.model.holding[0]=0
         self.model.drop_after_write=True
-        result=self.session().write_test('flag',1,6,True)
+        result=self.session().write_test('flag',1,6,True,expected=0)
         self.assertFalse(result['success'])
         self.assertTrue(result['restored'])
         self.assertEqual(self.model.holding[0],0)
@@ -225,7 +235,7 @@ class ProtocolTests(unittest.TestCase):
         policy.update(map_sha256=map_digest(doc))
         policy['points']['manual']=dict(documentation='fixture',reviewed_by='test')
         self.model.holding[0]=0
-        result=Session(self.client,doc,points,policy,True).write_test('flag',1,6,True)
+        result=Session(self.client,doc,points,policy,True).write_test('flag',1,6,True,expected=0)
         self.assertTrue(result['success'])
         self.assertEqual((self.model.holding[0],self.model.holding[3]),(0,0))
 
@@ -236,7 +246,7 @@ class ProtocolTests(unittest.TestCase):
                 raise OSError('synthetic disk full')
             self.audit.append(event)
         self.client.audit=disk_failure
-        result=self.session().write_test('flag',1,6,True)
+        result=self.session().write_test('flag',1,6,True,expected=0)
         self.assertTrue(result['restored'])
         self.assertFalse(result['success'])
         self.assertEqual(self.model.holding[0],0)
@@ -250,7 +260,7 @@ class ProtocolTests(unittest.TestCase):
             if phase=='restore_value':raise OSError('synthetic disconnected')
             original_put(p,words,fc,phase)
         with patch.object(session,'_put',side_effect=fail_restore):
-            result=session.write_test('flag',1,6,True)
+            result=session.write_test('flag',1,6,True,expected=0)
         self.assertFalse(result['restored'])
         self.assertFalse(result['success'])
         self.assertIn('RESTORE VALUE FAILED',result['errors'][0])
@@ -259,7 +269,7 @@ class ProtocolTests(unittest.TestCase):
         self.model.holding[0]=0
         session=self.session()
         self.client.audit=None
-        with self.assertRaises(ValueError):session.write('flag',1,6)
+        with self.assertRaises(ValueError):session.write('flag',1,6,expected=0)
         self.assertTrue(all(p[0] in (3,4) for p in self.model.requests))
 
 
@@ -284,7 +294,7 @@ class TcpLoopbackTests(unittest.TestCase):
         doc,points,policy=fixture()
         self.assertEqual(c.read(0),[7])
         self.assertIn('SIMULATOR',c.identify()['objects']['0'])
-        result=Session(c,doc,points,policy,True).write_test('target',-55.5,16,True)
+        result=Session(c,doc,points,policy,True).write_test('target',-55.5,16,True,expected=-12.3)
         self.assertTrue(result['success'])
 
     def test_real_timeout_and_bad_transaction(self):
@@ -329,13 +339,13 @@ class CliTests(unittest.TestCase):
             self.run_command('backup',*args)
         self.model.holding[1]=0;self.model.holding[2]=0
         result=self.run_command('restore',*args,'--policy',str(self.dir/'policy.json'),
-            '--snapshot',str(self.dir/'snapshot.json'),'--key','target',
+            '--snapshot',str(self.dir/'snapshot.json'),'--key','target','--expect','0',
             '--enable-write-tests','--confirm-disconnected')
         self.assertTrue(result['success'])
         self.assertEqual(self.model.holding[2],65413)
         with self.assertRaises(ValueError):
             self.run_command('restore',*args,'--policy',str(self.dir/'policy.json'),
-                '--snapshot',str(self.dir/'snapshot.json'),'--key','target')
+                '--snapshot',str(self.dir/'snapshot.json'),'--key','target','--expect','-12.3')
 
     def test_capture_export_report_compare(self):
         result=self.run_command('capture-map',*self.network(),'--map',str(self.dir/'map.json'))

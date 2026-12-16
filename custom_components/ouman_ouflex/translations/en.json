@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Ouflex and import application points",
-        "description": "Settings and selections imported from FTP become controls. Measurements and alarms are read-only.",
+        "description": "Start with monitoring. After verifying the map, use Ouflex write access to enable controls. Measurements and alarms remain read-only.",
         "data": {
           "host": "IP address",
           "port": "TCP port",
@@ -26,7 +26,7 @@
     "step": {
       "write_access": {
         "title": "Ouflex write access",
-        "description": "Controls come from settings in an FTP or Ounet XML import and from points marked RW with limits in a JSON or CSV map. Turn writes off here for monitoring only.",
+        "description": "Controls are off by default. Check the controller and point map before enabling writes. Importing or refreshing the map turns writes off again.",
         "data": {
           "allow_writes": "Allow writes to mapped controls"
         }
@@ -49,7 +49,7 @@
       },
       "register_map": {
         "title": "Import register map",
-        "description": "Paste a JSON map or Ounet XML. In a JSON map, points with access RW, limits, a source and an entity of number, switch or select become controls. In Ounet XML, settings (point type 13) and selections (point type 12) become controls.",
+        "description": "Paste a JSON map or Ounet XML. Replacing the map disables writes. Review the new points before enabling mapped controls again.",
         "data": {
           "map_json": "JSON map or Ounet XML",
           "firmware": "Firmware from deviceversion.txt"

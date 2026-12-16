@@ -22,10 +22,48 @@ class PropertyTests(unittest.TestCase):
         with mock.patch.object(self.hub, "_command", side_effect=replies):
             self.assertEqual(self.hub.get_property(67)[4], 2)
 
-    def test_set_property_raises_without_valid_reply(self):
-        with mock.patch.object(self.hub, "_command", return_value="?"):
+    def test_bad_ack_never_repeats_a_write(self):
+        before = "PROPERTY(54):'Supply'(50-950) = 130"
+        for reply in ("", "?", "PROPERTY(55):'Other'(50-950) = 140", OSError("timeout")):
+            with self.subTest(reply=reply), mock.patch.object(
+                    self.hub, "_command", side_effect=[before, reply]) as command:
+                with self.assertRaisesRegex(RuntimeError, "unconfirmed"):
+                    self.hub.property(54, 140, 130)
+                self.assertEqual(command.call_args_list, [
+                    mock.call("GET PROPERTY 54", 0.18, retries=1),
+                    mock.call("SET PROPERTY 54 140", 0.18, retries=1)])
+
+    def test_check_current_limits_precision_and_noop(self):
+        before = "PROPERTY(54):'Supply'(50-150) = 130"
+        with mock.patch.object(self.hub, "_command", return_value=before) as command:
+            for args in [(54, 140, 120), (54, 140, None), (54, 141, 130),
+                         (54, 160, 130), (54, 960, 130), (1, 140, 130)]:
+                with self.assertRaises(ValueError):
+                    self.hub.property(*args)
+            self.assertEqual(self.hub.property(54, 130, 130)[4], 130)
+            self.assertTrue(all(c.args[0] == "GET PROPERTY 54" for c in command.call_args_list))
+
+    def test_unknown_controller_limits_never_allow_zero(self):
+        with mock.patch.object(self.hub, "_command", return_value="PROPERTY(92):'Valve'(?) = 15") as cmd:
             with self.assertRaises(RuntimeError):
-                self.hub.property(54, 140)
+                self.hub.property(92, 0, 15)
+            self.assertTrue(all(c.args[0] == "GET PROPERTY 92" for c in cmd.call_args_list))
+
+    def test_set_requires_independent_readback(self):
+        before = "PROPERTY(54):'Supply'(50-950) = 130"
+        ack = "PROPERTY(54):'Supply'(50-950) = 140"
+        with mock.patch.object(self.hub, "_command", side_effect=[before, ack, before]) as cmd:
+            with self.assertRaisesRegex(RuntimeError, "unconfirmed"):
+                self.hub.property(54, 140, 130)
+            self.assertEqual(cmd.call_count, 3)
+            self.assertEqual(cmd.call_args.args[0], "GET PROPERTY 54")
+
+    def test_negative_adjustment_round_trip(self):
+        reply = "PROPERTY(134):'Adjustment'(65496-40) = "
+        with mock.patch.object(self.hub, "_command", side_effect=[
+                reply + "0", reply + "65516", reply + "65516"]) as cmd:
+            self.assertEqual(ouman.signed(self.hub.property(134, -20, 0)[4]), -20)
+            self.assertEqual(cmd.call_args_list[1].args[0], "SET PROPERTY 134 65516")
 
     def test_late_reply_for_other_property_is_skipped(self):
         reply = (

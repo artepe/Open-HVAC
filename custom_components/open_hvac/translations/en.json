@@ -20,7 +20,6 @@
           "port": "Port",
           "map_json": "Ouflex point map (normalized JSON)",
           "firmware": "Controller application or firmware version",
-          "allow_writes": "Enable changes to documented temperature setpoints",
           "assume_f1355": "I verified the F1355 model on the display. Accept readings without product information."
         }
       }
@@ -32,6 +31,27 @@
     },
     "abort": {
       "already_configured": "This connection is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Temperature setpoints",
+        "description": "Check {model}, version {firmware} and the Modbus unit ID on the controller. To enable changes, enter the current {setting} in °C from that panel. EH models also require FC43 identification. To disable changes, clear Enable changes and save.",
+        "data": {
+          "allow_writes": "Enable changes",
+          "confirmed": "I verified the model, version and unit ID on the controller",
+          "panel_value": "Current panel setpoint (°C)"
+        }
+      }
+    },
+    "error": {
+      "confirm_panel": "Verify the controller and enter its current setpoint.",
+      "identity_failed": "Could not verify the controller. Check the connection, model, firmware and gateway support for EH identification.",
+      "panel_mismatch": "The controller does not report that setpoint. Check the selected unit and setting."
+    },
+    "abort": {
+      "read_only": "This profile only supports monitoring."
     }
   }
 }

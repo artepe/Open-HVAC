@@ -38,12 +38,27 @@ class WriteTests(unittest.TestCase):
                 with self.subTest(model=model, key=p.key):
                     client = Mock()
                     legacy = model.startswith("EH-")
+                    client.identify.return_value = {"objects": {
+                        "0": "OUMAN", "1": model[3:].replace("/", ""), "2": version.replace(".", "")}}
                     client.read.side_effect = ([[0], [210], [0], [215]] if legacy
                                                else [[210], [215]])
                     self.assertEqual(write_setting(client, model, version, p.key,
                                                    21.5, expected=21), 21.5)
                     client.write.assert_called_once_with(address, [215], function=6 if legacy else 16)
                     client.read.assert_called_with(address, 1, 3)
+
+    def test_modbus200_identity_required_before_change(self):
+        from unittest.mock import Mock
+        from ouman_203 import write_setting
+        for objects in ({}, {"0": "OUMAN", "1": "201V", "2": "144"},
+                        {"0": "OUMAN", "1": "201L", "2": "143"},
+                        {"0": "Other", "1": "201L", "2": "144"}):
+            client = Mock()
+            client.identify.return_value = {"objects": objects}
+            client.read.side_effect = [[0], [210]]
+            with self.assertRaises(ValueError):
+                write_setting(client, "EH-201/L", "1.44", "l1_room_target", 22, expected=21)
+            client.write.assert_not_called()
 
     def test_refusals(self):
         from unittest.mock import Mock

@@ -2,6 +2,7 @@
 from __future__ import annotations
 import asyncio
 from datetime import timedelta
+from functools import partial
 import json
 import logging
 import os
@@ -36,7 +37,7 @@ class OuflexCoordinator(DataUpdateCoordinator):
         self.point_errors = {}
         self.last_write = None
         self.last_events = []
-        self.write_enabled = entry.options.get('allow_writes', True) is True
+        self.write_enabled = entry.options.get('allow_writes') is True
         self.client = Client(entry.data['host'], entry.data.get('port', 502),
                              entry.data.get('unit_id', 1), 3, self._audit)
         # The map decides what is writable; ouflex_lab.py keeps the separate policy file.
@@ -91,9 +92,19 @@ class OuflexCoordinator(DataUpdateCoordinator):
     async def async_write(self, point, value):
         if not self.can_write(point):
             raise ValueError('Point is not enabled for writing')
+        expected = (self.data or {}).get(point.key)
+        if not self.last_update_success or expected is None:
+            raise ValueError('A current reading is required before writing')
         async with self.lock:
-            self.last_write = await self.hass.async_add_executor_job(self.session.write, point.key, value, 16)
-        # Publish the confirmed device read-back immediately; HA may debounce
-        # a full refresh when several controls are used in quick succession.
-        self.async_set_updated_data({**(self.data or {}), point.key: self.last_write["interpreted"]})
+            if not self.last_update_success or (self.data or {}).get(point.key) != expected:
+                raise ValueError('The reading changed while waiting to write')
+            write = partial(self.session.write, point.key, value, expected=expected)
+            self.last_write = None
+            try:
+                self.last_write = await self.hass.async_add_executor_job(write)
+            except Exception:
+                # Do not publish a stale value after a failed comparison or uncertain write.
+                self.async_set_updated_data({k: v for k, v in self.data.items() if k != point.key})
+                raise
+            self.async_set_updated_data({**self.data, point.key: self.last_write["interpreted"]})
         await self.async_request_refresh()

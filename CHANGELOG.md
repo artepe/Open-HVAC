@@ -4,6 +4,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Fixed EH-800 duplicate writes and added independent verification. C203, F1345 and Ouflex require the previous reading for setting changes. S203 test writes now check the map, acknowledgement, readback and restoration separately.
+- Both Ouflex integrations use the alarm masks from the point map. Ouflex controls default to off and map replacement disables them.
+- F1345 telemetry ignores old and duplicate readings per register and counts network delay toward expiry.
+- Open HVAC TCP changes require confirmation in Configure after setup or upgrade. EH-20x controls check MODBUS-200 identity. Added the automatic alarm acknowledgement warning to all three MODBUS-200 sheets.
+
 - Added the Open HVAC Home Assistant setup wizard for Ouman and NIBE, a read-only F1345 Service Pro relay and 16 illustrated English installation sheets.
 - Added Linux serial paths and stable serial links to the C203 service console reader.
 

@@ -239,7 +239,7 @@ def set_point(bus,p,value,expected):
     """Write one setting. `expected` must equal the current value, or nothing is written."""
     words=encode(p,value)
     before,_=decode(p,bus.read(p["offset"],p["count"]))
-    if expected is not None and abs(before-expected)>1e-9:
+    if type(expected) not in (int, float) or before != expected:
         raise ValueError(f"Current value is {before}, not {expected}. Nothing was written.")
     if before!=value:
         bus.write(p["offset"],words)

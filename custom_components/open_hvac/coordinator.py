@@ -23,6 +23,8 @@ IO_ERRORS = (OSError, ValueError, RuntimeError, ouman.modbus.ModbusError,
 class ControllerCoordinator(DataUpdateCoordinator):
     def __init__(self, hass, entry):
         self.push = entry.data["profile"] in UDP_PORTS
+        # A previous setup checkbox alone did not verify a panel reading.
+        self.connection = {**entry.data, "allow_writes": entry.options.get("allow_writes") is True}
         self.lock = asyncio.Lock()
         super().__init__(hass, _LOGGER, name=entry.title, config_entry=entry,
                          update_interval=None if self.push else timedelta(seconds=30),
@@ -58,7 +60,7 @@ class ControllerCoordinator(DataUpdateCoordinator):
             return self.data
         async with self.lock:
             try:
-                return await self.hass.async_add_executor_job(ouman.poll, self.config_entry.data)
+                return await self.hass.async_add_executor_job(ouman.poll, self.connection)
             except IO_ERRORS as err:
                 raise UpdateFailed("Controller read failed") from err
 
@@ -67,11 +69,13 @@ class ControllerCoordinator(DataUpdateCoordinator):
         if not self.last_update_success or point.setting is None or point.value is None:
             raise HomeAssistantError("A fresh setpoint reading is required")
         async with self.lock:
+            if self.config_entry.options.get("allow_writes") is not True:
+                raise HomeAssistantError("Changes have been disabled")
             if not self.last_update_success or self.data[key] != point:
                 raise HomeAssistantError("Setpoint changed, check the panel")
             try:
                 confirmed = await self.hass.async_add_executor_job(
-                    ouman.write, self.config_entry.data, key, value, point.value)
+                    ouman.write, self.connection, key, value, point.value)
             except IO_ERRORS as err:
                 self.async_set_updated_data({**self.data, key: replace(point, value=None)})
                 raise HomeAssistantError("Change unconfirmed. Check the panel before retrying") from err

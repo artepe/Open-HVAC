@@ -5,9 +5,8 @@
                                change one setting and keep it: the current value must equal
                                CURRENT, the value must be inside the map limits, then SETVALUE
                                and readback.
-  write OBJ PROP VALUE --expect ORIGINAL
-                               write test: SETVALUE, readback, restore the original in
-                               `finally`, verify. The controller rejects out-of-range values.
+  write OBJ PROP VALUE --expect ORIGINAL [--map s203.json]
+                               test a mapped setting and verify the change and restoration.
 
 Only GETVALUE, GETVALUESTRUCT, SETVALUE and SETVALUESTRUCT are ever sent. File, format,
 boot, key and firmware commands are refused before a byte is written.
@@ -18,9 +17,11 @@ import re
 import sys
 import time
 from datetime import datetime, timezone
+from pathlib import Path
 
 VID, PID = 0x2764, 0x1770
-MODEL, APP = "S203", "3.0.10"
+MODEL, APP = "S203 16M", "3.0.10"
+DEFAULT_MAP = Path(__file__).with_name("s203.json")
 READ = [re.compile(r"^GETVALUE(STRUCT)? \d{1,5} \d{1,5}$")]
 WRITE = [re.compile(r"^SETVALUE \d{1,5} \d{1,5} -?\d{1,6}(\.\d{1,3})?$"),
          re.compile(r"^SETVALUESTRUCT \d{1,5} \d{1,5} \d{1,3}#\d#-?\d{1,6}(\.\d{1,3})?#$")]
@@ -83,31 +84,77 @@ class Console:
         return text
 
     def get(self, obj, prop):
-        return parse(self.cmd("GETVALUESTRUCT %d %d" % (obj, prop)))
+        reply = parse(self.cmd("GETVALUESTRUCT %d %d" % (obj, prop)))
+        if reply and (reply["object"], reply["property"]) == (obj, prop) and reply["flag"] == 0:
+            return reply
+        return None
 
     def identify(self):
         desc, app = self.cmd("GETVALUE 1 28"), self.cmd("GETVALUE 1 12")
-        if not desc.startswith(MODEL) or app != APP:
+        if desc != MODEL or app != APP:
             raise SystemExit("unexpected controller %r %r" % (desc, app))
         return desc, app
 
-    def guarded_write(self, obj, prop, value, expect, hold=3, out=print):
+    def guarded_write(self, obj, prop, value, expect, hold=3, out=print, *, map_path=DEFAULT_MAP):
+        point = mapped_point(map_path, obj, prop)
+        arg = check_value(point, value)
+        if hold < 0:
+            raise ValueError("Hold time cannot be negative")
         before = self.get(obj, prop)
         if before is None:
             raise SystemExit("cannot read %d/%d" % (obj, prop))
         orig = before["value"]
         if float(orig) != float(expect):
             raise SystemExit("original %s != expected %s, nothing written" % (orig, expect))
-        result = {"before": orig}
+        restore_arg = check_value(point, orig)
+        if float(arg) == float(orig):
+            raise ValueError("Choose a test value different from the current setting")
+        result = {"before": orig, "readback": [], "restore": None, "ok": False}
+
+        def read():
+            return (self.get(obj, prop) or {}).get("value")
+
+        def matches(actual, target):
+            try:
+                return float(actual) == float(target)
+            except (TypeError, ValueError):
+                return False
+
         try:
-            result["set"] = self.cmd("SETVALUE %d %d %s" % (obj, prop, value))
-            result["readback"] = [self.get(obj, prop)["value"] for _ in range(hold) if not time.sleep(1)]
+            result["set"] = self.cmd("SETVALUE %d %d %s" % (obj, prop, arg))
+            if result["set"] == "OK":
+                for _ in range(max(1, hold)):
+                    if hold:
+                        time.sleep(1)
+                    result["readback"].append(read())
+                    if not matches(result["readback"][-1], arg):
+                        break
         finally:
-            result["restore"] = self.cmd("SETVALUE %d %d %s" % (obj, prop, orig))
-            result["after"] = (self.get(obj, prop) or {}).get("value")
-            result["restored"] = result["after"] == orig
+            # A missing acknowledgement can still mean the setting changed.
+            # Never overwrite a third value entered while the test was running.
+            current = read()
+            if matches(current, arg):
+                result["restore"] = self.cmd("SETVALUE %d %d %s" % (obj, prop, restore_arg))
+                current = read()
+            result["after"] = current
+            result["restored"] = matches(current, orig)
+            result["ok"] = (result.get("set") == "OK" and len(result["readback"]) == max(1, hold)
+                            and all(matches(v, arg) for v in result["readback"])
+                            and result["restore"] == "OK" and result["restored"])
+            if not result["restored"]:
+                result["warning"] = "Restoration unconfirmed. Inspect the controller."
             out(result)
         return result
+
+
+def mapped_point(path, obj, prop):
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if doc.get("model") != MODEL or doc.get("version") != APP:
+        raise ValueError("Expected the S203 16M 3.0.10 map")
+    points = [p for p in doc["points"] if (p["object"], p["property"]) == (obj, prop)]
+    if len(points) != 1:
+        raise ValueError("Expected one map entry for %d/%d" % (obj, prop))
+    return points[0]
 
 
 def writable(p):
@@ -141,6 +188,9 @@ def set_value(con, p, value, expect):
         raise SystemExit("cannot read %d/%d" % (obj, prop))
     if float(before["value"]) != float(expect):
         raise SystemExit("current %s != expected %s, nothing written" % (before["value"], expect))
+    if float(before["value"]) == float(arg):
+        return {"object": obj, "property": prop, "before": before["value"],
+                "after": before["value"], "ok": True}
     reply = con.cmd("SETVALUE %d %d %s" % (obj, prop, arg))
     if reply != "OK":
         raise SystemExit("controller answered %r" % reply)
@@ -167,17 +217,18 @@ def main(argv=None):
     w.add_argument("value"); w.add_argument("--expect", required=True); w.add_argument("--hold", type=int, default=3)
     c = sp.add_parser("set"); c.add_argument("obj", type=int); c.add_argument("prop", type=int)
     c.add_argument("value"); c.add_argument("--expect", required=True)
-    c.add_argument("--map", default=str(__import__("pathlib").Path(__file__).with_name("s203.json")))
+    for x in (w, c):
+        x.add_argument("--map", default=DEFAULT_MAP)
     for x in (s, w, c):
         x.add_argument("--log")
     a = ap.parse_args(argv)
     point = None
-    if a.mode == "set":
-        pts = json.load(open(a.map, encoding="utf-8"))["points"]
-        point = next((p for p in pts if (p["object"], p["property"]) == (a.obj, a.prop)), None)
-        if point is None:
-            raise SystemExit("%d/%d is not in the map" % (a.obj, a.prop))
-        check_value(point, a.value)
+    if a.mode in ("set", "write"):
+        try:
+            point = mapped_point(a.map, a.obj, a.prop)
+            check_value(point, a.value)
+        except ValueError as err:
+            ap.error(str(err))
     log = open(a.log, "a", encoding="utf-8") if a.log else None
     con = Console.open(log, write=a.mode in ("write", "set"))
     try:
@@ -192,8 +243,8 @@ def main(argv=None):
             print(json.dumps(r, ensure_ascii=False))
             sys.exit(0 if r["ok"] else 2)
         else:
-            r = con.guarded_write(a.obj, a.prop, a.value, a.expect, a.hold)
-            sys.exit(0 if r["restored"] else 2)
+            r = con.guarded_write(a.obj, a.prop, a.value, a.expect, a.hold, map_path=a.map)
+            sys.exit(0 if r["ok"] else 2)
     finally:
         con.port.close()
 

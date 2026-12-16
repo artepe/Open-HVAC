@@ -7,6 +7,7 @@ C203 = ("Ouman C203 installation manual, pp. 4 and 6",
 S203 = ("Ouman S203 user manual, p. 36", "https://ouman.fi/wp-content/uploads/2023/08/XM315H_S203_manual_ENG_v.3.0_.pdf#page=36")
 A203 = ("Ouman A203 user manual, p. 36", "https://ouman.fi/wp-content/uploads/2022/06/XM1578C_A203_manual_ENG_v.1.0.5_v.2.0.2_hyperlinkit.pdf#page=36")
 MODBUS = ("Ouman MODBUS-200 manual, pp. 2-5", "https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=4")
+ALARMS = ("Alarm behaviour, p. 7", "https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7")
 NATIVE = ("Ouman EH-201/V manual, p. 29", "https://ouman.fi/documentbank/EH-201V__manual__en.pdf#page=29")
 F1355 = ("NIBE F1355 installer manual, p. 11", "https://installer.nibe.eu/download/18.7a0d4d117d0b32b7fde08/1637152118300/F1355%20Installer%20Manual.pdf#page=11")
 MAP = ("Open-HVAC register profiles", ROOT + "ouman_203.py")
@@ -87,12 +88,13 @@ for model, version, points in (
         "Have the installer verify the internal MODBUS-200 card or external MODBUS-200-DIN. "
         "Set the TCP-to-RTU gateway to the interface's baud rate and framing. Check the DIP-switch address.",
         f"Select {model} · Modbus TCP. Enter the gateway address, TCP port (usually 502), "
-        "unit ID and exact panel firmware. Keep changes disabled. Wait for synchronization to finish.",
-        f"Compare the {points} with the panel. Check the configured unit ID if nothing arrives. "
-        "The MODBUS-200 register numbers are zero-based.",
-        "Use A and C only on a controller fitted with the internal card. For the DIN module use its "
-        "MA+ and MC- bus outputs. Never connect an RS-485 gateway to the bare RS-232 port.",
-        (MODBUS, MAP)))
+        "unit ID and exact panel firmware. Wait for synchronization. Start in monitoring mode.",
+        f"Compare the {points} with the panel. Verify alarm delivery independently. "
+        "Optional controls require FC43 identification and a matching setpoint in Configure.",
+        "The MODBUS-200 card acknowledges alarms automatically and can silence the local buzzer. "
+        "Use A and C only with the internal card. Use MA+ and MC- on the DIN module. "
+        "Never connect RS-485 to the bare RS-232 port.",
+        (MODBUS, ALARMS, MAP)))
 
 usb("C203", "Application 1.5.4  /  COM5 service console", "c203-154-usb", "C203 1.5.4 · Mini USB",
     "Compare the outdoor and H1 supply temperatures. Disabled circuits hide their temperatures. "
@@ -127,7 +129,7 @@ for model, version, source, diagram in (
         "Use a gateway that translates Modbus TCP to RTU. Match the controller's baud rate, parity, "
         "stop bits and slave address. If you already have a compatible TCP server, skip the RS-485 wiring.",
         f"Select {model} {version} · Modbus TCP. Enter the gateway or server IP, TCP port (usually 502), "
-        f"actual unit ID and application {version}. Leave setpoint changes disabled for commissioning.",
+        f"actual unit ID and application {version}. In Configure, verify the panel before enabling changes.",
         "Compare outdoor temperature, H1 supply and both room targets with the panel. "
         + ("Do not use the 1.5.4 profile. It uses different register widths." if model == "C203" else
            "Check the map version and gateway protocol if valid replies give implausible values."),

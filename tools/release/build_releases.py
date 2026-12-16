@@ -16,20 +16,20 @@ ROOT = Path(__file__).resolve().parents[2]
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
-    "home-assistant": ("1.0.0", "docs/HOME_ASSISTANT.md", [
+    "home-assistant": ("1.0.1", "docs/HOME_ASSISTANT.md", [
         "custom_components/open_hvac/*", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
-    "eh800b": ("1.0.0", "docs/EH800B_USB.md", [
+    "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
         "custom_components/ouman_eh800/*", "docs/EH800B_USB.md", "docs/EH800B_USB_PROTOCOL.md",
         "docs/PID_KNOWN_ISSUES.md", "examples/*", "configuration.example.yaml"]),
-    "ouflex": ("1.0.0", "docs/releases/ouflex.md", [
+    "ouflex": ("1.0.1", "docs/releases/ouflex.md", [
         "custom_components/ouman_ouflex/*", "tools/outool/*", "docs/ouman/ouflex/*"]),
-    "c203": ("1.0.0", "tools/service_pro/c203/README.md", [
+    "c203": ("1.0.1", "tools/service_pro/c203/README.md", [
         "tools/service_pro/c203/*"]),
-    "s203": ("1.0.0", "tools/service_pro/s203/USB.md", [
+    "s203": ("1.0.1", "tools/service_pro/s203/USB.md", [
         "tools/service_pro/s203/*"]),
-    "modbus-203": ("1.0.0", "docs/releases/modbus-203.md", [
+    "modbus-203": ("1.0.1", "docs/releases/modbus-203.md", [
         "ouman_203.py", "custom_components/ouman_ouflex/modbus.py"]),
     "eh201v": ("1.0.0", "docs/releases/eh201v.md", [
         "ouman_native/*"]),

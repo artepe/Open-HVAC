@@ -91,7 +91,10 @@ class AdapterTests(unittest.TestCase):
         async def construct():
             return self.coordinator_module.OuflexCoordinator(self.hass, self.entry)
         c = asyncio.run(construct())
+        self.assertFalse(c.can_write(self.points[1]))
+        c = self.coordinator(True)
         self.assertTrue(c.can_write(self.points[1]))
+        c.data = asyncio.run(c._async_update_data())
         asyncio.run(c.async_write(self.points[1], 21.5))
         self.assertEqual(c.last_write["interpreted"], 21.5)
         self.doc["imported_permissions_only"] = True
@@ -112,6 +115,7 @@ class AdapterTests(unittest.TestCase):
 
     def test_number_switch_write_readback(self):
         c=self.coordinator(True)
+        c.data=asyncio.run(c._async_update_data())
         number=self.entities['number'].OuflexNumber(c,self.points[1])
         self.assertEqual(number.native_step,.1)
         asyncio.run(number.async_set_native_value(-21.2))
@@ -120,6 +124,15 @@ class AdapterTests(unittest.TestCase):
         asyncio.run(switch.async_turn_on())
         self.assertTrue(switch.is_on)
         self.assertTrue(Path(self.temp.name,'.storage','ouflex_test.jsonl').exists())
+
+    def test_changed_or_missing_reading_blocks_ha_write(self):
+        c = self.coordinator(True)
+        for data, success in (({}, True), ({"target": -12.3}, False), ({"target": 22.5}, True)):
+            c.data, c.last_update_success = data, success
+            with self.assertRaises(ValueError):
+                asyncio.run(c.async_write(self.points[1], 21))
+        self.assertNotIn("target", c.data)
+        self.assertTrue(all(p[0] in (3, 4) for p in self.model.requests))
 
     def test_writes_disabled_and_manual_points(self):
         self.assertFalse(self.coordinator(False).can_write(self.points[1]))
@@ -156,6 +169,13 @@ class AdapterTests(unittest.TestCase):
         entity=self.entities['binary_sensor'].OuflexBinary(c,alarm)
         self.assertTrue(entity.is_on)
         self.assertEqual(entity.extra_state_attributes['priority'],1)
+        masks = {'active': 4, 'unacknowledged': 2, 'priority': 24, 'group': 224}
+        alarm = replace(alarm, metadata={'alarm_masks': masks})
+        entity = self.entities['binary_sensor'].OuflexBinary(c, alarm)
+        for raw, active in ((4, True), (1, False)):
+            c.data = {'flag': raw}
+            self.assertIs(entity.is_on, active)
+            self.assertIs(entity.extra_state_attributes['active'], active)
 
     def test_diagnostics_redact_endpoint_and_names(self):
         c=self.coordinator()

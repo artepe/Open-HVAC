@@ -31,7 +31,13 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 
 Use a stable serial path such as `/dev/serial/by-id/…` visible **inside Home Assistant**. Close other tools using that port. For C203 and S203, the USB identity and application must match. C203 1.5.4 RTU uses a USB–RS485 adapter or the OpenHVAC ESP32-S3 bridge with firmware 20261215.4. Use only one Modbus master on the segment. Choose the correct unit ID on the panel.
 
-For TCP enter the controller or gateway address and port, normally 502. Match the panel firmware exactly. For EH-201 use the displayed 1.xx or 2.xx version. EH-203 requires a supported version from 1.22 or 2.x. The TCP profile cannot automatically verify the physical controller. Keep **Enable changes** off until identity and values have been checked. If enabled, only documented setpoints become number entities. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change.
+For TCP enter the controller or gateway address and port, normally 502. Match the panel firmware exactly. For EH-201 use the displayed 1.xx or 2.xx version. EH-203 requires a supported version from 1.22 or 2.x.
+
+**MODBUS-200 alarm warning.** The card automatically acknowledges alarms when updating registers 254 and 255. This can silence the controller's local alarm even in monitoring mode. Verify alarm delivery independently before commissioning. See [Ouman's manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
+
+**Optional setpoint controls.** All six TCP setpoint profiles start in monitoring mode. After upgrading from 1.0.0, enable changes again under **Open HVAC → Configure**. Check the model, version and unit ID on the controller, then enter the requested setpoint in °C from that panel. The value must match a fresh device reading. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear **Enable changes** and save to return to monitoring.
+
+Only documented setpoints become number entities. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. Check your automations after switching between sensor and number entities.
 
 For Ouflex, paste the normalized JSON map with schema_version 1, identity and points. Use a map for your own application. For FTP import or mapped controls use the separate **Ouman Ouflex** integration. For EH-800 property controls keep the separate **ouman_eh800** YAML integration. Never run two integrations against the same serial port. Ouman readings refresh every 30 seconds.
 
@@ -45,7 +51,7 @@ Use a trusted local network. These UDP feeds are unencrypted and unauthenticated
 python3 tools/service_pro/nibe/ha_relay.py 192.0.2.20 --port 10134
 ```
 
-Set the sender in HA to the Mac's IPv4 address. Keep the relay running. It reads the existing session every 20 seconds. It never opens or closes the USB device or changes a setting. Stop with Ctrl+C. See the [Service Pro instructions](https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro/nibe) for the application build and USB session limitations.
+Set the sender in HA to the Mac's IPv4 address. Keep the relay running. It reads the existing session every 20 seconds. F1345 readings expire 60 seconds after the relay timestamp. Duplicate and older readings for each register are ignored, as are packets more than five seconds ahead of Home Assistant. The relay never opens or closes the USB device or changes a setting. Stop with Ctrl+C. See the [Service Pro instructions](https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro/nibe) for the application build and USB session limitations.
 
 **F1355.** Configure an existing NibeGW to send LOG.SET frames to HA's IPv4 address and UDP port. Set the sender in HA to the gateway address. Wait for product information. Only enable the model override after checking F1355 on the display. A different product identity invalidates the readings. The supplied LOG.SET under `modules/nibe-f1355` is an optional example. See the [gateway guide](https://github.com/artepe/Open-HVAC/tree/main/modules/nibe-f1355). This path is experimental.
 

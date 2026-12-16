@@ -7,11 +7,36 @@ import serial
 
 _LOGGER = logging.getLogger(__name__)
 
+# property id, label, min raw, max raw, step raw, scale
+PROPS = [
+    (54, "L1 Supply minimum", 50, 950, 10, 10),
+    (55, "L1 Supply maximum", 50, 950, 10, 10),
+    (56, "L1 P band", 2, 600, 1, 1),
+    (57, "L1 I time", 5, 300, 1, 1),
+    (58, "L1 D time", 0, 100, 1, 1),
+    (67, "L1 Curve -20C", 0, 1000, 10, 10),
+    (69, "L1 Curve -10C", 0, 1000, 10, 10),
+    (71, "L1 Curve 0C", 0, 1000, 10, 10),
+    (73, "L1 Curve +10C", 0, 1000, 10, 10),
+    (75, "L1 Curve +20C", 0, 1000, 10, 10),
+    (91, "L1 Summer shutoff", 5, 95, 1, 1),
+    (92, "L1 Manual valve position", 0, 100, 1, 1),
+    (126, "L1 Max supply change rate", 1, 50, 1, 1),
+    (127, "L1 Supply setpoint", 0, 950, 10, 10),
+    (134, "L1 Fine adjustment", -40, 40, 1, 10),
+]
+
+
+def signed(raw: int) -> int:
+    return raw - 65536 if raw >= 32768 else raw
+
+_LIMITS = {pid: (lo, hi, step) for pid, _, lo, hi, step, _ in PROPS}
+
 _PORT_LOCKS: dict[str, threading.RLock] = {}
 _PORT_LOCKS_GUARD = threading.Lock()
 
 PROP_RE = re.compile(
-    r"PROPERTY\(\s*(\d+)\s*\):'([^']+)'\(([^)]*)\)\s*=\s*(-?\d+)",
+    r"PROPERTY\(\s*(\d+)\s*\):'([^']+)'\(([^)]*)\)\s*=\s*(-?\d+)(?=\s|$)",
     re.I,
 )
 
@@ -80,7 +105,8 @@ class OumanUSB:
 
     def _property_command(self, command: str, prop_id: int) -> tuple[int, str, int, int, int]:
         last = ""
-        for attempt in range(1, 4):
+        attempts = 3 if command.startswith("GET ") else 1
+        for attempt in range(1, attempts + 1):
             text = self._command(command, 0.18, retries=1)
             last = text
             matches = list(PROP_RE.finditer(text))
@@ -88,10 +114,10 @@ class OumanUSB:
             # reply for this property and ignore the rest.
             m = next((m for m in reversed(matches) if int(m.group(1)) == prop_id), None)
             if m:
-                rmin = rmax = 0
-                rm = re.match(r"\s*(\d+)\s*-\s*(\d+)\s*$", m.group(3))
-                if rm:
-                    rmin, rmax = int(rm.group(1)), int(rm.group(2))
+                rm = re.match(r"\s*(-?\d+)\s*-\s*(-?\d+)\s*$", m.group(3))
+                if not rm:
+                    raise RuntimeError(f"Missing EH-800 bounds for property {prop_id}")
+                rmin, rmax = int(rm.group(1)), int(rm.group(2))
                 return prop_id, m.group(2), rmin, rmax, int(m.group(4))
 
             if matches:
@@ -103,16 +129,42 @@ class OumanUSB:
                 )
             else:
                 _LOGGER.warning(
-                    "Unexpected EH-800 property response (attempt %s/3): %r",
-                    attempt,
+                    "Unexpected EH-800 property response (attempt %s/%s): %r",
+                    attempt, attempts,
                     text,
                 )
-            time.sleep(0.15)
+            if attempt < attempts:
+                time.sleep(0.15)
 
         raise RuntimeError(f"Unexpected EH-800 response to {command!r}: {last!r}")
 
     def get_property(self, prop_id: int) -> tuple[int, str, int, int, int]:
         return self._property_command(f"GET PROPERTY {prop_id}", prop_id)
 
-    def property(self, prop_id: int, value: int) -> tuple[int, str, int, int, int]:
-        return self._property_command(f"SET PROPERTY {prop_id} {value}", prop_id)
+    def property(self, prop_id: int, value: int, expected: int) -> tuple[int, str, int, int, int]:
+        """Change one documented property using signed, unscaled integers."""
+        if type(prop_id) is not int or prop_id not in _LIMITS:
+            raise ValueError("Unknown or read-only property")
+        lo, hi, step = _LIMITS[prop_id]
+        if type(value) is not int or not lo <= value <= hi or (value - lo) % step:
+            raise ValueError("Unsupported property value or precision")
+        if type(expected) is not int or not lo <= expected <= hi:
+            raise ValueError("A valid previous reading is required")
+        with self.lock:
+            before = self.get_property(prop_id)
+            if signed(before[4]) != expected:
+                raise ValueError("Setting changed since the last reading")
+            if not signed(before[2]) <= value <= signed(before[3]):
+                raise ValueError("Value outside controller limits")
+            if value == expected:
+                return before
+            # Never repeat a SET after a missing, late or malformed response.
+            command = f"SET PROPERTY {prop_id} {value & 0xFFFF}"
+            try:
+                ack = self._property_command(command, prop_id)
+                after = self.get_property(prop_id)
+            except (OSError, RuntimeError) as err:
+                raise RuntimeError("Change unconfirmed. Check the controller") from err
+            if signed(ack[4]) != value or signed(after[4]) != value:
+                raise RuntimeError("Change unconfirmed. Check the controller")
+            return after

@@ -70,6 +70,7 @@ class OuflexOptions(config_entries.OptionsFlow):
                     _, points = load_map(json.dumps(doc))
                     updated = {**self.config_entry.options,
                                'map_json': json.dumps(doc, ensure_ascii=False),
+                               'allow_writes': False,
                                'selected_points': [p.key for p in points]}
                     return self.async_create_entry(title='', data=updated)
                 except Exception:
@@ -111,7 +112,7 @@ class OuflexOptions(config_entries.OptionsFlow):
                     raise ValueError('At most 256 points')
                 updated = {**self.config_entry.options, 'map_json': json.dumps(doc),
                            'selected_points': [p.key for p in points],
-                           'allow_writes': self.config_entry.options.get('allow_writes', True)}
+                           'allow_writes': False}
                 return self.async_create_entry(title='', data=updated)
             except (ValueError, TypeError, KeyError):
                 errors['base'] = 'invalid_map'
@@ -125,5 +126,5 @@ class OuflexOptions(config_entries.OptionsFlow):
             options = {k: v for k, v in self.config_entry.options.items() if k != 'write_policy'}
             return self.async_create_entry(title='', data={**options, **user_input})
         return self.async_show_form(step_id='write_access', data_schema=vol.Schema({
-            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', True)): bool,
+            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', False)): bool,
         }))

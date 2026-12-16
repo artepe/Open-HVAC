@@ -30,6 +30,7 @@ async def check(root):
         assert await bootstrap.async_from_config_dict({}, hass)
         await hass.async_start()
         flow = hass.config_entries.flow
+        covered = set()
 
         async def start(profile):
             result = await flow.async_init("open_hvac", context={"source": "user"})
@@ -44,7 +45,15 @@ async def check(root):
             entry = result["result"]
             await hass.async_block_till_done()
             assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
+            covered.add(profile)
             return entry
+
+        async def monitor(profile, values, key, expected):
+            entry = await add(profile, values)
+            point = entry.runtime_data.data[key]
+            assert point.value == expected, (profile, point)
+            assert not hass.states.async_all("number")
+            assert await hass.config_entries.async_unload(entry.entry_id)
 
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
             probe.bind(("127.0.0.1", 0))
@@ -74,12 +83,58 @@ async def check(root):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
             packet = {"model": "F1345", "time": time.time(), "values": {"40004": 4.5}}
             sender.sendto(json.dumps(packet).encode(), ("127.0.0.1", port))
+            packet["time"] -= 20
+            packet["values"]["40004"] = 2.5
+            sender.sendto(json.dumps(packet).encode(), ("127.0.0.1", port))
             await asyncio.sleep(.2)
         await hass.async_block_till_done()
         assert any(s.state == "4.5" for s in hass.states.async_all("sensor"))
         assert await hass.config_entries.async_unload(entry.entry_id)
 
         from custom_components.open_hvac import ouman
+        from custom_components.open_hvac.profiles import PROFILES
+
+        with patch.object(ouman.OumanUSB, "measurements", return_value=[(2, "C")] * 28):
+            await monitor("eh800", {"device": "/dev/fake-eh800"}, "measurement_1", 2)
+        path = Path(__file__).resolve().parents[2] / "tests/fixtures/ouman_eh201v/frames.json"
+        fixture = await hass.async_add_executor_job(path.read_text)
+        frames = {f["id"]: bytes.fromhex(f["rx"])[5:-1] for f in json.loads(fixture)["frames"]
+                  if f["status_byte"] == 6}
+        with patch.object(ouman.SerialClient, "read", side_effect=frames.__getitem__):
+            await monitor("eh201v", {"device": "/dev/fake-eh201v"}, "dhw_valve_position", 30)
+        with patch.object(ouman.c203_rtu, "Reader") as reader:
+            bus = reader.return_value.__enter__.return_value
+            bus.read.side_effect = lambda offset, n: [1] if n == 1 else [0, 210]
+            await monitor("c203_rtu", {"device": "/dev/fake-rtu"}, "outdoor", 21)
+            bus.write.assert_not_called()
+        with patch.object(ouman.c203_usb, "Session") as session:
+            usb = session.return_value.__enter__.return_value
+            usb.struct.side_effect = lambda obj, prop: {
+                "value": {28: "C203", 12: "1.5.4"}.get(prop, 1), "flags": 0}
+            await monitor("c203_usb", {"device": "/dev/fake-c203"}, "h1_supply", 1)
+            with patch.object(ouman.s203_usb, "Console") as console:
+                console.return_value.cmd.side_effect = {
+                    "GETVALUE 1 28": "S203 16M", "GETVALUE 1 12": "3.0.10"}.__getitem__
+                console.return_value.get.side_effect = lambda obj, prop: {
+                    "object": obj, "property": prop, "value": "1.000", "flag": 0}
+                await monitor("s203_usb", {"device": "/dev/fake-s203"}, "h1_supply", 1)
+        with patch.object(ouman, "tcp_client") as build:
+            bus = build.return_value
+            bus.read.return_value = [4]
+            masks = {"active": 4, "unacknowledged": 2, "priority": 24, "group": 224}
+            doc = {"schema_version": 1, "identity": {"application": "Test", "firmware": "1", "model": "Ouflex"},
+                   "points": [{"key": "alarm", "name": "Alarm", "address_base": 1, "address": 5,
+                               "kind": "u16", "entity": "alarm", "metadata": {"alarm_masks": masks}}]}
+            entry = await add("ouflex", {"host": "ouflex.local", "map_json": json.dumps(doc)})
+            assert any(s.state == "on" for s in hass.states.async_all("binary_sensor"))
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            bus.read.side_effect = lambda offset, n, fc: [0 if offset == 400 else 210]
+            for unit, (model, version, key) in enumerate((
+                    ("EH-201/V", "1.28", "dhw_target"), ("EH-201/L", "1.44", "l1_room_target"),
+                    ("EH-203", "2.18c", "l1_room_target"), ("S203", "3.0.10", "l1_room_target")), 3):
+                await monitor(model, {"host": "controller.local", "unit_id": unit, "firmware": version},
+                              key, 21)
+            bus.write.assert_not_called()
         words = {817: 213, 904: 216}
         with patch.object(ouman, "tcp_client") as build:
             bus = build.return_value
@@ -96,10 +151,22 @@ async def check(root):
             await hass.async_block_till_done()
             readonly = retry_result["result"]
             assert readonly.state == config_entries.ConfigEntryState.LOADED
+            covered.add("C203")
             assert not hass.states.async_all("number")
             assert await hass.config_entries.async_unload(readonly.entry_id)
             entry = await add("A203", {"host": "controller.local", "port": 502, "unit_id": 1,
-                                       "firmware": "2.0.2", "allow_writes": True})
+                                       "firmware": "2.0.2"})
+            options = hass.config_entries.options
+            setup = await options.async_init(entry.entry_id)
+            assert setup["step_id"] == "init", setup
+            confirm = {"allow_writes": True, "confirmed": True, "panel_value": 21.3}
+            for bad, reason in (({"confirmed": False}, "confirm_panel"), ({"panel_value": 19}, "panel_mismatch")):
+                result = await options.async_configure(setup["flow_id"], {**confirm, **bad})
+                assert result["errors"]["base"] == reason, result
+            assert not hass.states.async_all("number")
+            result = await options.async_configure(setup["flow_id"], confirm)
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
             assert not bus.write.called
             numbers = hass.states.async_all("number")
             assert len(numbers) == 2, numbers
@@ -108,8 +175,28 @@ async def check(root):
                                            {"entity_id": target.entity_id, "value": 21.4}, blocking=True)
             assert bus.write.call_count == 1 and words[817] == 214
             assert float(hass.states.get(target.entity_id).state) == 21.4
+            setup = await options.async_init(entry.entry_id)
+            result = await options.async_configure(setup["flow_id"], {"allow_writes": False})
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
+            assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
+            assert entry.options["allow_writes"] is False
+            assert not any(p.setting for p in entry.runtime_data.data.values())
+            # HA retains registered but unloaded entities as unavailable.
+            numbers = hass.states.async_all("number")
+            assert all(s.state == "unavailable" for s in numbers), numbers
+            assert any(s.state == "21.4" for s in hass.states.async_all("sensor"))
+            from homeassistant.exceptions import HomeAssistantError
+            try:
+                await entry.runtime_data.async_write("l1_room_target", 22)
+            except HomeAssistantError:
+                pass
+            else:
+                raise AssertionError("Write accepted after disabling controls")
+            assert bus.write.call_count == 1
             assert await hass.config_entries.async_unload(entry.entry_id)
-        print(f"Home Assistant {__version__}: setup, UDP, duplicate, Modbus, write and unload passed")
+        assert covered == set(PROFILES), set(PROFILES) - covered
+        print(f"Home Assistant {__version__}: all {len(covered)} profiles, UDP, duplicate, options, write and unload passed")
     finally:
         await hass.async_stop(force=True)
 

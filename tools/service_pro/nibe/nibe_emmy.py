@@ -417,9 +417,9 @@ class Service:
             raise ValueError(f"The resolution is {1 / f:g}")
         if not meta["min"] <= raw <= meta["max"]:
             raise ValueError(f"Allowed range {meta['min'] / f:g}…{meta['max'] / f:g}")
-        req = {"op": "write", "reg": reg, "value": raw}
-        if type(d.get("expect")) is int:
-            req["expect"] = d["expect"]
+        if type(d.get("expect")) is not int:
+            raise ValueError("Read the current setting before writing")
+        req = {"op": "write", "reg": reg, "value": raw, "expect": d["expect"]}
         res = self.call(req)
         entry = {"id": datetime.now().strftime("%Y%m%d-%H%M%S-") + str(reg), "time": res["time"], "reg": reg,
                  "title": meta["title"], "unit": meta.get("unit", ""), "factor": f, "before": res["before"],
