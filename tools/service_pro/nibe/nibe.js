@@ -10,15 +10,15 @@
         return n;
     };
     const decimals = f => String(f || 1).length - 1;
-    const num = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('fi-FI',
+    const num = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('en-GB',
         {minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false});
     const show = r => r == null ? '—' : r.text != null ? String(r.text)
         : r.value == null ? '—' : num(r.value, r.decimals || 0) + (r.unit ? ' ' + r.unit : '');
-    const clock = s => s ? new Date(s).toLocaleTimeString('fi-FI', {hour12: false}) : '—';
-    const when = s => s ? new Date(s).toLocaleString('fi-FI', {hour12: false}) : '—';
+    const clock = s => s ? new Date(s).toLocaleTimeString('en-GB', {hour12: false}) : '—';
+    const when = s => s ? new Date(s).toLocaleString('en-GB', {hour12: false}) : '—';
     const mmss = s => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
-    const ago = s => s == null ? '—' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toLocaleString('fi-FI', {maximumFractionDigits: 1}) + ' h';
-    const drift = s => (s < 0 ? '−' : '+') + ago(Math.abs(s)) + (s < 0 ? ' jäljessä' : ' edellä');
+    const ago = s => s == null ? '—' : s < 3600 ? Math.round(s / 60) + ' min' : (s / 3600).toLocaleString('en-GB', {maximumFractionDigits: 1}) + ' h';
+    const drift = s => (s < 0 ? '−' : '+') + ago(Math.abs(s)) + (s < 0 ? ' behind' : ' ahead');
     const q = v => '"' + String(v ?? '').replaceAll('"', '""') + '"';
     let dev = null, jobRunning = false, auto = null, reading = false;
     let settingsRows = [], settingsTime = null, hiddenRows = [], snapshots = [];
@@ -31,7 +31,7 @@
         try { return await fn(); } catch (e) { note(e.message || String(e), 'bad'); }
     }
     function download(name, lines) {
-        const blob = new Blob(['﻿' + lines.map(a => a.map(q).join(';')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
+        const blob = new Blob(['\uFEFF' + lines.map(a => a.map(q).join(',')).join('\r\n')], {type: 'text/csv;charset=utf-8'});
         const a = node('a');
         a.href = URL.createObjectURL(blob);
         a.download = name;
@@ -44,12 +44,12 @@
     // ------------------------------------------------------------ session
     function renderDevice() {
         const s = dev?.session, tag = el('Tag');
-        let text = 'Ei laitetta', cls = '';
+        let text = 'No device', cls = '';
         if (s) {
-            text = s.error ? 'Istunto virhetilassa' : s.failed ? 'Konsoli ei tahdissa' : 'Istunto auki';
+            text = s.error ? 'Session error' : s.failed ? 'Console out of sync' : 'Session open';
             cls = s.error ? 'bad' : s.failed ? 'warn' : 'ok';
         } else if (dev?.present) {
-            text = dev.wait > 0 ? 'Odota ' + mmss(dev.wait) : 'Valmis avattavaksi';
+            text = dev.wait > 0 ? 'Wait ' + mmss(dev.wait) : 'Ready to open';
             cls = dev.wait > 0 ? 'warn' : '';
         }
         tag.textContent = text;
@@ -58,18 +58,18 @@
         el('Start').disabled = !dev?.present || dev.wait > 0 || !dev.port;
         el('Resync').hidden = !(s && s.failed && !s.error);
         const id = s?.identity;
-        el('Ident').textContent = id?.product ? `${id.product} · ohjelmisto ${id.version} · QR ${id.qr}` : '';
+        el('Ident').textContent = id?.product ? `${id.product} · software ${id.version} · QR ${id.qr}` : '';
         const parts = [];
-        if (dev?.present) parts.push((dev.port || 'portti puuttuu') + ' · kytketty ' + ago(dev.age) + ' sitten');
-        else parts.push(dev?.error || 'Kytke NIBE-näytön USB-kaapeli.');
-        if (s?.clock?.drift != null && Math.abs(s.clock.drift) > 90) parts.push('pumpun kello ' + drift(s.clock.drift));
-        if (s) parts.push('kirjoituksia istunnossa ' + s.writes);
+        if (dev?.present) parts.push((dev.port || 'no port') + ' · connected ' + ago(dev.age) + ' ago');
+        else parts.push(dev?.error || 'Connect the USB cable of the NIBE display.');
+        if (s?.clock?.drift != null && Math.abs(s.clock.drift) > 90) parts.push('pump clock ' + drift(s.clock.drift));
+        if (s) parts.push('writes this session ' + s.writes);
         el('Dev').textContent = parts.join(' · ');
-        if (s?.error) note(s.error + ' Irrota USB-kaapeli ja kytke se uudelleen.', 'bad');
+        if (s?.error) note(s.error + ' Unplug the USB cable and connect it again.', 'bad');
         for (const k of ['Read', 'SetRead', 'Snap', 'SnapWide', 'Discover', 'Allow', 'Auto']) el(k).disabled = !ready() || jobRunning;
         if (!ready() && auto) setAuto(false);
         el('Allow').checked = writable();
-        el('AllowLeft').textContent = writable() ? 'jäljellä ' + mmss(dev.writes_enabled) : '';
+        el('AllowLeft').textContent = writable() ? mmss(dev.writes_enabled) + ' left' : '';
         for (const b of el('SetRows').querySelectorAll('button[data-edit]')) b.disabled = !writable();
     }
     async function refreshDevice() {
@@ -87,17 +87,17 @@
     el('DevRefresh').onclick = () => guard(refreshDevice);
     el('Start').onclick = () => guard(async () => {
         el('Start').disabled = true;
-        note('Avataan istuntoa… (tunnistus, noin 5 s)');
+        note('Opening the session… (identification, about 5 s)');
         dev = await call('start');
         renderDevice();
         const id = dev.session?.identity;
-        note(id?.product ? `Yhteys: ${id.product}, ohjelmisto ${id.version}.` : 'Istunto avattu.');
+        note(id?.product ? `Connected: ${id.product}, software ${id.version}.` : 'Session open.');
         await readOverview();
     });
     el('Resync').onclick = () => guard(async () => {
         const r = await call('resync');
         await refreshDevice();
-        note(r.ok ? 'Konsoli tahdistettu.' : 'Tahdistus ei onnistunut. Irrota USB-kaapeli ja kytke se uudelleen.', r.ok ? '' : 'bad');
+        note(r.ok ? 'Console resynced.' : 'Resync failed. Unplug the USB cable and connect it again.', r.ok ? '' : 'bad');
     });
 
     // ------------------------------------------------------------ overview
@@ -114,10 +114,10 @@
         const by = new Map(d.groups.flatMap(g => g.rows).map(r => [r.reg, r]));
         const starts = d.thresholds.map(t => num(t.dm)).join(' / ');
         el('Metrics').replaceChildren(
-            metric('Asteminuutit', show(by.get(40940)), starts ? 'Käynnistys ' + starts : ''),
-            metric('Menovesi BT25', show(by.get(40071)), 'Laskettu ' + show(by.get(43009))),
-            metric('Ulkolämpötila', show(by.get(40004)), 'Keskiarvo ' + show(by.get(40067))),
-            metric('Käyttövesi ylä', show(by.get(40013)), 'Lataus ' + show(by.get(40014))));
+            metric('Degree minutes', show(by.get(40940)), starts ? 'Start ' + starts : ''),
+            metric('Supply BT25', show(by.get(40071)), 'Calculated ' + show(by.get(43009))),
+            metric('Outdoor temperature', show(by.get(40004)), 'Average ' + show(by.get(40067))),
+            metric('Hot water top', show(by.get(40013)), 'Charging ' + show(by.get(40014))));
         const frag = document.createDocumentFragment();
         for (const g of d.groups) {
             const box = node('div'), table = node('table'), body = node('tbody');
@@ -136,11 +136,11 @@
             frag.append(box);
         }
         el('Groups').replaceChildren(frag);
-        el('Time').textContent = 'Luettu ' + clock(d.time);
+        el('Time').textContent = 'Read at ' + clock(d.time);
     }
     function renderCompressors(d) {
         const chips = d.thresholds.map(t => node('span', `${t.label}: DM ≤ ${num(t.dm)}`, 'ntag'));
-        if (d.dm != null) chips.push(node('span', 'Nyt DM ' + num(d.dm, 1), 'ntag ok'));
+        if (d.dm != null) chips.push(node('span', 'Now DM ' + num(d.dm, 1), 'ntag ok'));
         el('Thresholds').replaceChildren(...chips);
         const frag = document.createDocumentFragment();
         for (const c of d.compressors) {
@@ -169,8 +169,8 @@
     el('Auto').onchange = () => { setAuto(el('Auto').checked); if (auto) guard(readOverview); };
     el('Csv').onclick = () => guard(async () => {
         const h = await call('history');
-        if (!h.rows.length) throw Error('Historia on tyhjä. Lue arvoja ensin.');
-        download('NIBE-historia.csv', [h.columns, ...h.rows.map(r => [when(r[0]), ...r.slice(1).map(v => v == null ? '' : num(v, 1))])]);
+        if (!h.rows.length) throw Error('The history is empty. Read values first.');
+        download('NIBE-history.csv', [h.columns, ...h.rows.map(r => [when(r[0]), ...r.slice(1).map(v => v == null ? '' : num(v, 1))])]);
     });
 
     // ------------------------------------------------------------ settings
@@ -184,7 +184,7 @@
         const term = el('SetQuery').value.toLowerCase().trim(), changed = el('SetChanged').checked;
         const rows = settingsRows.filter(r => (!changed || (typeof r.raw === 'number' && r.default != null && r.raw !== r.default))
             && (r.reg + ' ' + r.title + ' ' + r.info).toLowerCase().includes(term));
-        el('SetCount').textContent = `${rows.length} / ${settingsRows.length}` + (settingsTime ? ' · luettu ' + clock(settingsTime) : ' · ei luettu');
+        el('SetCount').textContent = `${rows.length} / ${settingsRows.length}` + (settingsTime ? ' · read at ' + clock(settingsTime) : ' · not read');
         const frag = document.createDocumentFragment();
         for (const r of rows) {
             const tr = node('tr');
@@ -192,8 +192,8 @@
             const name = node('td', r.title);
             if (r.info) name.append(node('small', r.info));
             const val = node('td', settingText(r, r.raw), 'nval');
-            if (typeof r.raw === 'number' && r.default != null && r.raw !== r.default) val.append(node('small', 'oletus ' + settingText(r, r.default)));
-            const act = node('td'), b = node('button', 'Muuta');
+            if (typeof r.raw === 'number' && r.default != null && r.raw !== r.default) val.append(node('small', 'default ' + settingText(r, r.default)));
+            const act = node('td'), b = node('button', 'Change');
             b.dataset.edit = r.reg;
             b.disabled = !writable();
             b.onclick = () => edit(act, r);
@@ -217,22 +217,22 @@
             input.max = String(r.max / r.factor);
         }
         if (typeof r.raw === 'number') input.value = String(r.raw / r.factor);
-        input.setAttribute('aria-label', 'Uusi arvo ' + r.reg);
-        const ok = node('button', 'Kirjoita', 'ndanger'), cancel = node('button', 'Peru'), box = node('div', '', 'nedit');
+        input.setAttribute('aria-label', 'New value ' + r.reg);
+        const ok = node('button', 'Write', 'ndanger'), cancel = node('button', 'Cancel'), box = node('div', '', 'nedit');
         cancel.onclick = renderSettings;
         ok.onclick = () => guard(async () => {
             const value = Number(input.value);
-            if (input.value === '' || !Number.isFinite(value)) throw Error('Anna uusi arvo');
+            if (input.value === '' || !Number.isFinite(value)) throw Error('Enter a new value');
             ok.disabled = true;
             try {
                 const cur = await call('peek', {reg: r.reg});
                 const target = Math.round(value * r.factor);
-                if (target === cur.raw) throw Error('Arvo on jo ' + settingText(r, cur.raw));
-                if (!confirm(`Kirjoitetaanko NIBE-rekisteriin ${r.reg}?\n${r.title}\n\nNykyinen: ${settingText(r, cur.raw)}\nUusi: ${settingText(r, target)}\n\nArvo luetaan takaisin ja kirjataan muutoslokiin.`)) return;
+                if (target === cur.raw) throw Error('The value is already ' + settingText(r, cur.raw));
+                if (!confirm(`Write NIBE register ${r.reg}?\n${r.title}\n\nCurrent: ${settingText(r, cur.raw)}\nNew: ${settingText(r, target)}\n\nThe value is read back and recorded in the write log.`)) return;
                 const res = await call('write', {reg: r.reg, value, expect: cur.raw});
                 r.raw = res.readback;
-                note(res.ok ? `Kirjoitettu ${r.reg}: ${settingText(r, res.before)} → ${settingText(r, res.readback)}. EEPROM-tallennuksia ${eeprom(res)}.`
-                    : `Takaisinluku ${res.readback} poikkeaa kirjoitetusta arvosta ${res.value}. Tarkista muutosloki.`, res.ok ? '' : 'bad');
+                note(res.ok ? `Wrote ${r.reg}: ${settingText(r, res.before)} → ${settingText(r, res.readback)}. EEPROM stores ${eeprom(res)}.`
+                    : `Readback ${res.readback} differs from the written value ${res.value}. Check the write log.`, res.ok ? '' : 'bad');
                 renderSettings();
                 guard(loadLog);
             } finally { ok.disabled = false; }
@@ -251,11 +251,11 @@
         settingsTime = d.time;
         renderSettings();
     }
-    el('SetRead').onclick = () => guard(async () => { note('Luetaan asetuksia…'); await readSettings(true); note(''); });
+    el('SetRead').onclick = () => guard(async () => { note('Reading settings…'); await readSettings(true); note(''); });
     el('SetQuery').oninput = el('SetChanged').onchange = renderSettings;
     el('Allow').onchange = () => guard(async () => {
         const on = el('Allow').checked;
-        if (on && !confirm('Sallitaanko kirjoitus NIBEen 10 minuutiksi?\n\nJokainen kirjoitus vahvistetaan erikseen ja kirjataan muutoslokiin.')) {
+        if (on && !confirm('Allow writes to the NIBE for 10 minutes?\n\nEach write is confirmed separately and recorded in the write log.')) {
             el('Allow').checked = false;
             return;
         }
@@ -279,7 +279,7 @@
         el('Progress').max = s.total || 1;
         el('Progress').value = s.done;
         if (s.running) {
-            note(`${s.kind === 'discover' ? 'Haetaan rekistereitä' : 'Luetaan tilannekuvaa'} ${s.done} / ${s.total || '…'}`);
+            note(`${s.kind === 'discover' ? 'Finding registers' : 'Reading snapshot'} ${s.done} / ${s.total || '…'}`);
             setTimeout(() => guard(pollJob), 700);
             return;
         }
@@ -287,8 +287,8 @@
         el('Progress').hidden = el('Cancel').hidden = true;
         renderDevice();
         if (s.error) return note(s.error, 'bad');
-        if (s.kind === 'discover') { note('Haku valmis: ' + s.result + '.'); await loadHidden(); }
-        else { note('Tilannekuva tallennettu.'); await loadSnapshots(); }
+        if (s.kind === 'discover') { note('Search done: ' + s.result + '.'); await loadHidden(); }
+        else { note('Snapshot saved.'); await loadSnapshots(); }
     }
     async function startJob(action, data) {
         await call(action, data);
@@ -303,11 +303,11 @@
     el('Cancel').onclick = () => guard(() => call('cancel'));
     el('Diff').onclick = () => guard(async () => {
         const d = await call('diff', {a: el('SnapA').value, b: el('SnapB').value});
-        el('DiffCount').textContent = d.rows.length + ' muuttunutta';
+        el('DiffCount').textContent = d.rows.length + ' changed';
         const frag = document.createDocumentFragment();
         for (const r of d.rows) {
             const tr = node('tr'), name = node('td', r.title);
-            if (r.hidden) name.append(node('small', 'piilorekisteri'));
+            if (r.hidden) name.append(node('small', 'hidden register'));
             tr.append(node('td', r.reg), name, node('td', show(r.a), 'nval'), node('td', show(r.b), 'nval'));
             frag.append(tr);
         }
@@ -315,8 +315,8 @@
     });
     el('SnapCsv').onclick = () => guard(async () => {
         const s = await call('snapshot-rows', {id: el('SnapA').value});
-        download(`NIBE-${s.id}.csv`, [['Rekisteri', 'Nimi', 'Raaka-arvo', 'Arvo', 'Yksikkö', 'Teksti', 'Piilorekisteri'],
-            ...s.rows.map(r => [r.reg, r.title, r.raw, r.value == null ? '' : num(r.value, r.decimals || 0), r.unit, r.text ?? '', r.hidden ? 'kyllä' : ''])]);
+        download(`NIBE-${s.id}.csv`, [['Register', 'Name', 'Raw value', 'Value', 'Unit', 'Text', 'Hidden'],
+            ...s.rows.map(r => [r.reg, r.title, r.raw, r.value == null ? '' : num(r.value, r.decimals || 0), r.unit, r.text ?? '', r.hidden ? 'yes' : ''])]);
     });
 
     // ------------------------------------------------------------ research
@@ -338,7 +338,7 @@
         const d = await call('hidden');
         hiddenRows = d.rows;
         el('HidCount').textContent = '';
-        if (d.time) note(`Haku ${when(d.time)}: ${d.total} rekisteriä, joista ${d.rows.length} puuttuu NIBE-taulusta.`);
+        if (d.time) note(`Search ${when(d.time)}: ${d.total} registers, ${d.rows.length} of them not in the NIBE table.`);
         renderHidden();
     }
     el('HidQuery').oninput = el('HidNamed').onchange = el('HidNonzero').onchange = renderHidden;
@@ -350,16 +350,16 @@
         for (const w of rows) {
             const tr = node('tr'), f = w.factor || 1, d = decimals(f);
             const reg = node('td', `${w.reg} · ${w.title}`);
-            if (w.undo_of) reg.append(node('small', 'palautus kirjauksesta ' + w.undo_of));
+            if (w.undo_of) reg.append(node('small', 'undo of ' + w.undo_of));
             const back = node('td', num(w.readback / f, d), w.ok ? 'nval' : 'nbad');
             const act = node('td');
             if (w.ok) {
-                const b = node('button', 'Palauta');
+                const b = node('button', 'Undo');
                 b.onclick = () => guard(async () => {
-                    if (!writable()) throw Error('Salli kirjoitus ensin Asetukset-välilehdellä.');
-                    if (!confirm(`Palautetaanko rekisteri ${w.reg} arvoon ${num(w.before / f, d)}?`)) return;
+                    if (!writable()) throw Error('Allow writes first on the Settings tab.');
+                    if (!confirm(`Restore register ${w.reg} to ${num(w.before / f, d)}?`)) return;
                     const res = await call('undo', {id: w.id});
-                    note(res.ok ? `Palautettu ${w.reg} → ${num(res.readback / f, d)}.` : 'Takaisinluku poikkeaa, tarkista.', res.ok ? '' : 'bad');
+                    note(res.ok ? `Restored ${w.reg} → ${num(res.readback / f, d)}.` : 'The readback differs. Check the write log.', res.ok ? '' : 'bad');
                     await loadLog();
                 });
                 act.append(b);

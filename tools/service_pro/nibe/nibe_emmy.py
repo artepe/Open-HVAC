@@ -28,46 +28,42 @@ NOT_CONNECTED = -32768
 
 # Registers outside the F1345 table that answered on 8670R2 (2026-12-15).
 EXTRA = {
-    40969: ("EEPROM-tallennuksia", ""),
-    40965: ("EEPROM-virheitä yhteensä", ""),
-    40967: ("EEPROM-virheitä käynnistyksen jälkeen", ""),
-    43071: ("Näytön käyntiaika", "s"),
-    49228: ("DM-käynnistysarvo EP15 (nimi F1355-taulusta)", "DM"),
-    49229: ("DM-käynnistysarvo EP14 (nimi F1355-taulusta)", "DM"),
+    40969: ("EEPROM stores", ""),
+    40965: ("EEPROM failures, total", ""),
+    40967: ("EEPROM failures since start", ""),
+    43071: ("Display uptime", "s"),
+    49228: ("DM start value EP15 (name from the F1355 table)", "DM"),
+    49229: ("DM start value EP14 (name from the F1355 table)", "DM"),
 }
 GROUPS = [
-    ("Lämmitys", [(40004, "Ulkolämpötila BT1"), (40067, "Ulkolämpötila, keskiarvo"),
-                  (40071, "Menovesi BT25"), (40152, "Paluuvesi BT71"), (43009, "Laskettu menovesi S1"),
-                  (40940, "Asteminuutit"), (43086, "Prioriteetti"), (44283, "Kompressoreita lämmityksessä"),
-                  (43084, "Sähkövastus, teho"), (43091, "Sähkövastus, porras"), (45001, "Hälytys")]),
-    ("Käyttövesi", [(40013, "Käyttövesi ylä BT7"), (40014, "Käyttövesi lataus BT6")]),
-    ("Säätö", [(47206, "Kompressorin käynnistys"), (47540, "Käynnistysväli kompressorien välillä"),
-               (47007, "Lämpökäyrä S1"), (47011, "Käyrän siirto S1"), (47015, "Menovesi min S1"),
-               (47019, "Menovesi max S1"), (47375, "Lämmityksen pysäytys, ulkolämpötila"),
-               (47376, "Lisälämmön pysäytys, ulkolämpötila"), (47378, "Kompressorin max ero"),
-               (47379, "Lisälämmön max ero")]),
-    ("Laite", [(43001, "Ohjelmistoversio"), (43071, "Näytön käyntiaika"), (40969, "EEPROM-tallennuksia"),
-               (40965, "EEPROM-virheitä yhteensä"), (40967, "EEPROM-virheitä käynnistyksen jälkeen")]),
+    ("Heating", [(40004, "Outdoor temperature BT1"), (40067, "Outdoor temperature, average"),
+                 (40071, "Supply BT25"), (40152, "Return BT71"), (43009, "Calculated supply S1"),
+                 (40940, "Degree minutes"), (43086, "Priority"), (44283, "Compressors in heating"),
+                 (43084, "Electric addition, power"), (43091, "Electric addition, step"), (45001, "Alarm")]),
+    ("Hot water", [(40013, "Hot water top BT7"), (40014, "Hot water charging BT6")]),
+    ("Control", [(47206, "Compressor start"), (47540, "Start difference between compressors"),
+                 (47007, "Heating curve S1"), (47011, "Curve offset S1"), (47015, "Supply min S1"),
+                 (47019, "Supply max S1"), (47375, "Stop heating, outdoor temperature"),
+                 (47376, "Stop addition, outdoor temperature"), (47378, "Max difference, compressor"),
+                 (47379, "Max difference, addition")]),
+    ("Device", [(43001, "Software version"), (43071, "Display uptime"), (40969, "EEPROM stores"),
+                (40965, "EEPROM failures, total"), (40967, "EEPROM failures since start")]),
 ]
 # Field, label, EP14 register, EP15 register.
 COMPRESSOR = [
-    ("state", "Tila", 43427, 43426), ("prio", "Tehtävä", 44243, 44242),
-    ("starts", "Käynnistyksiä", 43416, 43414), ("hours", "Käyttötunnit", 43420, 43418),
-    ("hw_hours", "Käyttövesitunnit", 43424, 43422), ("hot_gas", "Kuumakaasu BT14", 40018, 40087),
-    ("condenser_out", "Lauhdutin ulos BT12", 40017, 40086), ("return", "Paluu BT3", 40012, 40011),
-    ("liquid", "Nesteputki BT15", 40019, 40088), ("suction", "Imukaasu BT17", 40022, 40089),
-    ("evaporation", "Höyrystyminen BP8", 40132, 40131), ("oil", "Öljy BT29", 40146, 40145),
-    ("brine_in", "Keruu sisään BT10", 40015, 40100), ("brine_out", "Keruu ulos BT11", 40016, 40085),
-    ("supply_pump", "Latauspumppu", 43431, 43430), ("supply_speed", "Latauspumpun nopeus", 43437, 43436),
-    ("brine_pump", "Keruupumppu", 43433, 43432), ("brine_speed", "Keruupumpun nopeus", 43439, 43438),
-    ("start_dm", "DM-käynnistysarvo (tutkimus)", 49229, 49228),
+    ("state", "State", 43427, 43426), ("prio", "Task", 44243, 44242),
+    ("starts", "Starts", 43416, 43414), ("hours", "Operating hours", 43420, 43418),
+    ("hw_hours", "Hot water hours", 43424, 43422), ("hot_gas", "Hot gas BT14", 40018, 40087),
+    ("condenser_out", "Condenser out BT12", 40017, 40086), ("return", "Return BT3", 40012, 40011),
+    ("liquid", "Liquid line BT15", 40019, 40088), ("suction", "Suction gas BT17", 40022, 40089),
+    ("evaporation", "Evaporation BP8", 40132, 40131), ("oil", "Oil BT29", 40146, 40145),
+    ("brine_in", "Brine in BT10", 40015, 40100), ("brine_out", "Brine out BT11", 40016, 40085),
+    ("supply_pump", "Charge pump", 43431, 43430), ("supply_speed", "Charge pump speed", 43437, 43436),
+    ("brine_pump", "Brine pump", 43433, 43432), ("brine_speed", "Brine pump speed", 43439, 43438),
+    ("start_dm", "DM start value (research)", 49229, 49228),
 ]
-WORDS = {"Off": "Pois", "On": "Päällä", "off": "pois", "on": "päällä", "Heat": "Lämmitys", "Hot Water": "Käyttövesi",
-         "Hot water": "Käyttövesi", "Pool": "Allas", "Pool 1": "Allas 1", "Pool 2": "Allas 2", "Pool2": "Allas 2",
-         "Cooling": "Jäähdytys", "Transfer": "Siirto", "External Request": "Ulkoinen pyyntö",
-         "Stopped": "Seis", "Starting": "Käynnistyy", "Running": "Käy", "Stopping": "Pysähtyy",
-         "Normal": "Normaali", "Auto": "Automaatti", "Economy": "Säästö", "yes": "kyllä", "no": "ei",
-         "Blocked": "Estetty", "Unblocked": "Sallittu"}
+# Snapshot kinds saved before the view was in English.
+OLD_KINDS = {"kartta": "map", "laaja": "wide"}
 
 
 def utc() -> str:
@@ -82,7 +78,7 @@ def _socket_path(home: Path) -> Path:
     alt.mkdir(mode=0o700, exist_ok=True)
     st = alt.stat()
     if st.st_uid != os.getuid() or st.st_mode & 0o077:
-        raise RuntimeError(f"Turvaton istuntokansio {alt}")
+        raise RuntimeError(f"Unsafe session folder {alt}")
     return alt / "session.sock"
 
 
@@ -109,7 +105,7 @@ class Service:
         self.map_path = self.root / "nibe_f1345.json"
         doc = json.loads(self.map_path.read_text(encoding="utf-8"))
         if doc.get("model") != "F1345":
-            raise ValueError("Väärä NIBE-rekisteritiedosto")
+            raise ValueError("Wrong NIBE register file")
         self.source = doc.get("source", "")
         self.regs = {int(k): v for k, v in doc["registers"].items()}
         self.candidates = {int(k): v for k, v in doc.get("candidates", {}).items()}
@@ -137,7 +133,7 @@ class Service:
                 try:
                     s.connect(str(self.sock))
                 except (FileNotFoundError, ConnectionRefusedError) as e:
-                    raise RuntimeError("Istuntoa ei ole avattu. Valitse Avaa istunto.") from e
+                    raise RuntimeError("No session is open. Choose Open session.") from e
                 s.sendall(json.dumps(req).encode() + b"\n")
                 data = b""
                 while not data.endswith(b"\n"):
@@ -148,10 +144,10 @@ class Service:
             finally:
                 s.close()
         if not data:
-            raise RuntimeError("Istunto ei vastannut")
+            raise RuntimeError("The session did not answer")
         res = json.loads(data)
         if not res.get("ok"):
-            raise RuntimeError(res.get("error") or "Istuntovirhe")
+            raise RuntimeError(res.get("error") or "Session error")
         return res["result"]
 
     def session(self):
@@ -181,9 +177,9 @@ class Service:
             return self.device()
         dev = es.find_device()
         if not dev or not dev.get("port"):
-            raise RuntimeError("NIBE EMMY COM -laitetta ei löydy. Kytke USB-kaapeli.")
+            raise RuntimeError("No NIBE EMMY COM device found. Connect the USB cable.")
         if dev["age"] < MIN_AGE:
-            raise RuntimeError(f"Laite kytkeytyi {dev['age']:.0f} s sitten. Odota vielä {MIN_AGE - dev['age']:.0f} s.")
+            raise RuntimeError(f"The device connected {dev['age']:.0f} s ago. Wait {MIN_AGE - dev['age']:.0f} s more.")
         out = self.home / "logs" / "session-start.log"
         fd = os.open(out, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
         try:
@@ -206,7 +202,7 @@ class Service:
             msg = json.loads(tail[0]).get("error") or tail[0]
         except ValueError:
             msg = tail[0]
-        raise RuntimeError("Istunto ei käynnistynyt. " + msg)
+        raise RuntimeError("The session did not start. " + msg)
 
     def read(self, ids: list[int], progress=None) -> dict[int, object]:
         """RI for table registers, RL for the rest (ERR -> None)."""
@@ -216,7 +212,7 @@ class Service:
         for verb, regs in groups:
             for i in range(0, len(regs), CHUNK):
                 if self.cancel.is_set() and progress:
-                    raise RuntimeError("Keskeytetty")
+                    raise RuntimeError("Cancelled")
                 chunk = regs[i:i + CHUNK]
                 res = self.call({"op": "read", "verb": verb, "regs": chunk})
                 values.update({int(k): v for k, v in res["values"].items()})
@@ -243,11 +239,11 @@ class Service:
         if raw is None or isinstance(raw, str):
             return {"raw": raw, "value": None, "unit": meta.get("unit", ""), "text": raw}
         if raw == NOT_CONNECTED and meta.get("size") == "s16" and meta.get("factor", 1) == 10:
-            return {"raw": raw, "value": None, "unit": meta.get("unit", ""), "text": "ei kytketty"}
+            return {"raw": raw, "value": None, "unit": meta.get("unit", ""), "text": "not connected"}
         f = meta.get("factor", 1) or 1
         text = (meta.get("mappings") or {}).get(str(raw))
         return {"raw": raw, "value": raw / f if f != 1 else raw, "unit": meta.get("unit", ""),
-                "decimals": len(str(f)) - 1, "text": WORDS.get(text, text) if text else None}
+                "decimals": len(str(f)) - 1, "text": text or None}
 
     def overview(self) -> dict:
         values = self.read(self.overview_ids)
@@ -259,25 +255,25 @@ class Service:
                  "EP14": {"reg": a, **self.value(a, values.get(a))}, "EP15": {"reg": b, **self.value(b, values.get(b))}}
                 for k, label, a, b in COMPRESSOR if a in values and b in values]
         start, diff = values.get(47206), values.get(47540)
-        thresholds = ([{"label": "1. kompressori", "dm": start}, {"label": "2. kompressori", "dm": start - diff}]
+        thresholds = ([{"label": "1st compressor", "dm": start}, {"label": "2nd compressor", "dm": start - diff}]
                       if isinstance(start, int) and isinstance(diff, int) else [])
         dm = values.get(40940)
         return {"time": t, "groups": groups, "compressors": comp, "thresholds": thresholds,
                 "dm": dm / 10 if isinstance(dm, int) else None}
 
     def history_rows(self) -> dict:
-        keys = [(40940, "DM"), (40071, "BT25"), (43009, "S1 laskettu"), (40004, "BT1"),
+        keys = [(40940, "DM"), (40071, "BT25"), (43009, "S1 calculated"), (40004, "BT1"),
                 (43427, "EP14"), (43426, "EP15"), (43086, "Prio")]
         rows = []
         for h in self.history:
             rows.append([h["t"]] + [self.value(r, h["v"].get(r))["value"] for r, _ in keys])
-        return {"columns": ["aika"] + [k for _, k in keys], "rows": rows}
+        return {"columns": ["time"] + [k for _, k in keys], "rows": rows}
 
     # ------------------------------------------------------------ jobs
     def _run(self, kind: str, fn):
         with self.lock:
             if self.state["running"]:
-                raise RuntimeError("Toinen luku on jo käynnissä")
+                raise RuntimeError("Another read is already running")
             self.cancel.clear()
             self.state = dict(running=True, kind=kind, done=0, total=0, error="", result="")
 
@@ -309,13 +305,13 @@ class Service:
             if wide:
                 hidden = [int(k) for k in self._discovered().get("values", {}) if int(k) not in self.regs]
                 if not hidden:
-                    raise RuntimeError("Etsi ensin rekisterit (Tutkimus)")
+                    raise RuntimeError("Find the registers first (Research tab)")
                 ids += sorted(set(hidden))
             values = self.read(ids, progress)
             values.update(self.read(list(es.EEPROM)))
             sid = datetime.now().strftime("%Y%m%d-%H%M%S")
             _save(self.home / "snapshots" / f"{sid}.json",
-                  {"id": sid, "time": utc(), "label": label[:80], "kind": "laaja" if wide else "kartta",
+                  {"id": sid, "time": utc(), "label": label[:80], "kind": "wide" if wide else "map",
                    "identity": info["identity"], "clock": info["clock"],
                    "values": {str(k): v for k, v in values.items()}})
             return sid
@@ -328,12 +324,12 @@ class Service:
             found = {}
             for i in range(0, len(ids), CHUNK):
                 if self.cancel.is_set():
-                    raise RuntimeError("Keskeytetty")
+                    raise RuntimeError("Cancelled")
                 res = self.call({"op": "read", "verb": "RL", "regs": ids[i:i + CHUNK]})
                 found.update({k: v for k, v in res["values"].items() if v is not None})
                 progress(min(i + CHUNK, len(ids)), len(ids))
             _save(self.home / "discovery.json", {"time": utc(), "identity": info["identity"], "values": found})
-            return f"{len(found)} rekisteriä"
+            return f"{len(found)} registers"
         return self._run("discover", fn)
 
     def snapshots(self) -> list[dict]:
@@ -343,16 +339,17 @@ class Service:
                 d = json.loads(p.read_text(encoding="utf-8"))
             except ValueError:
                 continue
-            out.append({"id": d["id"], "time": d["time"], "label": d.get("label", ""), "kind": d.get("kind", ""),
+            kind = d.get("kind", "")
+            out.append({"id": d["id"], "time": d["time"], "label": d.get("label", ""), "kind": OLD_KINDS.get(kind, kind),
                         "count": len(d.get("values", {}))})
         return out
 
     def _snapshot(self, sid) -> dict:
         if not isinstance(sid, str) or not sid.replace("-", "").isdigit():
-            raise ValueError("Virheellinen tilannekuva")
+            raise ValueError("Invalid snapshot")
         path = self.home / "snapshots" / f"{sid}.json"
         if not path.is_file():
-            raise ValueError("Tilannekuvaa ei löydy")
+            raise ValueError("Snapshot not found")
         return json.loads(path.read_text(encoding="utf-8"))
 
     def rows(self, values: dict) -> list[dict]:
@@ -396,7 +393,7 @@ class Service:
             f = m.get("factor", 1) or 1
             rows.append({"reg": r, "title": m["title"], "info": m.get("info", ""), "unit": m.get("unit", ""),
                          "factor": f, "min": m["min"], "max": m["max"], "default": m.get("default"),
-                         "mappings": {k: WORDS.get(v, v) for k, v in (m.get("mappings") or {}).items()},
+                         "mappings": dict(m.get("mappings") or {}),
                          "raw": vals.get(r)})
         return {"time": self.settings_values.get("time"), "rows": rows}
 
@@ -406,20 +403,20 @@ class Service:
 
     def write(self, d: dict, undo_of: str = "") -> dict:
         if time.monotonic() > self.write_until:
-            raise RuntimeError("Kirjoitus ei ole sallittu. Salli kirjoitus ensin (10 min).")
+            raise RuntimeError("Writing is not allowed. Allow writes first (10 min).")
         reg = d.get("reg")
         meta = self.regs.get(reg) if type(reg) is int else None
         if not meta or not meta.get("write"):
-            raise ValueError("Rekisteri ei ole kirjoitettava")
+            raise ValueError("The register is not writable")
         f = meta.get("factor", 1) or 1
         value = d.get("value")
         if type(value) not in (int, float) or value != value:
-            raise ValueError("Arvo puuttuu")
+            raise ValueError("The value is missing")
         raw = round(value * f)
         if abs(raw - value * f) > 1e-6:
-            raise ValueError(f"Tarkkuus on {1 / f:g}")
+            raise ValueError(f"The resolution is {1 / f:g}")
         if not meta["min"] <= raw <= meta["max"]:
-            raise ValueError(f"Sallittu alue {meta['min'] / f:g}…{meta['max'] / f:g}")
+            raise ValueError(f"Allowed range {meta['min'] / f:g}…{meta['max'] / f:g}")
         req = {"op": "write", "reg": reg, "value": raw}
         if type(d.get("expect")) is int:
             req["expect"] = d["expect"]
@@ -449,7 +446,7 @@ class Service:
     def undo(self, wid) -> dict:
         entry = next((w for w in self.writes() if w["id"] == wid), None)
         if not entry:
-            raise ValueError("Kirjausta ei löydy")
+            raise ValueError("Write log entry not found")
         f = entry["factor"]
         return self.write({"reg": entry["reg"], "value": entry["before"] / f, "expect": entry["readback"]},
                           undo_of=wid)
@@ -471,7 +468,7 @@ class Service:
         if action == "peek":
             reg = d.get("reg")
             if type(reg) is not int or reg not in self.regs:
-                raise ValueError("Tuntematon rekisteri")
+                raise ValueError("Unknown register")
             raw = self.read([reg])[reg]
             return {"reg": reg, **self.value(reg, raw)}
         if action == "settings":
@@ -504,7 +501,7 @@ class Service:
             return self.diff(d.get("a"), d.get("b"))
         if action == "hidden":
             return self.hidden()
-        raise ValueError("Tuntematon NIBE-toiminto")
+        raise ValueError("Unknown NIBE action")
 
     def close(self) -> None:
         """App shutdown: stop a running job. The USB session process keeps running on purpose."""

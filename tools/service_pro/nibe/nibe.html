@@ -47,70 +47,70 @@
 @media(max-width:1050px){#nibe .ngrid{grid-template-columns:repeat(2,1fr)}#nibe .ngroups{grid-template-columns:1fr}}
 </style>
 <section>
- <div class="nhead"><div class="nbar"><b>NIBE F1345 · EMMY COM USB</b><span class="nminor" id="nIdent"></span></div><span class="ntag" id="nTag">Ei yhteyttä</span></div>
- <div class="nbar"><button id="nStart" class="nprimary">Avaa istunto</button><button id="nResync" hidden>Tahdista konsoli</button>
- <button id="nDevRefresh" title="Päivitä laitetila" aria-label="Päivitä laitetila">↻</button><span class="nminor" id="nDev"></span></div>
+ <div class="nhead"><div class="nbar"><b>NIBE F1345 · EMMY COM USB</b><span class="nminor" id="nIdent"></span></div><span class="ntag" id="nTag">No connection</span></div>
+ <div class="nbar"><button id="nStart" class="nprimary">Open session</button><button id="nResync" hidden>Resync console</button>
+ <button id="nDevRefresh" title="Refresh device state" aria-label="Refresh device state">↻</button><span class="nminor" id="nDev"></span></div>
  <progress id="nProgress" hidden></progress><div id="nNote" role="status" aria-live="polite"></div>
- <small>Istunto avataan kerran ja pidetään auki, vaikka sovellus suljetaan. Portin sulkeminen jumittaa EMMY-konsolin macOS:llä. Lopeta istunto irrottamalla USB-kaapeli silloin, kun luku ei ole käynnissä. Uuden kytkennän jälkeen odota 6 min ennen avausta.</small>
+ <small>The session is opened once and stays open even when the app is closed. Closing the port wedges the EMMY console on macOS. End the session by unplugging the USB cable while no read is running. After plugging in, wait 6 min before opening.</small>
 </section>
-<nav class="ntabs" aria-label="NIBE-näkymät">
- <button data-ntab="overview" aria-selected="true">Yleiskuva</button><button data-ntab="compressors" aria-selected="false">Kompressorit</button>
- <button data-ntab="settings" aria-selected="false">Asetukset</button><button data-ntab="snapshots" aria-selected="false">Tilannekuvat</button>
- <button data-ntab="research" aria-selected="false">Tutkimus</button><button data-ntab="log" aria-selected="false">Muutosloki</button>
+<nav class="ntabs" aria-label="NIBE views">
+ <button data-ntab="overview" aria-selected="true">Overview</button><button data-ntab="compressors" aria-selected="false">Compressors</button>
+ <button data-ntab="settings" aria-selected="false">Settings</button><button data-ntab="snapshots" aria-selected="false">Snapshots</button>
+ <button data-ntab="research" aria-selected="false">Research</button><button data-ntab="log" aria-selected="false">Write log</button>
 </nav>
 <div data-npane="overview">
  <section>
-  <div class="nhead"><h3>Yleiskuva</h3><div class="nbar"><label><input type="checkbox" id="nAuto"> Päivitä 10 s välein</label><button id="nRead">Lue nyt</button><button id="nCsv">Vie historia CSV</button></div></div>
+  <div class="nhead"><h3>Overview</h3><div class="nbar"><label><input type="checkbox" id="nAuto"> Refresh every 10 s</label><button id="nRead">Read now</button><button id="nCsv">Export history CSV</button></div></div>
   <div class="ngrid" id="nMetrics"></div>
-  <div class="ngroups" id="nGroups"><span class="nminor">Avaa istunto ja lue arvot.</span></div>
+  <div class="ngroups" id="nGroups"><span class="nminor">Open the session and read the values.</span></div>
  </section>
 </div>
 <div data-npane="compressors" hidden>
  <section>
-  <div class="nhead"><h3>Kompressorit EP14 ja EP15</h3><span class="nminor" id="nTime"></span></div>
+  <div class="nhead"><h3>Compressors EP14 and EP15</h3><span class="nminor" id="nTime"></span></div>
   <div id="nThresholds" class="nbar"></div>
-  <small>Käynnistysrajat on varmennettu 15.12.2026: EP15 käynnistyi asteminuuteilla −62 ja EP14 asteminuuteilla −121,5 (47206 − 47540). Piiloasetus 49229 (−200) ei ollut EP14:n raja lämmityksessä.</small>
+  <small>Start thresholds verified on 2026-12-15: EP15 started at −62 degree minutes and EP14 at −121.5 (47206 − 47540). The hidden setting 49229 (−200) was not the EP14 threshold in heating.</small>
   <div class="ntablewrap"><table><colgroup><col style="width:40%"><col style="width:30%"><col style="width:30%"></colgroup>
-  <thead><tr><th>Suure</th><th>EP14</th><th>EP15</th></tr></thead><tbody id="nComp"></tbody></table></div>
+  <thead><tr><th>Quantity</th><th>EP14</th><th>EP15</th></tr></thead><tbody id="nComp"></tbody></table></div>
  </section>
 </div>
 <div data-npane="settings" hidden>
  <section>
-  <div class="nhead"><h3>Asetukset</h3><div class="nbar"><button id="nSetRead">Lue asetukset</button>
-  <label class="nwarn"><input type="checkbox" id="nAllow"> Salli kirjoitus 10 min</label><span class="nminor" id="nAllowLeft"></span></div></div>
-  <div class="nbar"><input id="nSetQuery" type="search" placeholder="Hae nimeä tai rekisteriä" aria-label="Hae asetusta">
-  <label><input type="checkbox" id="nSetChanged"> Vain oletuksesta poikkeavat</label><span class="nminor" id="nSetCount"></span></div>
-  <small>Kirjoitus: arvo luetaan juuri ennen vahvistusta, kirjoitetaan komennolla WI ja luetaan takaisin. Jokainen kirjoitus kirjataan muutoslokiin ja kuluttaa yhden EEPROM-tallennuksen. Rajat ovat NIBE-taulun raaka-arvoja.</small>
+  <div class="nhead"><h3>Settings</h3><div class="nbar"><button id="nSetRead">Read settings</button>
+  <label class="nwarn"><input type="checkbox" id="nAllow"> Allow writes for 10 min</label><span class="nminor" id="nAllowLeft"></span></div></div>
+  <div class="nbar"><input id="nSetQuery" type="search" placeholder="Search name or register" aria-label="Search settings">
+  <label><input type="checkbox" id="nSetChanged"> Changed from default only</label><span class="nminor" id="nSetCount"></span></div>
+  <small>Writing: the value is read just before you confirm, written with WI and read back. Every write is recorded in the write log and uses one EEPROM store. The limits are raw values from the NIBE table.</small>
   <div class="ntablewrap"><table><colgroup><col style="width:9%"><col style="width:39%"><col style="width:17%"><col style="width:20%"><col style="width:15%"></colgroup>
-  <thead><tr><th>Rek.</th><th>Asetus</th><th>Arvo</th><th>Alue · oletus</th><th></th></tr></thead><tbody id="nSetRows"></tbody></table></div>
+  <thead><tr><th>Reg.</th><th>Setting</th><th>Value</th><th>Range · default</th><th></th></tr></thead><tbody id="nSetRows"></tbody></table></div>
  </section>
 </div>
 <div data-npane="snapshots" hidden>
  <section>
-  <div class="nhead"><h3>Tilannekuvat</h3><div class="nbar"><input id="nSnapLabel" placeholder="Merkintä, esim. ennen huoltoa" maxlength="80" aria-label="Merkintä">
-  <button id="nSnap">Ota tilannekuva</button><button id="nSnapWide">Laaja tilannekuva</button><button id="nCancel" hidden>Keskeytä</button></div></div>
-  <small>Tilannekuva lukee kaikki taulun 1577 rekisteriä. Laaja lukee lisäksi Tutkimus-välilehdellä löydetyt piilorekisterit. Kahden kuvan vertailu näyttää muuttuneet rekisterit, esimerkiksi näytöltä tehdyn asetusmuutoksen.</small>
-  <div class="nbar" style="margin-top:10px"><label>A <select id="nSnapA" aria-label="Tilannekuva A"></select></label><label>B <select id="nSnapB" aria-label="Tilannekuva B"></select></label>
-  <button id="nDiff">Vertaa</button><button id="nSnapCsv">Vie A CSV</button><span class="nminor" id="nDiffCount"></span></div>
+  <div class="nhead"><h3>Snapshots</h3><div class="nbar"><input id="nSnapLabel" placeholder="Label, e.g. before service" maxlength="80" aria-label="Label">
+  <button id="nSnap">Take snapshot</button><button id="nSnapWide">Wide snapshot</button><button id="nCancel" hidden>Cancel</button></div></div>
+  <small>A snapshot reads all 1,577 table registers. A wide snapshot also reads the hidden registers found on the Research tab. Comparing two snapshots shows the registers that changed, for example a setting changed on the display.</small>
+  <div class="nbar" style="margin-top:10px"><label>A <select id="nSnapA" aria-label="Snapshot A"></select></label><label>B <select id="nSnapB" aria-label="Snapshot B"></select></label>
+  <button id="nDiff">Compare</button><button id="nSnapCsv">Export A as CSV</button><span class="nminor" id="nDiffCount"></span></div>
   <div class="ntablewrap"><table><colgroup><col style="width:10%"><col style="width:44%"><col style="width:23%"><col style="width:23%"></colgroup>
-  <thead><tr><th>Rek.</th><th>Nimi</th><th>A</th><th>B</th></tr></thead><tbody id="nDiffRows"></tbody></table></div>
+  <thead><tr><th>Reg.</th><th>Name</th><th>A</th><th>B</th></tr></thead><tbody id="nDiffRows"></tbody></table></div>
  </section>
 </div>
 <div data-npane="research" hidden>
  <section>
-  <div class="nhead"><h3>Piilorekisterit</h3><div class="nbar"><button id="nDiscover">Etsi rekisterit 30000–49999</button></div></div>
-  <small>Haku lukee koko alueen komennolla RL (noin minuutti). Konsoli vastaa ERR rekisteriin, jota ei ole. Nimiehdokkaat tulevat muiden NIBE-mallien tauluista, eikä niitä ole varmennettu tälle koneelle. Piilorekistereihin ei kirjoiteta.</small>
-  <div class="nbar" style="margin-top:10px"><input id="nHidQuery" type="search" placeholder="Hae rekisteriä tai nimeä" aria-label="Hae piilorekisteriä">
-  <label><input type="checkbox" id="nHidNamed"> Vain nimetyt</label><label><input type="checkbox" id="nHidNonzero"> Vain nollasta poikkeavat</label><span class="nminor" id="nHidCount"></span></div>
+  <div class="nhead"><h3>Hidden registers</h3><div class="nbar"><button id="nDiscover">Find registers 30000–49999</button></div></div>
+  <small>The search reads the whole range with RL (about a minute). The console answers ERR for a register that does not exist. Name candidates come from the tables of other NIBE models and are not verified for this unit. Hidden registers are never written.</small>
+  <div class="nbar" style="margin-top:10px"><input id="nHidQuery" type="search" placeholder="Search register or name" aria-label="Search hidden registers">
+  <label><input type="checkbox" id="nHidNamed"> Named only</label><label><input type="checkbox" id="nHidNonzero"> Non-zero only</label><span class="nminor" id="nHidCount"></span></div>
   <div class="ntablewrap"><table><colgroup><col style="width:10%"><col style="width:15%"><col style="width:75%"></colgroup>
-  <thead><tr><th>Rek.</th><th>Raaka-arvo</th><th>Nimi tai ehdokkaat</th></tr></thead><tbody id="nHidRows"></tbody></table></div>
+  <thead><tr><th>Reg.</th><th>Raw value</th><th>Name or candidates</th></tr></thead><tbody id="nHidRows"></tbody></table></div>
  </section>
 </div>
 <div data-npane="log" hidden>
  <section>
-  <div class="nhead"><h3>Muutosloki</h3><button id="nLogRefresh" aria-label="Päivitä muutosloki">↻</button></div>
+  <div class="nhead"><h3>Write log</h3><button id="nLogRefresh" aria-label="Refresh write log">↻</button></div>
   <div class="ntablewrap"><table><colgroup><col style="width:15%"><col style="width:33%"><col style="width:17%"><col style="width:10%"><col style="width:13%"><col style="width:12%"></colgroup>
-  <thead><tr><th>Aika</th><th>Rekisteri</th><th>Ennen → uusi</th><th>Takaisinluku</th><th>EEPROM</th><th></th></tr></thead><tbody id="nLogRows"></tbody></table></div>
+  <thead><tr><th>Time</th><th>Register</th><th>Before → new</th><th>Readback</th><th>EEPROM</th><th></th></tr></thead><tbody id="nLogRows"></tbody></table></div>
  </section>
 </div>
 </div>

@@ -100,7 +100,7 @@ def usb_io():
         yield
     except OSError as e:
         if e.errno in GONE:
-            raise DeviceGone(f"USB-laite poistui ({e.strerror})") from e
+            raise DeviceGone(f"USB device gone ({e.strerror})") from e
         raise
 
 
@@ -158,7 +158,7 @@ def find_device() -> dict | None:
     if not devs:
         return None
     if len(devs) > 1:
-        raise ConsoleError("Useampi NIBE EMMY COM -laite. Kytke vain yksi.")
+        raise ConsoleError("More than one NIBE EMMY COM device. Connect only one.")
     dev = devs[0]
     ports = sorted(p for p in glob.glob("/dev/cu.usbmodem*")
                    if dev["serial"] and p.startswith("/dev/cu.usbmodem" + dev["serial"]))
@@ -182,7 +182,7 @@ class Console:
         r = subprocess.run(["/usr/sbin/lsof", "-t", self.port, self.port.replace("/cu.", "/tty.")],
                            capture_output=True, text=True, timeout=30, check=False)
         if r.returncode not in (0, 1) or r.stdout.strip():
-            raise ConsoleError(f"USB-portti on varattu ({r.stdout.split() or r.returncode})")
+            raise ConsoleError(f"The USB port is in use ({r.stdout.split() or r.returncode})")
         t0 = time.monotonic()
         self.fd = os.open(self.port, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
         took = time.monotonic() - t0
@@ -191,8 +191,8 @@ class Console:
             # The device did not complete the open's SET_LINE_CODING. Any further
             # control request (termios, RTS) would only queue behind it, so send none.
             self.log("open-slow", ms=round(took * 1000, 1))
-            raise SlowOpen(f"Laite ei kuitannut avauksen ohjauspyyntöä ({took:.1f} s), joten konsolille ei "
-                           "lähetetty mitään. Odota, että laite poistuu väylältä, tai irrota kaapeli.")
+            raise SlowOpen(f"The device did not complete the open's control request ({took:.1f} s), so nothing was "
+                           "sent to the console. Wait until the device leaves the bus, or unplug the cable.")
         self.armed = True  # the kernel raises DTR and RTS on open
         fcntl.ioctl(self.fd, termios.TIOCEXCL)
         attrs = termios.tcgetattr(self.fd)
@@ -232,7 +232,7 @@ class Console:
         view = memoryview(payload)
         while view:
             if time.monotonic() > end:
-                raise ConsoleError(f"Kirjoitus jumissa, {len(view)} tavua jäljellä")
+                raise ConsoleError(f"Write stuck, {len(view)} bytes left")
             try:
                 with usb_io():
                     view = view[os.write(self.fd, view):]
@@ -240,7 +240,7 @@ class Console:
                 select.select([], [self.fd], [], 0.05)
         while self._outq():
             if time.monotonic() > end:
-                raise ConsoleError("Lähtöpuskuri ei tyhjentynyt")
+                raise ConsoleError("The output buffer did not drain")
             time.sleep(0.005)
 
     def _read(self, wait: float) -> bytes:
@@ -252,7 +252,7 @@ class Console:
         except BlockingIOError:
             return b""
         if not data:
-            raise DeviceGone("USB-laite poistui (EOF)")
+            raise DeviceGone("USB device gone (EOF)")
         return data
 
     def drain(self, why: str) -> bytes:
@@ -269,7 +269,7 @@ class Console:
     def arm(self) -> None:
         self.lines(rts=True, dtr=True)
         if not self.modem()["rts"]:
-            raise ConsoleError("RTS ei noussut")
+            raise ConsoleError("RTS did not rise")
         self.armed = True
         time.sleep(ARM_WAIT)
         self.drain("arm")
@@ -277,7 +277,7 @@ class Console:
     def disarm(self) -> None:
         self.lines(rts=False)
         if self.modem()["rts"]:
-            raise ConsoleError("RTS jäi ylös")
+            raise ConsoleError("RTS stayed high")
         self._write(CRLF)
         time.sleep(DISARM_WAIT)
         self.drain("disarm")
@@ -296,14 +296,14 @@ class Console:
     # -- one command
     def cmd(self, line: str, lines: int = 1, write: bool = False) -> list[bytes]:
         if self.failed:
-            raise ConsoleError("Konsoli ei ole tahdissa. Tahdista ensin.")
+            raise ConsoleError("The console is out of sync. Resync first.")
         verb = line.split(" ", 1)[0]
         if not (verb in READ_VERBS or (write and verb == "WI")):
-            raise ConsoleError(f"Komento {verb!r} ei ole sallittu")
+            raise ConsoleError(f"Command {verb!r} is not allowed")
         if len(line) > MAX_LINE or not line.isascii() or "\r" in line or "\n" in line:
-            raise ConsoleError(f"Virheellinen komentorivi {line!r}")
+            raise ConsoleError(f"Invalid command line {line!r}")
         if not self.armed:
-            raise ConsoleError("Konsoli ei ole viritetty")
+            raise ConsoleError("The console is not armed")
         self.drain("before-" + verb)
         payload = line.encode("ascii") + CRLF
         t0 = time.monotonic()
@@ -319,7 +319,7 @@ class Console:
             if left <= 0:
                 self.failed = True
                 self.log("timeout", buf, line=line)
-                raise ConsoleError(f"Ei vastausta komentoon {line!r}")
+                raise ConsoleError(f"No reply to {line!r}")
             buf += self._read(min(left, 0.2))
             while CRLF in buf and len(out) < lines:
                 ln, buf = buf.split(CRLF, 1)
@@ -332,7 +332,7 @@ class Console:
     def bad(self, what: str, reply) -> None:
         self.failed = True
         self.log("bad-reply", what=what, reply=repr(reply))
-        raise ConsoleError(f"Odottamaton vastaus komentoon {what}: {reply!r}")
+        raise ConsoleError(f"Unexpected reply to {what}: {reply!r}")
 
     def resync(self) -> bool:
         """RV until a valid reply arrives, at most three times. A stuck reply arrives first."""
@@ -422,7 +422,7 @@ class Holder:
             self.identity = self.c.ident()
             self.clock = self.c.clock()
             if not self.identity["product"].startswith(self.model):
-                self.error = f"Väärä laite {self.identity['product']!r}, odotettiin {self.model}"
+                self.error = f"Wrong device {self.identity['product']!r}, expected {self.model}"
         except DeviceGone:
             raise
         except Exception as e:  # noqa: BLE001
@@ -433,7 +433,7 @@ class Holder:
             except DeviceGone:
                 raise
             except Exception as e:  # noqa: BLE001
-                self.error = self.error or f"Disarm epävarma: {e}"
+                self.error = self.error or f"Disarm uncertain: {e}"
         self.log("ready", identity=self.identity, error=self.error)
 
     def status(self) -> dict:
@@ -446,7 +446,7 @@ class Holder:
         regs = req.get("regs")
         if (not isinstance(regs, list) or not 1 <= len(regs) <= MAX_REQUEST
                 or any(type(r) is not int or not FIRST <= r <= LAST for r in regs)):
-            raise ConsoleError(f"Rekisterit: 1–{MAX_REQUEST} kokonaislukua väliltä {FIRST}–{LAST}")
+            raise ConsoleError(f"Registers: 1–{MAX_REQUEST} integers in {FIRST}–{LAST}")
         return regs
 
     def handle(self, req: dict):
@@ -459,13 +459,13 @@ class Holder:
                 ok = self.c.resync()
             return {"ok": ok}
         if self.error:
-            raise ConsoleError(self.error + ". Irrota USB-kaapeli ja kytke uudelleen.")
+            raise ConsoleError(self.error + ". Unplug the USB cable and connect it again.")
         if self.c.failed:
-            raise ConsoleError("Konsoli ei ole tahdissa. Tahdista ensin.")
+            raise ConsoleError("The console is out of sync. Resync first.")
         if op == "read":
             verb = req.get("verb", "RI")
             if verb not in ("RI", "RL"):
-                raise ConsoleError("Lukukomento on RI tai RL")
+                raise ConsoleError("The read command is RI or RL")
             regs = self._regs(req)
             t0 = time.monotonic()
             with self.c.session():
@@ -479,31 +479,31 @@ class Holder:
             return {"identity": self.identity, "clock": self.clock}
         if op == "write":
             return self.write(req)
-        raise ConsoleError(f"Tuntematon pyyntö {op!r}")
+        raise ConsoleError(f"Unknown request {op!r}")
 
     def write(self, req: dict) -> dict:
         reg, value = req.get("reg"), req.get("value")
         if type(reg) is not int or type(value) is not int:
-            raise ConsoleError("Rekisteri ja arvo ovat kokonaislukuja")
+            raise ConsoleError("Register and value must be integers")
         if reg not in self.writable:
-            raise ConsoleError(f"Rekisteri {reg} ei ole kirjoitettava")
+            raise ConsoleError(f"Register {reg} is not writable")
         lo, hi = self.writable[reg]
         if not lo <= value <= hi:
-            raise ConsoleError(f"Arvo {value} ei ole välillä {lo}…{hi}")
+            raise ConsoleError(f"Value {value} is outside {lo}…{hi}")
         if not self.identity.get("product", "").startswith(self.model):
-            raise ConsoleError("Laitetta ei ole tunnistettu")
+            raise ConsoleError("The device has not been identified")
         if self.writes >= MAX_WRITES:
-            raise ConsoleError(f"Istunnon kirjoitusraja {MAX_WRITES} täynnä")
+            raise ConsoleError(f"Session write limit {MAX_WRITES} reached")
         wait = WRITE_GAP - (time.monotonic() - self.last_write)
         if wait > 0:
-            raise ConsoleError(f"Odota {wait:.1f} s ennen seuraavaa kirjoitusta")
+            raise ConsoleError(f"Wait {wait:.1f} s before the next write")
         res = {"reg": reg, "value": value, "time": utc()}
         with self.c.session():
             before = self.c.registers("RI", [reg])
             res["eeprom_before"] = {str(k): v for k, v in self.c.registers("RL", list(EEPROM)).items()}
             res["before"] = before[reg]
             if "expect" in req and req["expect"] != before[reg]:
-                raise ConsoleError(f"Arvo on muuttunut: {before[reg]}, näytöllä {req['expect']}")
+                raise ConsoleError(f"The value has changed: {before[reg]}, the view showed {req['expect']}")
             self.last_write = time.monotonic()
             self.writes += 1
             self.c.wi(reg, value)
@@ -569,7 +569,7 @@ def serve(holder: Holder, sock_path: Path) -> None:
                         data += chunk
                     req = json.loads(data)
                     if not isinstance(req, dict):
-                        raise ConsoleError("Pyyntö on JSON-olio")
+                        raise ConsoleError("The request must be a JSON object")
                     res = {"ok": True, "result": holder.handle(req)}
                 except DeviceGone:
                     raise
@@ -580,7 +580,7 @@ def serve(holder: Holder, sock_path: Path) -> None:
                         except DeviceGone:
                             raise
                         except Exception as d:  # noqa: BLE001
-                            holder.error = f"Disarm epävarma: {d}"
+                            holder.error = f"Disarm uncertain: {d}"
                     res = {"ok": False, "error": str(e) or type(e).__name__, "failed": holder.c.failed}
                 try:
                     conn.sendall((json.dumps(res, ensure_ascii=False) + "\n").encode())
@@ -605,17 +605,18 @@ def main() -> int:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError as e:
         if e.errno in (errno.EWOULDBLOCK, errno.EAGAIN):
-            print(json.dumps({"error": "Istunto on jo käynnissä"}), flush=True)
+            print(json.dumps({"error": "A session is already running"}), flush=True)
             return 3
         raise
     log = Log(args.log_dir / f"session-{datetime.now():%Y%m%d-%H%M%S}.jsonl")
     model, writable = load_writable(args.map)
     dev = find_device()
     if not dev or not dev.get("port"):
-        print(json.dumps({"error": "NIBE EMMY COM -porttia ei löydy"}), flush=True)
+        print(json.dumps({"error": "No NIBE EMMY COM port found"}), flush=True)
         return 2
     if dev["age"] < args.min_age:
-        print(json.dumps({"error": f"Laite kytkeytyi {dev['age']:.0f} s sitten. Odota {args.min_age:.0f} s."}),
+        left = args.min_age - dev["age"]
+        print(json.dumps({"error": f"The device connected {dev['age']:.0f} s ago. Wait {left:.0f} s more."}),
               flush=True)
         return 4
     log("device", **dev)
@@ -635,10 +636,10 @@ def main() -> int:
     except Exception as e:  # noqa: BLE001
         log("open-failed", error=str(e))
         if console.fd is None:
-            print(json.dumps({"error": f"Avaus epäonnistui: {e}"}), flush=True)
+            print(json.dumps({"error": f"Open failed: {e}"}), flush=True)
             return 5
         # The port is open: keep it open (closing is what wedges the device) and go idle.
-        holder.error = f"Avaus epäonnistui: {e}"
+        holder.error = f"Open failed: {e}"
         if not isinstance(e, SlowOpen):
             try:
                 console.disarm()

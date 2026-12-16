@@ -125,7 +125,7 @@ class Base(unittest.TestCase):
 
         def modem(console):
             if state["gone"]:
-                raise es.DeviceGone("USB-laite poistui")
+                raise es.DeviceGone("USB device gone")
             return {"rts": pump.rts, "dtr": state["dtr"]}
 
         def lines(console, rts=None, dtr=None):
@@ -322,7 +322,7 @@ class ServiceTest(Base):
         self.assertEqual([t["dm"] for t in o["thresholds"]], [-60, -120])
         self.assertEqual(o["dm"], -92.5)
         comp = {c["key"]: c for c in o["compressors"]}
-        self.assertEqual(comp["state"]["EP14"]["text"], "Seis")
+        self.assertEqual(comp["state"]["EP14"]["text"], "Stopped")
         self.assertEqual(comp["start_dm"]["EP14"]["raw"], -200)
         rows = {r["reg"]: r for g in o["groups"] for r in g["rows"]}
         self.assertEqual(rows[40969]["raw"], 144427)
@@ -358,21 +358,25 @@ class ServiceTest(Base):
         self.check_wire()
 
     def test_snapshots_diff_discovery(self):
-        st = self.svc.handle("snapshot", {"wide": False, "label": "ennen"})
+        st = self.svc.handle("snapshot", {"wide": False, "label": "before"})
         self.assertTrue(st["running"])
         self.assertEqual(self.wait_job()["error"], "")
         time.sleep(1.1)
         self.pump.regs[47011] = 3
-        self.svc.handle("snapshot", {"wide": False, "label": "jälkeen"})
+        self.svc.handle("snapshot", {"wide": False, "label": "after"})
         self.assertEqual(self.wait_job()["error"], "")
         snaps = self.svc.handle("snapshots", {})["rows"]
-        self.assertEqual([s["label"] for s in snaps], ["jälkeen", "ennen"])
+        self.assertEqual([s["label"] for s in snaps], ["after", "before"])
         diff = self.svc.handle("diff", {"a": snaps[1]["id"], "b": snaps[0]["id"]})
         self.assertEqual([r["reg"] for r in diff["rows"]], [47011])
+        old = self.tmp / "data" / "NIBE" / "snapshots" / "20260101-000000.json"
+        old.write_text(json.dumps({"id": "20260101-000000", "time": "2026-01-01T00:00:00+00:00", "label": "",
+                                   "kind": "kartta", "values": {}}), encoding="utf-8")
+        self.assertEqual([s["kind"] for s in self.svc.handle("snapshots", {})["rows"]], ["map", "map", "map"])
         with self.assertRaises(ValueError):
             self.svc.handle("diff", {"a": "../../etc", "b": snaps[0]["id"]})
         self.svc.handle("snapshot", {"wide": True, "label": ""})
-        self.assertIn("Etsi ensin", self.wait_job()["error"])
+        self.assertIn("Find the registers first", self.wait_job()["error"])
         es.FIRST, es.LAST = 40400, 41099
         self.svc.handle("discover", {})
         st = self.wait_job()
@@ -381,9 +385,9 @@ class ServiceTest(Base):
         hidden = self.svc.handle("hidden", {})
         regs = [r["reg"] for r in hidden["rows"]]
         self.assertEqual(regs, [40500, 40501, 40965, 40967, 40969, 41000])
-        self.assertEqual(hidden["rows"][2]["known"], "EEPROM-virheitä yhteensä")
+        self.assertEqual(hidden["rows"][2]["known"], "EEPROM failures, total")
         self.assertEqual(hidden["rows"][0]["candidates"], ["F1355: Hidden thing"])
-        self.svc.handle("snapshot", {"wide": True, "label": "laaja"})
+        self.svc.handle("snapshot", {"wide": True, "label": "wide"})
         self.assertEqual(self.wait_job()["error"], "")
         wide = self.svc.handle("snapshot-rows", {"id": self.svc.handle("snapshots", {})["rows"][0]["id"]})
         self.assertTrue(any(r["reg"] == 41000 and r["hidden"] for r in wide["rows"]))

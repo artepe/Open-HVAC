@@ -52,7 +52,7 @@ def _tables(source: Path) -> tuple[dict[str, dict], str, str]:
         lics = sorted(source.glob("nibe-*.dist-info/**/LICENSE*"))
         license_text = lics[0].read_text(encoding="utf-8") if lics else ""
     if MODEL not in tables:
-        raise ValueError(f"nibe/data/{MODEL}.json puuttuu lähteestä {source}")
+        raise ValueError(f"nibe/data/{MODEL}.json is missing from {source}")
     return tables, version, license_text
 
 
@@ -66,7 +66,7 @@ def convert(source: Path) -> tuple[dict, str]:
     for key, entry in tables[MODEL].items():
         reg = int(key)
         if not 40000 <= reg <= 49999 or entry.get("size") not in SIZES:
-            raise ValueError(f"Odottamaton rekisteri {key}: {entry.get('size')}")
+            raise ValueError(f"Unexpected register {key}: {entry.get('size')}")
         item = {k: _number(entry[k]) for k in KEEP if k in entry}
         item["factor"] = int(entry.get("factor") or 1)
         if item.get("write") and not all(isinstance(item.get(k), int) for k in ("min", "max")):
@@ -96,8 +96,8 @@ def main() -> None:
     if license_text:
         args.output.with_name("nibe_map_LICENSE.txt").write_text(license_text, encoding="utf-8")
     writable = sum(1 for v in doc["registers"].values() if v.get("write"))
-    print(f"{args.output}: {len(doc['registers'])} rekisteriä, {writable} kirjoitettavaa, "
-          f"{len(doc['candidates'])} nimiehdokasta, {doc['source']}")
+    print(f"{args.output}: {len(doc['registers'])} registers, {writable} writable, "
+          f"{len(doc['candidates'])} name candidates, {doc['source']}")
 
 
 if __name__ == "__main__":

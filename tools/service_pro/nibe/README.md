@@ -35,7 +35,7 @@ The add-on expects a local Studio build with the EH-800 view and its embedded Py
 python3 build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro NIBE.app" nibe-2.25.0-py3-none-any.whl
 ```
 
-Open **NIBE · USB**. Plug in the display's USB cable, wait for the countdown and select **Avaa istunto**. The session log and the write log are in `~/Library/Application Support/OpenHVAC Service Pro NIBE/NIBE`.
+Open **NIBE · USB**. Plug in the display's USB cable, wait for the countdown and select **Open session**. The session log and the write log are in `~/Library/Application Support/OpenHVAC Service Pro NIBE/NIBE`.
 
 ## First run on the pump
 
@@ -45,7 +45,7 @@ Open **NIBE · USB**. Plug in the display's USB cable, wait for the countdown an
 - Overview and both compressor modules; EP15 went from stopped to running during the run.
 - Map snapshots of 1,577 registers in 20.6 s. The diff of the snapshots before and after the write test showed only live values and 40969 +2.
 - Discovery: 7,327 ids, the same set as the research scan of 2026-12-15. Wide snapshot of 7,327 registers in 111 s, with a monitor polling in parallel.
-- Write 47206 −60 → −61 with permission, expected value and readback, then **Palauta** (undo) back to −60. A write without permission was refused. 40969 rose by one per write; 40965 and 40967 stayed 0.
+- Write 47206 −60 → −61 with permission, expected value and readback, then **Undo** back to −60. A write without permission was refused. 40969 rose by one per write; 40965 and 40967 stayed 0.
 - One step up and back on nine settings of functions that are not in use, one of each size and factor (u8, s8, s16 and u16, factors 1 and 10), for example 47415 pool pump speed 70 → 71 and 47049 hot water Economy stop 48.0 → 48.1 while the mode is Normal. Each read back the new value at once and after 3 s, and undo restored and read back the original. 40969 rose by one per `WI`, and the snapshot diff showed no changed setting apart from the live degree minutes.
 - Thirteen writes that had to be refused were refused before any `WI`: no permission, a read-only register, a register outside the table, out of range, wrong precision, a missing value and a changed current value, the same cases sent straight to the session process, and a second write within 2 s.
 - By the end of the write tests the session had sent 9,504 command lines and 24 writes, with no timeout, no malformed reply and no USB error in the kernel log.

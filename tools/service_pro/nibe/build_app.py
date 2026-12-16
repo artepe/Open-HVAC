@@ -66,7 +66,7 @@ def install(source, output, wheel, swift=None):
         edit(page, '<script src="/eh800.js"></script>', '<script src="/eh800.js"></script><script src="/nibe.js"></script>')
         # The older EMMY mode opens and closes the port for every read, which wedges the console on macOS.
         edit(page, '<option value="nibe">NIBE F1355-28 · EMMY USB</option>',
-             '<option value="nibe" disabled>NIBE EMMY USB · käytä NIBE · USB -näkymää</option>', count=2)
+             '<option value="nibe" disabled>NIBE EMMY USB · use the NIBE · USB view</option>', count=2)
         edit(root / "scada.js", "eh800:'Ouman EH-800", "nibe:'NIBE F1345 · USB',eh800:'Ouman EH-800")
         edit(root / "scada.js", "location.hash.slice(1):'eh800'", "location.hash.slice(1):'nibe'")
         svc = root / "service.py"
@@ -80,8 +80,10 @@ def install(source, output, wheel, swift=None):
              "            elif self.path.startswith('/api/nibe/'):r=NIBE_USB.handle(self.path[len('/api/nibe/'):],d)\n"
              "            elif self.path.startswith('/api/eh800/'):")
         edit(svc, "            server.server_close()", "            server.server_close()\n            NIBE_USB.close()")
+        # The first argument matches the Studio app's own text, so it stays as Studio writes it.
         edit(svc, "        if sys.platform!='darwin': raise RuntimeError('Fyysinen EMMY USB on vain macOS:lle')",
-             "        raise RuntimeError('Käytä NIBE · USB -näkymää. Tämä yhteys sulkee portin ja jumittaa EMMY-konsolin.')")
+             "        raise RuntimeError('Use the NIBE · USB view. "
+             "This connection closes the port, which wedges the EMMY console.')")
         for path in root.rglob("__pycache__"):
             shutil.rmtree(path)
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=True)
