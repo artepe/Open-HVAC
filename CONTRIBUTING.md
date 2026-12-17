@@ -12,6 +12,26 @@ Open an issue with the **Controller report** template and include:
 
 Remove serial numbers, site names, addresses, IP addresses and passwords before posting. Do not attach full controller backups or vendor files.
 
+## Contributor agreement
+
+Reports and discussion are welcome without an agreement. For changes to the
+repository, use a pull request even if you have write access. Every contributor
+other than the project owner must accept the [Contributor License Agreement
+v1.1](CLA.md) and [Open-HVAC Noncommercial License 1.0](LICENSE) for their
+work before merge. You keep your copyright. The agreement permits the
+owner to include your changes in free, noncommercial releases. It grants
+no right to sell the software.
+
+1. List any third-party material, sources, licenses and notices in the pull request.
+2. After the last push, open the **Commits** tab and copy the full ID of the latest commit.
+3. Post the [acceptance statement](CLA.md#acceptance) in a comment from your own account, with that ID. Repeat after any further push.
+
+Maintainers check each contributor's comment against the final revision,
+review third-party permissions and keep a record of the agreement version,
+commit ID and comment links before merging. This is a manual review.
+Before releasing, check that every external change since adoption has
+a recorded acceptance for the revision included in the release.
+
 ## Code changes
 
 1. Fork the repository and create a branch from `main`.

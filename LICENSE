@@ -1,133 +1,51 @@
-# PolyForm Noncommercial License 1.0.0
+Open-HVAC Noncommercial License 1.0
 
-<https://polyformproject.org/licenses/noncommercial/1.0.0>
+Copyright (c) 2026 Petteri Miikkael Arte and the respective contributors
+https://github.com/artepe/Open-HVAC
 
-## Acceptance
+1. Scope
 
-In order to get any license under these terms, you must agree
-to them as both strict obligations and conditions to all
-your licenses.
+This license covers the Open-HVAC code, documentation and other material
+released under these terms (the Software). It applies to every recipient,
+including individuals, businesses, public bodies and nonprofits.
 
-## Copyright License
+2. Free, noncommercial use
 
-The licensor grants you a copyright license for the
-software to do everything you might do with the software
-that would otherwise infringe the licensor's copyright
-in it for any permitted purpose.  However, you may
-only distribute the software according to [Distribution
-License](#distribution-license) and make changes or new works
-based on the software according to [Changes and New Works
-License](#changes-and-new-works-license).
+Each copyright holder grants you a worldwide, non-exclusive, royalty-free
+license to use, study, copy, modify and share the Software in source or
+compiled form only for noncommercial purposes and only on the conditions
+below. You may share original or modified copies free of charge.
 
-## Distribution License
+3. No sale or paid access
 
-The licensor grants you an additional copyright license
-to distribute copies of the software.  Your license
-to distribute covers distributing the software with
-changes and new works permitted by [Changes and New Works
-License](#changes-and-new-works-license).
+You must not sell, resell, rent or license the Software for a fee. You
+must not charge for copies, downloads, access or activation, or supply
+the Software as part of a paid product, device, installation, subscription
+or hosted service. This applies even when the Software has no separate
+price, when the charge only covers costs or when you make no profit.
 
-## Notices
+These conditions cover the Software in whole or in part, including
+modified, translated, compiled and rebranded versions. They apply equally
+to project contributors and other recipients. No recipient may grant
+someone else permission to sell the Software.
 
-You must ensure that anyone who gets a copy of any part of
-the software from you also gets a copy of these terms or the
-URL for them above, as well as copies of any plain-text lines
-beginning with `Required Notice:` that the licensor provided
-with the software.  For example:
+4. Sharing
 
-> Required Notice: Copyright Yoyodyne, Inc. (http://example.com)
+Include this license and preserve all copyright and attribution notices
+with every copy you share. Identify your changes in modified copies.
+Distribute the covered material and your modifications to it only under
+these terms. Each recipient receives permission directly from the
+respective rights holders.
 
-## Changes and New Works License
+5. Limits
 
-The licensor grants you an additional copyright license to
-make changes and new works based on the software for any
-permitted purpose.
+These terms apply to the version supplied with this license. No sale
+or commercial licensing rights are granted. Third-party components
+retain their own licenses. Rights protected by applicable law remain
+unaffected. All other rights are reserved.
 
-## Patent License
+6. Warranty and liability
 
-The licensor grants you a patent license for the software that
-covers patent claims the licensor can license, or becomes able
-to license, that you would infringe by using the software.
-
-## Noncommercial Purposes
-
-Any noncommercial purpose is a permitted purpose.
-
-## Personal Uses
-
-Personal use for research, experiment, and testing for
-the benefit of public knowledge, personal study, private
-entertainment, hobby projects, amateur pursuits, or religious
-observance, without any anticipated commercial application,
-is use for a permitted purpose.
-
-## Noncommercial Organizations
-
-Use by any charitable organization, educational institution,
-public research organization, public safety or health
-organization, environmental protection organization,
-or government institution is use for a permitted purpose
-regardless of the source of funding or obligations resulting
-from the funding.
-
-## Fair Use
-
-You may have "fair use" rights for the software under the
-law. These terms do not limit them.
-
-## No Other Rights
-
-These terms do not allow you to sublicense or transfer any of
-your licenses to anyone else, or prevent the licensor from
-granting licenses to anyone else.  These terms do not imply
-any other licenses.
-
-## Patent Defense
-
-If you make any written claim that the software infringes or
-contributes to infringement of any patent, your patent license
-for the software granted under these terms ends immediately. If
-your company makes such a claim, your patent license ends
-immediately for work on behalf of your company.
-
-## Violations
-
-The first time you are notified in writing that you have
-violated any of these terms, or done anything with the software
-not covered by your licenses, your licenses can nonetheless
-continue if you come into full compliance with these terms,
-and take practical steps to correct past violations, within
-32 days of receiving notice.  Otherwise, all your licenses
-end immediately.
-
-## No Liability
-
-***As far as the law allows, the software comes as is, without
-any warranty or condition, and the licensor will not be liable
-to you for any damages arising out of these terms or the use
-or nature of the software, under any kind of legal claim.***
-
-## Definitions
-
-The **licensor** is the individual or entity offering these
-terms, and the **software** is the software the licensor makes
-available under these terms.
-
-**You** refers to the individual or entity agreeing to these
-terms.
-
-**Your company** is any legal entity, sole proprietorship,
-or other kind of organization that you work for, plus all
-organizations that have control over, are under the control of,
-or are under common control with that organization.  **Control**
-means ownership of substantially all the assets of an entity,
-or the power to direct its management and policies by vote,
-contract, or otherwise.  Control can be direct or indirect.
-
-**Your licenses** are all the licenses granted to you for the
-software under these terms.
-
-**Use** means anything you do with the software requiring one
-of your licenses.
-
-Required Notice: Copyright (c) 2026 Petteri Miikkael Arte (https://github.com/artepe/Open-HVAC)
+The Software is provided as is, without warranties. To the fullest extent
+permitted by law, the copyright holders and contributors accept no
+liability for loss or damage arising from its use.

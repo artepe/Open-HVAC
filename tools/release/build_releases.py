@@ -2,7 +2,7 @@
 
 usage: python tools/release/build_releases.py [--out dist] [component ...]
 
-Each archive holds the component's code and documentation, LICENSE and a README.
+Each archive includes the component, its README, LICENSE and CLA.md.
 The release notes for GitHub are in docs/releases/<component>.md.
 """
 import argparse
@@ -13,6 +13,14 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+
+RELEASE_TERMS = (
+    "\n\n## License and contributions\n\n"
+    "The [software license](LICENSE) permits noncommercial use and free sharing "
+    "under its conditions. Sales and paid access are prohibited, including for "
+    "modified versions. The [contributor agreement](CLA.md) applies when "
+    "submitting changes to Open-HVAC. Users do not need to sign it.\n"
+)
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
@@ -31,8 +39,10 @@ COMPONENTS = {
         "tools/service_pro/s203/*"]),
     "modbus-203": ("1.0.1", "docs/releases/modbus-203.md", [
         "ouman_203.py", "custom_components/ouman_ouflex/modbus.py"]),
-    "eh201v": ("1.0.0", "docs/releases/eh201v.md", [
+    "eh201v": ("1.0.1", "docs/releases/eh201v.md", [
         "ouman_native/*"]),
+    "nibe-f1355": ("0.1.0-alpha.2", "modules/nibe-f1355/README.md", [
+        "modules/nibe-f1355/*.py", "modules/nibe-f1355/*.json", "modules/nibe-f1355/LOG.SET"]),
 }
 EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 
@@ -83,7 +93,7 @@ def build(name, out, files):
             info = zipfile.ZipInfo("%s/%s" % (stem, f), date_time=(2026, 12, 15, 0, 0, 0))
             info.external_attr = 0o644 << 16
             z.writestr(info, (ROOT / f).read_bytes(), zipfile.ZIP_DEFLATED)
-        extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
+        extra = [("LICENSE", "LICENSE"), ("CLA.md", "CLA.md"), (readme, "README.md")]
         if name == "home-assistant":
             if __package__:
                 from .guides import documents
@@ -97,7 +107,12 @@ def build(name, out, files):
         for src, dst in extra:
             info = zipfile.ZipInfo("%s/%s" % (stem, dst), date_time=(2026, 12, 15, 0, 0, 0))
             info.external_attr = 0o644 << 16
-            z.writestr(info, (ROOT / src).read_bytes(), zipfile.ZIP_DEFLATED)
+            data = (ROOT / src).read_bytes()
+            if dst == "README.md":
+                # The package README is at the archive root, unlike the guide in docs/.
+                text = data.decode("utf-8").replace("(../LICENSE)", "(LICENSE)")
+                data = (text.rstrip() + RELEASE_TERMS).encode("utf-8")
+            z.writestr(info, data, zipfile.ZIP_DEFLATED)
     return target
 
 

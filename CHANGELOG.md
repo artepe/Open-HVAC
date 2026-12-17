@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- New releases use the Open-HVAC Noncommercial License 1.0. It prohibits sales, paid access and bundling with paid devices or services.
+- Added the Open-HVAC Contributor License Agreement v1.1 and per-revision acceptance for pull requests. Every package includes both LICENSE and CLA.md.
+- Added a standalone NIBE F1355 package and a license check for all release archives. Rebuilt EH-201/V as 1.0.1 to distinguish it from the previous package.
+
 - Fixed EH-800 duplicate writes and added independent verification. C203, F1345 and Ouflex require the previous reading for setting changes. S203 test writes now check the map, acknowledgement, readback and restoration separately.
 - Both Ouflex integrations use the alarm masks from the point map. Ouflex controls default to off and map replacement disables them.
 - F1345 telemetry ignores old and duplicate readings per register and counts network delay toward expiry.

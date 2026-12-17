@@ -1,7 +1,7 @@
 # Open-HVAC
 
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
-[![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
+[![License: Open-HVAC Noncommercial 1.0](https://img.shields.io/badge/license-Open--HVAC%20Noncommercial%201.0-blue.svg)](LICENSE)
 
 Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345/F1355 heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
@@ -30,16 +30,18 @@ Start with monitoring and compare the readings with the controller panel. For Op
 
 ## Downloads
 
-Each controller has its own release on the [Releases page](https://github.com/artepe/Open-HVAC/releases):
+Build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
 
-| Release | Contents |
+| Package | Contents |
 | --- | --- |
-| `eh800b-v1.0.0` | EH-800B Home Assistant integration, protocol reference, examples |
-| `ouflex-v1.0.0` | Ouflex Home Assistant integration and RPC client |
-| `c203-v1.0.0` | C203 tools, Service Pro view, ESP32-S3 bridge firmware image |
-| `s203-v1.0.0` | S203 USB tool and point map |
-| `modbus-203-v1.0.0` | Modbus setpoints for EH-201, EH-203, A203, S203 and C203 |
-| `eh201v-v1.0.0` | EH-201/V native serial reader |
+| `home-assistant` | Open HVAC integration, F1345 relay and illustrated installation guides |
+| `eh800b` | EH-800B Home Assistant integration, protocol reference, examples |
+| `ouflex` | Ouflex Home Assistant integration and RPC client |
+| `c203` | C203 tools, Service Pro view and ESP32-S3 bridge firmware source |
+| `s203` | S203 USB tool and point map |
+| `modbus-203` | Modbus setpoints for EH-201, EH-203, A203, S203 and C203 |
+| `eh201v` | EH-201/V native serial reader |
+| `nibe-f1355` | Experimental NibeGW reader, settings tool, register tables and offline tests |
 
 ## Quick start
 
@@ -142,10 +144,12 @@ These tools change settings on controllers that run real heating systems.
 
 ## Contributing
 
+Contributors keep their copyright. The [Contributor License Agreement](CLA.md) lets the project include your work in free, noncommercial releases. Follow the [acceptance steps](CONTRIBUTING.md#contributor-agreement) when submitting changes. Users and people reporting issues do not need to sign the CLA.
+
 Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`.
 
 ## License
 
-The current version of OpenHVAC is licensed under the [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX: `PolyForm-Noncommercial-1.0.0`). Personal, hobby and other permitted uses are allowed under the license. Commercial use outside the permitted purposes, including paid customer installations and commercial monitoring services, requires a separate license from the copyright holder. For commercial licensing inquiries, contact [Petteri Arte](https://github.com/artepe).
+The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use, modification and free sharing under its conditions. **You may not sell Open-HVAC or charge for access.** This includes modified versions, paid installations and copies bundled with a paid device or service. The same conditions apply to every recipient, including contributors.
 
-Previously released MIT-licensed versions remain subject to their original license. Third-party materials and dependencies remain subject to their respective licenses. Ouman device templates and manuals referenced here belong to Ouman Oy and are not redistributed; the map generators download them from Ouman's public site.
+Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site.

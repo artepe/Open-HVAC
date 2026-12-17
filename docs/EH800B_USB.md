@@ -10,7 +10,6 @@
 - The 15 number entities use the same property numbers, names and limits as the controller's own property list.
 - The USB driver is covered by unit tests.
 - Compared with v0.1.2, this version fixes three problems. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. A late reply to an earlier command no longer hides the reply the driver is waiting for.
-- v0.1.2 stays on the [`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) branch.
 
 ## What it provides
 
@@ -45,4 +44,4 @@ number:
 4. Run `ha core check` and restart Home Assistant if it passes.
 5. Check current values in **Developer Tools → States**. Old Lovelace history does not show whether readings are current.
 
-Independent project, not affiliated with or endorsed by Ouman Oy. See the [PolyForm Noncommercial License 1.0.0](../LICENSE).
+Independent project, not affiliated with or endorsed by Ouman Oy. See the [Open-HVAC Noncommercial License 1.0](../LICENSE).
