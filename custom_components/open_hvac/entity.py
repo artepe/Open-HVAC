@@ -39,12 +39,13 @@ class OpenHVACEntity(CoordinatorEntity):
         self.key = point.key
         self._attr_name = point.name
         self._attr_unique_id = f"{entry.entry_id}_{point.key}"
+        firmware = coordinator.data.get("firmware") if entry.data["profile"] == "eh203_native" else None
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "manufacturer": "NIBE" if coordinator.push else "Ouman",
             "model": entry.title.split(" · ")[0],
             "name": entry.title,
-            "sw_version": entry.data.get("firmware"),
+            "sw_version": firmware.value if firmware else entry.data.get("firmware"),
         }
 
     @property

@@ -14,6 +14,7 @@ PROFILES = {
     "eh800": "Ouman EH-800 / EH-800B · USB",
     "ouflex": "Ouman Ouflex · Modbus TCP",
     "eh201v": "Ouman EH-201/V · RS-232",
+    "eh203_native": "Ouman EH-203 · RS-232 (experimental)",
     "c203_usb": "Ouman C203 1.5.4 · Mini USB",
     "c203_rtu": "Ouman C203 1.5.4 · Modbus RTU",
     "s203_usb": "Ouman S203 16M 3.0.10 · Mini USB",
@@ -29,7 +30,7 @@ PROFILES = {
 class Point:
     key: str
     name: str
-    value: float | int | bool | None
+    value: float | int | bool | str | None
     unit: str | None = None
     binary: bool = False
     device_class: str | None = None

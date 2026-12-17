@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Added an experimental EH-203 native RS-232 reader, a Home Assistant monitoring profile and an installation sheet. The [2.18 report](docs/ouman/EH203_RS232.md) documents the 71-block capture and the isolated setting restoration trial.
+
+- Added the experimental [EH-203 virtual display](tools/eh203_panel/README.md) with read-only RS-232 polling, an offline demo, heating curves, schedules and CSV export.
+
 - New releases use the Open-HVAC Noncommercial License 1.0. It prohibits sales, paid access and bundling with paid devices or services.
 - Added the Open-HVAC Contributor License Agreement v1.1 and per-revision acceptance for pull requests. Every package includes both LICENSE and CLA.md.
 - Added a standalone NIBE F1355 package and a license check for all release archives. Rebuilt EH-201/V as 1.0.1 to distinguish it from the previous package.

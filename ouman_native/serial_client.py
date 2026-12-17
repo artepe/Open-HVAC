@@ -48,8 +48,11 @@ def usb_serial(path):
 
 
 class Client:
-    def __init__(self, port=None, *, trace=None, timeout=RESPONSE_TIMEOUT, gap=MIN_GAP):
+    def __init__(self, port=None, *, trace=None, timeout=RESPONSE_TIMEOUT, gap=MIN_GAP,
+                 strict=False, response_decoder=None):
         self.requested_port = port
+        self.strict = strict
+        self.response_decoder = response_decoder
         self.trace = trace
         self.timeout = timeout
         self.gap = max(MIN_GAP, gap)
@@ -112,7 +115,10 @@ class Client:
     def _exchange(self, address, request):
         port = self.open()
         sleep(max(0, self._next_request - monotonic()))
-        self.stats["unexpected_rx_bytes"] += len(self._read_available(port))
+        pending = self._read_available(port)
+        self.stats["unexpected_rx_bytes"] += len(pending)
+        if self.strict and pending:
+            raise ProtocolError("Unexpected traffic before a read")
         sent = port.write(request)
         self.stats["tx_bytes"] += sent
         self._emit("TX", request[:sent], address)
@@ -126,6 +132,8 @@ class Client:
             buffer.extend(self._read_available(port, address))
             while buffer:
                 if buffer[0] != 2:
+                    if self.strict:
+                        raise ProtocolError(f"Expected STX, received 0x{buffer[0]:02X}")
                     index = buffer.find(b"\x02")
                     discard = index if index > 0 else len(buffer)
                     self.stats["unexpected_rx_bytes"] += discard
@@ -136,18 +144,26 @@ class Client:
                 size = buffer[2] + 4
                 frame = bytes(buffer[:size])
                 del buffer[:size]
+                if self.strict and buffer:
+                    raise ProtocolError("Trailing serial data")
                 if frame == request:  # Local half-duplex echo if present.
+                    if self.strict:
+                        raise ProtocolError("Unexpected request echo")
                     self.stats["unexpected_rx_bytes"] += size
                     continue
                 self.stats["rx_frames"] += 1
                 try:
-                    # Firmware 1.28 sometimes returned the same identified
-                    # payload and a recomputed checksum with status 02.
-                    payload = read_response(frame, address, alternate_status=0x02)
+                    if self.response_decoder is None:
+                        # EH-201/V firmware 1.28 also returned status 02.
+                        payload = read_response(frame, address, alternate_status=0x02)
+                    else:
+                        payload = self.response_decoder(frame, address)
                 except Rejected:
                     self.last_response_ms = round((monotonic() - start) * 1000, 1)
                     raise
                 except ProtocolError as exc:
+                    if self.strict:
+                        raise
                     error = exc
                 else:
                     self.last_status = frame[1]

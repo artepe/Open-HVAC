@@ -6,6 +6,7 @@ import math
 from .drivers import c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
 from .drivers.ouman import OumanUSB
 from .drivers.eh800_names import NAMES as EH800_NAMES
+from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
 from .profiles import Point, TCP_MODELS, ouflex_points, registers
@@ -97,6 +98,14 @@ def native(data):
                         sample["sensor_faults"][fault_key], binary=True, device_class="problem")
 
 
+def eh203_native(data):
+    for key, reading in eh203.snapshot(data["device"]).items():
+        fault = key.endswith("_fault")
+        yield Point(key, reading.name, reading.value, reading.unit,
+                    binary=fault or isinstance(reading.value, bool),
+                    device_class="problem" if fault else None)
+
+
 def eh800(data):
     readings = OumanUSB(data["device"]).measurements()
     if len(readings) != 28:
@@ -159,7 +168,8 @@ def ouflex(data):
 
 
 def poll(data):
-    readers = {"eh800": eh800, "eh201v": native, "c203_usb": usb, "s203_usb": usb,
+    readers = {"eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
+               "c203_usb": usb, "s203_usb": usb,
                "c203_rtu": rtu, "ouflex": ouflex}
     profile = data["profile"]
     reader = tcp if profile in TCP_MODELS else readers[profile]

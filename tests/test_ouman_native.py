@@ -127,20 +127,30 @@ class NativeTests(unittest.TestCase):
         client = Client(timeout=0.005)
         first = Port(lambda _: b"")
         next_port = Port(lambda _: FRAMES[1, 6])
+        # A simulated port delivers only three bytes per poll. Advance the
+        # clock by the requested sleep duration even on a busy CI runner.
+        now = 0.0
+
+        def advance(seconds):
+            nonlocal now
+            now += seconds
 
         def opened(port):
             client.port = port
             client._next_request = 0
             return port
 
-        with patch.object(client, "open", side_effect=lambda: opened(first)):
-            with self.assertRaises(TimeoutError):
-                client.snapshot()
-        self.assertTrue(first.closed)
-        self.assertEqual(client.stats["timeouts"], 1)
-        client.timeout = 0.2
-        with patch.object(client, "open", side_effect=lambda: opened(next_port)):
-            self.assertEqual(client.identify().firmware, "1.28")
+        with patch("ouman_native.serial_client.monotonic", new=lambda: now), patch(
+                "ouman_native.serial_client.sleep", new=advance):
+            with patch.object(client, "open", side_effect=lambda: opened(first)):
+                with self.assertRaises(TimeoutError):
+                    client.snapshot()
+            self.assertTrue(first.closed)
+            self.assertEqual(client.stats["timeouts"], 1)
+            client.timeout = 0.2
+            with patch.object(client, "open", side_effect=lambda: opened(next_port)):
+                self.assertEqual(client.identify().firmware, "1.28")
+            self.assertEqual(client.stats["accepted"], 1)
         client.close()
         self.assertTrue(next_port.closed)
 

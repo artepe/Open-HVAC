@@ -77,6 +77,18 @@ SHEETS.append(Sheet(
     "function of terminals A and C. Use the Modbus sheet for that connection.",
     (NATIVE, ("Open-HVAC native reader", ROOT + "docs/releases/eh201v.md"))))
 
+SHEETS.append(Sheet(
+    "eh203-native", "Ouman EH-203", "Native RS-232", "4800 baud  /  8N1  /  Read only  /  Experimental", "serial",
+    "Use the native EIA-232 port and a USB-to-RS-232 adapter with flow control off. "
+    "Close all other serial applications before setup.",
+    "Select EH-203 · RS-232 (experimental) and enter the serial path visible inside Home Assistant. "
+    "The first read checks the controller identity.",
+    "Compare firmware, outdoor, L1, L2 and hot water values with the panel. Valve commands do not "
+    "measure physical position. Sensor fault markers cannot replace alarm monitoring.",
+    "Follow the PC diagram on page 42. The B-D jumper appears in the modem diagram. An internal "
+    "MODBUS-200 card needs a different profile. Confirm the board and cable before connecting.",
+    (("Ouman EH-203 manual, p. 42", "https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=42"),)))
+
 for model, version, points in (
     ("EH-201/V", "1.xx or 2.xx", "domestic hot water target"),
     ("EH-201/L", "1.xx or 2.xx", "H1 room temperature target"),

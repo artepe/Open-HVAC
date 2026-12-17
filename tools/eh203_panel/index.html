@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ouman EH-203 · OpenHVAC</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/panel.css">
+  <script src="/panel.js" defer></script>
+</head>
+<body>
+  <header><div class="wrap bar">
+    <div class="brand"><svg viewBox="0 0 42 42" width="38" height="38" aria-hidden="true"><rect width="42" height="42" rx="11" fill="#ce4d20"/><path d="M7 25h6l6-14 5 20 5-13 3 7h3" stroke="white" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>OpenHVAC</div>
+    <div class="device">Ouman EH-203</div>
+    <div class="right"><span class="status" id="status" role="status">Connecting</span><button id="pause" hidden>Pause</button><button id="refresh"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M20 6v5h-5M4 18v-5h5M4 9a8 8 0 0 1 15-1l1 3M4 13l1 3a8 8 0 0 0 15-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="buttonText">Read now</span></button></div>
+  </div></header>
+  <main class="wrap">
+    <section class="headline"><div><div class="eyebrow" id="source">USB · RS-232</div><h1 id="title">Controller display</h1></div>
+      <div id="sources" class="switch" hidden><button data-source="live" class="selected">Controller</button><button data-source="archive">Recording</button></div>
+    </section>
+    <div id="alert" hidden></div>
+    <nav id="nav" aria-label="Views">
+      <button data-tab="0" aria-current="page">Overview</button>
+      <button data-tab="1">Readings</button>
+      <button data-tab="2">Settings</button>
+      <button data-tab="3">Schedules</button>
+      <button data-tab="4">Connection</button>
+    </nav>
+    <section id="filters" hidden>
+      <input type="search" id="find" placeholder="Search by name or ID" aria-label="Search by name or ID">
+      <select id="group" aria-label="Settings group"><option value="">All groups</option><option>L1</option><option>L2</option><option>DHW</option><option>Other</option></select>
+    </section>
+    <div id="view"></div>
+    <footer><span>OpenHVAC &nbsp; / &nbsp; EH-203</span><span>Read only · No alarm monitoring</span></footer>
+  </main>
+</body>
+</html>
