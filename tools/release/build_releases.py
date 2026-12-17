@@ -32,14 +32,18 @@ COMPONENTS = {
     "modbus-203": ("1.0.1", "docs/releases/modbus-203.md", [
         "ouman_203.py", "custom_components/ouman_ouflex/modbus.py"]),
     "eh201v": ("1.0.0", "docs/releases/eh201v.md", [
-        "ouman_native/*"]),
+        "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
+        "ouman_native/serial_client.py", "ouman_native/health.py"]),
+    "eh203-native": ("0.1.0", "docs/ouman/EH203_RS232.md", [
+        "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
+        "ouman_native/serial_client.py", "ouman_native/eh203.py"]),
 }
 EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 
 # Ship the same drivers as the command line tools. Never bundle local maps,
 # captures, settings, firmware or additional files from the build machine.
 HA_DRIVERS = (
-    "ouman_203.py",
+    "ouman_203.py", "ouman_native/eh203.py",
     "ouman_native/__init__.py", "ouman_native/profile.py",
     "ouman_native/serial_client.py", "ouman_native/protocol.py",
     "custom_components/ouman_ouflex/modbus.py",

@@ -102,6 +102,12 @@ async def check(root):
                   if f["status_byte"] == 6}
         with patch.object(ouman.SerialClient, "read", side_effect=frames.__getitem__):
             await monitor("eh201v", {"device": "/dev/fake-eh201v"}, "dhw_valve_position", 30)
+        path = path.parents[1] / "ouman_eh203/physical_218.json"
+        fixture = await hass.async_add_executor_job(path.read_text)
+        blocks = {r["id"]: ouman.eh203.response(bytes.fromhex(r["rx"]), r["id"])
+                  for r in json.loads(fixture)["frames"]}
+        with patch.object(ouman.SerialClient, "read", side_effect=blocks.__getitem__):
+            await monitor("eh203_native", {"device": "/dev/fake-eh203"}, "outdoor", 2.6)
         with patch.object(ouman.c203_rtu, "Reader") as reader:
             bus = reader.return_value.__enter__.return_value
             bus.read.side_effect = lambda offset, n: [1] if n == 1 else [0, 210]

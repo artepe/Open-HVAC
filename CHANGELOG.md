@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Added an experimental Ouman EH-203 native RS-232 reader, a Home Assistant monitoring profile and an English installation sheet. The [2.18 hardware report](docs/ouman/EH203_RS232.md) covers 71 read IDs, 88 candidate fields and a separate L1 room setting change with verified automatic restoration.
+
 - Fixed EH-800 duplicate writes and added independent verification. C203, F1345 and Ouflex require the previous reading for setting changes. S203 test writes now check the map, acknowledgement, readback and restoration separately.
 - Both Ouflex integrations use the alarm masks from the point map. Ouflex controls default to off and map replacement disables them.
 - F1345 telemetry ignores old and duplicate readings per register and counts network delay toward expiry.

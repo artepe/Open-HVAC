@@ -23,6 +23,7 @@ After installing the development requirements, run `python tools/release/build_r
 | [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
+| [EH-203](docs/ouman/EH203_RS232.md) | Native RS-232 (experimental) | Python reader and Home Assistant monitoring profile | Reads only |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
@@ -30,7 +31,7 @@ Start with monitoring and compare the readings with the controller panel. For Op
 
 ## Downloads
 
-Each controller has its own release on the [Releases page](https://github.com/artepe/Open-HVAC/releases):
+Published packages are on the [Releases page](https://github.com/artepe/Open-HVAC/releases). For the experimental EH-203 native reader, build the current checkout with `python tools/release/build_releases.py eh203-native`.
 
 | Release | Contents |
 | --- | --- |
@@ -116,12 +117,16 @@ write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 
 [ouman_native](ouman_native) reads an EH-201/V over its RS-232 port at 4800 baud, 8N1: identity, status and selected measurements, as captured in the [test frames](tests/fixtures/ouman_eh201v/frames.json). The native write frame is not known yet, so change EH-201 settings over MODBUS-200 as shown above.
 
+## EH-203 native serial
+
+The [native EH-203 reader](docs/ouman/EH203_RS232.md) and Home Assistant profile use RS-232 at 4800 8N1. The 2.18 bench record includes a separate L1 room setting trial and automatic restoration. Monitoring exposes no controls.
+
 ## Repository layout
 
 ```
 custom_components/   Home Assistant integrations (open_hvac, ouman_eh800, ouman_ouflex)
 ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 family
-ouman_native/        EH-201/V native serial reader
+ouman_native/        EH-201/V and EH-203 native serial readers
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
 modules/nibe-f1355/  Experimental F1355 NibeGW module

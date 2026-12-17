@@ -219,7 +219,7 @@ class Page:
         for x, title in ((40, "SHEET"), (94, "CONTROLLER"), (255, "CONNECTION"), (436, "APPLICATION")):
             self.label(x, 279, title, 8.6, SLATE, True)
         for n, s in enumerate(SHEETS, 1):
-            y = 303 + 25*n - 25
+            y = 303 + 23*(n-1)
             self.line(39, y-16, 556, y-16)
             self.label(43, y, f"{n:02}", 10, TEAL, True)
             self.label(94, y, s.model, 10, INK, True)

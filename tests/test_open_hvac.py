@@ -39,11 +39,11 @@ def bundle(tmp_path_factory):
 
 def test_package(bundle):
     component = bundle.root / "custom_components/open_hvac"
-    assert len(bundle.profiles.PROFILES) == 14
+    assert len(bundle.profiles.PROFILES) == 15
     assert json.loads((component / "manifest.json").read_text())["domain"] == "open_hvac"
     assert (component / "translations/en.json").read_bytes() == (component / "strings.json").read_bytes()
     guides = list((bundle.root / "guides").glob("*.pdf"))
-    assert len(guides) == 17 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
+    assert len(guides) == 18 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
     assert (component / "drivers/registers.json").is_file()
     assert not list(bundle.root.rglob("*.bin"))
 
@@ -262,3 +262,18 @@ def test_mac_relay(bundle):
     service.session.return_value["failed"] = True
     with pytest.raises(RuntimeError):
         bundle.relay.packet(service)
+
+
+def test_eh203_native_monitoring_only(bundle):
+    driver = bundle.ouman
+    fixture = Path(__file__).parent / "fixtures/ouman_eh203/simulated.json"
+    blocks = {r["id"]: bytes.fromhex(r["rx"])[5:-1] for r in json.loads(fixture.read_text())["frames"]}
+    data = {"profile": "eh203_native", "device": "/dev/fake", "allow_writes": True}
+    with patch.object(driver.SerialClient, "read", side_effect=blocks.__getitem__):
+        points = driver.poll(data)
+    assert points["outdoor"].value == -4.1
+    assert points["dhw_return_fault"].binary and points["dhw_return_fault"].value
+    assert points["firmware"].value == "2.15"
+    assert not any(p.setting for p in points.values())
+    with pytest.raises(ValueError, match="disabled"):
+        driver.write(data, "l1_room_target", 21.6, 21.5)
