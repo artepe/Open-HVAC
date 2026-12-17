@@ -9,7 +9,7 @@ Open-HVAC is an independent project. It is not affiliated with or endorsed by Ou
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers every controller listed below. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
 
 After installing the development requirements, run `python tools/release/build_releases.py home-assistant`. The ZIP in `dist/` contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
@@ -23,6 +23,7 @@ After installing the development requirements, run `python tools/release/build_r
 | [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
+| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Reads only |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
@@ -41,6 +42,8 @@ Build all current packages with `python tools/release/build_releases.py`. Each a
 | `s203` | S203 USB tool and point map |
 | `modbus-203` | Modbus setpoints for EH-201, EH-203, A203, S203 and C203 |
 | `eh201v` | EH-201/V native serial reader |
+| `eh203-native` | EH-203 native RS-232 command-line reader |
+| `eh203-panel` | [EH-203 virtual display](tools/eh203_panel/README.md) with an offline demo |
 | `nibe-f1355` | Experimental NibeGW reader, settings tool, register tables and offline tests |
 
 ## Quick start
@@ -56,6 +59,24 @@ python3 -m venv .venv
 ```
 
 The two standalone Ouman integrations below can also be installed directly from the source tree.
+
+## EH-203 virtual display
+
+Use the [read-only browser panel](tools/eh203_panel/README.md) to view
+heating and hot water readings, inspect settings and export trends.
+Try it without hardware from the repository root.
+
+```sh
+python -m pip install pyserial==3.5
+python -m tools.eh203_panel --demo --open
+```
+
+For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
+RS-232 port. The controller must respond to read requests.
+Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
+protocol details, bench results and limits.
+
+![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
 
 ## EH-800B
 

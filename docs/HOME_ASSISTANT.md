@@ -1,8 +1,8 @@
 # Open HVAC for Home Assistant
 
-One local integration with 14 connection profiles for Ouman controllers and NIBE heat pumps. Start with monitoring. No controller writes are made during setup.
+One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. Start with monitoring. No controller writes are made during setup.
 
-In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 16 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
+In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 17 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 ## Install
 
@@ -20,6 +20,7 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 | EH-800 / EH-800B | Mini USB | 28 indexed measurements including digital input |
 | Ouflex / Ouflex A | Modbus TCP | Up to 256 points in a normalized Open-HVAC JSON map |
 | EH-201/V | Native RS-232 | Temperatures, valve, digital inputs, relays and sensor faults |
+| EH-203 | Native RS-232 (experimental) | Firmware, temperatures, actuator commands, targets, curves, digital inputs and sensor fault markers. Read only. |
 | C203 1.5.4 | Mini USB or Modbus RTU (9600 8N1) | Temperatures, targets and active circuits |
 | S203 16M 3.0.10 | Mini USB | Temperatures, targets and active circuits |
 | A203 2.0.2, C203 3.0.10, S203 3.0.10 | Modbus TCP or TCP-to-RTU gateway | Six measurements and two room targets |
@@ -30,6 +31,8 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 ## Ouman
 
 Use a stable serial path such as `/dev/serial/by-id/…` visible **inside Home Assistant**. Close other tools using that port. For C203 and S203, the USB identity and application must match. C203 1.5.4 RTU uses a USB–RS485 adapter or the OpenHVAC ESP32-S3 bridge with firmware 20261215.4. Use only one Modbus master on the segment. Choose the correct unit ID on the panel.
+
+Select **Ouman EH-203 · RS-232 (experimental)** for the direct port. It uses 4800 8N1 with flow control off. It stops on an invalid identity. Verify all readings and curve coordinates on the panel. A missing value or a sensor fault marker does not establish alarm status. See the EH-203 native guide in the ZIP.
 
 For TCP enter the controller or gateway address and port, normally 502. Match the panel firmware exactly. For EH-201 use the displayed 1.xx or 2.xx version. EH-203 requires a supported version from 1.22 or 2.x.
 
