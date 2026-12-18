@@ -17,6 +17,8 @@ class HVACBinary(OpenHVACEntity, BinarySensorEntity):
     def __init__(self, coordinator, point):
         super().__init__(coordinator, point)
         self._attr_device_class = point.device_class
+        if coordinator.config_entry.data["profile"] == "eh203_native" and point.key == "message_hint":
+            self._attr_entity_category = EntityCategory.DIAGNOSTIC
 
     @property
     def is_on(self):
