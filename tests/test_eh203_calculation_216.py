@@ -1,8 +1,10 @@
 """Synthetic replies only. No site identifiers or device access."""
 
+import csv
+from pathlib import Path
 import unittest
 
-from tools.eh203_calculation_216 import decode
+from tools.eh203_calculation_216 import decode, estimate_at_zero
 
 
 def reply(index, data, status=6):
@@ -70,3 +72,38 @@ class TestCalculation216(unittest.TestCase):
             decode(identity(), raw, modes=reply(45, bytes(2)))
         with self.assertRaises(ValueError):
             decode(identity(), raw, digital=reply(45, bytes(1)))
+
+    def test_stable_rounding_residual(self):
+        frame = calculation(p0=50, p6=3, p9=-5, p11=20, p13=3, p14=70)
+        channel = decode(identity(), frame, reply(42, [0, 0]))["L1"]
+        self.assertEqual(channel["target_c"], 70)
+        self.assertEqual(channel["difference_c"], -1)
+        self.assertEqual(channel["terms_c"]["high_limit"], -5)
+
+    def test_device_observations(self):
+        fixture = Path(__file__).parent / "fixtures" / "ouman_eh203" / "curves_216.csv"
+        with fixture.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual(len(rows), 38)
+        self.assertEqual(sum(r["series"] == "initial" for r in rows), 14)
+        for channel in ("L1", "L2"):
+            count = sum(r["series"] == "validation" and r["channel"] == channel for r in rows)
+            self.assertEqual(count, 12)
+        for row in rows:
+            with self.subTest(case=row["case"], channel=row["channel"]):
+                left = int(row["x0"]), int(row["y0"])
+                right = int(row["x1"]), int(row["y1"])
+                self.assertEqual(estimate_at_zero(left, right), int(row["curve_c"]))
+
+    def test_rounding_boundary(self):
+        self.assertEqual(estimate_at_zero((-6, 47), (9, 33)), 41)    # 41.4000
+        self.assertEqual(estimate_at_zero((-6, 47), (11, 34)), 43)   # 42.4118
+        self.assertEqual(estimate_at_zero((-2, 42), (10, 33)), 41)   # 40.5000
+        self.assertEqual(estimate_at_zero((0, 47), (10, 33)), 47)
+
+    def test_reject_unsupported_segments(self):
+        for left, right in [((0, 42), (0, 20)), ((2, 42), (10, 20)),
+                            ((-2, 20), (10, 42)), ((-2.5, 42), (10, 20)),
+                            ((-21, 50), (10, 20)), ((-10, 42), (10, 2))]:
+            with self.assertRaises(ValueError):
+                estimate_at_zero(left, right)

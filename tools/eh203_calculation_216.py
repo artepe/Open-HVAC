@@ -22,7 +22,7 @@ def decode(identity: bytes, calculation: bytes, modes: bytes | None = None,
            digital: bytes | None = None) -> dict:
     """Pass complete ID 1, 15 and optional 42, 45 replies from one stable interval.
 
-    Differences can reflect a pending update, standby or an unmodelled term.
+    Differences can reflect a pending update, rounding, standby or an unmodelled term.
     A zero difference alone cannot establish that the controller has settled.
     """
     if _payload(identity, 1, 31)[4:18] != b"203\x00\xd8Sep 16 10":
@@ -59,3 +59,20 @@ def decode(identity: bytes, calculation: bytes, modes: bytes | None = None,
         names = ("input1", "input2", "input3", "relay1", "relay2")
         result["digital_bits"] = {name: bool(word & (1 << i)) for i, name in enumerate(names)}
     return result
+
+
+def estimate_at_zero(left: tuple[int, int], right: tuple[int, int]) -> int:
+    """Estimate the ID 15 curve term at the missing outdoor sensor fallback.
+
+    Supply the two (outdoor, supply) points bracketing 0 °C. This is a
+    bench model for decreasing segments on 2.16. It excludes shifts,
+    drying, limits, standby and other influences on the final target.
+    """
+    x0, y0 = left
+    x1, y1 = right
+    if not all(type(v) is int for v in (x0, y0, x1, y1)):
+        raise ValueError("Expected integer curve coordinates")
+    if not (-20 <= x0 <= 0 <= x1 <= 20 and x0 < x1 and 5 <= y1 < y0 <= 120):
+        raise ValueError("Expected a decreasing segment spanning zero")
+    drop_tenths = 10 * (y0 - y1) * (-x0) // (x1 - x0)
+    return (10 * y0 - drop_tenths + 5) // 10
