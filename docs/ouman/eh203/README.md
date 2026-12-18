@@ -6,6 +6,7 @@ or a physical output measurement.
 
 | Start here | What you will find |
 | --- | --- |
+| [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation and update delays |
 | [2.16 measurements](2.16/README.md#data-dictionary) | Ten tables covering 4,453 exchanges, 71 regular IDs, 88 field candidates, test outcomes and 1,771 calculation samples |

@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Added EH-203 offline event analysis and an experimental Home Assistant status hint without adding serial requests.
+
 - Added an experimental EH-203 native RS-232 reader, a Home Assistant monitoring profile and an installation sheet. The [2.18 report](docs/ouman/EH203_RS232.md) documents the 71-block capture and the isolated setting restoration trial.
 
 - Added the experimental [EH-203 virtual display](tools/eh203_panel/README.md) with read-only RS-232 polling, an offline demo, heating curves, schedules and CSV export.
