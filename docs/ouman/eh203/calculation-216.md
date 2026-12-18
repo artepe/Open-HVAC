@@ -6,7 +6,7 @@ disconnected. Outdoor, supply and return readings included the fault marker
 those conditions. Operation with valid sensors, the PID loop, persistence
 across a restart and other builds remain unverified.
 
-[Native serial framing](../EH203_RS232.md) · [Offline decoder](../../../tools/eh203_calculation_216.py) · [Synthetic test cases](../../../tests/test_eh203_calculation_216.py)
+[EH-203 research index](README.md) · [Full bench report and data](2.16/README.md) · [Native serial framing](../EH203_RS232.md) · [Offline decoder](../../../tools/eh203_calculation_216.py) · [Synthetic test cases](../../../tests/test_eh203_calculation_216.py)
 
 ## Read the calculation
 
@@ -148,7 +148,8 @@ preserve the residual even after the terms settle.
 The first two series comprised 3,604 request/reply pairs. The final
 71-block comparisons matched all 496 bytes of the 16 known settings
 blocks. The only differences were time-like fields in IDs 2, 3, 36 and 38.
-The L1-initiated mode test also passed that comparison.
+The third series added 849 pairs and passed the same final comparison.
+The [full report](2.16/README.md) covers all 4,453 exchanges.
 
 The observations come from local bench measurements. The
 [manufacturer manual, pages 5 and 34](https://ouman.fi/documentbank/EH-203__manual__fi.pdf#page=5)

@@ -1,0 +1,89 @@
+id,offset,key,observed,unit,initial_trials,later_trials
+12,3,l1_supply_min,21,°C,,g/night_l1_min67
+12,4,l1_supply_max,70,°C,b/L1max b/L1free c/L1max d/L1limit80,
+12,5,l1_night_reduction,0,°C,e/L1Night5,g/night_l1_reduce10
+12,7,l1_room_gain,4.0,,c/L1gain,
+12,8,l1_mv_min_0,10,°C,,g/down_l1_14
+12,9,l1_mv_min_minus20,30,°C,,g/down_l1cold
+12,10,l1_return_min_0,5,°C,b/L1return c/L1return d/Return7 d/Return10,
+12,11,l1_return_min_minus20,15,°C,d/ReturnCold,
+12,12,l1_return_max,70,°C,d/ReturnMax,
+12,14,l1_autumn_drying,3,°C,b/L1dry c/L1dry,
+12,15,signal_min,0,%,,
+12,16,signal_max,100,%,,
+12,19,l1_outdoor_delay,2,h,,
+12,20,room_delay,0.5,h,,
+12,21,l1_motor_type,0,enum,,
+12,22,l1_summer_valve_close,0,enum,,
+12,26,l1_deviation_alarm,25,°C,,
+12,27,l1_parallel_shift,3,°C,b/L1shift c/L1shift,
+13,1,l1_room_setpoint,21.5,°C,c/L1room,
+13,3,l1_p_band,140,°C,d/L1P,
+13,5,l1_i_time,50,s,,
+13,7,l1_d_time,0.0,s,,
+13,9,l1_actuator_time,150,s,,
+13,11,l2_room_setpoint,21.5,°C,c/L2room,
+13,13,l2_p_band,140,°C,,
+13,15,l2_i_time,50,s,d/L2I,
+13,17,l2_d_time,0.0,s,,
+13,19,l2_actuator_time,150,s,,
+14,3,l2_supply_min,15,°C,c/L2min d/L2min44,
+14,4,l2_supply_max,70,°C,b/L2max c/L2max,
+14,5,l2_night_reduction,0,°C,e/L2Night5,
+14,7,l2_mv_min_0,10,°C,,g/down_l2_7
+14,8,l2_mv_min_minus20,30,°C,,g/down_l2cold
+14,9,l2_autumn_drying,2,°C,b/L2dry c/L2dry0,
+14,15,l2_outdoor_delay,0,h,,
+14,17,l2_motor_type,0,enum,,
+14,18,l2_summer_valve_close,0,enum,,
+14,22,l2_deviation_alarm,25,°C,,
+14,23,l2_parallel_shift,0,°C,b/L2shift c/L2shift,
+14,25,r1_burner_threshold,70,°C,,
+14,26,r1_burner_hysteresis,5,°C,,
+14,27,r2_heater_threshold,50,°C,,
+14,28,r2_heater_hysteresis,5,°C,,
+16,1,dhw_setpoint,54.0,°C,c/DHW,
+16,4,dhw_boost,0,°C,,
+16,6,dhw_high_alarm,75,°C,,
+16,7,dhw_feedforward,140,°C,d/LVfeed,
+16,9,dhw_p_band,65,°C,,
+16,11,dhw_i_time,18,s,,
+16,13,dhw_d_time,0.0,s,d/LVD,
+16,19,dhw_fast_drive,60,%,d/LVfast,
+16,21,dhw_alarm_delay,600,s,,
+16,23,dhw_deviation_alarm,25,°C,,
+44,2,energy_pulse_factor,0.0,kWh,,
+44,4,district_water_pulse,0,l,,
+44,5,power_limit,999,kW,,
+44,8,pump_summer_threshold,22,°C,d/PumpSummer,
+44,9,r2_config,0,enum,,g/relay2_week
+44,10,r1_config,5,enum,,
+44,15,r1_outdoor_threshold,-15,°C,,
+44,18,consumption_water_pulse,0,l,,
+44,27,r1_temperature_threshold,55,°C,,
+44,28,deviation_alarm_delay,60,min,,
+47,0,pressure_range,8.0,bar,,
+47,1,pressure_upper_alarm,2.2,bar,d/PressureHigh,
+47,2,pressure_filling_alarm,0.7,bar,,
+47,3,pressure_lower_alarm,0.5,bar,,
+47,4,consumption_alarm_interval,0,min,,
+47,5,r2_pump_type,0,enum,,
+47,6,pump_indication,0,enum,,
+65,0,l1_curve_type,1,enum,,j/switch65 k/switch65
+65,1,l1_curve_y1,73,°C,,
+65,2,l1_curve_y2,50,°C,,k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/h50 k/i45 k/j4444 k/k_outer
+65,3,l1_curve_y3,47,°C,c/L1curve c/L1base,
+65,4,l1_curve_y4,28,°C,,k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/h50 k/i45 k/j4444
+65,5,l1_curve_y5,19,°C,d/L1warm,
+65,6,l1_curve_x2,-10,°C,,k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/k_outer k/l_outer k/m_center
+65,7,l1_curve_x3,0,°C,,k/a40 k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/h50 k/i45 k/j4444 k/k_outer k/l_outer k/m_center
+65,8,l1_curve_x4,10,°C,,k/a40 k/b45 k/c4118 k/d4737 k/g4286 k/h50 k/i45 k/j4444 k/k_outer k/l_outer k/m_center
+66,0,l2_curve_type,1,enum,,g/five h/switch
+66,1,l2_curve_y1,62,°C,c/L2cold,
+66,2,l2_curve_y2,51,°C,,h/half_down h/half_up h/ya h/yb k/a40 k/b45 k/c4118 k/d4737 k/g4286 k/h50 k/i45 k/j4444
+66,3,l2_curve_y3,42,°C,c/L2curve d/L2mid,
+66,4,l2_curve_y4,31,°C,,h/center h/half_down h/half_up h/yb k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/h50 k/i45 k/j4444 k/k_outer
+66,5,l2_curve_y5,20,°C,,
+66,6,l2_curve_x2,-10,°C,,h/xa h/xb k/a40 k/b45 k/c4118 k/d4737 k/i45 k/j4444 k/k_outer k/l_outer k/m_center
+66,7,l2_curve_x3,0,°C,,g/three_x5 h/center h/half_down h/half_up h/xa h/xb h/xm1 h/xm2 h/xm5 h/xm7 h/xp1 h/xp2 h/xp5 h/xp7 h/ya h/yb k/a40 k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/h50 k/i45 k/j4444 k/k_outer k/l_outer k/m_center
+66,8,l2_curve_x4,10,°C,,h/xb h/ya k/b45 k/c4118 k/d4737 k/e4444 k/f4545 k/g4286 k/k_outer k/l_outer k/m_center

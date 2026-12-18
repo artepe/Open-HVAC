@@ -1,0 +1,72 @@
+id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_rejected,changed_across_full_reads
+1,31,Controller identity,0,349,0,0,0
+2,7,Clock,0,33,0,0,1
+3,7,Clock-like value,0,10,0,0,1
+4,31,Schedule A times,1,17,0,0,0
+5,31,Schedule A days and functions,1,17,0,0,0
+6,31,Schedule B times,1,17,0,0,0
+7,31,Schedule B days and functions,1,17,0,0,0
+8,31,Relay times,1,17,0,0,0
+9,31,Relay days and functions,1,17,0,0,0
+10,31,Possible schedule extension,1,17,0,0,0
+11,31,Possible schedule extension,1,17,0,0,0
+12,31,L1 settings,1,204,40,0,0
+13,31,Room settings and tuning,1,45,8,0,0
+14,31,L2 settings,1,154,22,0,0
+15,31,Supply calculation,0,1771,0,0,0
+16,31,DHW settings,1,45,8,0,0
+17,31,Input routing (partial),0,28,0,0,0
+18,2,Outside temperature,0,50,0,0,0
+19,2,Unknown,0,10,0,0,0
+20,2,L1 supply,0,36,0,0,0
+21,2,L1 room,0,18,0,0,0
+22,2,Unknown,0,10,0,0,0
+23,2,L1 return,0,37,0,0,0
+24,2,DHW supply,0,36,0,0,0
+25,2,DHW circulation,0,21,0,0,0
+26,2,L2 supply,0,25,0,0,0
+27,2,Selectable input T6,0,14,0,0,0
+28,2,Unknown,0,10,0,0,0
+29,2,Unknown,0,10,0,0,0
+30,2,Unknown,0,10,0,0,0
+31,2,Unknown,0,10,0,0,0
+32,2,Unknown,0,10,0,0,0
+33,2,T9,0,10,0,0,0
+34,2,T10,0,10,0,0,0
+35,6,Unknown,0,10,0,0,0
+36,13,Time-like suffix,0,10,0,0,1
+37,6,Unknown,0,10,0,0,0
+38,13,Time-like suffix,0,10,0,0,1
+39,6,Unknown,0,10,0,0,0
+40,1,Unknown,0,10,0,0,0
+41,2,T11,0,10,0,0,0
+42,2,Operating modes,0,109,16,0,0
+43,2,Digital input roles,0,10,0,0,0
+44,31,Relays and metering,1,46,4,0,0
+45,2,Digital status,0,73,0,0,0
+47,31,Pressure and pump,1,24,2,0,0
+49,1,L1 drive,0,20,0,0,0
+50,1,L2 drive,0,24,0,0,0
+51,1,DHW drive,0,63,0,1,0
+52,1,Unknown,0,10,0,0,0
+53,2,Unknown,0,10,0,0,0
+54,2,Possible pressure,0,14,0,0,0
+55,1,Unknown,0,10,0,0,0
+56,2,Unknown,0,10,0,0,0
+57,2,Unknown,0,10,0,0,0
+58,4,Relay 1 override,0,23,0,0,0
+59,4,Relay 2 override,0,39,4,0,0
+60,13,Peak power candidate,0,10,0,0,0
+61,13,Peak flow candidate,0,10,0,0,0
+62,31,Unknown,0,10,0,0,0
+63,13,District heating energy candidate,0,10,0,0,0
+64,13,District water volume candidate,0,10,0,0,0
+65,31,L1 curve and shift,1,191,27,0,0
+66,31,L2 curve and shift,1,298,42,0,0
+95,31,Private block of unknown purpose,0,10,0,0,0
+96,1,Unknown,0,10,0,0,0
+97,1,Unknown,0,10,0,0,0
+98,182,Unknown,0,10,0,0,0
+99,182,Unknown,0,10,0,0,0
+100,31,Unknown,0,10,0,0,0
+101,31,Unknown,0,10,0,0,0
