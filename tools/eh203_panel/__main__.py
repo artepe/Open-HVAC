@@ -13,7 +13,9 @@ import time
 import webbrowser
 
 from ouman_native.protocol import ProtocolError
-from .display import archive, demo, describe, sample, trend_row
+from ouman_native.serial_client import Client
+from .display import archive, checked, demo_blocks, describe, sample, trend_row
+from .writer import FIELDS, Journal, Simulated, WriteRefused, write_field
 
 PUBLIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/panel.js": ("panel.js", "text/javascript"),
           "/panel.css": ("panel.css", "text/css")}
@@ -25,10 +27,16 @@ class Paused(Exception):
 
 
 class Monitor:
-    def __init__(self, path, archive_data=None, paused=False):
+    def __init__(self, path, archive_data=None, paused=False, *, writes=False, journal=None, sim=None):
         self.port = path
         self.archive = archive_data
         self.lock = threading.Lock()
+        self.io = threading.Lock()  # One serial user at a time: polling or a write.
+        self.writes = writes
+        self.journal = Journal(journal)
+        self.sim = sim  # (Simulated, clock stamp) in demo mode
+        self.revision = 0
+        self.at_clock = None
         self.wake = threading.Event()
         self.paused = threading.Event()
         if paused:
@@ -56,7 +64,10 @@ class Monitor:
         with self.lock:
             self.last_seen = time.monotonic()
             return dict(**self.state, usb=self.port_present(), archive=bool(self.archive),
-                        demo=self.port is None,
+                        demo=self.port is None, revision=self.revision,
+                        writes=dict(enabled=self.writes, simulated=self.sim is not None,
+                                    fields={k: f.public() for k, f in FIELDS.items()},
+                                    journal=self.journal.recent()),
                         paused=self.paused.is_set(),
                         history=list(self.history), wait=max(0, round(self.next_read-self.last_seen)))
 
@@ -73,7 +84,8 @@ class Monitor:
         try:
             if not self.port_present():
                 raise FileNotFoundError
-            data, at_clock, diag = sample(self.port, None if full else self.cache, self.progress)
+            with self.io:
+                data, at_clock, diag = sample(self.port, None if full else self.cache, self.progress)
             when = datetime.now().astimezone()
             view = describe(data, when, at_clock)
         except Paused:
@@ -100,11 +112,53 @@ class Monitor:
                     self.last_full = start
                     self.state.update(config_time=view["time"])
                 self.cache = data
+                self.at_clock = at_clock
                 self.history.append(trend_row(view))
                 self.state.update(view=view, rounds=self.state["rounds"]+1, error=None,
                                   progress=None, diag=diag)
             self.next_read = max(start+20, time.monotonic()+3)
         self.last_done = time.monotonic()
+
+    def write(self, key, value, expected, undo_of=None):
+        if not self.writes:
+            raise WriteRefused("Writes are off. Restart the panel with --allow-writes")
+        with self.io:
+            if self.sim:
+                sim, stamp = self.sim
+                identity = sim.blocks[1]
+                entry = write_field(sim.client(checked), identity, key, value, expected)
+            else:
+                if not self.cache:
+                    raise WriteRefused("Read the controller first")
+                if not self.port_present():
+                    raise WriteRefused("Serial port unavailable")
+                identity = self.cache[1]
+                with Client(self.port, gap=0.5, strict=True, response_decoder=checked) as client:
+                    entry = write_field(client, identity, key, value, expected)
+        entry = self.journal.add(dict(entry, simulated=bool(self.sim), undo_of=undo_of))
+        print(entry["time"], "WRITE", key, entry["old"], "->", entry["new"], entry["result"], flush=True)
+        now = datetime.now().astimezone()
+        with self.lock:
+            if self.sim:
+                view = describe(sim.blocks, now, stamp)
+                self.archive = dict(self.archive, view=view)
+            elif entry["after"]:
+                data = dict(self.cache)
+                data[entry["id"]] = bytes.fromhex(entry["after"])
+                self.cache = data
+                self.state.update(view=describe(data, now, self.at_clock), config_time=now.isoformat())
+            self.revision += 1
+        if not self.sim and not self.paused.is_set():
+            self.wake.set()  # Confirm with a full polling cycle.
+        return entry
+
+    def undo(self, n):
+        entry = self.journal.get(n)
+        if entry["result"] != "verified":
+            raise WriteRefused("Only verified changes can be undone")
+        if any(e.get("undo_of") == n and e["result"] == "verified" for e in self.journal.recent(10**6)):
+            raise WriteRefused("This change was already undone")
+        return self.write(entry["key"], entry["old"], entry["new_raw"], undo_of=n)
 
     def loop(self, server, idle):
         while True:
@@ -126,8 +180,8 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def send_data(self, content, mime="application/json"):
-        self.send_response(200)
+    def send_data(self, content, mime="application/json", status=200):
+        self.send_response(status)
         self.send_header("Content-Type", mime+"; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -152,7 +206,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/archive" and self.server.monitor.archive:
             data = self.server.monitor.archive
         elif self.path == "/api/health":
-            data = {"app": "openhvac-eh203-panel"}
+            data = {"app": "openhvac-eh203-panel", "ui": 2}
         else:
             return self.send_error(404)
         self.send_data(json.dumps(data, ensure_ascii=False).encode())
@@ -160,6 +214,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.local() or self.headers.get("X-Panel") != "refresh":
             return self.send_error(403)
+        if self.path in ("/api/write", "/api/undo"):
+            return self.change()
         if self.server.monitor.port is None:
             return self.send_error(403)
         if self.path == "/api/pause":
@@ -172,6 +228,32 @@ class Handler(BaseHTTPRequestHandler):
         self.send_data(b'{}')
 
 
+    def change(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 < length <= 2048 or self.headers.get("Content-Type") != "application/json":
+            return self.send_error(400)
+        monitor = self.server.monitor
+        try:
+            body = json.loads(self.rfile.read(length))
+            if self.path == "/api/undo":
+                entry = monitor.undo(body.get("n"))
+            else:
+                entry = monitor.write(str(body["key"]), body["value"], str(body["expected"]))
+        except WriteRefused as err:
+            return self.send_data(json.dumps({"error": str(err)}).encode(), status=409)
+        except (KeyError, TypeError, AttributeError, json.JSONDecodeError):
+            return self.send_error(400)
+        except (OSError, ValueError) as err:
+            print(datetime.now().isoformat(), "WRITE FAILED", type(err).__name__, err, flush=True)
+            message = "The controller did not respond." if isinstance(err, TimeoutError) else \
+                "Serial communication failed. Nothing was confirmed."
+            return self.send_data(json.dumps({"error": message}).encode(), status=502)
+        self.send_data(json.dumps(entry, ensure_ascii=False).encode())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
@@ -182,17 +264,28 @@ def main():
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--paused", action="store_true", help="wait for the start button before opening USB")
     parser.add_argument("--idle", type=int, default=0, help="exit after this many seconds without a browser")
+    parser.add_argument("--allow-writes", action="store_true",
+                        help="allow guarded setting changes on the controller (always on in --demo)")
+    parser.add_argument("--journal", type=Path, default=Path.home()/".openhvac"/"eh203-writes.jsonl",
+                        help="JSON Lines log of controller writes")
     args = parser.parse_args()
     if args.demo and args.recording:
         parser.error("Choose either --demo or --port with --recording")
     if not args.demo and (args.port == "auto" or not args.port):
         parser.error("Provide the serial device path")
     try:
-        recorded = demo() if args.demo else archive(args.recording)
+        sim = None
+        if args.demo:
+            recorded, blocks, stamp = demo_blocks()
+            sim = (Simulated(blocks), stamp)
+        else:
+            recorded = archive(args.recording)
     except (OSError, ValueError, KeyError, TypeError) as e:
         parser.error(f"Cannot load recording: {e}")
     with ThreadingHTTPServer(("127.0.0.1", args.http), Handler) as server:
-        server.monitor = Monitor(args.port, recorded, args.paused or args.demo)
+        server.monitor = Monitor(args.port, recorded, args.paused or args.demo,
+                                 writes=args.demo or args.allow_writes,
+                                 journal=None if args.demo else args.journal, sim=sim)
         url = f"http://127.0.0.1:{server.server_port}/"
         print(url, flush=True)
         threading.Thread(target=server.monitor.loop, args=(server, args.idle), daemon=True).start()

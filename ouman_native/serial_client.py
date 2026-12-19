@@ -10,7 +10,7 @@ import serial
 from serial.tools.list_ports import comports
 
 from .profile import PROFILES, identity, profile_values, sensor_faults
-from .protocol import ACK, ProtocolError, Rejected, read_request, read_response
+from .protocol import ACK, ProtocolError, Rejected, read_request, read_response, write_ack, write_request
 
 BAUD = 4800
 FTDI = (0x0403, 0x6001)
@@ -112,7 +112,7 @@ class Client:
             sleep(0.01)
         return count
 
-    def _exchange(self, address, request):
+    def _exchange(self, address, request, decoder=None):
         port = self.open()
         sleep(max(0, self._next_request - monotonic()))
         pending = self._read_available(port)
@@ -153,7 +153,9 @@ class Client:
                     continue
                 self.stats["rx_frames"] += 1
                 try:
-                    if self.response_decoder is None:
+                    if decoder is not None:
+                        payload = decoder(frame, address)
+                    elif self.response_decoder is None:
                         # EH-201/V firmware 1.28 also returned status 02.
                         payload = read_response(frame, address, alternate_status=0x02)
                     else:
@@ -167,7 +169,7 @@ class Client:
                     error = exc
                 else:
                     self.last_status = frame[1]
-                    if frame[1] != ACK:
+                    if decoder is None and frame[1] != ACK:
                         self.stats["alternate_status"] += 1
                     self.last_response_ms = round((monotonic() - start) * 1000, 1)
                     return payload
@@ -201,6 +203,29 @@ class Client:
         else:
             self.stats["accepted"] += 1
             return result
+        finally:
+            self._next_request = monotonic() + self.gap
+
+    def write(self, address, payload):
+        """Send one whole-block write once. Never retried: on any error the caller reads back."""
+        request = write_request(address, payload)
+        try:
+            self._exchange(address, request, decoder=write_ack)
+        except ProtocolError as error:
+            self.stats["invalid"] += 1
+            self.last_error = str(error)
+            raise
+        except TimeoutError as error:
+            self.stats["timeouts"] += 1
+            self.last_error = str(error)
+            raise
+        except OSError as error:
+            self.stats["io_errors"] += 1
+            self.last_error = type(error).__name__
+            self.close()
+            raise
+        else:
+            self.stats["writes"] += 1
         finally:
             self._next_request = monotonic() + self.gap
 

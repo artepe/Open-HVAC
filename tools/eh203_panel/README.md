@@ -2,8 +2,9 @@
 
 Read the controller from a browser on the same computer. The panel reconstructs
 five display pages from serial readings. The arrow keys only change the page in
-your browser. The panel cannot change settings, send key presses to the
-controller or acknowledge alarms.
+your browser. A limited set of setpoints can be changed (see
+[Changing settings](#changing-settings)). The panel cannot send key presses to
+the controller, change the clock or acknowledge alarms.
 
 ## Try it without hardware
 
@@ -50,6 +51,49 @@ about 20 seconds. Without `--paused`, polling starts immediately.
 Select **Pause** to stop polling or **Read now** to request a full refresh.
 Use `--http 8724` to change the loopback port and `--idle 150` to exit after
 150 seconds without browser polling. The web server binds to 127.0.0.1 only.
+
+## Changing settings
+
+The demo always accepts changes. They go to an in-memory simulator that uses the
+same frames, checks and readback as a real controller, and are forgotten when
+the server stops. On the virtual display, go to the L1, L2 or hot water page,
+press **OK**, adjust with **▲ ▼**, then press **OK** twice to save (**⌂**
+cancels). The keyboard works too: arrow keys, Enter and Escape. You can also
+select **Edit** on the Settings page, enter a value, select **Review**, then
+**Write to simulator**.
+
+On a real controller writes are off. Turn them on explicitly:
+
+```sh
+python -m tools.eh203_panel --port /dev/cu.usbserial-… --allow-writes --open
+```
+
+Writable settings: L1/L2 room setpoint, DHW setpoint, L1/L2 night setback,
+minimum and maximum supply temperature, parallel curve shift and the five
+curve supply points. Each has a fixed range and step. Every write:
+
+1. Requires the controller the panel last read, on firmware 2.x.
+2. Reads the block twice. Both reads must match, and the field must still hold
+   the value shown in the browser. Otherwise nothing is sent.
+3. Changes only that field's bytes and sends the whole 31-byte block once
+   (command 82). A write is never retried.
+4. Reads the block back twice and reports **Verified**, **Not applied**,
+   **Readback differs** or **Unknown**. A lost acknowledgement is settled by
+   the readback.
+
+Each change is listed under **Changes** with **Undo**, which writes the old value
+back with the same checks. Live writes are also logged to
+`~/.openhvac/eh203-writes.jsonl` (change with `--journal`), including the
+block before and after.
+
+Every writable setting was written, read back twice, undone and read back again
+on a real EH-203 with firmware 2.16, through the panel's own code and its web
+interface. The L1 room setpoint was also written on 2.18. A readback shows that
+the controller stored the value. It does not prove that control behaviour
+changed. The 2.16 unit went silent once for about 10 seconds after a write, so
+reads (never writes) are repeated for up to about 15 seconds. Try one change at
+a time, compare it with the controller's own display, and keep the controller
+powered and connected until the readback finishes.
 
 ## Data quality and limits
 

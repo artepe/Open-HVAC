@@ -40,3 +40,31 @@ def read_response(frame: bytes, address: int, *, alternate_status: int | None = 
     if frame[2] <= 2:
         raise ProtocolError("Read acknowledgement contains no data")
     return frame[5:-1]
+
+
+WRITE = 0x82
+
+
+def write_request(address: int, payload: bytes) -> bytes:
+    """Whole-block native write. Observed once on EH-203 2.18 for ID 13."""
+    if type(address) is not int or not 0 <= address <= 255:
+        raise ValueError("Ouman native write ID must be an integer from 0 to 255")
+    if not 0 < len(payload) <= 250:
+        raise ValueError("Ouman native write payload must be 1 to 250 bytes")
+    body = bytes((WRITE, len(payload) + 2, 0, address)) + bytes(payload)
+    return bytes((STX,)) + body + bytes((checksum(body),))
+
+
+def write_ack(frame: bytes, address: int) -> bytes:
+    """Accept only the observed acknowledgement, such as 02 02 02 00 0D 11."""
+    if len(frame) != 6 or frame[0] != STX or frame[2] != 2:
+        raise ProtocolError("Invalid write acknowledgement framing")
+    if checksum(frame[1:-1]) != frame[-1]:
+        raise ProtocolError("Invalid write acknowledgement checksum")
+    if frame in REJECTIONS:
+        raise Rejected(f"Controller rejected the write to ID {address}")
+    if frame[1] & 0x81:
+        raise ProtocolError(f"Write refused with status 0x{frame[1]:02X}")
+    if frame[3:5] != bytes((0, address)):
+        raise ProtocolError("Acknowledgement ID differs from request")
+    return b""
