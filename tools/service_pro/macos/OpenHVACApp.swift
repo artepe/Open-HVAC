@@ -61,7 +61,7 @@ final class LocalService: ObservableObject {
         } catch {
             messages.fileHandleForReading.readabilityHandler = nil
             try? input.fileHandleForWriting.close()
-            failure = "Paikallisen palvelun käynnistys epäonnistui. \\(error.localizedDescription)"
+            failure = "The local service did not start. \\(error.localizedDescription)"
         }
     }
 
@@ -96,7 +96,7 @@ final class LocalService: ObservableObject {
             onStop = nil
             completion()
         } else {
-            failure = "Paikallinen palvelu päättyi (tilakoodi \\(status))."
+            failure = "The local service stopped (status \\(status))."
         }
     }
 
@@ -124,10 +124,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if studio.coding, studio.pendingSource != nil {
             let alert = NSAlert()
-            alert.messageText = "Ohjelmassa on käyttämättömiä tekstimuutoksia."
-            alert.informativeText = "Palaa editoriin ja päivitä kaavio tai vie ohjelma tekstitiedostoon ennen lopettamista."
-            alert.addButton(withTitle: "Palaa editoriin")
-            alert.addButton(withTitle: "Hylkää tekstimuutokset ja lopeta")
+            alert.messageText = "The program has text changes that are not applied."
+            alert.informativeText = "Return to the editor and update the diagram, or export the program to a text file before quitting."
+            alert.addButton(withTitle: "Return to editor")
+            alert.addButton(withTitle: "Discard text changes and quit")
             if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
         }
         studio.stop()
@@ -135,8 +135,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             do { try studio.save() }
             catch {
                 let alert = NSAlert(error: error)
-                alert.addButton(withTitle: "Palaa muokkaamaan")
-                alert.addButton(withTitle: "Lopeta tallentamatta")
+                alert.addButton(withTitle: "Keep editing")
+                alert.addButton(withTitle: "Quit without saving")
                 if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
             }
         }
@@ -183,16 +183,16 @@ struct ServiceWindow: View {
 
     @ViewBuilder private var serviceContent: some View {
         if service.stopping {
-            ProgressView("Päätetään paikallinen huoltoistunto…")
+            ProgressView("Ending the local service session…")
         } else if let url = service.url {
             ServiceWebView(url: url).id(url)
         } else if let failure = service.failure {
             VStack(spacing: 16) {
                 Text(failure)
-                Button("Käynnistä palvelu uudelleen", action: service.start)
+                Button("Restart service", action: service.start)
             }
         } else {
-            ProgressView("Käynnistetään paikallista palvelua…")
+            ProgressView("Starting the local service…")
         }
     }
 }
@@ -302,8 +302,8 @@ struct ServiceWebView: NSViewRepresentable {
             guard let window = webView.window else { completionHandler(false); return }
             let alert = NSAlert()
             alert.messageText = message
-            alert.addButton(withTitle: "Jatka")
-            alert.addButton(withTitle: "Peruuta")
+            alert.addButton(withTitle: "Continue")
+            alert.addButton(withTitle: "Cancel")
             alert.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn) }
         }
 

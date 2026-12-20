@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
+
 ## [1.0.1] - 2026-12-20
 
 Package versions: Home Assistant, EH-800B, Ouflex, C203, S203, Modbus 203 and EH-201/V 1.0.1; EH-203 native 0.1.0; EH-203 virtual display 0.2.0; NIBE F1355 0.1.0-alpha.2.

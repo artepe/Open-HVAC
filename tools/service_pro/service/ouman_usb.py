@@ -97,17 +97,17 @@ def parse_struct(text):
 def check_name(text):
     """Validate a display name for the 203 family. Returns the cp1252 bytes."""
     if not isinstance(text, str):
-        raise ValueError("Nimen pitää olla tekstiä")
+        raise ValueError("The name must be text")
     if text != text.strip():
-        raise ValueError("Poista välilyönnit nimen alusta ja lopusta")
+        raise ValueError("Remove spaces at the start and end of the name")
     if len(text) > MAX_NAME:
-        raise ValueError(f"Nimi on liian pitkä (enintään {MAX_NAME} merkkiä)")
+        raise ValueError(f"The name is too long (at most {MAX_NAME} characters)")
     if not NAME_CHARS.match(text):
-        raise ValueError("Nimessä ei voi olla merkkejä \" # { }")
+        raise ValueError("The name cannot contain \" # { }")
     try:
         return text.encode("cp1252")
     except UnicodeEncodeError:
-        raise ValueError("Nimessä on merkki, jota säädin ei osaa näyttää")
+        raise ValueError("The name has a character the controller cannot display")
 
 
 def crc16(data):
@@ -132,12 +132,12 @@ class OuflexConsole:
         devices = [d["device"] for d in usb_devices() if d["kind"] == "ouflexc"]
         if device:
             if device not in devices:
-                raise ConsoleError("Valittua C203/S203-USB-porttia ei löytynyt")
+                raise ConsoleError("The selected C203/S203 USB port was not found")
             devices = [device]
         if not devices:
-            raise ConsoleError("C203/S203-säädintä ei löytynyt USB:stä (2764:1770). Kytke Mini-USB-kaapeli.")
+            raise ConsoleError("No C203/S203 controller found on USB (2764:1770). Connect the Mini-USB cable.")
         if len(devices) > 1:
-            raise ConsoleError("Useita Ouman-USB-säätimiä kytkettynä. Valitse portti.")
+            raise ConsoleError("Several Ouman USB controllers are connected. Choose a port.")
         s = serial.Serial()
         s.port, s.baudrate, s.timeout, s.write_timeout = devices[0], 115200, 0.05, 2
         s.exclusive = True
@@ -145,7 +145,7 @@ class OuflexConsole:
         try:
             s.open()
         except (OSError, serial.SerialException) as exc:
-            raise ConsoleError("USB-portti on varattu. Sulje muut säädintä käyttävät ohjelmat. (%s)" % exc)
+            raise ConsoleError("The USB port is busy. Close other programs using the controller. (%s)" % exc)
         time.sleep(0.3)
         s.reset_input_buffer()
         return cls(s, write=write, log=log)
@@ -174,7 +174,7 @@ class OuflexConsole:
             raise PermissionError("Komento estetty: %r" % line)
         data = line.encode("cp1252")
         if len(data) > MAX_LINE:
-            raise ValueError("Komento on liian pitkä säätimelle (%d merkkiä)" % len(data))
+            raise ValueError("The command is too long for the controller (%d characters)" % len(data))
         self.port.reset_input_buffer()
         self.port.write(data + b"\r")
         self._emit(event="tx", cmd=line)
@@ -189,7 +189,7 @@ class OuflexConsole:
         self._emit(event="rx", cmd=line, text=text)
         time.sleep(self.gap)
         if not got:
-            raise ConsoleError("Säädin ei vastannut komentoon %s" % line.split(" ", 1)[0])
+            raise ConsoleError("The controller did not answer the command %s" % line.split(" ", 1)[0])
         return text
 
     def lines(self, line, timeout=10.0):
@@ -206,13 +206,13 @@ class OuflexConsole:
         time.sleep(self.gap)
         rows = [r.rstrip("\r") for r in text.split("\n") if r.strip()]
         if not rows or rows[-1].strip() != "OK":
-            raise ConsoleError("Säädin ei vahvistanut komentoa %s" % line.split(" ", 1)[0])
+            raise ConsoleError("The controller did not confirm the command %s" % line.split(" ", 1)[0])
         return rows[:-1]
 
     def get(self, obj, prop):
         v = parse_struct(self.cmd("GETVALUESTRUCT %d %d" % (obj, prop)))
         if v is not None and (v["object"], v["property"]) != (obj, prop):
-            raise ConsoleError("Vastaus kuului toiselle pisteelle (%d/%d)" % (v["object"], v["property"]))
+            raise ConsoleError("The reply belonged to another point (%d/%d)" % (v["object"], v["property"]))
         return v
 
     def getvalue(self, obj, prop):
@@ -222,7 +222,7 @@ class OuflexConsole:
     def identify(self):
         kind = self.getvalue(1, 31)
         if kind != "OuflexC":
-            raise ConsoleError("Laite ei vastannut kuin Ouflex C -säädin (%r)" % kind)
+            raise ConsoleError("The device did not answer like an Ouflex C controller (%r)" % kind)
         out = dict(kind=kind, model=self.getvalue(1, 28) or "", platform=self.getvalue(1, 70) or "",
                    app=self.getvalue(1, 12) or "", platform_version=self.getvalue(1, 630) or "")
         out["firmware"] = self.cmd("FIRMWARE")
@@ -241,7 +241,7 @@ class OuflexConsole:
         check_name(text)
         answer = self.cmd('SETVALUE %d 28 "%s"' % (obj, text))
         if answer != "OK":
-            raise ConsoleError("Säädin hylkäsi nimen (%s)" % answer)
+            raise ConsoleError("The controller rejected the name (%s)" % answer)
         return self.name(obj)
 
     # ---- files (read-only) -----------------------------------------------------
@@ -263,7 +263,7 @@ class OuflexConsole:
         self._emit(event="rx", cmd="UPLOAD", bytes=len(data), tail=tail[-200:])
         if size is not None:
             if len(data) < size:
-                raise ConsoleError("Tiedosto jäi vajaaksi (%d/%d tavua)" % (len(data), size))
+                raise ConsoleError("The file is incomplete (%d/%d bytes)" % (len(data), size))
             data = data[:size]
         return data
 
@@ -284,7 +284,7 @@ def xmodem_receive(port, timeout=60.0):
                 asked += 1
                 first = time.monotonic() + 1.0
                 if asked > 8:
-                    raise ConsoleError("XModem-siirto ei alkanut")
+                    raise ConsoleError("The XModem transfer did not start")
         head = port.read(1)
         if not head:
             continue
@@ -293,7 +293,7 @@ def xmodem_receive(port, timeout=60.0):
             port.write(bytes([ACK]))
             return bytes(out)
         if h == CAN:
-            raise ConsoleError("Säädin keskeytti siirron")
+            raise ConsoleError("The controller aborted the transfer")
         if h not in (SOH, STX):
             continue
         started = True
@@ -320,12 +320,12 @@ def xmodem_receive(port, timeout=60.0):
             continue
         if number != expect & 0xFF:
             port.write(bytes([CAN, CAN]))
-            raise ConsoleError("XModem-lohkojen järjestys meni sekaisin")
+            raise ConsoleError("The XModem blocks arrived out of order")
         out += payload
         expect += 1
         port.write(bytes([ACK]))
         if len(out) > 4 * 1024 * 1024:
             port.write(bytes([CAN, CAN]))
-            raise ConsoleError("Tiedosto on liian suuri")
+            raise ConsoleError("The file is too large")
     port.write(bytes([CAN, CAN]))
     raise ConsoleError("XModem-siirto aikakatkaistiin")

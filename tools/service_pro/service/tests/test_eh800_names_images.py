@@ -85,7 +85,7 @@ class EH800Names(unittest.TestCase):
         out = self.tool.handle("rename", {"id": 9, "text": "Kattila", "authorized": True})
         back = self.tool.handle("undo", {"undo": out["id"], "authorized": True})
         self.assertEqual((back["result"], back["readback"]), ("partial", "Mittaus"))
-        self.assertIn("ensimmäisen", back["note"])
+        self.assertIn("only the first", back["note"])
 
     def test_unclear_reply_is_settled_by_readback(self):
         original = self.dev.set_text

@@ -48,18 +48,18 @@ def check_bmp(bmp):
     """Return a list of problems; empty means the image fits the start-image slot."""
     problems = []
     if len(bmp) != BMP_SIZE:
-        problems.append(f"Koko {len(bmp)} tavua, odotettu {BMP_SIZE}.")
+        problems.append(f"Size {len(bmp)} bytes, expected {BMP_SIZE}.")
     if len(bmp) < 54:
-        return problems + ["Ei BMP-tiedosto."]
+        return problems + ["Not a BMP file."]
     magic = bmp[:2]
     size, _, _, offset = struct.unpack_from("<IHHI", bmp, 2)
     hs, w, h, planes, bpp, comp = struct.unpack_from("<IiiHHI", bmp, 14)
     if magic != b"BM":
-        problems.append("Tunniste ei ole BM.")
+        problems.append("The signature is not BM.")
     if size != len(bmp):
-        problems.append("Otsakkeen koko ei vastaa tiedostoa.")
+        problems.append("The header size does not match the file.")
     if (offset, hs, w, h, planes, bpp, comp) != (118, 40, 240, 64, 1, 4, 0):
-        problems.append(f"Odotettu 240 × 64, 4 bit, pakkaamaton, alhaalta ylös (nyt {w} × {h}, {bpp} bit, pakkaus {comp}).")
+        problems.append(f"Expected 240 × 64, 4 bit, uncompressed, bottom-up (got {w} × {h}, {bpp} bit, compression {comp}).")
     return problems
 
 
@@ -68,7 +68,7 @@ class DisplayClient(Client):
 
     def runcommand(self, script):
         if script not in SCRIPTS:
-            raise ValueError("vain valmistajan platform-skriptit sallitaan")
+            raise ValueError("only the manufacturer's platform scripts are allowed")
         r = self._display_call(6, opaque(script.encode()))
         return r[:4] == words(1)
 
@@ -108,7 +108,7 @@ class OuflexDisplay:
             ref = REFERENCE.get(sha(data))
             if ref and len(data) == ref["size"]:
                 return data, dict(ref, sha256=sha(data), path=str(f))
-        raise ValueError("Valmistajan UI 2.3.2 -näyttöohjelmistoa ei löydy (display/reference).")
+        raise ValueError("The manufacturer's UI 2.3.2 display software was not found (display/reference).")
 
     def _djournal(self, entry):
         entry = dict(entry, time=datetime.now().isoformat(timespec="seconds"))
@@ -131,7 +131,7 @@ class OuflexDisplay:
             if problems:
                 raise ValueError(" ".join(problems))
             if bmp[:BMP_HEADER] != original[:BMP_HEADER]:
-                raise ValueError("BMP-otsake tai paletti poikkeaa alkuperäisestä käynnistyskuvasta.")
+                raise ValueError("The BMP header or palette differs from the original start-up image.")
             pkg = ref[:slot] + bmp + ref[slot + BMP_SIZE:]
         changed = [i for i in range(len(ref)) if ref[i] != pkg[i]]
         report = dict(
@@ -156,9 +156,9 @@ class OuflexDisplay:
         """Back up the restore image and device state, stage the package.  Reads only."""
         pkg, report = self._build(d)
         if not (report["only_image_changed"] and report["version_marker"]):
-            raise ValueError("Paketti muuttaisi muutakin kuin käynnistyskuvan.")
+            raise ValueError("The package would change more than the start-up image.")
         if d.get("package_sha256") and not report["prepared_package_match"]:
-            raise ValueError("Valittu BIN ei ole valmistajan UI 2.3.2 + tämä kuva.")
+            raise ValueError("The selected BIN is not the manufacturer's UI 2.3.2 plus this image.")
         c = self.client(d)
         state = dict(ports=c.discover())
         for path in ("/ftp/deviceversion.txt", "/root/Device/version/swversion.txt", "/ftp/lastupdate.txt"):
@@ -179,7 +179,7 @@ class OuflexDisplay:
         (bdir / "manifest.json").write_text(json.dumps(dict(
             host=c.host, device=state, reference=info, staged=report["package_sha256"],
             mode=d.get("mode") or "image",
-            note="Näytön flashia ei voi lukea takaisin. Palautuskuva on valmistajan UI 2.3.2 (sama versio kuin näytössä)."),
+            note="The display flash cannot be read back. The restore image is the manufacturer's UI 2.3.2 (the same version as on the display)."),
             ensure_ascii=False, indent=2))
         staged = self._ddir() / "staged" / (report["package_sha256"] + ".bin")
         staged.write_bytes(pkg)
@@ -191,18 +191,18 @@ class OuflexDisplay:
     def _staged(self, d):
         h = str(d.get("package_sha256") or "")
         if len(h) != 64 or any(ch not in "0123456789abcdef" for ch in h):
-            raise ValueError("Valmistele paketti ensin.")
+            raise ValueError("Prepare the package first.")
         f = self._ddir() / "staged" / (h + ".bin")
         if not f.exists():
-            raise ValueError("Valmisteltua pakettia ei löydy.")
+            raise ValueError("The prepared package was not found.")
         data = f.read_bytes()
         if sha(data) != h:
-            raise ValueError("Valmisteltu paketti on muuttunut.")
+            raise ValueError("The prepared package has changed.")
         return data
 
     def _confirm(self, d):
         if d.get("authorized") is not True:
-            raise ValueError("Vahvista toiminto.")
+            raise ValueError("Confirm the action.")
 
     def do_display_stop(self, d):
         """Vendor step 1: stop the platform so the display port is free."""
@@ -224,7 +224,7 @@ class OuflexDisplay:
         """Vendor step 3: send the staged package; display must be in programming mode."""
         self._confirm(d)
         if d.get("programming_mode") is not True:
-            raise ValueError("Laita näyttö ohjelmointitilaan (OK + ESC) ja vahvista.")
+            raise ValueError("Put the display in programming mode (OK + ESC) and confirm.")
         pkg = self._staged(d)
         c = DisplayClient(self.client(d).host, timeout=WRITE_TIMEOUT)
         t0 = time.monotonic()
@@ -241,7 +241,7 @@ class OuflexDisplay:
                      seconds=seconds, platform_started=started)
         self._djournal(entry)
         if status != 0:
-            raise ValueError(f"Näyttö ei hyväksynyt siirtoa (tila {status}). Platform käynnistetty: {started}.")
+            raise ValueError(f"The display did not accept the transfer (status {status}). Platform restarted: {started}.")
         return entry
 
     def do_display_verify(self, d):

@@ -1,105 +1,105 @@
 # Ouflex Engineering Studio · OpenHVAC Service Pro
 
-Studio on paikallinen macOS-moduuli. Käyttöliittymä on suomeksi. [Tekninen selvitys ja kokeet](../../docs/ouman/ouflex/studio/README.md) kuvaavat myös OuflexToolin Wine-ongelmat.
+Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
-## Ohjelmointi versiossa 0.9
+## Programming in version 0.9
 
-**Projektit → Lisää pumpun kesäpysäytys** luo uuden sovelluksen nykyiseen projektiin. Avaa **Testaus**, merkitse ulkolämpötilalle testiarvo 13 ja valitse **Askel** neljästi. Ensimmäinen havainto on ajanhetkellä 0. Kolmen sekunnin viiveen jälkeen pyyntö vaihtuu arvoon 1. Kokeile seuraavaksi arvoja 17, 15 ja 13. Ylärajan ylitys pysäyttää pumpun, välialue säilyttää kesätilan ja alaraja käynnistää uuden viiveen. Pysäytys poistaa testiarvot. Viimeiset näytteet jäävät näkyviin, kunnes nollaat ajon, muokkaat kaaviota tai käynnistät uuden ajon.
+**Projects → Add pump summer stop** creates a new application in the current project. Open **Testing**, set a test value of 13 for the outdoor temperature and choose **Step** four times. The first observation is at time 0. After the three-second delay the request changes to 1. Next, try the values 17, 15 and 13. Going above the high limit stops the pump, the band in between keeps summer mode, and the low limit starts a new delay. Stopping removes the test values. The last samples stay visible until you reset the run, edit the diagram or start a new run.
 
-**Projektit → Lisää PI-säätö ja lämpökäyrä** näyttää esimerkin ulkolämpötilasta menoveden pyyntöön ja venttiilille asti. Esimerkkien luvut on valittu ohjelmistotesteihin. Malli ei kuvaa lämmitysverkoston fyysistä vastetta.
+**Projects → Add PI control and heating curve** shows an example from the outdoor temperature to the supply water request and on to the valve. The numbers in the examples were chosen for software tests. The model does not describe the physical response of a heating network.
 
-**Kaavio** ja **Ohjelma** käsittelevät samaa sovellusta. Napsauta lähtöporttia oikealla ja sen jälkeen haluttua tuloa vasemmalla. **Järjestä** ryhmittelee lohkot riippuvuuksien mukaan. **Monista** säilyttää tulokytkennät ja jättää I/O-sidonnan pois. **Tarkista** avaa virheluettelon. Napsauta riviä siirtyäksesi kyseiseen lohkoon. Puuttuva tulo tai virheelliset rajat estävät simulaation.
+**Diagram** and **Program** work on the same application. Click an output port on the right, then the input you want on the left. **Arrange** groups the blocks by their dependencies. **Duplicate** keeps the input connections and leaves out the I/O binding. **Check** opens the list of errors. Click a row to go to that block. A missing input or invalid limits prevent simulation.
 
-| Toiminto | Näppäimet |
+| Action | Keys |
 | --- | --- |
-| Avaa tekstieditori | ⇧⌘E |
-| Tarkista | ⌘B |
-| Päivitä kaavio tekstieditorista | ⌘↩ |
-| Käynnistä simulaatio | ⌘R |
-| Monista lohko | ⌘D |
-| Kumoa kaavion muutos / tee uudelleen | ⌥⌘Z / ⇧⌥⌘Z |
-| Tallenna versio / vie teksti editorissa | ⌘S |
+| Open the text editor | ⇧⌘E |
+| Check | ⌘B |
+| Update the diagram from the text editor | ⌘↩ |
+| Start the simulation | ⌘R |
+| Duplicate block | ⌘D |
+| Undo / redo a diagram change | ⌥⌘Z / ⇧⌥⌘Z |
+| Save a version / export text in the editor | ⌘S |
 
-### Tekstimuotoinen lohko-ohjelma
+### Block program as text
 
-Avaa tyhjä sovellus ja liitä seuraava esimerkki **Ohjelma**-ikkunaan. Valitse **Päivitä kaavio** ja vahvista muutos. Ensimmäinen laskenta-askel antaa lähtöpyynnöksi 48 %.
+Open an empty application and paste the following example into the **Program** window. Choose **Update diagram** and confirm the change. The first calculation step gives an output request of 48 %.
 
 ```text
-sp = CONST(36)  ["Tavoite","°C"]
-t = SENSOR(34)  ["Menovesi","°C"]
-e = SUB(sp, t)  ["Säätövirhe","K"]
-p = GAIN(e, 24)  ["P-säätö","%"]
-y = OUT(p)  ["Venttiilipyyntö","%"]
+sp = CONST(36)  ["Setpoint","°C"]
+t = SENSOR(34)  ["Supply water","°C"]
+e = SUB(sp, t)  ["Control error","K"]
+p = GAIN(e, 24)  ["P control","%"]
+y = OUT(p)  ["Valve request","%"]
 ```
 
-Jokainen rivi määrittelee yhden lohkon. Tunnus alkaa pienellä kirjaimella ja voi sisältää merkkejä a–z, numeroita ja alaviivoja. Enimmäispituus on 48 merkkiä. Nimi ja yksikkö ovat valinnainen kahden merkkijonon JSON-taulukko. Käytä desimaalipistettä. Lohkot voivat viitata jäljempänä määriteltyihin tunnuksiin. Kiertävät viittaukset hylätään. Korvaa kirjastosta lisätyt kysymysmerkit lähteiden tunnuksilla.
+Each line defines one block. A tag starts with a lower-case letter and may contain the letters a–z, digits and underscores. The maximum length is 48 characters. The name and unit are an optional JSON array of two strings. Use a decimal point. Blocks may refer to tags defined further down. Circular references are rejected. Replace the question marks added from the library with the tags of the sources.
 
-**Päivitä kaavio** korvaa avoimen sovelluksen lohkot. Sama tunnus säilyttää lohkon tunnisteen ja I/O-sidonnan. Tunnuksen vaihto käsitellään poistona ja lisäyksenä. Tarkista esikatselu ennen hyväksymistä. Uudet lohkot käynnistävät automaattisen järjestelyn. Aiemman tilan voi palauttaa kaavion kumoa-painikkeella. Viimeiset 60 muokkausta ovat käytettävissä projektin vaihdokseen tai sulkemiseen asti.
+**Update diagram** replaces the blocks of the open application. The same tag keeps the block's identifier and I/O binding. Changing a tag counts as a removal and an addition. Check the preview before you accept. New blocks trigger automatic arrangement. The earlier state can be restored with the diagram's undo button. The last 60 edits are available until you switch or close the project.
 
-**Vie teksti** kirjoittaa .ohlogic-tiedoston. Se sisältää ohjelmalogiikan, nimet ja yksiköt. Käytä **Versiot → Vie varmuuskopio** säilyttääksesi myös sijainnit, I/O-määritykset ja CSV-viitteet. CSV-merkintä toimii vain alkuperäisen tuodun lohkon yhteydessä. Studion oma kieli suoritetaan Macilla. Se ei tuota valmistajan .flprj-tiedostoa eikä lataa ohjelmaa säätimeen.
+**Export text** writes an .ohlogic file. It contains the program logic, names and units. Use **Versions → Export backup** to keep the positions, I/O definitions and CSV references as well. A CSV reference works only with the original imported block. Studio's own language runs on the Mac. It does not produce the manufacturer's .flprj file and does not load the program into the controller.
 
-| Lohko | Laskenta |
+| Block | Calculation |
 | --- | --- |
-| SENSOR(keskiarvo), CONST(arvo) | Vaihteleva mittaus tai vakio. Testiarvo korvaa kumman tahansa. |
-| ADD(a,b), SUB(a,b), MUL(a,b), DIV(a,b) | Summa, erotus, tulo ja osamäärä. Nollalla jako pysäyttää simuloinnin. |
-| GAIN(a,kerroin), MIN(a,b), MAX(a,b) | Vahvistus ja kahden tulon minimi tai maksimi. |
-| LIMIT(a,ala,ylä), OUT(a) | Rajaus annettuun väliin tai välille 0–100 %. |
-| GT(a,b), ALARM(a,raja) | Tiukka suurempi kuin -vertailu. ALARM kirjaa tilanvaihdot. |
-| AND(a,b), OR(a,b), NOT(a) | Nolla on epätosi. Tulos on 0 tai 1. |
-| SEL(ehto,tosi,epätosi) | Valitsee tulon ehdon mukaan. Kaikki lähdelohkot lasketaan joka askeleella. |
-| HYST(a,ala,ylä) | Alkaa pois päältä. Kytkeytyy ylärajalla ja vapautuu alarajalla. |
-| TON(a,viive) | Vetohidastus 0–86 400 kokonaista sekuntia. Nollatulo katkaisee pyynnön heti. |
-| PI(virhe,Kp,Ki) | Lähtö 0–100 %. Integraali alkaa nollasta. Askel on 1 s. Rajan ylittävää integraalin kasvua samaan suuntaan ei tallenneta. |
+| SENSOR(mean), CONST(value) | Varying measurement or a constant. A test value replaces either. |
+| ADD(a,b), SUB(a,b), MUL(a,b), DIV(a,b) | Sum, difference, product and quotient. Division by zero stops the simulation. |
+| GAIN(a,factor), MIN(a,b), MAX(a,b) | Gain, and the minimum or maximum of two inputs. |
+| LIMIT(a,low,high), OUT(a) | Limit to the given range, or to 0–100 %. |
+| GT(a,b), ALARM(a,limit) | Strict greater-than comparison. ALARM records state changes. |
+| AND(a,b), OR(a,b), NOT(a) | Zero is false. The result is 0 or 1. |
+| SEL(condition,true,false) | Selects an input by the condition. All source blocks are calculated on every step. |
+| HYST(a,low,high) | Starts off. Switches on at the high limit and releases at the low limit. |
+| TON(a,delay) | On delay of 0–86,400 whole seconds. A zero input drops the request at once. |
+| PI(error,Kp,Ki) | Output 0–100 %. The integral starts from zero. The step is 1 s. Integral growth past the limit in the same direction is not stored. |
 
-### Pistekirjasto ja yhteydet
+### Point library and connections
 
-Valitse täsmälleen oikea malli ja sovellusversio. Haku toimii nimellä, ryhmällä, teknisellä tunnuksella tai nollapohjaisella osoitteella. **Lisää mittaus kaavioon** lisää paikallisen mittauslohkon ja sen lukumäärityksen. Samassa sovelluksessa voi käyttää yhden profiilin kirjastopisteitä. Käsin muutettu lukumääritys irtoaa profiilista. Simulointi käyttää paikallisia arvoja. **I/O ja trendit** lukee vain sidotut pisteet Modbus TCP -yhteydestä. Se ei syötä niitä simulaatioon.
+Choose exactly the right model and application version. Search works by name, group, technical tag or zero-based address. **Add measurement to diagram** adds a local measurement block and its read definition. One application can use library points from a single profile. A read definition edited by hand detaches from the profile. Simulation uses local values. **I/O and trends** reads only the bound points over Modbus TCP. It does not feed them into the simulation.
 
-Mukana ovat A203 2.0.2, S203 3.0.10, C203 3.0.10 ja EH-203 1.22–1.x / 2.x -osajoukot. Tähän koontiin lisättiin myös 707 numeerista pistettä C203 1.5.4 -kartasta. Kalenterilohkot ja bittimaskit on jätetty tästä kirjastosta pois. Luetteloidut tilakoodit näytetään lukuarvoina. Tarkista piirin käyttötila ja anturiviat erikseen säätimeltä. C203 1.5.4:n ja 3.0.10:n osoitteet ja sanapituudet eroavat toisistaan. Yhteys edellyttää TCP-päätepistettä tai soveltuvaa yhdyskäytävää. Suora USB-sarjaliikenne kuuluu erilliseen C203-sovellukseen.
+Included are the A203 2.0.2, S203 3.0.10, C203 3.0.10 and EH-203 1.22–1.x / 2.x subsets. This build also adds 707 numeric points from the C203 1.5.4 map. Calendar blocks and bit masks are left out of this library. Enumerated state codes are shown as numbers. Check the circuit's operating mode and sensor faults separately on the controller. The addresses and word lengths of C203 1.5.4 and 3.0.10 differ. A connection needs a TCP endpoint or a suitable gateway. Direct USB serial traffic belongs to the separate C203 application.
 
 
-## Kokeile ilman säädintä
+## Try it without a controller
 
-1. Avaa **OpenHVAC Service Pro Studio**. Studio avaa uusimman projektin tai kuuden lohkon lämmitysesimerkin. Voit avata sen uudelleen valikosta **Projektit → Lämmitysesimerkki**.
-2. Valitse **Simuloi**. Katso mittausta ja venttiilipyyntöä kaaviossa. **I/O ja trendit** näyttää valitun pisteen kuvaajan. **Hälytykset** näyttää esimerkin ylärajan ylityksen ja poistumisen.
-3. Valitse **Pysäytä**. Muuta Tavoite-lohkon paikallista arvoa, siirrä lohkoa vetämällä ja valitse **Tallenna**. Käynnistä simulaatio uudelleen.
-4. **Huolto** avaa tutun huoltoikkunan samassa sovelluksessa. Sen yläpalkista pääsee takaisin Studioon. Huoltoikkuna käyttää vanhan ohjelman omia toimintoja ja datahakemistoa. Se voi sisältää myös kirjoitustoimintoja. Älä käytä alkuperäistä ja tätä kopiota rinnakkain samaan huoltokohteeseen.
+1. Open **OpenHVAC Service Pro Studio**. Studio opens the latest project or the six-block heating example. You can open it again from **Projects → Heating example**.
+2. Choose **Simulate**. Watch the measurement and the valve request in the diagram. **I/O and trends** shows a chart of the selected point. **Alarms** shows the example's high-limit alarm being raised and cleared.
+3. Choose **Stop**. Change the local value of the Setpoint block, drag a block to move it and choose **Save**. Start the simulation again.
+4. **Service** opens the familiar service window in the same app. Its top bar leads back to Studio. The service window uses the old program's own functions and data folder. It may also contain write functions. Do not use the original and this copy side by side on the same site.
 
-### Oma kaavio ja kytkentätiedosto
+### Your own diagram and connection file
 
-Luo projekti **Projektit**-valikosta. Lisää sovelluksia sivupalkin pluspainikkeella. Nimeä projekti ja valittu sovellus **Versiot**-näkymässä. Lisää kaavioon lohkoja, valitse vastaanottava lohko ja valitse kullekin tulolle lähde oikealta. Valinta **Vapaa** irrottaa tulon. Takaisinkytkentää ei hyväksytä.
+Create a project from the **Projects** menu. Add applications with the plus button in the sidebar. Name the project and the selected application in the **Versions** view. Add blocks to the diagram, choose the receiving block and pick a source for each input on the right. **Unconnected** detaches the input. Feedback loops are not accepted.
 
-**Tuo kytkentä-CSV** luo erillisen projektin. Käytä Open-HVACin [yhdeksän sarakkeen tiedostoa](../../docs/ouman/ouflex/offline/README.md). Kokeile [synteettistä esimerkkiä](example.csv). Tarkista sarakejärjestys, koska otsikoiden kieli voi vaihdella. Sama objekti-, ominaisuus- ja indeksikolmikko liittää portteja toisiinsa. Katkoviiva merkitsee jaettua viitettä, nuoli itse määriteltyä suuntaa. Nollanumeroinen objekti säilyy porttitiedoissa ilman kytkentää. Portin tiedoista voi siirtyä myös toiseen sovellukseen. Haku toimii nimellä, portilla tai viitteellä.
+**Import connection CSV** creates a separate project. Use Open-HVAC's [nine-column file](../../docs/ouman/ouflex/offline/README.md). Try the [synthetic example](example.csv). Check the column order, because the language of the headers can vary. The same object, property and index triple links ports together. A dashed line marks a shared reference, an arrow a direction you defined yourself. An object numbered zero stays in the port details without a connection. From the port details you can also jump to another application. Search works by name, port or reference.
 
-CSV-lohkossa näkyy lähteen kuvaus. Sen suoritettavaa toimintaa tai Modbus-osoitetta ei päätellä. CSV-tuonti edellyttää UTF-8-koodausta ja pilkkua erottimena. Tiedostoraja on 4 Mt, enintään 15 000 porttia ja 1 500 lohkoa.
+A CSV block shows the source's description. Its executable function and Modbus address are not inferred. CSV import requires UTF-8 encoding and a comma as the separator. The file limit is 4 MB, at most 15,000 ports and 1,500 blocks.
 
-### Simulaation rajat
+### Simulation limits
 
-Paikallinen malli laskee kytkennät sekunnin välein riippuvuusjärjestyksessä. Mittaus vaihtelee sinimuotoisesti ±2 yksikköä keskiarvon ympärillä. Asetusarvo on vakio, erotus on A − B ja vahvistus kertoo tulon paikallisella kertoimella. Lähtö rajoittuu välille 0–100 %. Hälytys aktivoituu ylärajan ylittyessä. Puuttuva tulo estää käynnistyksen. Simulaatiossa ei ole laiteyhteyttä, fyysistä toimilaitetta tai valmistajan PID-mallia. CSV-lohkoille ei luoda keksittyjä tuloksia.
+The local model calculates the connections once a second in dependency order. A measurement varies sinusoidally ±2 units around its mean. A setpoint is constant, a difference is A − B and a gain multiplies the input by its local factor. An output is limited to 0–100 %. An alarm activates when the high limit is exceeded. A missing input prevents starting. The simulation has no device connection, no physical actuator and no manufacturer PID model. No invented results are created for CSV blocks.
 
-![Simuloidun menoveden trendi](../../docs/ouman/ouflex/studio/trend.png)
+![Trend of the simulated supply water](../../docs/ouman/ouflex/studio/trend.png)
 
-### Seuranta ja lokit
+### Monitoring and logs
 
-1. Tarkista kunkin pisteen tiedot kohteen omasta Modbus-kartasta. Valitse kaaviossa **Seuraa I/O-pistettä**, lukufunktio ja **nollapohjainen** osoite. FC01 ja FC02 lukevat bittiä. FC03 ja FC04 lukevat yhden rekisterin tai kaksi peräkkäistä rekisteriä I32/U32-arvolle, ylempi sana ensin. Valitse etumerkki ja jakaja tai kokeellinen EK1-hälytyssana.
-2. Syötä IP-osoite, portti ja yksikkötunnus kohtaan **I/O ja trendit**. Käynnistä vain luvallisessa kohteessa ja vahvista lukeminen erikseen. Kohdetta ei tallenneta projektitiedostoon. Aktiivisessa sovelluksessa voi olla 1–64 seurattavaa pistettä.
-3. Uusi kierros alkaa kolme sekuntia edellisen päätyttyä. Lukukierroksen aikabudjetti on 2,5 s. Virhe merkitsee pisteen epäonnistuneeksi ja katkaisee sen trendiviivan. Lyhyet muutokset voivat jäädä havaitsematta. Kyseessä on näytteistävä seuranta.
-4. **Vie trendi** tallentaa valitun pisteen enintään 300 viimeistä onnistunutta näytettä. CSV sisältää UTC-ajan, lähdetyypin, lohkon tunnisteen, jakson ja arvon. Uusi seuranta tai simulaatio aloittaa uuden sarjan.
-5. Ylärajalohkon sidonta vertaa luettua arvoa sen paikalliseen rajaan. EK1-sidonnassa tilan määrää hälytyssanan aktiivisuus, mukana näytetään prioriteetti ja ryhmä. Hälytyshistoria säilyttää projektin 500 uusinta tapahtumaa lähdetietoineen. Ensimmäinen aktiivinen havainto kirjataan. Aika tulee Macilta. **Tuo EK1-viestiloki** näyttää paikallisen `msgdata.dat`-tiedoston erillisenä esikatseluna tallennuspaikkojen järjestyksessä. Kuittausta ei lähetetä.
+1. Check the details of each point in the site's own Modbus map. In the diagram, choose **Monitor an I/O point**, the read function and the **zero-based** address. FC01 and FC02 read bits. FC03 and FC04 read one register, or two consecutive registers for an I32/U32 value, high word first. Choose the sign and divisor, or the experimental EK1 alarm word.
+2. Enter the IP address, port and unit ID under **I/O and trends**. Start only on a site you are allowed to use, and confirm reading separately. The target is not saved in the project file. The active application can have 1–64 monitored points.
+3. A new round starts three seconds after the previous one ends. The time budget of a read round is 2.5 s. An error marks the point as failed and breaks its trend line. Short changes can be missed. This is sampled monitoring.
+4. **Export trend** saves at most the last 300 successful samples of the selected point. The CSV contains the UTC time, source type, block identifier, period and value. A new monitoring session or simulation starts a new series.
+5. A binding on a high-limit block compares the value read with its local limit. With an EK1 binding the state follows the activity of the alarm word, and the priority and group are shown with it. The alarm history keeps the project's 500 latest events with their source details. The first active observation is recorded. The time comes from the Mac. **Import EK1 message log** shows a local `msgdata.dat` file as a separate preview, in the order of its storage slots. No acknowledgement is sent.
 
-### Tallennus ja palautus
+### Saving and restoring
 
-**Tallenna** (⌘S) luo uuden tilannekuvan. Muuttunut luonnos tallennetaan myös projektia vaihdettaessa ja normaalisti lopetettaessa. **Versiot** vertaa valittua tilannekuvaa luonnokseen. Palautuksessa tallennetaan ensin luonnos ja sitten palautettu tila uutena versiona. Palautus koskee ainoastaan paikallista projektia.
+**Save** (⌘S) creates a new snapshot. A changed draft is also saved when you switch projects and when you quit normally. **Versions** compares the selected snapshot with the draft. A restore first saves the draft and then the restored state as a new version. A restore affects only the local project.
 
-**Vie varmuuskopio** tuottaa yhden version `.ohstudio`-tiedoston (JSON, versio 1, enintään 16 Mt). **Avaa varmuuskopio** antaa sille uuden projektitunnisteen. Kopio sisältää kaavion, portit ja pistemääritykset. Tapahtumaloki, aiemmat versiot ja trendit eivät sisälly siihen. Ensimmäinen käynnistys kopioi aiemman historian uuteen kansioon `~/Library/Application Support/OpenHVAC Service Pro/Engineering Studio 0.9/`. Sen jälkeen 0.8:n ja 0.9:n projektit kehittyvät erikseen. Vanha versio ei osaa avata kaikkia uusia lohkotyyppejä. Suojaa se kuten muutkin kohdekohtaiset tiedot.
+**Export backup** produces a single-version `.ohstudio` file (JSON, version 1, at most 16 MB). **Open backup** gives it a new project identifier. The copy contains the diagram, the ports and the point definitions. The event log, earlier versions and trends are not included. The first start copies the earlier history into the new folder `~/Library/Application Support/OpenHVAC Service Pro/Engineering Studio 0.9/`. After that, the 0.8 and 0.9 projects evolve separately. The old version cannot open all the new block types. Projects saved with Finnish block names by earlier builds still open. Protect the folder like any other site-specific data.
 
-### Alkuperäinen OuflexTool
+### The original OuflexTool
 
-Avaa **OuflexTool** ja valitse tarvittaessa Wine, Wine-ympäristö sekä asennetun ohjelman `ProjectManager.exe`. Tunnistus hakee tavanomaiset Ouman-hakemistot Studion omasta ympäristöstä ja `~/.wine`-kansiosta. Se tarkistaa tiedostojen sijainnin ja mukana olevia tiedostoja. Tarkista itse ohjelman alkuperä ja lisenssi. **Avaa .flprj** pyytää Wineä käyttämään kyseiseen tiedostopäätteeseen liitettyä ohjelmaa. Kumpikin toiminto vaatii käyttäjän vahvistuksen. Käytä vain luotettavia projekteja. OuflexToolin Windows-asennus ei valmistunut testatulla M1-Macilla.
+Open **OuflexTool** and, if needed, choose Wine, the Wine prefix and the installed program's `ProjectManager.exe`. Detection looks in the usual Ouman folders of Studio's own prefix and of `~/.wine`. It checks where the files are and some of the files that come with the program. Check the program's origin and licence yourself. **Open .flprj** asks Wine to use the program associated with that file extension. Both actions need the user's confirmation. Use only trusted projects. The Windows installation of OuflexTool did not complete on the tested M1 Mac.
 
-## Paikallinen kokoaminen ja testit
+## Local build and tests
 
-Käytä omaa Service Pro 0.8 -sovellusta, jossa ovat `Service/launch.py`, Ouflex-moduuli, kuvake ja Python 3.12. GitHubin päähaara ei sisällä tätä paikallista ajonaikaista pakettia. Kokoonpano testattiin macOS 27.2:ssa Swift 6.4.4:llä. Tyhjä kohdepolku on pakollinen.
+Use your own Service Pro 0.8 app, which contains `Service/launch.py`, the Ouflex module, the icon and Python 3.12. The main branch on GitHub does not contain this local runtime package. The build was tested on macOS 27.2 with Swift 6.4.4. The target path must be empty.
 
 ```sh
 tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "dist/Studio.app" \
@@ -107,6 +107,6 @@ tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app
 tools/service_pro/test_studio.sh "dist/Studio.app"
 ```
 
-Kolmas argumentti on valinnainen. Ilman sitä pistekirjastossa on 42 pistettä. Rakentaja kokoaa uuden paikallisesti allekirjoitetun sovelluksen. Lähteen Service-hakemisto voi sisältää kohdekohtaisia tietoja. Pidä koottu sovellus yksityisenä. Windows-asennusohjelma, Wine, lisenssit ja valmistajan komponenttikirjasto eivät kuulu lähdekoodiin tai rakennusvaiheeseen.
+The third argument is optional. Without it the point library has 42 points. The builder assembles a new, locally signed app. The source Service folder may contain site-specific data. Keep the built app private. The Windows installer, Wine, the licences and the manufacturer's component library are not part of the source code or the build.
 
-`macos/OpenHVACApp.swift` perustuu Open-HVACin haaraan `feature/service-pro-v05`, muutokseen `2dc239a`. Studio näyttää natiivin SwiftUI-ikkunan. Vanha Python- ja WebKit-palvelu käynnistyy vasta huoltoikkunan avauksesta. Studio käyttää saman Python-ajoympäristön erillisiä lyhytikäisiä prosesseja. Kysely ja vastaus kulkevat JSON-muodossa vakiovirroissa. Studio ei avaa HTTP-palvelinta.
+`macos/OpenHVACApp.swift` is based on Open-HVAC's `feature/service-pro-v05` branch, commit `2dc239a`. Studio shows a native SwiftUI window. The old Python and WebKit service starts only when the service window is opened. Studio uses separate short-lived processes of the same Python runtime. Requests and replies pass as JSON over the standard streams. Studio does not open an HTTP server.

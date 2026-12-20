@@ -165,7 +165,7 @@ class Tool(unittest.TestCase):
         self.assertTrue(d["mapped"])
         self.assertEqual(d["counts"]["names"], 1)
         rows = self.tool.handle("values", {"group": "io"})["rows"]
-        self.assertEqual(rows[0]["text"], "-7,5 °C")
+        self.assertEqual(rows[0]["text"], "-7.5 °C")
         manual = self.tool.handle("values", {"group": "manual"})["rows"]
         self.assertEqual(manual[0]["text"], "Automaatti")
         self.dev.values[(22, 85)] = (8, 45.25)

@@ -25,7 +25,7 @@ struct Mapping: Codable, Equatable {
     var property: Int?
 
     static let transports: [(id: String, name: String)] = [
-        ("modbus", "Modbus TCP"), ("ouflex", "Ouflex · verkko (RPC)"),
+        ("modbus", "Modbus TCP"), ("ouflex", "Ouflex · network (RPC)"),
         ("ouflexc", "C203 / S203 · USB"), ("eh800", "EH-800 · USB")
     ]
     static let eh800Secret = [401, 402, 405]
@@ -44,7 +44,7 @@ struct Mapping: Codable, Equatable {
         switch transport {
         case "ouflex": return "Ouflex RPC · \(reference)" + scale
         case "ouflexc": return "USB 203 · \(reference)" + scale
-        case "eh800": return "EH-800 USB · " + (property.map { "parametri \($0)" } ?? "mittaus \(address + 1)") + scale
+        case "eh800": return "EH-800 USB · " + (property.map { "parameter \($0)" } ?? "measurement \(address + 1)") + scale
         default: return "FC0\(function) · \(address) · \(format) / \(divisor.formatted())"
         }
     }
@@ -92,32 +92,51 @@ struct Mapping: Codable, Equatable {
 }
 
 enum BlockType: String, Codable, CaseIterable {
-    case sensor = "Mittaus", target = "Asetusarvo", difference = "Erotus"
-    case gain = "Vahvistus", output = "Lähtö", alarm = "Yläraja", imported = "CSV-lohko"
+    case sensor = "Sensor", target = "Setpoint", difference = "Difference"
+    case gain = "Gain", output = "Output", alarm = "High limit", imported = "CSV block"
 
-    case sum = "Summa", product = "Tulo", divide = "Jakolasku", minimum = "Minimi", maximum = "Maksimi"
-    case greater = "Suurempi kuin", and = "JA", or = "TAI", not = "EI", select = "Valinta"
-    case clamp = "Rajaus", hysteresis = "Hystereesi", delay = "Vetohidastus", pi = "PI-säädin"
+    case sum = "Sum", product = "Product", divide = "Divide", minimum = "Minimum", maximum = "Maximum"
+    case greater = "Greater than", and = "AND", or = "OR", not = "NOT", select = "Select"
+    case clamp = "Limit", hysteresis = "Hysteresis", delay = "On delay", pi = "PI controller"
+
+    /// Type names saved by Studio 0.9–0.11, whose interface was Finnish. Older projects still open.
+    static let legacy: [String: Self] = [
+        "Mittaus": .sensor, "Asetusarvo": .target, "Erotus": .difference, "Vahvistus": .gain,
+        "Lähtö": .output, "Yläraja": .alarm, "CSV-lohko": .imported, "Summa": .sum, "Tulo": .product,
+        "Jakolasku": .divide, "Minimi": .minimum, "Maksimi": .maximum, "Suurempi kuin": .greater,
+        "JA": .and, "TAI": .or, "EI": .not, "Valinta": .select, "Rajaus": .clamp,
+        "Hystereesi": .hysteresis, "Vetohidastus": .delay, "PI-säädin": .pi
+    ]
+    /// Input port names saved by Studio 0.9–0.11.
+    static let legacyPorts = ["Tulo": "Input", "Ehto": "Condition", "Tosi": "True", "Epätosi": "False", "Virhe": "Error"]
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let kind = Self(rawValue: raw) ?? Self.legacy[raw] else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown block type \(raw)"))
+        }
+        self = kind
+    }
 
     var inputs: [String] {
         switch self {
         case .sensor, .target, .imported: return []
         case .difference: return ["A (+)", "B (−)"]
         case .sum, .product, .divide, .minimum, .maximum, .greater, .and, .or: return ["A", "B"]
-        case .select: return ["Ehto", "Tosi", "Epätosi"]
-        case .pi: return ["Virhe"]
-        default: return ["Tulo"]
+        case .select: return ["Condition", "True", "False"]
+        case .pi: return ["Error"]
+        default: return ["Input"]
         }
     }
 
     var parameters: [String] {
         switch self {
-        case .sensor: return ["Keskiarvo"]
-        case .target: return ["Arvo"]
-        case .alarm: return ["Hälytysraja"]
-        case .gain: return ["Kerroin"]
-        case .delay: return ["Viive (s)"]
-        case .clamp, .hysteresis: return ["Alaraja", "Yläraja"]
+        case .sensor: return ["Mean"]
+        case .target: return ["Value"]
+        case .alarm: return ["Alarm limit"]
+        case .gain: return ["Factor"]
+        case .delay: return ["Delay (s)"]
+        case .clamp, .hysteresis: return ["Low limit", "High limit"]
         case .pi: return ["Kp", "Ki (1/s)"]
         default: return []
         }
@@ -151,27 +170,27 @@ enum BlockType: String, Codable, CaseIterable {
 
     var hint: String {
         switch self {
-        case .sensor: return "Mittaus vaihtelee ±2 keskiarvon ympärillä."
-        case .target: return "Paikallinen vakio tai tavoitearvo."
+        case .sensor: return "The measurement varies ±2 around the mean."
+        case .target: return "Local constant or setpoint."
         case .difference: return "A − B"
-        case .gain: return "Tulo × kerroin"
-        case .output: return "Rajaa pyynnön välille 0–100 %."
-        case .alarm: return "Hälyttää, kun tulo ylittää rajan."
+        case .gain: return "Input × factor"
+        case .output: return "Limits the request to 0–100 %."
+        case .alarm: return "Alarms when the input exceeds the limit."
         case .sum: return "A + B"
         case .product: return "A × B"
-        case .divide: return "A / B. Nollalla jako pysäyttää ajon."
-        case .minimum: return "Pienempi arvoista A ja B."
-        case .maximum: return "Suurempi arvoista A ja B."
-        case .greater: return "A > B tuottaa arvon 1, muuten 0."
-        case .and: return "Molemmat tulot poikkeavat nollasta."
-        case .or: return "Ainakin yksi tulo poikkeaa nollasta."
-        case .not: return "1, kun tulo on nolla."
-        case .select: return "Nollasta poikkeava ehto valitsee Tosi-tulon."
-        case .clamp: return "Rajaa arvon ala- ja ylärajan väliin."
-        case .hysteresis: return "Ylärajalla päälle, alarajalla pois. Alussa pois."
-        case .delay: return "Kytkeytyy viiveen jälkeen. Nollatulo nollaa ajastimen."
-        case .pi: return "PI, 1 s askel, lähtö 0–100 %, integroinnin rajoitus."
-        case .imported: return "CSV-viite ilman laskentalogiikkaa."
+        case .divide: return "A / B. Division by zero stops the run."
+        case .minimum: return "The smaller of A and B."
+        case .maximum: return "The larger of A and B."
+        case .greater: return "1 when A > B, otherwise 0."
+        case .and: return "Both inputs are non-zero."
+        case .or: return "At least one input is non-zero."
+        case .not: return "1 when the input is zero."
+        case .select: return "A non-zero condition selects the True input."
+        case .clamp: return "Limits the value between the low and high limits."
+        case .hysteresis: return "On at the high limit, off at the low limit. Starts off."
+        case .delay: return "Switches on after the delay. A zero input resets the timer."
+        case .pi: return "PI, 1 s step, output 0–100 %, anti-windup."
+        case .imported: return "CSV reference without calculation logic."
         }
     }
 
@@ -199,10 +218,10 @@ enum BlockType: String, Codable, CaseIterable {
     }
 
     static let groups: [(String, [Self])] = [
-        ("Pisteet", [.sensor, .target, .output, .alarm]),
-        ("Säätö", [.pi, .hysteresis, .delay, .clamp, .gain]),
-        ("Laskenta", [.sum, .difference, .product, .divide, .minimum, .maximum]),
-        ("Logiikka", [.greater, .and, .or, .not, .select])
+        ("Points", [.sensor, .target, .output, .alarm]),
+        ("Control", [.pi, .hysteresis, .delay, .clamp, .gain]),
+        ("Arithmetic", [.sum, .difference, .product, .divide, .minimum, .maximum]),
+        ("Logic", [.greater, .and, .or, .not, .select])
     ]
 }
 
@@ -224,13 +243,13 @@ struct Block: Identifiable, Codable, Equatable {
     var arguments: [Double] { Array([parameter, upper].prefix(kind.parameters.count)) }
 
     var parameterError: String? {
-        if !parameter.isFinite || !upper.isFinite { return "Arvon on oltava äärellinen." }
+        if !parameter.isFinite || !upper.isFinite { return "The value must be finite." }
         switch kind {
         case .clamp, .hysteresis:
-            if parameter >= upper { return "Alarajan on oltava ylärajaa pienempi." }
+            if parameter >= upper { return "The low limit must be below the high limit." }
         case .delay:
             if !(0...86400).contains(parameter) || parameter.rounded() != parameter {
-                return "Anna viive kokonaisina sekunteina väliltä 0–86 400."
+                return "Enter the delay in whole seconds, 0–86,400."
             }
         default: break
         }
@@ -265,7 +284,7 @@ struct Diagram: Identifiable, Codable, Equatable {
         for b in blocks {
             guard byID[b.id]?.count == 1, b.inputs.allSatisfy({
                 b.kind.inputs.contains($0.key) && byID[$0.value] != nil
-            }) else { throw StudioError("Virheellinen lohkotunnus tai kytkentä.") }
+            }) else { throw StudioError("Invalid block ID or connection.") }
             pending[b.id] = b.inputs.count
             if b.inputs.isEmpty { queue.append(b) }
             for id in b.inputs.values { destinations[id, default: []].append(b.id) }
@@ -278,7 +297,7 @@ struct Diagram: Identifiable, Codable, Equatable {
             }
             i += 1
         }
-        guard queue.count == blocks.count else { throw StudioError("Takaisinkytkentää ei voi simuloida.") }
+        guard queue.count == blocks.count else { throw StudioError("A feedback loop cannot be simulated.") }
         return queue
     }
 
@@ -295,18 +314,18 @@ struct StudioProject: Identifiable, Codable, Equatable {
     var diagrams: [Diagram]
 
     static func demo() -> Self {
-        let t = Block(name: "Menovesi", kind: .sensor, x: 32, y: 212, unit: "°C", parameter: 34)
-        let sp = Block(name: "Tavoite", kind: .target, x: 32, y: 54, unit: "°C", parameter: 36)
-        let d = Block(name: "Säätövirhe", kind: .difference, x: 288, y: 54, unit: "K",
+        let t = Block(name: "Supply water", kind: .sensor, x: 32, y: 212, unit: "°C", parameter: 34)
+        let sp = Block(name: "Setpoint", kind: .target, x: 32, y: 54, unit: "°C", parameter: 36)
+        let d = Block(name: "Control error", kind: .difference, x: 288, y: 54, unit: "K",
                       inputs: ["A (+)": sp.id, "B (−)": t.id])
-        let p = Block(name: "P-säätö", kind: .gain, x: 544, y: 54, unit: "%", parameter: 24,
-                      inputs: ["Tulo": d.id])
-        let valve = Block(name: "Venttiilipyyntö", kind: .output, x: 544, y: 262, unit: "%",
-                          inputs: ["Tulo": p.id])
-        let high = Block(name: "Lämpötila korkea", kind: .alarm, x: 288, y: 262, parameter: 35,
-                         inputs: ["Tulo": t.id])
-        return Self(name: "Lämmitys · esimerkki", diagrams: [
-            Diagram(name: "Lämmityspiiri 1", blocks: [sp, t, d, p, valve, high])
+        let p = Block(name: "P control", kind: .gain, x: 544, y: 54, unit: "%", parameter: 24,
+                      inputs: ["Input": d.id])
+        let valve = Block(name: "Valve request", kind: .output, x: 544, y: 262, unit: "%",
+                          inputs: ["Input": p.id])
+        let high = Block(name: "Temperature high", kind: .alarm, x: 288, y: 262, parameter: 35,
+                         inputs: ["Input": t.id])
+        return Self(name: "Heating · example", diagrams: [
+            Diagram(name: "Heating circuit 1", blocks: [sp, t, d, p, valve, high])
         ])
     }
 
@@ -323,25 +342,39 @@ struct StudioProject: Identifiable, Codable, Equatable {
     }
 
     func validated() throws -> Self {
+        var project = self
+        for d in project.diagrams.indices {
+            for b in project.diagrams[d].blocks.indices {
+                let inputs = project.diagrams[d].blocks[b].inputs
+                if inputs.keys.contains(where: { BlockType.legacyPorts[$0] != nil }) {
+                    project.diagrams[d].blocks[b].inputs = Dictionary(
+                        inputs.map { (BlockType.legacyPorts[$0.key] ?? $0.key, $0.value) }, uniquingKeysWith: { a, _ in a })
+                }
+            }
+        }
+        return try project.checked()
+    }
+
+    private func checked() throws -> Self {
         let blocks = diagrams.flatMap(\.blocks)
         guard schema == 1, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               (1...1500).contains(diagrams.count), Set(diagrams.map(\.id)).count == diagrams.count,
               blocks.count <= 1500, Set(blocks.map(\.id)).count == blocks.count,
               blocks.reduce(0, { $0 + $1.pins.count }) <= 15000 else {
-            throw StudioError("Tarkista projektin nimi, koko, tunnisteet ja tiedostoversio.")
+            throw StudioError("Check the project name, size, IDs and file version.")
         }
         for diagram in diagrams {
             _ = try diagram.ordered()
             let tags = diagram.blocks.compactMap(\.tag)
             guard tags.allSatisfy(Logic.validTag), Set(tags).count == tags.count else {
-                throw StudioError("Tarkista sovelluksen lohkotunnukset.")
+                throw StudioError("Check the application's block tags.")
             }
-            guard !diagram.name.isEmpty else { throw StudioError("Anna sovellukselle nimi.") }
+            guard !diagram.name.isEmpty else { throw StudioError("Name the application.") }
             for b in diagram.blocks {
                 guard !b.name.isEmpty, (0...100000).contains(b.x), (0...100000).contains(b.y),
-                      b.parameter.isFinite, b.upper.isFinite else { throw StudioError("Tarkista lohkon nimi, sijainti ja arvo.") }
+                      b.parameter.isFinite, b.upper.isFinite else { throw StudioError("Check the block's name, position and value.") }
                 if let m = b.mapping, !m.valid {
-                    throw StudioError("Tarkista I/O-määritys · \(b.name)")
+                    throw StudioError("Check the I/O mapping · \(b.name)")
                 }
             }
         }

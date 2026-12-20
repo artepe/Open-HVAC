@@ -20,135 +20,135 @@ from pathlib import Path
 from drivers.ouman.eh800 import OumanUSB, TEXT_OK
 import ouman_image
 
-# Measurement row labels (order as the device prints them), Finnish.
+# Measurement row labels (order as the device prints them).
 MEAS_NAMES = [
-    "L1 laskettu menovesi", "Mittaus 2", "Mittaus 3", "Mittaus 4", "Mittaus 5",
-    "Mittaus 6", "L1 laskettu menovesi 2", "Mittaus 8", "L1 menovesi",
-    "Ulkolämpötila", "Ulkolämpötila (suodatettu)", "Mittaus 12", "Mittaus 13",
-    "Mittaus 14", "L1 venttiilin laskettu asento", "L1 venttiilin asento",
-    "Mittaus 17", "Mittaus 18", "Mittaus 19", "Mittaus 20",
-    "Viivästetty ulkolämpötila", "Mittaus 22", "Mittaus 23", "Mittaus 24",
-    "Mittaus 25", "Mittaus 26", "Mittaus 27", "Digitaalitulo",
+    "L1 calculated supply target", "Measurement 2", "Measurement 3", "Measurement 4", "Measurement 5",
+    "Measurement 6", "L1 calculated supply target 2", "Measurement 8", "L1 supply water temperature",
+    "Outdoor temperature", "Outdoor temperature adjusted", "Measurement 12", "Measurement 13",
+    "Measurement 14", "L1 valve calculated position", "L1 valve position",
+    "Measurement 17", "Measurement 18", "Measurement 19", "Measurement 20",
+    "Delayed outdoor temperature", "Measurement 22", "Measurement 23", "Measurement 24",
+    "Measurement 25", "Measurement 26", "Measurement 27", "Digital input",
 ]
 
 # Display names the controller lets you change with SET PROPERTY (docs/EH800B_USB_PROTOCOL.md).
 # 401/402 (web user name and password) and 405 (web port) are deliberately left out.
 TEXT_PROPS = {
-    131: "L1-piirin nimi", 218: "L2-piirin nimi",
-    9: "Mittauksen nimi", 10: "Mittauksen nimi", 354: "Mittauksen nimi", 355: "Mittauksen nimi",
-    358: "Mittauksen nimi", 359: "Mittauksen nimi", 360: "Mittauksen nimi",
-    420: "Väylämittauksen nimi", 28: "Hälytyksen nimi", 383: "Hälytyksen nimi",
-    51: "Asetusvalikon nimi",
+    131: "L1 circuit name", 218: "L2 circuit name",
+    9: "Measurement name", 10: "Measurement name", 354: "Measurement name", 355: "Measurement name",
+    358: "Measurement name", 359: "Measurement name", 360: "Measurement name",
+    420: "Bus measurement name", 28: "Alarm name", 383: "Alarm name",
+    51: "Settings menu name",
 }
 IMAGE_RE = re.compile(r"^[A-Za-z0-9_\-]{1,24}\.bmp$")
 
-# Friendly labels for the common service parameters (raw_name -> Finnish label).
+# Friendly labels for the common service parameters (raw_name -> label).
 FRIENDLY = {
-    "KOTONA_POISSA_KYTKIN_KAYTOSSA": "Kotona/poissa-kytkin käytössä",
-    "KIELI": "Kieli",
-    "L1_HUONEASETUSARVO": "Huonelämpötilan asetusarvo",
-    "L1_MENOVEDEN_ASETUSARVO": "Menoveden asetusarvo (kiinteä)",
-    "L1_KOTONA_POISSA_MENOVESI": "Poissa-tilan menovesi",
-    "L1_HUONE_PUDOTUS_1": "Huonelämpötilan pudotus 1",
-    "L1_HUONE_PUDOTUS_2": "Huonelämpötilan pudotus 2",
-    "L1_VAPAA_PUDOTUS_0": "Vapaa pudotus (menovesi)",
-    "L1_VAPAA_PUDOTUS_HUONE": "Vapaa pudotus (huone)",
-    "L1_PALUUVEDEN_MINIMIRAJA": "Paluuveden minimiraja",
-    "L1_PALUUVEDEN_MAKSIMIRAJA": "Paluuveden maksimiraja",
-    "L1_MENOVEDEN_MAKS_MUUTOSNOPEUS": "Menoveden maks. muutosnopeus",
-    "L1_MENOVEDEN_MAKS_POIKKEAMA": "Menoveden maks. poikkeama",
-    "L1_SYYSKUIVAUS_ULKOL_RAJA": "Syyskuivauksen ulkolämpöraja",
-    "L1_HUONE_ALARAJAHAL": "Huonelämpötilan alarajahälytys",
-    "L1_HUONE_YLARAJHAL": "Huonelämpötilan ylärajahälytys",
-    "L1_HUONE_JAATYMISHAL": "Huoneen jäätymishälytys",
-    "L1_VESI_ALARAJAHAL": "Menoveden alarajahälytys",
-    "L1_PALUUVESI_ALARAJAHAL": "Paluuveden alarajahälytys",
-    "VARAAJA_ALARAJAHAL": "Varaajan alarajahälytys",
-    "VARAAJA_YLARAJAHAL": "Varaajan ylärajahälytys",
-    "KATTILA_ALARAJAHAL": "Kattilan alarajahälytys",
-    "KATTILA_YLARAJAHAL": "Kattilan ylärajahälytys",
-    "AURINKOKERAIN_ALARAJAHAL": "Aurinkokeräimen alarajahälytys",
-    "AURINKOKERAIN_YLARAJAHAL": "Aurinkokeräimen ylärajahälytys",
+    "KOTONA_POISSA_KYTKIN_KAYTOSSA": "Home/away switch in use",
+    "KIELI": "Language",
+    "L1_HUONEASETUSARVO": "Room temperature setpoint",
+    "L1_MENOVEDEN_ASETUSARVO": "Supply water setpoint (fixed)",
+    "L1_KOTONA_POISSA_MENOVESI": "Away mode supply water",
+    "L1_HUONE_PUDOTUS_1": "Room temperature drop 1",
+    "L1_HUONE_PUDOTUS_2": "Room temperature drop 2",
+    "L1_VAPAA_PUDOTUS_0": "Free drop (supply water)",
+    "L1_VAPAA_PUDOTUS_HUONE": "Free drop (room)",
+    "L1_PALUUVEDEN_MINIMIRAJA": "Return water minimum limit",
+    "L1_PALUUVEDEN_MAKSIMIRAJA": "Return water maximum limit",
+    "L1_MENOVEDEN_MAKS_MUUTOSNOPEUS": "Supply water max. rate of change",
+    "L1_MENOVEDEN_MAKS_POIKKEAMA": "Supply water max. deviation",
+    "L1_SYYSKUIVAUS_ULKOL_RAJA": "Autumn drying outdoor limit",
+    "L1_HUONE_ALARAJAHAL": "Room temperature low alarm",
+    "L1_HUONE_YLARAJHAL": "Room temperature high alarm",
+    "L1_HUONE_JAATYMISHAL": "Room freeze alarm",
+    "L1_VESI_ALARAJAHAL": "Supply water low alarm",
+    "L1_PALUUVESI_ALARAJAHAL": "Return water low alarm",
+    "VARAAJA_ALARAJAHAL": "Storage tank low alarm",
+    "VARAAJA_YLARAJAHAL": "Storage tank high alarm",
+    "KATTILA_ALARAJAHAL": "Boiler low alarm",
+    "KATTILA_YLARAJAHAL": "Boiler high alarm",
+    "AURINKOKERAIN_ALARAJAHAL": "Solar collector low alarm",
+    "AURINKOKERAIN_YLARAJAHAL": "Solar collector high alarm",
 }
 
 # Plain-language "what does this do" help, keyed by raw_name. Shown under each
 # setting so a non-expert understands it before changing it.
 EXPLAIN = {
     "KOTONA_POISSA_KYTKIN_KAYTOSSA":
-        "Ottaa käyttöön Kotona/Poissa-ohjauksen. Poissa-tilassa säädin pudottaa "
-        "lämpötilaa energian säästämiseksi.",
-    "KIELI": "Säätimen näytön kieli.",
+        "Enables Home/Away control. In Away mode the controller lowers the "
+        "temperature to save energy.",
+    "KIELI": "The controller display language.",
     "L1_HUONEASETUSARVO":
-        "Huoneen tavoitelämpötila. Säädin ohjaa menovettä niin, että huone pysyy "
-        "tässä lämpötilassa. Tämä on yleisin säätö mukavuuden hakemiseen.",
+        "Target room temperature. The controller adjusts the supply water so that the room "
+        "stays at this temperature. This is the most common comfort adjustment.",
     "L1_MENOVEDEN_ASETUSARVO":
-        "Kiinteä menoveden tavoitelämpötila silloin kun säätö ei perustu ulkolämpötilaan.",
+        "Fixed supply water target when control is not based on the outdoor temperature.",
     "L1_KOTONA_POISSA_MENOVESI":
-        "Menoveden lämpötila Poissa-tilassa. Pienempi arvo säästää energiaa poissa ollessa.",
+        "Supply water temperature in Away mode. A lower value saves energy while away.",
     "L1_HUONE_PUDOTUS_1":
-        "Kuinka monta astetta huonelämpötilaa lasketaan 1. pudotusjaksolla "
-        "(esim. yöpudotus). Suurempi arvo = enemmän säästöä, viileämpi sisällä.",
+        "How many degrees the room temperature drops in the first drop period "
+        "(for example at night). A larger value saves more and is cooler indoors.",
     "L1_HUONE_PUDOTUS_2":
-        "Huonelämpötilan pudotus 2. ohjelmajaksolla. Toimii kuten pudotus 1.",
+        "Room temperature drop in the second program period. Works like drop 1.",
     "L1_VAPAA_PUDOTUS_0":
-        "Menoveden pudotus vapaasti ohjattuna (esim. ulkoinen ohjaus / kalenteri).",
+        "Supply water drop under free control (for example external control or calendar).",
     "L1_VAPAA_PUDOTUS_HUONE":
-        "Huonelämpötilan pudotus vapaassa ohjauksessa.",
+        "Room temperature drop under free control.",
     "L1_PALUUVEDEN_MINIMIRAJA":
-        "Paluuveden sallittu alin lämpötila. Suojaa kattilaa liian kylmältä paluuvedeltä.",
+        "Lowest allowed return water temperature. Protects the boiler from return water that is too cold.",
     "L1_PALUUVEDEN_MAKSIMIRAJA":
-        "Paluuveden sallittu ylin lämpötila. Rajoittaa lämmön talteenottoa / kaukolämmön paluuta.",
+        "Highest allowed return water temperature. Limits heat recovery or the district heating return.",
     "L1_MENOVEDEN_MAKS_MUUTOSNOPEUS":
-        "Kuinka nopeasti menovesi saa muuttua (°C tunnissa). Hitaampi = tasaisempi, "
-        "nopeampi = reagoi herkemmin.",
+        "How fast the supply water may change (°C per hour). Slower is smoother, "
+        "faster reacts more quickly.",
     "L1_MENOVEDEN_MAKS_POIKKEAMA":
-        "Suurin sallittu poikkeama menoveden tavoitteesta ennen kuin säädin korjaa.",
+        "Largest allowed deviation from the supply water target before the controller corrects.",
     "L1_SYYSKUIVAUS_ULKOL_RAJA":
-        "Ulkolämpötila, jonka alapuolella syyskuivaus pitää lämmitystä yllä kosteuden "
-        "poistamiseksi syksyllä.",
+        "Outdoor temperature below which autumn drying keeps the heating on to remove "
+        "moisture in autumn.",
     "L1_HUONE_ALARAJAHAL":
-        "Jos huonelämpötila laskee tämän alle, säädin antaa hälytyksen.",
+        "The controller alarms if the room temperature falls below this.",
     "L1_HUONE_YLARAJHAL":
-        "Jos huonelämpötila nousee tämän yli, säädin antaa hälytyksen.",
+        "The controller alarms if the room temperature rises above this.",
     "L1_HUONE_JAATYMISHAL":
-        "Jäätymisvaaran hälytysraja huoneelle. Suojaa putkistoa pakkaselta.",
+        "Freeze risk alarm limit for the room. Protects the pipework from frost.",
     "L1_VESI_ALARAJAHAL":
-        "Menoveden alarajan hälytys – varoittaa liian kylmästä lämmitysvedestä.",
+        "Supply water low limit alarm. Warns of heating water that is too cold.",
     "L1_PALUUVESI_ALARAJAHAL":
-        "Paluuveden alarajan hälytys.",
-    "VARAAJA_ALARAJAHAL": "Varaajan lämpötilan alaraja, jonka alituksesta tulee hälytys.",
-    "VARAAJA_YLARAJAHAL": "Varaajan lämpötilan yläraja, jonka ylityksestä tulee hälytys.",
-    "KATTILA_ALARAJAHAL": "Kattilan lämpötilan alarajahälytys.",
-    "KATTILA_YLARAJAHAL": "Kattilan lämpötilan ylärajahälytys.",
-    "AURINKOKERAIN_ALARAJAHAL": "Aurinkokeräimen alarajahälytys.",
-    "AURINKOKERAIN_YLARAJAHAL": "Aurinkokeräimen ylärajahälytys.",
+        "Return water low limit alarm.",
+    "VARAAJA_ALARAJAHAL": "Storage tank low temperature limit; falling below it raises an alarm.",
+    "VARAAJA_YLARAJAHAL": "Storage tank high temperature limit; exceeding it raises an alarm.",
+    "KATTILA_ALARAJAHAL": "Boiler low temperature alarm.",
+    "KATTILA_YLARAJAHAL": "Boiler high temperature alarm.",
+    "AURINKOKERAIN_ALARAJAHAL": "Solar collector low alarm.",
+    "AURINKOKERAIN_YLARAJAHAL": "Solar collector high alarm.",
 }
 
 # Keyword-based fallback so every parameter gets at least a generic explanation.
 EXPLAIN_HINTS = [
-    ("ASETUSARVO", "Tavoitearvo, jota säädin pyrkii ylläpitämään."),
-    ("PUDOTUS", "Kuinka paljon lämpötilaa lasketaan säästöjaksolla."),
-    ("ALARAJAHAL", "Hälytysraja: alitus laukaisee hälytyksen."),
-    ("YLARAJAHAL", "Hälytysraja: ylitys laukaisee hälytyksen."),
-    ("YLARAJHAL", "Hälytysraja: ylitys laukaisee hälytyksen."),
-    ("JAATYMIS", "Jäätymissuojan raja pakkasvaurioiden estämiseksi."),
-    ("MINIMIRAJA", "Sallittu alin arvo."),
-    ("MAKSIMIRAJA", "Sallittu ylin arvo."),
-    ("MUUTOSNOPEUS", "Kuinka nopeasti arvo saa muuttua ajassa."),
-    ("POIKKEAMA", "Suurin sallittu ero tavoitteesta ennen korjausta."),
-    ("VIIVE", "Viiveaika ennen toiminnon käynnistymistä."),
-    ("AIKA", "Aikaan liittyvä asetus (minuutteina, ellei toisin mainita)."),
-    ("MENOVE", "Lämmitysverkkoon lähtevän veden lämpötila-asetus."),
-    ("PALUUVE", "Lämmitysverkosta palaavan veden lämpötila-asetus."),
-    ("HUONE", "Huonelämpötilaan liittyvä asetus."),
-    ("VARAAJA", "Lämminvesivaraajan asetus."),
-    ("KATTILA", "Kattilan asetus."),
-    ("AURINKO", "Aurinkolämmön asetus."),
-    ("VENTTIIL", "Säätöventtiilin ohjaus (0–100 %)."),
-    ("RELE", "Releohjauksen asetus (päälle/pois tai toimintatila)."),
-    ("SMS", "Tekstiviesti-/GSM-asetus etähallintaan."),
-    ("PIN", "Laitteen lukituksen PIN-koodi."),
-    ("KIELI", "Näytön kieliasetus."),
+    ("ASETUSARVO", "Target value the controller tries to hold."),
+    ("PUDOTUS", "How much the temperature drops in a saving period."),
+    ("ALARAJAHAL", "Alarm limit: falling below it raises an alarm."),
+    ("YLARAJAHAL", "Alarm limit: exceeding it raises an alarm."),
+    ("YLARAJHAL", "Alarm limit: exceeding it raises an alarm."),
+    ("JAATYMIS", "Freeze protection limit against frost damage."),
+    ("MINIMIRAJA", "Lowest allowed value."),
+    ("MAKSIMIRAJA", "Highest allowed value."),
+    ("MUUTOSNOPEUS", "How fast the value may change over time."),
+    ("POIKKEAMA", "Largest allowed difference from the target before correction."),
+    ("VIIVE", "Delay before the function starts."),
+    ("AIKA", "Time setting (in minutes unless stated otherwise)."),
+    ("MENOVE", "Temperature setting for the water going to the heating network."),
+    ("PALUUVE", "Temperature setting for the water returning from the heating network."),
+    ("HUONE", "Room temperature setting."),
+    ("VARAAJA", "Hot water tank setting."),
+    ("KATTILA", "Boiler setting."),
+    ("AURINKO", "Solar heat setting."),
+    ("VENTTIIL", "Control valve command (0–100 %)."),
+    ("RELE", "Relay control setting (on/off or operating mode)."),
+    ("SMS", "Text message (GSM) setting for remote control."),
+    ("PIN", "PIN code for the device lock."),
+    ("KIELI", "Display language setting."),
 ]
 
 
@@ -163,16 +163,16 @@ def explain_of(raw_name: str) -> str:
 
 # (regex on raw_name, friendly group name). First match wins.
 GROUPS = [
-    (r"^L1_.*HAL$|^L1_.*JAATYMIS", "Lämmitys L1 – hälytysrajat"),
-    (r"^L1_", "Lämmitys L1"),
-    (r"VARAAJA|KATTILA|AURINKO", "Varaaja / kattila / aurinko"),
-    (r"^HB_", "Jäähdytys / pumppu (HB)"),
-    (r"^RELE", "Releohjaukset"),
-    (r"HAL$|HALYT", "Hälytykset"),
-    (r"SMS|MODEEMI|OPERAATTORI|^PIN|LUKITUS|SANOMA|LAITETUNNUS", "Viestit / GSM / lukitus"),
-    (r"MITT|VAYLA", "Mittaus- ja väyläasetukset"),
-    (r"VENTTIIL", "Venttiilin ohjaus"),
-    (r"KESKILAMPO|VUOROKAUDEN|LASKURI|TARKISTETTU|ENSIKAYNN", "Tila / laskurit (vain luku)"),
+    (r"^L1_.*HAL$|^L1_.*JAATYMIS", "Heating L1 – alarm limits"),
+    (r"^L1_", "Heating L1"),
+    (r"VARAAJA|KATTILA|AURINKO", "Tank / boiler / solar"),
+    (r"^HB_", "Cooling / pump (HB)"),
+    (r"^RELE", "Relay controls"),
+    (r"HAL$|HALYT", "Alarms"),
+    (r"SMS|MODEEMI|OPERAATTORI|^PIN|LUKITUS|SANOMA|LAITETUNNUS", "Messages / GSM / lock"),
+    (r"MITT|VAYLA", "Measurement and bus settings"),
+    (r"VENTTIIL", "Valve control"),
+    (r"KESKILAMPO|VUOROKAUDEN|LASKURI|TARKISTETTU|ENSIKAYNN", "Status / counters (read only)"),
 ]
 
 TEMP_HINTS = ("LAMPOTIL", "LAMPO", "MENOVE", "PALUUVE", "VESI", "HUONE",
@@ -191,7 +191,7 @@ def group_of(raw_name: str) -> str:
     for rx, name in GROUPS:
         if re.search(rx, raw_name):
             return name
-    return "Yleiset asetukset"
+    return "General settings"
 
 
 def scale_hint(raw_name: str, mn, mx):
@@ -251,10 +251,10 @@ class EH800:
         if sel:
             ports = [p for p in ports if p == sel]
         if not ports:
-            raise ValueError("EH-800 USB-laitetta ei löytynyt (EB03:0920). "
-                             "Kytke kaapeli ja yritä uudelleen.")
+            raise ValueError("No EH-800 USB device found (EB03:0920). "
+                             "Connect the cable and try again.")
         if len(ports) > 1:
-            raise ValueError("Useita EH-800-laitteita; valitse portti.")
+            raise ValueError("Several EH-800 devices; choose a port.")
         return ports[0]
 
     def _dev(self, d):
@@ -265,7 +265,7 @@ class EH800:
         with self.lock:
             fn = getattr(self, "do_" + action.replace("-", "_"), None)
             if fn is None:
-                raise ValueError("Tuntematon EH-800-toiminto")
+                raise ValueError("Unknown EH-800 action")
             return fn(d or {})
 
     def do_discover(self, d):
@@ -294,7 +294,7 @@ class EH800:
         ov = self._overrides()
         rows = []
         for i, (value, unit) in enumerate(dev.measurements()):
-            default = MEAS_NAMES[i] if i < len(MEAS_NAMES) else f"Mittaus {i + 1}"
+            default = MEAS_NAMES[i] if i < len(MEAS_NAMES) else f"Measurement {i + 1}"
             o = ov.get(f"m{i}", {})
             rows.append(dict(
                 index=i, key=f"m{i}",
@@ -380,7 +380,7 @@ class EH800:
         groups = {}
         for it in items:
             groups.setdefault(it["group"], []).append(it)
-        order = [g for _, g in GROUPS] + ["Yleiset asetukset"]
+        order = [g for _, g in GROUPS] + ["General settings"]
         ordered = [dict(group=g, items=groups[g])
                    for g in dict.fromkeys(order) if g in groups]
         for g in groups:
@@ -401,18 +401,18 @@ class EH800:
 
     def do_set(self, d):
         if d.get("authorized") is not True:
-            raise ValueError("Salli muutokset ensin (testilaite).")
+            raise ValueError("Allow changes first (test device).")
         dev = self._dev(d)
         pid = int(d["id"])
         cur = dev.get_property(pid)
         if cur["min"] is None or cur["max"] is None or cur["max"] <= cur["min"]:
-            raise ValueError("Tätä arvoa ei voi muuttaa (ei säätöaluetta).")
+            raise ValueError("This value cannot be changed (no adjustment range).")
         try:
             value = int(round(float(str(d.get("value")).replace(",", "."))))
         except (TypeError, ValueError):
-            raise ValueError("Anna kokonaisluku.")
+            raise ValueError("Enter a whole number.")
         if value < cur["min"] or value > cur["max"]:
-            raise ValueError(f"Sallittu alue on {cur['min']}–{cur['max']}.")
+            raise ValueError(f"The allowed range is {cur['min']}–{cur['max']}.")
         after = dev.set_property(pid, value)
         result = "ok" if after["value"] == value else "mismatch"
         return self._record(dict(
@@ -423,16 +423,16 @@ class EH800:
 
     def do_undo(self, d):
         if d.get("authorized") is not True:
-            raise ValueError("Vahvista kirjoitusoikeus testilaitteeseen.")
+            raise ValueError("Confirm write access to the test device.")
         target = next((e for e in self.changes() if e["id"] == d.get("undo")), None)
         if target and target.get("kind") == "name":
             return self._undo_name(d, target)
         if target and target.get("kind") == "image":
             return self._undo_image(d, target)
         if not target or target.get("kind") != "property":
-            raise ValueError("Muutosta ei löytynyt.")
+            raise ValueError("Change not found.")
         if target.get("previous") is None:
-            raise ValueError("Aiempaa arvoa ei tallennettu, palautus ei onnistu.")
+            raise ValueError("The previous value was not saved, so it cannot be restored.")
         dev = self._dev(d)
         pid = int(target["id_prop"])
         after = dev.set_property(pid, int(target["previous"]))
@@ -488,7 +488,7 @@ class EH800:
         return out
 
     def do_upload(self, d):
-        raise ValueError("Raakatiedostojen kirjoitus on poistettu. Vaihda kuva Taustakuvat-osiosta.")
+        raise ValueError("Writing raw files has been removed. Change images in the Background images section.")
 
     def _write_image(self, dev, name, new_bytes):
         res = dev.upload_to_device(name, new_bytes)
@@ -499,17 +499,17 @@ class EH800:
     def do_image_write(self, d):
         """Replace the pixels of one display image. Header, size and palette stay as they are."""
         if d.get("authorized") is not True:
-            raise ValueError("Salli muutokset ensin.")
+            raise ValueError("Allow changes first.")
         name = str(d.get("name") or "")
         if not IMAGE_RE.match(name):
-            raise ValueError("Virheellinen kuvan nimi.")
+            raise ValueError("Invalid image name.")
         if name.lower() == "start.bmp" and d.get("confirm_start") is not True:
-            raise ValueError("Käynnistyskuva näkyy vain käynnistyksessä. Vahvista sen vaihto erikseen.")
+            raise ValueError("The start-up image is shown only at start-up. Confirm changing it separately.")
         grey = base64.b64decode(str(d.get("grey") or ""), validate=True)
         dev = self._dev(d)
         listed = {f["name"]: f["size"] for f in dev.list_files().get("files", [])}
         if name not in listed:
-            raise ValueError("Kuvaa ei löytynyt laitteelta.")
+            raise ValueError("Image not found on the device.")
         original = dev.download_from_device(name)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         backup = self._backup_dir() / f"{stamp}-{name}"
@@ -518,22 +518,22 @@ class EH800:
         if new_bytes == original:
             return dict(kind="image", name=name, result="unchanged", backup=str(backup))
         res, ok = self._write_image(dev, name, new_bytes)
-        return self._record(dict(kind="image", name=name, label=f"Kuva {name}", id_prop=name,
-                                 previous=f"{len(original)} t", written=f"{len(new_bytes)} t",
-                                 readback="sama" if ok else "eri", result="ok" if ok else "mismatch",
+        return self._record(dict(kind="image", name=name, label=f"Image {name}", id_prop=name,
+                                 previous=f"{len(original)} B", written=f"{len(new_bytes)} B",
+                                 readback="same" if ok else "different", result="ok" if ok else "mismatch",
                                  backup=str(backup), blocks=res.get("blocks")))
 
     def _undo_image(self, d, target):
         backup = Path(target.get("backup") or "")
         if not backup.is_file() or backup.parent != self._backup_dir():
-            raise ValueError("Varmuuskopiota ei löytynyt.")
+            raise ValueError("Backup not found.")
         original = backup.read_bytes()
         ouman_image.info(original)
         dev = self._dev(d)
         res, ok = self._write_image(dev, target["name"], original)
-        return self._record(dict(kind="image", name=target["name"], label=f"Kuva {target['name']}",
-                                 id_prop=target["name"], previous="muutettu", written="varmuuskopio",
-                                 readback="sama" if ok else "eri", result="ok" if ok else "mismatch",
+        return self._record(dict(kind="image", name=target["name"], label=f"Image {target['name']}",
+                                 id_prop=target["name"], previous="changed", written="backup",
+                                 readback="same" if ok else "different", result="ok" if ok else "mismatch",
                                  backup=str(backup), undo_of=target["id"]))
 
     @staticmethod
@@ -559,8 +559,8 @@ class EH800:
         return dict(name=name, rows=self._text_rows(self._dev(d), name))
 
     def do_set_text(self, d):
-        raise ValueError("Tekstitiedoston uudelleenkirjoitus on poistettu: se jätti näytön tekstit "
-                         "sekaisin uudelleenkäynnistykseen asti. Vaihda nimet Nimet-osiosta.")
+        raise ValueError("Rewriting the text file has been removed: it left the display texts "
+                         "garbled until a restart. Change names in the Names section.")
 
     # ---- display names (SET PROPERTY, one word) -------------------------------------
     def do_names(self, d):
@@ -572,22 +572,22 @@ class EH800:
                 rows.append(dict(id=pid, label=label, name=t["name"], text=t["text"],
                                  several_words=" " in t["text"].strip()))
             except RuntimeError:
-                rows.append(dict(id=pid, label=label, name="", text=None, error="Ei vastausta"))
+                rows.append(dict(id=pid, label=label, name="", text=None, error="No response"))
         return dict(rows=rows)
 
     def do_rename(self, d):
         if d.get("authorized") is not True:
-            raise ValueError("Salli muutokset ensin.")
+            raise ValueError("Allow changes first.")
         pid = int(d["id"])
         if pid not in TEXT_PROPS:
-            raise ValueError("Tätä nimeä ei voi muuttaa.")
+            raise ValueError("This name cannot be changed.")
         text = str(d.get("text") or "")
         if not TEXT_OK.match(text):
-            raise ValueError("Nimen pitää olla yksi sana (1–20 merkkiä, ei välilyöntejä eikä |-merkkiä).")
+            raise ValueError("The name must be one word (1–20 characters, no spaces or |).")
         dev = self._dev(d)
         before = dev.get_text(pid)
         if d.get("expected") is not None and d["expected"] != before["text"]:
-            raise ValueError(f"Nimi on muuttunut laitteella (nyt “{before['text']}”). Lue nimet uudelleen.")
+            raise ValueError(f"The name changed on the device (now “{before['text']}”). Read the names again.")
         try:
             dev.set_text(pid, text)
         except RuntimeError:
@@ -602,7 +602,7 @@ class EH800:
         previous = (target.get("previous") or "").strip()
         word = previous.split(" ")[0] if previous else ""
         if not TEXT_OK.match(word):
-            raise ValueError("Aiempaa nimeä ei voi kirjoittaa takaisin tämän liitännän kautta.")
+            raise ValueError("The previous name cannot be written back through this interface.")
         dev = self._dev(d)
         try:
             dev.set_text(pid, word)
@@ -614,7 +614,7 @@ class EH800:
                      result="ok" if after["text"] == previous else ("partial" if after["text"] == word else "mismatch"),
                      undo_of=target["id"])
         if word != previous:
-            entry["note"] = "Alkuperäisessä nimessä oli useampi sana; USB-liitäntä tallentaa vain ensimmäisen."
+            entry["note"] = "The original name had several words; the USB interface stores only the first."
         return self._record(entry)
 
 

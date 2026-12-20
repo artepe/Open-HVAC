@@ -20,15 +20,15 @@ import ouman_image
 from ouman_usb import (ConsoleError, DESCRIPTION, OuflexConsole, check_name, usb_devices)
 
 GROUPS = {
-    "io": ("Tulot ja lähdöt", (6, 7, 8, 9, 10, 11)),
-    "calc": ("Laskenta ja tilat", (12, 18)),
-    "settings": ("Asetukset", (13,)),
-    "alarms": ("Hälytykset", (14,)),
-    "manual": ("Käsiajot", (5,)),
+    "io": ("Inputs and outputs", (6, 7, 8, 9, 10, 11)),
+    "calc": ("Calculations and states", (12, 18)),
+    "settings": ("Settings", (13,)),
+    "alarms": ("Alarms", (14,)),
+    "manual": ("Manual control", (5,)),
 }
 NAMEABLE = (6, 7, 8, 9, 10, 11)
-KIND = {6: "Mittaus", 7: "Analogialähtö", 8: "Digitaalitulo", 9: "Rele", 10: "Digitaalitulo",
-        11: "Rele", 12: "Laskenta", 13: "Asetus", 14: "Hälytys", 5: "Käsiajo", 18: "Aikaohjelma"}
+KIND = {6: "Measurement", 7: "Analog output", 8: "Digital input", 9: "Relay", 10: "Digital input",
+        11: "Relay", 12: "Calculation", 13: "Setting", 14: "Alarm", 5: "Manual control", 18: "Time program"}
 
 
 def _enum(text):
@@ -78,7 +78,7 @@ class OuflexC:
         with self.lock:
             fn = getattr(self, "do_" + action.replace("-", "_"), None)
             if fn is None:
-                raise ValueError("Tuntematon C203/S203-toiminto")
+                raise ValueError("Unknown C203/S203 action")
             try:
                 return fn(d or {})
             except ConsoleError as exc:
@@ -106,7 +106,7 @@ class OuflexC:
     @staticmethod
     def shown(point, v):
         if v is None:
-            return dict(value=None, text="Ei vastausta", error=True)
+            return dict(value=None, text="No response", error=True)
         if v.get("type") == 10:
             return dict(value=v.get("text", ""), text=v.get("text", ""))
         num = v.get("number")
@@ -115,9 +115,9 @@ class OuflexC:
         if point["enum"] and float(num).is_integer() and int(num) in point["enum"]:
             return dict(value=num, text=point["enum"][int(num)])
         if point["property"] == 662:
-            return dict(value=num, text="Aktiivinen" if int(num) & 1 else "Ei aktiivinen")
+            return dict(value=num, text="Active" if int(num) & 1 else "Not active")
         text = ("%." + str(point["decimals"]) + "f") % num if point["decimals"] else str(int(round(num)))
-        return dict(value=num, text=(text.replace(".", ",") + (" " + point["unit"] if point["unit"] else "")))
+        return dict(value=num, text=(text + (" " + point["unit"] if point["unit"] else "")))
 
     def _record(self, entry):
         entry = dict(id=uuid.uuid4().hex[:12], at=datetime.now().isoformat(timespec="seconds"), **entry)
@@ -160,7 +160,7 @@ class OuflexC:
         """One chunk of a group (about 0.15 s a point on USB); the page asks for the next one."""
         group = d.get("group") or "io"
         if group not in GROUPS:
-            raise ValueError("Tuntematon ryhmä")
+            raise ValueError("Unknown group")
         start = max(0, int(d.get("start") or 0))
         limit = min(120, max(1, int(d.get("limit") or 60)))
         title, types = GROUPS[group]
@@ -168,7 +168,7 @@ class OuflexC:
             ident = c.identify()
             points = self.points_for(ident)
             if points is None:
-                raise ValueError(f"Tälle versiolle ({ident['model']} {ident['app']}) ei ole pistekarttaa")
+                raise ValueError(f"There is no point map for this version ({ident['model']} {ident['app']})")
             chosen = [p for p in points if p["pointtype"] in types]
             rows, started = [], time.monotonic()
             for p in chosen[start:start + limit]:
@@ -195,7 +195,7 @@ class OuflexC:
             ident = c.identify()
             points = self.points_for(ident)
             if points is None:
-                raise ValueError(f"Tälle versiolle ({ident['model']} {ident['app']}) ei ole pistekarttaa")
+                raise ValueError(f"There is no point map for this version ({ident['model']} {ident['app']})")
             rows = []
             for p in self._name_objects(points):
                 v = c.get(p["object"], DESCRIPTION)
@@ -207,20 +207,20 @@ class OuflexC:
 
     def _write_name(self, d, obj, text, label, expected=None, undo_of=None):
         if d.get("authorized") is not True:
-            raise ValueError("Salli muutokset ensin")
+            raise ValueError("Allow changes first")
         check_name(text)
         with self.console(d, write=True) as c:
             ident = c.identify()
             points = self.points_for(ident)
             allowed = {p["object"]: p for p in self._name_objects(points or [])}
             if obj not in allowed:
-                raise ValueError("Tämän kohteen nimeä ei voi muuttaa tästä")
+                raise ValueError("This item's name cannot be changed here")
             before = c.get(obj, DESCRIPTION)
             if not before or before.get("type") != 10:
-                raise ValueError("Nimeä ei voitu lukea ennen muutosta")
+                raise ValueError("The name could not be read before the change")
             previous = before["text"]
             if expected is not None and expected != previous:
-                raise ValueError("Nimi on muuttunut laitteella (nyt “%s”). Lue nimet uudelleen." % previous)
+                raise ValueError("The name changed on the device (now “%s”). Read the names again." % previous)
             entry = dict(kind="name", model=ident["model"], app=ident["app"], object=obj,
                          label=label or allowed[obj]["name"], previous=previous, written=text)
             if undo_of:
@@ -247,7 +247,7 @@ class OuflexC:
     def do_undo(self, d):
         target = next((e for e in self.changes() if e["id"] == d.get("id")), None)
         if not target or target.get("result") not in ("ok", "mismatch"):
-            raise ValueError("Muutosta ei löytynyt tai sitä ei kirjoitettu")
+            raise ValueError("Change not found or not written")
         return self._write_name(d, int(target["object"]), target["previous"], target.get("label"),
                                 expected=target.get("readback"), undo_of=target["id"])
 
@@ -266,7 +266,7 @@ class OuflexC:
     def do_image(self, d):
         name = str(d.get("name") or "")
         if not re.fullmatch(r"[A-Za-z0-9_\-]{1,40}\.bmp", name):
-            raise ValueError("Vain kuvatiedostoja (.bmp) voi lukea")
+            raise ValueError("Only image files (.bmp) can be read")
         size = self.files_seen.get(name)
         with self.console(d) as c:
             ident = c.identify()
@@ -292,7 +292,7 @@ class OuflexC:
         Nothing is sent to the controller."""
         name = str(d.get("name") or "")
         if not re.fullmatch(r"[A-Za-z0-9_\-]{1,40}\.bmp", name):
-            raise ValueError("Virheellinen kuvan nimi")
+            raise ValueError("Invalid image name")
         original = base64.b64decode(str(d.get("original") or "").split(",")[-1], validate=True)
         grey = base64.b64decode(str(d.get("grey") or ""), validate=True)
         data = ouman_image.encode_like(original, grey)
@@ -307,7 +307,7 @@ class OuflexC:
     def do_reveal(self, d):
         path = Path(str(d.get("path") or "")).resolve()
         if self.dir.resolve() not in path.parents or not path.exists():
-            raise ValueError("Tiedostoa ei löytynyt")
+            raise ValueError("File not found")
         import subprocess
         subprocess.run(["/usr/bin/open", "-R", str(path)], check=False, timeout=10)
         return dict(ok=True)

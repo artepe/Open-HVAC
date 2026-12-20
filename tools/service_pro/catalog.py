@@ -17,8 +17,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1]))
 from ouman_203 import EH203_READ_ONLY, PROFILE_MAPS, VERSIONS
 
-OUFLEX_GROUPS = {"Physical measures": "Tulot ja lähdöt", "Measures": "Laskenta", "Setvalues": "Asetusarvot",
-                 "ManualControl": "Käsiajot", "Alarms": "Hälytykset"}
+OUFLEX_GROUPS = {"Physical measures": "Inputs and outputs", "Measures": "Calculations", "Setvalues": "Setpoints",
+                 "ManualControl": "Manual control", "Alarms": "Alarms"}
 
 
 def eh800_names():
@@ -86,13 +86,13 @@ def library(c203=None, s203=None, ouflex=None):
         for p in points:
             if p.count != 1 or p.offset or p.invalid_raw_values:
                 continue
-            add(f"{model} · {version}", p.name, p.key, "Asetukset" if p.writable else "Mittaukset",
+            add(f"{model} · {version}", p.name, p.key, "Settings" if p.writable else "Measurements",
                 p.unit, p.address-1, p.kind.replace("s","i"), p.decimals, 3 if p.area == "holding" else 4)
     for model in ("EH-800", "EH-800B"):
         for i, name in enumerate(eh800_names()):
             low = name.lower()
-            unit = "%" if "venttiili" in low else "" if "digitaali" in low else "°C"
-            add_device(f"{model} · USB", name, f"MEASUREMENTS {i + 1}", "Mittaukset", unit, "eh800", address=i)
+            unit = "%" if "valve" in low else "" if "digital" in low else "°C"
+            add_device(f"{model} · USB", name, f"MEASUREMENTS {i + 1}", "Measurements", unit, "eh800", address=i)
     if ouflex:
         raw = json.loads(Path(ouflex).read_text(encoding="utf-8"))
         tag = next((r["name"].split("_")[1:] for r in raw if r["group"] == "System settings"
@@ -103,8 +103,8 @@ def library(c203=None, s203=None, ouflex=None):
             group = OUFLEX_GROUPS.get(r["group"])
             if not group:
                 continue  # time programs and system blocks are not single values
-            name = (r.get("name") or f"Objekti {r['object']}/{r['prop']}") + \
-                (" · käsiajo" if r["group"] == "ManualControl" else "")
+            name = (r.get("name") or f"Object {r['object']}/{r['prop']}") + \
+                (" · manual" if r["group"] == "ManualControl" else "")
             if r["nreg"] in (1, 2):
                 fmt = ("i" if r["signed"] else "u") + ("32" if r["nreg"] == 2 else "16")
                 if r["group"] == "Alarms":
@@ -118,7 +118,7 @@ def library(c203=None, s203=None, ouflex=None):
             if (isinstance(value, list) and value[0] in (1, 2, 3, 4, 5, 6, 7, 8, 9, 29)
                     and (r["object"], r["prop"]) not in rpc):
                 rpc.add((r["object"], r["prop"]))
-                add_device(f"Ouflex · {version} · verkko", name, f"{r['object']}/{r['prop']}", group, "",
+                add_device(f"Ouflex · {version} · network", name, f"{r['object']}/{r['prop']}", group, "",
                            "ouflex", obj=r["object"], prop=r["prop"])
     return rows
 

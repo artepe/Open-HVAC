@@ -2,8 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum StudioPage: String, CaseIterable {
-    case graph = "Kaavio", debug = "Testaus", catalog = "Pistekirjasto", monitor = "I/O ja trendit", alarms = "Hälytykset"
-    case project = "Versiot", tool = "OuflexTool"
+    case graph = "Diagram", debug = "Testing", catalog = "Point library", monitor = "I/O and trends", alarms = "Alarms"
+    case project = "Versions", tool = "OuflexTool"
 }
 
 struct Sample: Identifiable {
@@ -55,7 +55,7 @@ final class StudioSession: ObservableObject {
     @Published var selected: UUID?
     @Published var page = StudioPage.graph
     @Published var error: String?
-    @Published var notice = "Paikallinen luonnos"
+    @Published var notice = "Local draft"
     @Published var importing = false
     @Published var mode = Mode.idle
     @Published var samples = [UUID: [Sample]]()
@@ -68,7 +68,7 @@ final class StudioSession: ObservableObject {
     @Published var latest: Date?
     @Published var source = ""
     enum Mode: String {
-        case idle = "Pysäytetty", paused = "Tauko", simulation = "Simulaatio", live = "Laite · vain luku"
+        case idle = "Stopped", paused = "Paused", simulation = "Simulation", live = "Device · read only"
     }
     let files: ProjectFiles
     let worker: StudioWorker
@@ -126,16 +126,16 @@ final class StudioSession: ObservableObject {
         if block == nil { selected = preferredBlock }
         wire = nil
         replaying = false
-        notice = redo ? "Tehty uudelleen" : "Muutos kumottu"
+        notice = redo ? "Redone" : "Change undone"
     }
 
     func install(_ next: Diagram, asNew: Bool) throws {
-        guard mode == .idle else { throw StudioError("Pysäytä ajo ennen muokkausta.") }
+        guard mode == .idle else { throw StudioError("Stop the run before editing.") }
         var copy = project
         if asNew { copy.diagrams.append(next) } else { copy.diagrams[diagramIndex] = next }
         project = try copy.validated()
         chooseDiagram(asNew ? project.diagrams.count - 1 : diagramIndex)
-        notice = "Ohjelma päivitetty"
+        notice = "Program updated"
     }
 
     func duplicate(_ b: Block) {
@@ -143,7 +143,7 @@ final class StudioSession: ObservableObject {
         var copy = b
         copy.id = UUID()
         copy.tag = nil
-        copy.name += " · kopio"
+        copy.name += " · copy"
         copy.mapping = nil
         copy.profile = nil
         appendBlock(copy)
@@ -164,7 +164,7 @@ final class StudioSession: ObservableObject {
         previousKey = nil
         dirty = false
         try refresh()
-        notice = "Versio tallennettu"
+        notice = "Version saved"
     }
 
     func switchProject(_ next: StudioProject, saved: Bool) throws {
@@ -187,7 +187,7 @@ final class StudioSession: ObservableObject {
         events = []
         eventFileOK = false
         page = .graph
-        notice = saved ? "Tallennettu versio" : "Uusi luonnos"
+        notice = saved ? "Saved version" : "New draft"
         try refresh()
         events = try files.events(project.id)
         eventFileOK = true
@@ -198,7 +198,7 @@ final class StudioSession: ObservableObject {
     func restore(_ url: URL) throws {
         let restored = try files.restore(url, current: project)
         try switchProject(restored, saved: true)
-        notice = "Palautettu · edellinen tila varmuuskopioitu"
+        notice = "Restored · previous state backed up"
     }
 
     func chooseDiagram(_ index: Int) {
@@ -218,7 +218,7 @@ final class StudioSession: ObservableObject {
     func appendBlock(_ original: Block) {
         guard mode == .idle else { return }
         guard project.diagrams.reduce(0, { $0 + $1.blocks.count }) < 1500 else {
-            error = "Projektiin mahtuu 1 500 lohkoa."
+            error = "A project holds at most 1,500 blocks."
             return
         }
         let count = diagram.blocks.count
@@ -259,7 +259,7 @@ final class StudioSession: ObservableObject {
                 if operation == "project" {
                     var copy = try files.load(url)
                     copy.id = UUID()
-                    copy.name += " · kopio"
+                    copy.name += " · copy"
                     try switchProject(copy, saved: false)
                 } else {
                     let bytes = try files.read(url, maxBytes: 4 * 1024 * 1024)
@@ -268,11 +268,11 @@ final class StudioSession: ObservableObject {
                         let pins = try await worker.run(request, as: [Pin].self)
                         let next = try StudioProject.imported(pins, name: url.deletingPathExtension().lastPathComponent)
                         try switchProject(next, saved: false)
-                        notice = "Tuotu \(pins.count) porttia · CSV"
+                        notice = "Imported \(pins.count) ports · CSV"
                     } else {
                         messages = try await worker.run(request, as: [MessageSlot].self)
                         page = .alarms
-                        notice = "EK1 · \(messages.count) lokimerkintää"
+                        notice = "EK1 · \(messages.count) log entries"
                     }
                 }
             } catch { self.error = error.localizedDescription }
@@ -285,7 +285,7 @@ final class StudioSession: ObservableObject {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         attempt {
             try files.encode(project).write(to: url, options: .atomic)
-            notice = "Varmuuskopio viety"
+            notice = "Backup exported"
         }
     }
 
@@ -332,16 +332,16 @@ final class StudioSession: ObservableObject {
         if mode != .paused {
             do {
                 _ = try project.validated()
-                guard eventFileOK else { throw StudioError("Hälytyshistoriaa ei voitu avata. Tarkista projektikansio.") }
+                guard eventFileOK else { throw StudioError("The alarm history could not be opened. Check the project folder.") }
                 if next != .live && diagram.diagnostics.contains(where: { !$0.warning }) {
                     checking = true
                     return
                 }
                 if next == .live && !(1...64).contains(points.count) {
-                    throw StudioError("Valitse kaaviossa 1–64 I/O-pistettä.")
+                    throw StudioError("Choose 1–64 I/O points in the diagram.")
                 }
                 if next == .live && host.isEmpty && points.contains(where: { ["modbus", "ouflex"].contains($0.source) }) {
-                    throw StudioError("Anna IP-osoite Modbus- ja Ouflex-pisteille.")
+                    throw StudioError("Enter an IP address for Modbus and Ouflex points.")
                 }
                 let preset = overrides
                 stop(clear: true)
@@ -352,7 +352,7 @@ final class StudioSession: ObservableObject {
             } catch { self.error = error.localizedDescription; return }
         }
         mode = next
-        source = next == .live ? liveSource(points) : "Simulaatio"
+        source = next == .live ? liveSource(points) : "Simulation"
         if next == .paused { return }
         let request = StudioRequest(operation: "poll", host: host.isEmpty ? nil : host, port: port, unit: unit, points: points)
         monitoring = Task { [weak self] in
@@ -417,7 +417,7 @@ final class StudioSession: ObservableObject {
             let previous = lastAlarm[b.id]
             lastAlarm[b.id] = active
             if previous == active || (previous == nil && !active) { continue }
-            var state = active ? "Aktiivinen" : "Poistunut"
+            var state = active ? "Active" : "Cleared"
             if let priority = meta?.priority, let group = meta?.group { state += " · P\(priority) · R\(group)" }
             let event = AlarmEvent(source: source, name: diagram.name + " / " + b.name, state: state)
             events.insert(event, at: 0)
@@ -432,10 +432,10 @@ final class StudioSession: ObservableObject {
     }
 
     func number(_ b: Block) -> String {
-        if failures[b.id.uuidString] != nil { return "Lukuvirhe" }
+        if failures[b.id.uuidString] != nil { return "Read error" }
         guard let sample = samples[b.id]?.last else { return "—" }
-        if b.kind == .alarm || (source != "Simulaatio" && b.mapping?.format == "ek1") {
-            return sample.value == 0 ? "Normaali" : "Aktiivinen"
+        if b.kind == .alarm || (source != "Simulation" && b.mapping?.format == "ek1") {
+            return sample.value == 0 ? "Normal" : "Active"
         }
         return sample.value.formatted(.number.precision(.fractionLength(0...2))) + " " + b.unit
     }

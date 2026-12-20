@@ -34,7 +34,7 @@ def connections(data):
     stream = io.StringIO(data.decode("utf-8-sig"), newline="")
     counts = summarize(stream)
     if not 1 <= counts["connections"] <= 15000 or counts["blocks"] > 1500:
-        raise ValueError("CSV: odotetaan 1–15 000 riviä ja enintään 1 500 lohkoa.")
+        raise ValueError("CSV: expected 1–15,000 rows and at most 1,500 blocks.")
     stream.seek(0)
     rows = csv.reader(stream, strict=True)
     next(rows)
@@ -44,7 +44,7 @@ def connections(data):
             continue
         app, period, block, port, kind, obj, prop, index, name = row
         if any(len(s) > 512 for s in row) or any(int(v) > 0xffffffff for v in (obj, prop, index)):
-            raise ValueError(f"CSV: liian pitkä kenttä tai tunniste rivillä {rows.line_num}.")
+            raise ValueError(f"CSV: field or ID too long on line {rows.line_num}.")
         pins.append(dict(application=app, period=period, block=block, port=port,
                          type=kind, object=int(obj), property=int(prop), index=int(index), name=name))
     return pins
@@ -52,21 +52,21 @@ def connections(data):
 
 def integer(value, low, high):
     if type(value) is not int or not low <= value <= high:
-        raise ValueError(f"Odotetaan kokonaislukua väliltä {low}–{high}.")
+        raise ValueError(f"Expected a whole number from {low} to {high}.")
     return value
 
 
 def address(request):
     host = ipaddress.ip_address(str(request.get("host") or ""))
     if host.is_multicast or host.is_unspecified or str(host) == "255.255.255.255":
-        raise ValueError("Anna yksittäisen laitteen IP-osoite.")
+        raise ValueError("Enter the IP address of a single device.")
     return host
 
 
 def divisor(point):
     scale = point["divisor"]
     if type(scale) not in (int, float) or not 0 < scale <= 1e9:
-        raise ValueError("Tarkista jakaja.")
+        raise ValueError("Check the divisor.")
     return scale
 
 
@@ -74,28 +74,28 @@ def plan(request):
     """Validate the whole request and group the reads per connection. Opens nothing."""
     points = request["points"]
     if not isinstance(points, list) or not 1 <= len(points) <= 64:
-        raise ValueError("Määritä 1–64 seurantapistettä.")
+        raise ValueError("Define 1–64 monitoring points.")
     seen = set()
     jobs = {s: {} if s == "modbus" else [] for s in SOURCES}
     for point in points:
         key = point["id"]
         if not isinstance(key, str) or not key or key in seen:
-            raise ValueError("Virheellinen tai toistuva pistetunnus.")
+            raise ValueError("Invalid or repeated point ID.")
         seen.add(key)
         source = point.get("source") or "modbus"
         if source not in SOURCES:
-            raise ValueError("Tuntematon yhteystapa.")
+            raise ValueError("Unknown connection method.")
         if source == "modbus":
             fc = integer(point["function"], 1, 4)
             offset = integer(point["address"], 0, 65535)
             fmt, scale = point["format"], point["divisor"]
             if fmt not in ("u16", "i16", "ek1", "u32", "i32") or type(scale) not in (int, float) or not 0 < scale <= 1e9:
-                raise ValueError("Tarkista tietotyyppi ja jakaja.")
+                raise ValueError("Check the data type and divisor.")
             if (fc < 3 and fmt != "u16") or ((fc < 3 or fmt == "ek1") and scale != 1):
-                raise ValueError("Bitit ja EK1-hälytyssanat luetaan ilman skaalausta.")
+                raise ValueError("Bits and EK1 alarm words are read without scaling.")
             count = 2 if fmt.endswith("32") else 1
             if offset + count > 65536:
-                raise ValueError("32-bittinen piste ylittää osoitealueen.")
+                raise ValueError("The 32-bit point exceeds the address range.")
             jobs["modbus"].setdefault((fc, offset, count), []).append((key, fmt, scale))
         elif source == "ouflex":
             obj = integer(point.get("object"), 0, 0xFFFFFFFF)
@@ -112,7 +112,7 @@ def plan(request):
             else:
                 prop = integer(prop, 1, 1023)
                 if prop in EH800_SECRET:
-                    raise ValueError("Tätä EH-800-parametria ei lueta Studiosta.")
+                    raise ValueError("Studio does not read this EH-800 parameter.")
                 jobs["eh800"].append((key, "p", prop, divisor(point)))
     host = address(request) if jobs["modbus"] or jobs["ouflex"] else None
     if jobs["modbus"]:
@@ -127,10 +127,10 @@ def finite(value, scale):
     if isinstance(value, bool):
         value = int(value)
     if not isinstance(value, (int, float)):
-        raise ValueError("Arvo ei ole numero")
+        raise ValueError("The value is not a number")
     value = value / scale
     if not math.isfinite(value):
-        raise ValueError("Virheellinen mittausalue")
+        raise ValueError("Invalid measurement range")
     return value
 
 
@@ -142,11 +142,11 @@ def read_modbus(target, groups, values, failures):
         client.timeout = min(1.0, deadline - time.monotonic())
         try:
             if client.timeout <= 0:
-                raise TimeoutError("Näytejakso ylittyi")
+                raise TimeoutError("Sample period exceeded")
             read = client.read_bits if fc <= 2 else client.read
             words = read(offset, count=count, function=fc)
             if len(words) != count:
-                raise ValueError("Vajaa Modbus-vastaus")
+                raise ValueError("Incomplete Modbus response")
             word = int(words[0]) if count == 1 else (words[0] << 16) | words[1]
             for key, fmt, scale in entries:
                 if fmt == "ek1":
@@ -157,12 +157,12 @@ def read_modbus(target, groups, values, failures):
                     signed = word - modulus if fmt.startswith("i") and word >= modulus // 2 else word
                     value = signed / scale
                     if not math.isfinite(value):
-                        raise ValueError("Virheellinen mittausalue")
+                        raise ValueError("Invalid measurement range")
                     values[key] = dict(value=value)
         except (OSError, ValueError, ModbusError) as exc:
             for key, _, _ in entries:
                 values.pop(key, None)
-                failures[key] = str(exc) or "Luku epäonnistui"
+                failures[key] = str(exc) or "Read failed"
 
 
 def read_ouflex(host, entries, values, failures):
@@ -176,11 +176,11 @@ def read_ouflex(host, entries, values, failures):
     for key, obj, prop, scale in entries:
         try:
             if time.monotonic() > deadline:
-                raise TimeoutError("Näytejakso ylittyi")
+                raise TimeoutError("Sample period exceeded")
             _, value = client.read(obj, prop)
             values[key] = dict(value=finite(value, scale))
         except (OSError, ValueError, LookupError) as exc:
-            failures[key] = str(exc) or "Luku epäonnistui"
+            failures[key] = str(exc) or "Read failed"
 
 
 def read_ouflexc(entries, values, failures):
@@ -189,19 +189,19 @@ def read_ouflexc(entries, values, failures):
     try:
         with OuflexConsole.open(None, write=False) as console:
             if console.getvalue(1, 31) != "OuflexC":
-                raise ConsoleError("USB-laite ei vastannut kuin C203/S203")
+                raise ConsoleError("The USB device did not answer like a C203/S203")
             for key, obj, prop, scale in entries:
                 try:
                     v = console.get(obj, prop)
                     if v is None or v.get("number") is None:
-                        raise ValueError("Ei numeroarvoa")
+                        raise ValueError("No numeric value")
                     values[key] = dict(value=finite(v["number"], scale))
                 except (ConsoleError, ValueError) as exc:
-                    failures[key] = str(exc) or "Luku epäonnistui"
+                    failures[key] = str(exc) or "Read failed"
     except (ConsoleError, OSError, ImportError) as exc:
         for key, *_ in entries:
             values.pop(key, None)
-            failures[key] = str(exc) or "USB-yhteys epäonnistui"
+            failures[key] = str(exc) or "USB connection failed"
 
 
 def read_eh800(entries, values, failures):
@@ -210,7 +210,7 @@ def read_eh800(entries, values, failures):
     try:
         ports = [d["device"] for d in usb_devices() if d["kind"] == "eh800"]
         if len(ports) != 1:
-            raise OSError("EH-800 ei ole USB:ssä" if not ports else "Useita EH-800-laitteita USB:ssä")
+            raise OSError("No EH-800 on USB" if not ports else "Several EH-800 devices on USB")
         from drivers.ouman.eh800 import OumanUSB
         device = OumanUSB(ports[0])
         rows = device.measurements() if any(kind == "m" for _, kind, _, _ in entries) else []
@@ -218,16 +218,16 @@ def read_eh800(entries, values, failures):
             try:
                 if kind == "m":
                     if ref >= len(rows):
-                        raise ValueError("Mittausta ei ole")
+                        raise ValueError("No such measurement")
                     values[key] = dict(value=finite(rows[ref][0], scale))
                 else:
                     values[key] = dict(value=finite(device.get_property(ref)["value"], scale))
             except (RuntimeError, ValueError, OSError) as exc:
-                failures[key] = str(exc) or "Luku epäonnistui"
+                failures[key] = str(exc) or "Read failed"
     except (RuntimeError, OSError, ImportError) as exc:
         for key, *_ in entries:
             values.pop(key, None)
-            failures[key] = str(exc) or "USB-yhteys epäonnistui"
+            failures[key] = str(exc) or "USB connection failed"
 
 
 def poll(request):
@@ -251,11 +251,11 @@ def dispatch(request):
     if operation in ("connections", "messages"):
         data = base64.b64decode(request["data"], validate=True)
         if len(data) > 4 * 1024 * 1024:
-            raise ValueError("Tiedoston enimmäiskoko on 4 Mt.")
+            raise ValueError("The file can be at most 4 MB.")
         if operation == "connections":
             return connections(data)
         return [s._asdict() for s in ek1.messages(data)]
-    raise ValueError("Tuntematon toiminto.")
+    raise ValueError("Unknown action.")
 
 
 if __name__ == "__main__":

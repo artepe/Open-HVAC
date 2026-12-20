@@ -34,7 +34,7 @@ TOKEN=secrets.token_urlsafe(32)
 THERMIA=[(4,5,'rpm',1,False,'rpm'),(4,7,'discharge',100,True,'°C'),(4,8,'condenser_in',100,True,'°C'),(4,9,'condenser_out',100,True,'°C'),(4,10,'brine_in',100,True,'°C'),(4,11,'brine_out',100,True,'°C'),(4,12,'supply',100,True,'°C'),(4,13,'outdoor',100,True,'°C'),(4,15,'dhw',100,True,'°C'),(4,39,'condenser_pump',100,False,'%'),(4,44,'brine_pump',100,False,'%'),(4,122,'bubble',100,True,'°C'),(4,124,'evap',100,True,'°C'),(4,125,'superheat',100,True,'K'),(4,126,'subcool',100,True,'K'),(4,127,'low_pressure',100,True,'bar(g)'),(4,128,'high_pressure',100,True,'bar(g)'),(4,129,'liquid',100,True,'°C'),(4,130,'suction',100,True,'°C'),(4,315,'eev',100,False,'%'),(4,319,'inverter_temp',1,True,'°C'),(2,9,'alarm_high_pressure',1,False,''),(2,10,'alarm_low_pressure',1,False,''),(2,11,'alarm_discharge',1,False,''),(2,23,'alarm_inverter',1,False,''),(2,26,'alarm_superheat',1,False,''),(2,27,'alarm_ratio',1,False,''),(2,66,'alarm_total',1,False,''),(2,75,'alarm_communication',1,False,'')]
 # F1355 register identities from the project's passive bus / EMMY evidence; zero is ambiguous on RI.
 NIBE=[(40004,'outdoor',10,'°C'),(40015,'brine_in',10,'°C'),(40016,'brine_out',10,'°C'),(40071,'supply',10,'°C'),(40152,'return',10,'°C'),(43005,'degree_minutes',10,''),(43009,'target_supply',10,'°C'),(45001,'alarm_nibe',1,''),(43091,'compressor_status',1,''),(43136,'compressor_frequency',10,'Hz'),(47007,'curve',1,'')]
-LABELS={'rpm':'Kompressori','discharge':'Kuumakaasu','condenser_in':'Lauhdutin sisään','condenser_out':'Lauhdutin ulos','brine_in':'Keruu sisään','brine_out':'Keruu ulos','supply':'Menovesi','return':'Paluuvesi','outdoor':'Ulkolämpötila','dhw':'Käyttövesi ylä','condenser_pump':'Latauspumppu','brine_pump':'Keruupumppu','bubble':'Lauhtumislämpö (kupla)','evap':'Höyrystymislämpö (kaste)','superheat':'Tulistus','subcool':'Alijäähtyminen','low_pressure':'Imupaine','high_pressure':'Lauhtumispaine','liquid':'Nesteputki','suction':'Imukaasu','eev':'Paisuntaventtiili','inverter_temp':'Invertterin lämpö','alarm_high_pressure':'Korkeapainehälytys','alarm_low_pressure':'Matalapainehälytys','alarm_discharge':'Kuumakaasuhälytys','alarm_inverter':'Invertterihälytys','alarm_superheat':'Tulistushälytys','alarm_ratio':'Painesuhdehälytys','alarm_total':'Yleishälytys','alarm_communication':'Invertterin tiedonsiirtohälytys','alarm_nibe':'NIBE hälytysrekisteri','curve':'S1 lämpökäyrä','degree_minutes':'Asteminuutit','target_supply':'Menoveden tavoite'}
+LABELS={'rpm':'Compressor','discharge':'Discharge gas','condenser_in':'Condenser in','condenser_out':'Condenser out','brine_in':'Brine in','brine_out':'Brine out','supply':'Supply water','return':'Return water','outdoor':'Outdoor temperature','dhw':'Hot water top','condenser_pump':'Charge pump','brine_pump':'Brine pump','bubble':'Condensing temperature (bubble)','evap':'Evaporating temperature (dew)','superheat':'Superheat','subcool':'Subcooling','low_pressure':'Suction pressure','high_pressure':'Condensing pressure','liquid':'Liquid line','suction':'Suction gas','eev':'Expansion valve','inverter_temp':'Inverter temperature','alarm_high_pressure':'High pressure alarm','alarm_low_pressure':'Low pressure alarm','alarm_discharge':'Discharge gas alarm','alarm_inverter':'Inverter alarm','alarm_superheat':'Superheat alarm','alarm_ratio':'Pressure ratio alarm','alarm_total':'General alarm','alarm_communication':'Inverter communication alarm','alarm_nibe':'NIBE alarm register','curve':'S1 heating curve','degree_minutes':'Degree minutes','target_supply':'Supply water target'}
 class ModbusError(Exception):
     def __init__(self, exception_code):
         self.code = f'MODBUS_EXCEPTION_0x{exception_code:02X}'
@@ -46,9 +46,9 @@ def exact(sock,n,deadline):
     out=bytearray()
     while len(out)<n:
         left=deadline-time.monotonic()
-        if left<=0: raise TimeoutError('Modbus vastausaika ylittyi')
+        if left<=0: raise TimeoutError('Modbus response timed out')
         sock.settimeout(left); part=sock.recv(n-len(out))
-        if not part: raise ConnectionError('Yhteys katkesi')
+        if not part: raise ConnectionError('Connection lost')
         out.extend(part)
     return bytes(out)
 
@@ -58,27 +58,27 @@ class TCP:
     def __exit__(self,*a): self.sock.close()
     def request(self,pdu):
         if pdu[0] not in (1, 2, 3, 4):
-            raise ValueError('Fyysinen Modbus TCP on vain luku')
+            raise ValueError('Physical Modbus TCP is read-only')
         self.tid=(self.tid+1)%65536; u=self.c['unit']; self.sock.settimeout(self.timeout)
         self.sock.sendall(struct.pack('>HHHB',self.tid,0,len(pdu)+1,u)+pdu)
         deadline=time.monotonic()+self.timeout
         t,p,n,uid=struct.unpack('>HHHB',exact(self.sock,7,deadline))
-        if (t,p,uid)!=(self.tid,0,u) or not 3<=n<=254: raise ConnectionError('Virheellinen MBAP-otsake')
+        if (t,p,uid)!=(self.tid,0,u) or not 3<=n<=254: raise ConnectionError('Invalid MBAP header')
         return check_pdu(pdu,exact(self.sock,n-1,deadline))
     def read(self,fc,a,n=1): return read_words(self,fc,a,n)
 
 def check_pdu(p,r):
     if len(r)==2 and r[0]==(p[0]|128): raise ModbusError(r[1])
-    if not r or r[0]!=p[0]: raise ConnectionError('Virheellinen funktiovastaus')
+    if not r or r[0]!=p[0]: raise ConnectionError('Invalid function response')
     return r
 
 def read_words(client,fc,a,n):
-    if fc not in (1,2,3,4) or not 1<=n<=16 or not 0<=a<=65536-n: raise ValueError('Virheellinen lukualue')
+    if fc not in (1,2,3,4) or not 1<=n<=16 or not 0<=a<=65536-n: raise ValueError('Invalid read range')
     pdu = struct.pack('>BHH', fc, a, n)
     r = check_pdu(pdu, client.request(pdu))
     count = (n+7)//8 if fc<=2 else n*2
     if len(r)!=count+2 or r[1]!=count:
-        raise ReplyError('MODBUS_BYTE_COUNT', f'Odotettiin {count} datatavua, saatiin {len(r)-2}')
+        raise ReplyError('MODBUS_BYTE_COUNT', f'Expected {count} data bytes, got {len(r)-2}')
     return [(r[2+i//8]>>(i%8))&1 for i in range(n)] if fc<=2 else list(struct.unpack('>'+'H'*n,r[2:]))
 
 def crc16(b):
@@ -93,36 +93,36 @@ class RTU:
     def __enter__(self):
         import serial
         from serial.tools.list_ports import comports
-        if any(p.device==self.c['serial'] and (p.vid,p.pid)==(0x03eb,0x6119) for p in comports()): raise ValueError('NIBE EMMY COM ei ole Modbus RTU -sovitin')
+        if any(p.device==self.c['serial'] and (p.vid,p.pid)==(0x03eb,0x6119) for p in comports()): raise ValueError('NIBE EMMY COM is not a Modbus RTU adapter')
         self.s=serial.Serial(self.c['serial'],baudrate=self.c['baud'],parity=self.c['parity'],stopbits=self.c['stopbits'],timeout=1.5,write_timeout=1,exclusive=True); return self
     def __exit__(self,*a): self.s.close()
     def request(self,p):
         if p[0] not in (1,2,3,4): raise ValueError('RTU vain luku')
         time.sleep(max(.02,4*11/self.c['baud'])); self.s.reset_input_buffer(); q=bytes([self.c['unit']])+p; q+=struct.pack('<H',crc16(q)); self.s.write(q); self.s.flush()
         h=self.s.read(3)
-        if len(h)!=3 or h[0]!=self.c['unit']: raise ConnectionError('RTU ei vastannut tai väärä osoite')
+        if len(h)!=3 or h[0]!=self.c['unit']: raise ConnectionError('No RTU response or wrong address')
         if h[1]==(p[0]|128): rest=self.s.read(2)
         else:
-            if h[1]!=p[0] or not 1<=h[2]<=32: raise ConnectionError('RTU vastausvirhe')
+            if h[1]!=p[0] or not 1<=h[2]<=32: raise ConnectionError('RTU response error')
             rest=self.s.read(h[2]+2)
         q=h+rest
-        if len(rest)<2 or crc16(q[:-2])!=int.from_bytes(q[-2:],'little'): raise ConnectionError('RTU CRC-virhe')
+        if len(rest)<2 or crc16(q[:-2])!=int.from_bytes(q[-2:],'little'): raise ConnectionError('RTU CRC error')
         return check_pdu(p,q[1:-2])
     def read(self,fc,a,n=1): return read_words(self,fc,a,n)
 
 class Nibe:
     def __init__(self,c): self.c=c; self.s=None; self.armed=False
     def __enter__(self):
-        if sys.platform!='darwin': raise RuntimeError('Fyysinen EMMY USB on vain macOS:lle')
+        if sys.platform!='darwin': raise RuntimeError('Physical EMMY USB is macOS only')
         import serial, fcntl, termios
         from serial.tools.list_ports import comports
         ports=[p for p in comports() if (p.vid,p.pid,p.product)==(0x03eb,0x6119,'NIBE EMMY COM') and p.device.startswith('/dev/cu.usbmodem')]
         if self.c.get('serial'): ports=[p for p in ports if p.device==self.c['serial']]
-        if len(ports)!=1: raise RuntimeError('Tarvitaan yksi tunnistettu NIBE EMMY COM USB -portti')
+        if len(ports)!=1: raise RuntimeError('Exactly one identified NIBE EMMY COM USB port is needed')
         port=ports[0]; p=port.device
         self.device = 'serial:'+port.serial_number if port.serial_number else 'session:'+self.c.get('session_id','')+':'+p
         check=subprocess.run(['lsof','-t',p,p.replace('/cu.','/tty.')],capture_output=True)
-        if check.returncode not in (0,1) or check.stdout or check.stderr: raise RuntimeError('USB-portin vapautta ei voitu varmistaa')
+        if check.returncode not in (0,1) or check.stdout or check.stderr: raise RuntimeError('Could not confirm the USB port is free')
         self.s=serial.Serial(baudrate=115200,timeout=.1,write_timeout=1,exclusive=True); self.s.rts=False; self.s.dtr=False; self.s.port=p
         try:
             self.s.open(); fcntl.ioctl(self.s.fileno(),termios.TIOCEXCL); self.s.dtr=True; self.armed=True; self.set_rts(True); time.sleep(.2)
@@ -130,78 +130,78 @@ class Nibe:
             ident = self.console.identity()
             self.identity = f"{ident['brand']}, version: {ident['firmware']}, {ident['product']}"
             if not engineering.NIBE_IDENTITY.fullmatch(self.identity):
-                raise RuntimeError('USB-malli tai firmware ei täsmää')
+                raise RuntimeError('USB model or firmware does not match')
             return self
         except BaseException:
             self.__exit__(); raise
     def set_rts(self,v):
         import array, fcntl, termios
         self.s.rts=v; flags=array.array('i',[0]); fcntl.ioctl(self.s.fileno(),termios.TIOCMGET,flags,True)
-        if bool(flags[0]&termios.TIOCM_RTS)!=v: raise RuntimeError('RTS-tila ei varmistunut')
+        if bool(flags[0]&termios.TIOCM_RTS)!=v: raise RuntimeError('RTS state not confirmed')
     def __exit__(self,*a):
         if self.s and self.s.is_open:
             try:
                 if self.armed:
                     self.set_rts(False)
-                    if self.s.write(b'\r\n')!=2: raise RuntimeError('Vajaa disarm')
+                    if self.s.write(b'\r\n')!=2: raise RuntimeError('Incomplete disarm')
                     end=time.monotonic()+1
                     while self.s.out_waiting:
-                        if time.monotonic()>end: raise RuntimeError('Disarm ei tyhjentynyt')
+                        if time.monotonic()>end: raise RuntimeError('Disarm did not clear')
                         time.sleep(.01)
                     time.sleep(.1)
-            except Exception as e: raise RuntimeError('USB disarm epävarma. Pidä USB kiinni, älä resetoi, tarkista laite. '+str(e)) from e
+            except Exception as e: raise RuntimeError('USB disarm uncertain. Keep USB connected, do not reset, check the device. '+str(e)) from e
             finally: self.s.close()
     def exchange(self,cmd):
         q=cmd.encode('ascii')+b'\r\n'
-        if len(q)>63 or self.s.write(q)!=len(q): raise RuntimeError('Vajaa USB-pyyntö')
+        if len(q)>63 or self.s.write(q)!=len(q): raise RuntimeError('Incomplete USB request')
         end=time.monotonic()+3; b=bytearray()
         while time.monotonic()<end and len(b)<512:
             b.extend(self.s.read(1))
             if b.endswith(b'\r\n'): return b[:-2].decode('ascii')
-        raise TimeoutError('USB-vastaus epävarma; ei automaattista uudelleenyhteyttä')
+        raise TimeoutError('USB response uncertain; no automatic reconnect')
     def read(self,ids):
-        if not 1<=len(ids)<=9 or any(i not in [r[0] for r in NIBE] for i in ids): raise ValueError('Ei hyväksytty RI-rekisteri')
+        if not 1<=len(ids)<=9 or any(i not in [r[0] for r in NIBE] for i in ids): raise ValueError('RI register not allowed')
         if all(i in REGISTER_IDS for i in ids):
             values = self.console.registers(ids)
             return [values[i] for i in ids]
         if ids != [47007]:
-            raise ValueError('RI-kysely ei vastaa todennettua muotoa')
+            raise ValueError('RI query does not match the verified format')
         r=self.exchange('RI '+' '.join(map(str,ids)))
-        if not re.fullmatch(r'-?\d{1,10}(?: +-?\d{1,10}){'+str(len(ids)-1)+r'} *',r): raise RuntimeError('RI-vastausmuoto virheellinen')
+        if not re.fullmatch(r'-?\d{1,10}(?: +-?\d{1,10}){'+str(len(ids)-1)+r'} *',r): raise RuntimeError('Invalid RI response format')
         return list(map(int,r.split()))
     def write_curve(self,v):
-        if type(v) is not int or v not in (6,7) or not engineering.NIBE_IDENTITY.fullmatch(self.identity): raise ValueError('Vain kenttänäytön arvot 6 ja 7')
-        if self.exchange('WI 47007 '+str(v)).strip()!='1': raise RuntimeError('WI-kuittaus epävarma')
+        if type(v) is not int or v not in (6,7) or not engineering.NIBE_IDENTITY.fullmatch(self.identity): raise ValueError('Only field display values 6 and 7')
+        if self.exchange('WI 47007 '+str(v)).strip()!='1': raise RuntimeError('WI acknowledgement uncertain')
 
 def numeric(x,lo,hi):
     v=float(x)
-    if not math.isfinite(v) or not lo<=v<=hi: raise ValueError('Arvo sallitun alueen ulkopuolella')
+    if not math.isfinite(v) or not lo<=v<=hi: raise ValueError('Value outside the allowed range')
     return v
 
 def integer(x,lo,hi):
     v=numeric(x,lo,hi)
-    if v!=int(v): raise ValueError('Tarvitaan kokonaisluku')
+    if v!=int(v): raise ValueError('A whole number is needed')
     return int(v)
 
 def tempword(x):
     v=Decimal(str(x))*100
-    if not v.is_finite() or not 0<=v<=8000 or v!=v.to_integral_value(): raise ValueError('0–80 °C, enintään 2 desimaalia')
+    if not v.is_finite() or not 0<=v<=8000 or v!=v.to_integral_value(): raise ValueError('0–80 °C, at most 2 decimals')
     return int(v)
 
 def config(d, *, require_authorization=True):
     mode=d.get('mode','demo')
-    if mode not in ('demo','thermia','nibe','nibe_tcp','ouman','tcp','rtu','waveshare','mango'): raise ValueError('Tuntematon yhteystyyppi')
+    if mode not in ('demo','thermia','nibe','nibe_tcp','ouman','tcp','rtu','waveshare','mango'): raise ValueError('Unknown connection type')
     c={'mode':mode,'host':str(d.get('host','')).strip(),'port':integer(d.get('port',502),1,65535),'unit':integer(d.get('unit',1),1,247),'interval':numeric(d.get('interval',10),5,120),'serial':str(d.get('serial','')).strip(),'baud':integer(d.get('baud',9600),1200,115200),'parity':str(d.get('parity','N')),'stopbits':integer(d.get('stopbits',1),1,2),'fc':integer(d.get('fc',4),1,4),'address':integer(d.get('address',0),0,65535),'count':integer(d.get('count',1),1,16)}
     if mode=='mango':
         c['transport'] = d.get('transport', 'ha')
         if c['transport'] not in ('ha','modbus','mirror'):
-            raise ValueError('Tuntematon Mango-yhteystapa')
+            raise ValueError('Unknown Mango connection method')
         if c['transport']=='ha':
             c['ha_url'] = websocket_url(d.get('ha_url') or '')
             for field in ('grid_power_entity','liquid_temperature_entity'):
                 c[field] = str(d.get(field) or '').strip()
                 if c[field] and not re.fullmatch(r'sensor\.[a-z0-9_]{1,120}', c[field]):
-                    raise ValueError('Syötä mittauksen sensor.entiteetti')
+                    raise ValueError('Enter the measurement sensor entity')
         if c['transport']=='mirror':
             c['mirror_url'] = mirror.snapshot_url(d.get('mirror_url') or '')
             c['interval'] = mirror.POLL_SECONDS
@@ -209,15 +209,15 @@ def config(d, *, require_authorization=True):
     if mode=='nibe_tcp':
         c['model'] = d.get('model')
         if c['model'] not in ('S1155', 'S1255', 'S1156', 'S1256'):
-            raise ValueError('Valitse dokumentoitu NIBE S-malli')
-    if c['parity'] not in ('N','E','O'): raise ValueError('Virheellinen pariteetti')
-    if (mode in ('thermia','nibe_tcp','tcp','waveshare') or (mode=='mango' and c['transport']=='modbus')) and (not c['host'] or len(c['host'])>253 or not re.fullmatch(r'[A-Za-z0-9.:%_-]+',c['host'])): raise ValueError('Syötä laitteen IP tai host')
-    if mode in ('tcp','rtu','waveshare') and c['address']+c['count']>65536: raise ValueError('Osoitealue ylittää 65535')
+            raise ValueError('Choose a documented NIBE S model')
+    if c['parity'] not in ('N','E','O'): raise ValueError('Invalid parity')
+    if (mode in ('thermia','nibe_tcp','tcp','waveshare') or (mode=='mango' and c['transport']=='modbus')) and (not c['host'] or len(c['host'])>253 or not re.fullmatch(r'[A-Za-z0-9.:%_-]+',c['host'])): raise ValueError('Enter the device IP or host')
+    if mode in ('tcp','rtu','waveshare') and c['address']+c['count']>65536: raise ValueError('Address range exceeds 65535')
     if mode=='rtu':
         supported=('/dev/cu.',) if sys.platform=='darwin' else ('/dev/serial/by-id/','/dev/ttyUSB','/dev/ttyACM')
         if not c['serial'].startswith(supported):
-            raise ValueError('Valitse paikallinen USB-RS485-portti')
-    if require_authorization and mode!='demo' and d.get('authorized') is not True: raise ValueError('Vahvista käyttöoikeus laitteeseen')
+            raise ValueError('Choose a local USB-RS485 port')
+    if require_authorization and mode!='demo' and d.get('authorized') is not True: raise ValueError('Confirm access to the device')
     return c
 
 def row(key,value,unit='',raw=None,quality='candidate',address=''):
@@ -232,7 +232,7 @@ def decode(v,div,sgn,name):
 
 def get_thermia(x, stopping=lambda: False):
     version=x.read(4,57,3); time.sleep(.2); control=x.read(4,311,3)
-    if version[0] not in (12,14) and version[:2] != [17,1]: raise ValueError('Tulkinta vain Genesis 12/14. Käytä yleistä Modbus-lukua muille: '+str(version))
+    if version[0] not in (12,14) and version[:2] != [17,1]: raise ValueError('Decoding only for Genesis 12/14. Use a generic Modbus read for others: '+str(version))
     rows=[]
     version_key = '17.1' if version[0]==17 else str(version[0])
     documented = {(p[0],p[1]) for p in engineering.THERMIA['versions'][version_key]}
@@ -264,7 +264,7 @@ def get_nibe_tcp(client, model, stopping):
         except ModbusError as error:
             rows.append(dict(row(key, None, '°C', None, error.code, f'FC04/{address}'), label=label))
         time.sleep(0.03)
-    return 'NIBE ' + model + ' · valittu profiili', rows
+    return 'NIBE ' + model + ' · selected profile', rows
 
 def get_nibe(x, stopping=lambda: False):
     result=[]
@@ -277,20 +277,20 @@ def get_nibe(x, stopping=lambda: False):
 
 def demo(t):
     vals={'rpm':4450+160*math.sin(t/15),'discharge':83+3*math.sin(t/18),'condenser_in':29+math.sin(t/25),'condenser_out':35+math.sin(t/25),'brine_in':4.2,'brine_out':-1.6,'supply':34.1,'outdoor':2.8,'dhw':51.4,'condenser_pump':78,'brine_pump':70,'bubble':39.2,'evap':-5.3,'superheat':5.4,'subcool':4.6,'low_pressure':5.8,'high_pressure':22.5,'liquid':34.6,'suction':.1,'eev':42,'inverter_temp':44}
-    return 'SIMULAATIO / ei fyysinen laite',[row(k,round(vals.get(k,0),2),u,None,'simulated',f'FC{fc:02d}/{a}') for fc,a,k,d,s,u in THERMIA]
+    return 'SIMULATION / not a physical device',[row(k,round(vals.get(k,0),2),u,None,'simulated',f'FC{fc:02d}/{a}') for fc,a,k,d,s,u in THERMIA]
 
 def diagnostics(rows):
     v={r['key']:r['value'] for r in rows if r['value'] is not None and r['quality']!='zero_ambiguous'}; derived={}; findings=[]
-    for key,a,b in [('Lauhduttimen ΔT','condenser_out','condenser_in'),('Keruun ΔT','brine_in','brine_out'),('Lämmitysverkon ΔT','supply','return'),('Laskettu tulistus','suction','evap'),('Laskettu alijäähtyminen','bubble','liquid'),('Lauhduttimen lähestymä','bubble','condenser_out')]:
+    for key,a,b in [('Condenser ΔT','condenser_out','condenser_in'),('Brine ΔT','brine_in','brine_out'),('Heating network ΔT','supply','return'),('Calculated superheat','suction','evap'),('Calculated subcooling','bubble','liquid'),('Condenser approach','bubble','condenser_out')]:
         if a in v and b in v: derived[key]=round(v[a]-v[b],2)
     for r in rows:
-        if r['key'].startswith('alarm_') and r['value'] not in (None,0): findings.append({'level':'alarm','text':r['label']+': '+str(r['value'])+'. Vertaa fyysiseen ohjaimeen ja valmistajan vikakoodiin.'})
+        if r['key'].startswith('alarm_') and r['value'] not in (None,0): findings.append({'level':'alarm','text':r['label']+': '+str(r['value'])+'. Compare with the physical controller and the manufacturer fault code.'})
     if v.get('rpm',0)>0:
-        if 'superheat' in v and v['superheat']<=0: findings.append({'level':'warn','text':'Tulistus ≤ 0 K: tarkista mittaustiedon laatu, EEV ja käyttötila. Ei kylmäainemäärädiagnoosia.'})
-        if 'condenser_out' in v and 'condenser_in' in v and v['condenser_out']<v['condenser_in']: findings.append({'level':'warn','text':'Lauhduttimen lämpötilaero negatiivinen. Varmista anturit ja toimintatila.'})
+        if 'superheat' in v and v['superheat']<=0: findings.append({'level':'warn','text':'Superheat ≤ 0 K: check measurement quality, EEV and operating mode. Not a refrigerant charge diagnosis.'})
+        if 'condenser_out' in v and 'condenser_in' in v and v['condenser_out']<v['condenser_in']: findings.append({'level':'warn','text':'Negative condenser temperature difference. Check the sensors and operating mode.'})
     missing=sum(r['value'] is None or r['quality']=='zero_ambiguous' for r in rows)
-    if missing: findings.append({'level':'warn','text':f'{missing} pistettä puuttuu tai arvo on epäselvä. Ei täydellistä terveystietoa.'})
-    if not findings: findings=[{'level':'info','text':'Ei havaittua hälytystä näissä pisteissä. Ei laajaa kuntotodistusta.'}]
+    if missing: findings.append({'level':'warn','text':f'{missing} points missing or unclear. Not a complete health report.'})
+    if not findings: findings=[{'level':'info','text':'No alarm seen in these points. Not a full condition report.'}]
     return derived,findings
 
 def database():
@@ -303,13 +303,13 @@ def database():
 
 def thermo_plan(x,d):
     ver=x.read(4,57,3); ctrl=x.read(4,311,3)
-    if ver!=[12,1,10] or ctrl!=[12,1,5]: raise ValueError('Kirjoitus vain Genesis 12.1.10 / 12.1.5, fyysisesti vielä varmentamaton')
+    if ver!=[12,1,10] or ctrl!=[12,1,5]: raise ValueError('Writes only for Genesis 12.1.10 / 12.1.5, not yet verified on hardware')
     coords=[signed(z) for z in x.read(4,20,7)]; limits=x.read(3,3,2); curve=x.read(3,6,7)
-    if not all(a>b for a,b in zip(coords,coords[1:])) or not 0<=limits[1]<=limits[0]<=8000 or not all(0<=z<=8000 for z in curve): raise ValueError('Käyrärakenne ei vastaa odotuksia')
+    if not all(a>b for a,b in zip(coords,coords[1:])) or not 0<=limits[1]<=limits[0]<=8000 or not all(0<=z<=8000 for z in curve): raise ValueError('The curve structure is not as expected')
     p=integer(d['point'],1,7); old=tempword(d['expected']); new=tempword(d['value']); lo=tempword(d['min']); hi=tempword(d['max']); method=integer(d.get('method',6),6,16)
-    if method not in (6,16) or not max(lo,limits[1])<=new<=min(hi,limits[0]) or curve[p-1]!=old or not 0<abs(new-old)<=100: raise ValueError('Arvo, vanha arvo, muutosaskel tai rajat eivät täsmää')
+    if method not in (6,16) or not max(lo,limits[1])<=new<=min(hi,limits[0]) or curve[p-1]!=old or not 0<abs(new-old)<=100: raise ValueError('Value, old value, step or limits do not match')
     proposed=curve[:]; proposed[p-1]=new
-    if any(a>b for a,b in zip(proposed,proposed[1:])): raise ValueError('Käyrän on oltava nouseva lämpimästä kylmään')
+    if any(a>b for a,b in zip(proposed,proposed[1:])): raise ValueError('The curve must rise from warm to cold')
     return dict(version=ver,control=ctrl,coords=coords,limits=limits,curve=curve,proposed=proposed,point=p,address=5+p,method=method,expected=old,value=new,site=[lo,hi])
 
 class SimulatedCurve:
@@ -348,15 +348,15 @@ class Engine:
 
     def start(self,c, *, single_read=False, ha_token=None):
         if c['mode']=='mango' and c['transport']=='ha' and not ha_token:
-            raise ValueError('Syötä Home Assistantin käyttöoikeustunnus')
+            raise ValueError('Enter a Home Assistant access token')
         if single_read and c['mode'] != 'waveshare':
-            raise ValueError('Kertaluku vaatii Waveshare-profiilin')
+            raise ValueError('A single read needs the Waveshare profile')
         with self.lock:
             if self.tuya_inflight:
-                raise ValueError('Odota Tuya-luvun päättymistä')
-            if self.thread and self.thread.is_alive(): raise ValueError('Pysäytä edellinen yhteys ensin')
-            if self.blocked: raise ValueError('Aiempi kirjoitus epävarma. Varmista fyysinen tila ennen ohjelman uudelleenkäynnistystä.')
-            if c['mode']=='nibe' and self.serial_blocked: raise ValueError('USB-istunto epävarma. Tarkista ohjain ennen sovelluksen uudelleenkäynnistystä.')
+                raise ValueError('Wait for the Tuya read to finish')
+            if self.thread and self.thread.is_alive(): raise ValueError('Stop the previous connection first')
+            if self.blocked: raise ValueError('A previous write is uncertain. Check the physical state before restarting the program.')
+            if c['mode']=='nibe' and self.serial_blocked: raise ValueError('USB session uncertain. Check the controller before restarting the app.')
             self.recorder.end(self.session)
             self.session=str(uuid.uuid4())
             self.inventory = Inventory()
@@ -448,10 +448,10 @@ class Engine:
                         from drivers.ouman.readonly import NAMES, open_measurements
                         measured = open_measurements(c['serial']).measurements()
                         if len(measured) != 28:
-                            raise ValueError('EH-800 mittausvastaus ei sisällä odotettua 28 pistettä')
+                            raise ValueError('The EH-800 measurement reply does not have the expected 28 points')
                         rows = [dict(row(f'ouman_{index}', value, '°C' if unit.lower()=='c' else unit,
                                          None, 'research_measurement', f'MEASUREMENTS/{index}'),
-                                     label=NAMES.get(index, f'Mittaus {index}'))
+                                     label=NAMES.get(index, f'Measurement {index}'))
                                 for index, (value, unit) in enumerate(measured, 1)]
                         if not self.stop.is_set(): self.publish('Ouman EH-800 · USB', rows)
                     elif c['mode']=='nibe_tcp':
@@ -462,7 +462,7 @@ class Engine:
                         if not self.stop.is_set(): self.publish(*snapshot)
                     else:
                         with (TCP(c) if c['mode']=='tcp' else RTU(c)) as x:
-                            vals=x.read(c['fc'],c['address'],c['count']);self.publish('Yleinen Modbus / raaka-arvot',[row(f'FC{c["fc"]:02d}/{c["address"]+i}',v,'',v,'raw_only',str(c['address']+i)) for i,v in enumerate(vals)])
+                            vals=x.read(c['fc'],c['address'],c['count']);self.publish('Generic Modbus / raw values',[row(f'FC{c["fc"]:02d}/{c["address"]+i}',v,'',v,'raw_only',str(c['address']+i)) for i,v in enumerate(vals)])
                 self.stop.wait(c['interval'])
         except Exception as e:
             failure = log_error(e, c['mode'], c['host'], c['port'])
@@ -524,7 +524,7 @@ class Engine:
                 except (OSError, ValueError, TypeError, KeyError, ArithmeticError) as error:
                     with self.lock:
                         self.latest = dict(self.latest, status='error', snapshot_fresh=False,
-                                           error=f'Peilin HTTP-otos epäonnistui ({type(error).__name__})')
+                                           error=f'Mirror HTTP snapshot failed ({type(error).__name__})')
                 deadline += mirror.POLL_SECONDS
                 while deadline < time.monotonic():
                     deadline += mirror.POLL_SECONDS
@@ -623,7 +623,7 @@ class Engine:
         if (not self.c or self.c['mode']!='nibe' or self.serial_blocked
                 or self.stop.is_set() or self.latest.get('status')!='snapshot'
                 or (self.thread and self.thread.is_alive()) or self.journal.blocked()):
-            raise ValueError('Kirjoitus vaatii valmiin F1355-28 USB-otoksen ja vapaan kirjoitusmoottorin')
+            raise ValueError('Writing needs a completed F1355-28 USB snapshot and an idle write engine')
 
     @contextmanager
     def _nibe_adapter(self):
@@ -635,7 +635,7 @@ class Engine:
             self.pending = self.write_session = None
             self._nibe_ready()
             if request.get('authorization') != 'F1355-28 / 9445R7':
-                raise ValueError('Vahvista kirjoitusoikeus laitetunnisteella')
+                raise ValueError('Confirm write access with the device ID')
             try:
                 with self._nibe_adapter() as adapter:
                     self.write_session = (self.session, adapter.device, adapter.identity)
@@ -643,18 +643,18 @@ class Engine:
                 self.serial_blocked = True
                 self.write_session = None
                 raise
-            return {'message':'Yhden muutoksen oikeus on aktiivinen'}
+            return {'message':'Permission for one change is active'}
 
     def preview(self, request):
         with self.io,self.lock:
             self._nibe_ready()
             self.pending = None
             if self.write_session is None:
-                raise ValueError('Aktivoi laitekohtainen kirjoitusoikeus')
+                raise ValueError('Enable write access for this device')
             with self._nibe_adapter() as adapter:
                 if self.write_session != (self.session, adapter.device, adapter.identity):
                     self.write_session = None
-                    raise ValueError('USB-laitteen tunniste muuttui')
+                    raise ValueError('The USB device ID changed')
                 if request.get('restore'):
                     request = self.journal.restoration(request['restore'], adapter)
                 plan = engineering.preview(adapter, request)
@@ -671,7 +671,7 @@ class Engine:
             if (not pending or not armed or pending['session'] != self.session
                     or pending['expires'] < time.monotonic() or request.get('token') != pending['token']
                     or request.get('confirm') != 'APPLY' or request.get('authorized') is not True):
-                raise ValueError('Muutoksen vahvistus puuttuu tai on vanhentunut')
+                raise ValueError('The change confirmation is missing or expired')
             try:
                 actual = engineering.apply(self.journal, self._nibe_adapter, pending['plan'], session=self.session)
             except Exception:
@@ -681,12 +681,12 @@ class Engine:
                 if row_['address']=='47007':
                     self.latest['rows'][index] = dict(row_, value=actual, raw=actual,
                                                        quality='verified_readback', updated=time.time())
-            return {'message':'Takaisinluku täsmää', 'actual':actual}
+            return {'message':'Readback matches', 'actual':actual}
 
     def parameters(self, request):
         profile, firmware = request.get('profile'), request.get('firmware','')
         if profile not in ('nibe','nibe_tcp','thermia','mango','ouman'):
-            raise ValueError('Valitse parametriprofiili')
+            raise ValueError('Choose a parameter profile')
         definitions = engineering.catalog(profile, firmware, NIBE, LABELS)
         state = self.state()
         active = state.get('mode') == profile and state.get('status') in ('live', 'snapshot')
@@ -720,35 +720,35 @@ class Engine:
     def thermia_parameter(self, request):
         firmware = request.get('firmware')
         if firmware not in ('12','14','17.1') or request.get('authorized') is not True:
-            raise ValueError('Valitse dokumentoitu Genesis-kartta ja vahvista lukulupa')
+            raise ValueError('Choose a documented Genesis map and confirm read permission')
         definitions = engineering.THERMIA['versions'][firmware]
         match = next((point for point in definitions
                       if f'{point[0]}/{point[1]}' == request.get('parameter')), None)
         if match is None:
-            raise ValueError('Osoite puuttuu aktiivisesta kartasta')
+            raise ValueError('The address is not in the active map')
         fc, address, _, _, _, _, _ = match
         with self.io,self.lock:
             state = self.latest
             if not self.c or self.c['mode']!='thermia' or state.get('status')!='live' or self.stop.is_set():
-                raise ValueError('Avaa ensin Thermian lukuyhteys')
+                raise ValueError('Open the Thermia read connection first')
             with TCP(self.c) as client:
                 major, minor, _ = client.read(4,57,3)
                 current = f'{major}.{minor}' if major==17 else str(major)
                 if current != firmware:
-                    raise ValueError('Firmware ei vastaa valittua rekisterikarttaa')
+                    raise ValueError('The firmware does not match the chosen register map')
                 value = client.read(fc,address)[0]
             key = f'{fc}/{address}'
             self.parameter_values[key] = dict(value=value, time=time.time(), quality='raw')
-        return {'message':'Rekisterin raaka-arvo luettu'}
+        return {'message':'Raw register value read'}
 
     def mango_parameters(self, request):
         if request.get('authorized') is not True:
-            raise ValueError('Vahvista Tuya-luvun käyttöoikeus')
+            raise ValueError('Confirm permission for the Tuya read')
         with self.io:
             with self.lock:
                 if (self.c and self.thread and self.thread.is_alive() and
                         (self.c.get('transport')=='modbus' or self.c['mode']=='waveshare')):
-                    raise ValueError('Pysäytä suora Modbus tai Waveshare ennen Tuya-lukua')
+                    raise ValueError('Stop direct Modbus or Waveshare before the Tuya read')
                 self.tuya_inflight = True
             try:
                 host, device_id = request.get('host'), request.get('device_id')
@@ -761,7 +761,7 @@ class Engine:
             finally:
                 with self.lock:
                     self.tuya_inflight = False
-            return {'message':f'{len(values)} asetusta luettu', 'values':values}
+            return {'message':f'{len(values)} settings read', 'values':values}
 
     def save_backup(self, request):
         with self.io,self.lock:
@@ -769,7 +769,7 @@ class Engine:
             firmware = request.get('firmware','')
             data = self.parameters(request)
             self.journal.backup(request.get('label'), f'{profile}/{firmware}', data['values'])
-        return {'message':'Luetut arvot tallennettu paikallisesti'}
+        return {'message':'Read values saved locally'}
 
 E=Engine()
 OUFLEX=Ouflex(DATA, DATA/'write-audit.jsonl')
@@ -792,7 +792,7 @@ class Handler(BaseHTTPRequestHandler):
             name = self.path[1:]
             mime = 'text/javascript' if name.endswith('.js') else 'text/css'
             if not (ROOT/name).is_file():
-                return self.reply(404,{'error':'Tiedosto puuttuu'})
+                return self.reply(404,{'error':'File missing'})
             return self.reply(200,(ROOT/name).read_bytes(),mime+'; charset=utf-8')
         if self.path=='/ouflex_help.json':
             f=ROOT/'ouflex_help.json'
@@ -838,24 +838,24 @@ class Handler(BaseHTTPRequestHandler):
                     for r in s['rows']:w.writerow([session,datetime.fromtimestamp(t).isoformat(),s['mode'],r['key'],r['value'],r['unit'],r['raw'],r['quality'],r['address']])
             return self.reply(200,out.getvalue().encode('utf-8-sig'),'text/csv; charset=utf-8','openhvac-session.csv')
         if self.path=='/api/audit':return self.reply(200,(DATA/'write-audit.jsonl').read_bytes() if (DATA/'write-audit.jsonl').exists() else b'','application/x-ndjson','openhvac-write-audit.jsonl')
-        return self.reply(404,{'error':'Ei löytynyt'})
+        return self.reply(404,{'error':'Not found'})
     def do_POST(self):
         if not self.valid() or self.headers.get('X-OpenHVAC-Token')!=TOKEN or self.headers.get('Origin')!=f'http://127.0.0.1:{self.server.server_port}':return self.reply(403,{'error':'Forbidden'})
         try:
             n=int(self.headers.get('Content-Length',0))
-            if not 0<n<=262144:raise ValueError('Virheellinen pyyntö')
+            if not 0<n<=262144:raise ValueError('Invalid request')
             d=json.loads(self.rfile.read(n))
             if self.path=='/api/connect':
                 c = config(d)
                 E.start(c,ha_token=str(d.get('ha_token') or '').strip() if c['mode']=='mango' and c['transport']=='ha' else None)
-                r={'message':'Yhteyskoe käynnistyi'}
+                r={'message':'Connection test started'}
             elif self.path=='/api/waveshare/read':
                 E.start(config(d),single_read=True)
-                r={'message':'Yksi Modbus-luku käynnistyi'}
-            elif self.path=='/api/disconnect':E.disconnect();r={'message':'Pysäytys pyydetty'}
+                r={'message':'Single Modbus read started'}
+            elif self.path=='/api/disconnect':E.disconnect();r={'message':'Stop requested'}
             elif self.path=='/api/tcp-check':
                 if d.get('authorized') is not True:
-                    raise ValueError('Vahvista käyttöoikeus laitteeseen')
+                    raise ValueError('Confirm access to the device')
                 target = config({'mode':'tcp', 'host':d.get('host',''), 'port':d.get('port'),
                                  'authorized':True})
                 r=tcp_check(target['host'], target['port'])
@@ -893,10 +893,10 @@ class Handler(BaseHTTPRequestHandler):
                 value=None
                 if low and high and low[1]==high[1] and low[1] in ('bar','bar(a)','bar(g)'):
                     if (low[1]=='bar(g)' and reference!='gauge' or low[1]=='bar(a)' and reference!='absolute'):
-                        raise ValueError('Referenssi on ristiriidassa rekisterikartan kanssa')
+                        raise ValueError('The reference contradicts the register map')
                     if low[3] is None or high[3] is None or abs(low[3]-high[3])<=30:
                         value=pressure_ratio(low[0],high[0],reference,d.get('ambient'))
-                r={'value':value,'reason':'Tarvitaan hyväksytyt paineet, painereferenssi ja ylipaineelle mitattu ilmanpaine'}
+                r={'value':value,'reason':'Needs accepted pressures, a pressure reference and measured atmospheric pressure for gauge pressure'}
             elif self.path=='/api/thermodynamics':r=state_points(d)
             elif self.path=='/api/ai/settings':r=E.ai.settings(d)
             elif self.path=='/api/ai/analyze':r=E.ai.analyze(d)
@@ -918,7 +918,7 @@ class Handler(BaseHTTPRequestHandler):
             elif self.path.startswith('/api/ouflexc/'):r=OUFLEXC.handle(self.path[len('/api/ouflexc/'):],d)
             elif self.path.startswith('/api/eh203/'):r=EH203TOOL.handle(self.path[len('/api/eh203/'):],d)
             elif self.path.startswith('/api/mango-control/'):r=MANGOCTL.handle(self.path[len('/api/mango-control/'):],d)
-            else:return self.reply(404,{'error':'Ei löytynyt'})
+            else:return self.reply(404,{'error':'Not found'})
             return self.reply(200,r)
         except Exception as e:return self.reply(400,{'error':str(e)})
 

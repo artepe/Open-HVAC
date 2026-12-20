@@ -10,7 +10,7 @@ struct Diagnostic: Identifiable {
 extension Diagram {
     var diagnostics: [Diagnostic] {
         var result = [Diagnostic]()
-        if blocks.isEmpty { result.append(Diagnostic(block: nil, message: "Lisää ensin lohko.")) }
+        if blocks.isEmpty { result.append(Diagnostic(block: nil, message: "Add a block first.")) }
         let byID = Dictionary(grouping: blocks, by: \.id)
         var names = Set<String>(), addresses = [String: String]()
         for b in blocks {
@@ -18,31 +18,31 @@ extension Diagram {
                 result.append(Diagnostic(block: b.id, message: b.name + " · " + message, warning: warning))
             }
             let name = b.name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-            if name.isEmpty { report("Anna lohkolle nimi.") }
-            else if !names.insert(name).inserted { report("Nimi esiintyy useasti.", warning: true) }
+            if name.isEmpty { report("Name the block.") }
+            else if !names.insert(name).inserted { report("The name is used more than once.", warning: true) }
             if let error = b.parameterError { report(error) }
             for key in b.kind.inputs {
                 guard let id = b.inputs[key], let source = byID[id]?.first else {
-                    report("Kytke tulo \(key).")
+                    report("Connect input \(key).")
                     continue
                 }
-                if source.kind == .imported { report("Tulon \(key) CSV-lähteellä ei ole simulaatioarvoa.") }
+                if source.kind == .imported { report("The CSV source of input \(key) has no simulation value.") }
             }
             if let m = b.mapping {
                 for offset in 0..<(m.format.hasSuffix("32") ? 2 : 1) {
                     let (address, overflow) = m.address.addingReportingOverflow(offset)
-                    if overflow || !(0...65535).contains(address) { report("Tarkista I/O-osoite.", warning: true); break }
+                    if overflow || !(0...65535).contains(address) { report("Check the I/O address.", warning: true); break }
                     let key = "FC0\(m.function) / \(address)"
-                    if let other = addresses[key] { report("\(key) on myös lohkolla \(other).", warning: true) }
+                    if let other = addresses[key] { report("\(key) is also used by block \(other).", warning: true) }
                     addresses[key] = b.name
                 }
             }
         }
         if !blocks.isEmpty && blocks.allSatisfy({ $0.kind == .imported }) {
-            result.append(Diagnostic(block: nil, message: "CSV sisältää viitteet. Lisää paikallinen laskentalogiikka."))
+            result.append(Diagnostic(block: nil, message: "The CSV holds references only. Add local calculation logic."))
         }
         if blocks.compactMap(\.mapping).count > 64 {
-            result.append(Diagnostic(block: nil, message: "I/O-seurannan raja on 64 pistettä.", warning: true))
+            result.append(Diagnostic(block: nil, message: "I/O monitoring is limited to 64 points.", warning: true))
         }
         return result
     }
@@ -61,7 +61,7 @@ extension Diagram {
             rows[column] = row + 1
             let x = count == 1 ? row / rowsPerColumn : column
             let y = count == 1 ? row % rowsPerColumn : row
-            guard x < 385, y < 650 else { throw StudioError("Kaavio on liian suuri automaattiseen järjestelyyn.") }
+            guard x < 385, y < 650 else { throw StudioError("The diagram is too large to arrange automatically.") }
             blocks[i].x = Double(36 + x * 252)
             blocks[i].y = Double(42 + y * 152)
         }
@@ -93,7 +93,7 @@ struct Simulation {
             case .gain: v = inputs[0] * b.parameter
             case .product: v = inputs[0] * inputs[1]
             case .divide:
-                guard inputs[1] != 0 else { throw StudioError(b.name + " · Jakaja B on nolla.") }
+                guard inputs[1] != 0 else { throw StudioError(b.name + " · Divisor B is zero.") }
                 v = inputs[0] / inputs[1]
             case .minimum: v = min(inputs[0], inputs[1])
             case .maximum: v = max(inputs[0], inputs[1])
@@ -113,14 +113,14 @@ struct Simulation {
             case .pi:
                 let p = b.parameter * inputs[0], increment = b.upper * inputs[0]
                 let raw = p + old + increment
-                guard raw.isFinite else { throw StudioError(b.name + " · PI-laskenta ylitti arvoalueen.") }
+                guard raw.isFinite else { throw StudioError(b.name + " · The PI calculation went out of range.") }
                 if !(raw > 100 && increment > 0 || raw < 0 && increment < 0) { next[b.id] = old + increment }
                 v = min(100, max(0, raw))
             case .output: v = min(100, max(0, inputs[0]))
             case .alarm: v = inputs[0] > b.parameter ? 1 : 0
             case .imported: continue
             }
-            guard v.isFinite else { throw StudioError(b.name + " · Laskenta-alue ylittyi.") }
+            guard v.isFinite else { throw StudioError(b.name + " · The calculation went out of range.") }
             values[b.id] = v
         }
         memory = next
