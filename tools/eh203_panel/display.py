@@ -111,6 +111,11 @@ def archive(paths: list[Path]):
 
 def demo():
     """Generate an offline preview from synthetic frames. No serial client."""
+    return demo_blocks()[0]
+
+
+def demo_blocks():
+    """Demo preview plus the synthetic blocks and clock stamp behind it."""
     import json
     from datetime import timedelta, timezone
 
@@ -134,4 +139,4 @@ def demo():
         data[2] = local.year.to_bytes(2, "big") + bytes(local.timetuple()[1:6])
         view = describe(data, stamp, stamp)
         history.append(trend_row(view))
-    return dict(view=view, history=history)
+    return dict(view=view, history=history), data, stamp

@@ -6,6 +6,7 @@
   <title>Ouman EH-203 · OpenHVAC</title>
   <link rel="icon" href="/icon.svg">
   <link rel="stylesheet" href="/panel.css">
+  <script src="/lcd.js" defer></script>
   <script src="/panel.js" defer></script>
 </head>
 <body>
@@ -31,7 +32,7 @@
       <select id="group" aria-label="Settings group"><option value="">All groups</option><option>L1</option><option>L2</option><option>DHW</option><option>Other</option></select>
     </section>
     <div id="view"></div>
-    <footer><span>OpenHVAC &nbsp; / &nbsp; EH-203</span><span>Read only · No alarm monitoring</span></footer>
+    <footer><span>OpenHVAC &nbsp; / &nbsp; EH-203</span><span id="mode">Read only · No alarm monitoring</span></footer>
   </main>
 </body>
 </html>
