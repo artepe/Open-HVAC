@@ -4,9 +4,15 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+## [1.0.1] - 2026-12-20
+
+Package versions: Home Assistant, EH-800B, Ouflex, C203, S203, Modbus 203 and EH-201/V 1.0.1; EH-203 native 0.1.0; EH-203 virtual display 0.2.0; NIBE F1355 0.1.0-alpha.2.
+
 - Added an experimental EH-203 native RS-232 reader, a Home Assistant monitoring profile and an installation sheet. The [2.18 report](docs/ouman/EH203_RS232.md) documents the 71-block capture and the isolated setting restoration trial.
 
 - Added the experimental [EH-203 virtual display](tools/eh203_panel/README.md) with read-only RS-232 polling, an offline demo, heating curves, schedules and CSV export.
+
+- Fixed a poll/write race in the EH-203 virtual display that showed the old value for 20–40 s after a write. The display package now includes `lcd.js`.
 
 - The EH-203 virtual display can change a limited set of setpoints. The demo writes to an in-memory simulator. A real controller needs `--allow-writes`; each write is checked against two fresh reads, sent once, verified by two readbacks, journaled and undoable.
 
@@ -53,5 +59,6 @@ First release with all supported controllers in one place and writes enabled on 
 
 EH-800B USB integration, kept on the [`stable/v0.1.2`](https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2) branch.
 
+[1.0.1]: https://github.com/artepe/Open-HVAC/releases?q=v1.0.1
 [1.0.0]: https://github.com/artepe/Open-HVAC/releases?q=v1.0.0
 [0.1.2]: https://github.com/artepe/Open-HVAC/tree/stable/v0.1.2

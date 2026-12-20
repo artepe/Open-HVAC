@@ -41,3 +41,13 @@ def test_release_license(name, tmp_path):
         assert "[contributor agreement](CLA.md)" in readme
         assert "(../LICENSE)" not in readme
         assert package.testzip() is None
+
+
+def test_eh203_panel_package_serves_every_asset(tmp_path):
+    from tools.eh203_panel.__main__ import PUBLIC
+
+    archive = build("eh203-panel", tmp_path, tracked())
+    with ZipFile(archive) as package:
+        names = set(package.namelist())
+    for filename, _mime in PUBLIC.values():
+        assert f"{archive.stem}/tools/eh203_panel/{filename}" in names, filename
