@@ -26,25 +26,25 @@ struct StudioView: View {
                 }
                 Spacer()
                 if studio.mode == .idle {
-                    Button { studio.coding = true } label: { Label("Ohjelma", systemImage: "chevron.left.forwardslash.chevron.right") }
-                        .keyboardShortcut("e", modifiers: [.command, .shift]).help("Muokkaa tekstinä")
-                    Button { studio.checking = true } label: { Label("Tarkista", systemImage: "checkmark.circle") }
+                    Button { studio.coding = true } label: { Label("Program", systemImage: "chevron.left.forwardslash.chevron.right") }
+                        .keyboardShortcut("e", modifiers: [.command, .shift]).help("Edit as text")
+                    Button { studio.checking = true } label: { Label("Check", systemImage: "checkmark.circle") }
                         .keyboardShortcut("b")
-                    Button { studio.start(.simulation) } label: { Label("Simuloi", systemImage: "play.fill") }
-                        .keyboardShortcut("r").tint(.teal).help("Paikallinen simulaatio")
+                    Button { studio.start(.simulation) } label: { Label("Simulate", systemImage: "play.fill") }
+                        .keyboardShortcut("r").tint(.teal).help("Local simulation")
                 } else {
                     if studio.mode == .simulation {
-                        Button { studio.pause() } label: { Label("Tauko", systemImage: "pause.fill") }
+                        Button { studio.pause() } label: { Label("Pause", systemImage: "pause.fill") }
                     } else if studio.mode == .paused {
-                        Button { studio.step() } label: { Label("Askel", systemImage: "forward.frame") }
-                        Button { studio.start(.simulation) } label: { Label("Jatka", systemImage: "play.fill") }
+                        Button { studio.step() } label: { Label("Step", systemImage: "forward.frame") }
+                        Button { studio.start(.simulation) } label: { Label("Continue", systemImage: "play.fill") }
                     }
-                    Button { studio.stop() } label: { Label("Pysäytä", systemImage: "stop.fill") }.tint(.orange)
+                    Button { studio.stop() } label: { Label("Stop", systemImage: "stop.fill") }.tint(.orange)
                 }
                 Button { studio.attempt { try studio.save() } } label: {
-                    Label("Tallenna", systemImage: "square.and.arrow.down")
+                    Label("Save", systemImage: "square.and.arrow.down")
                 }.keyboardShortcut("s").buttonStyle(.borderedProminent)
-                Button { openWindow(id: "service") } label: { Label("Huolto", systemImage: "rectangle.on.rectangle") }
+                Button { openWindow(id: "service") } label: { Label("Service", systemImage: "rectangle.on.rectangle") }
             }.controlSize(.large).padding(.horizontal, 18).padding(.vertical, 13)
             Divider()
             HStack(spacing: 0) {
@@ -67,45 +67,45 @@ struct StudioView: View {
                 Circle().fill(studio.mode == .idle ? Color.secondary : studio.mode == .live ? .orange : .teal)
                     .frame(width: 8, height: 8)
                 Text(studio.mode.rawValue).bold()
-                if studio.mode == .idle && studio.latest != nil { Text("Viimeinen näyte · " + studio.source) }
+                if studio.mode == .idle && studio.latest != nil { Text("Last sample · " + studio.source) }
                 if studio.mode == .simulation || studio.mode == .paused {
-                    Text("Askel \(studio.tick)  ·  Ei laiteyhteyttä").monospacedDigit()
+                    Text("Step \(studio.tick)  ·  No device connection").monospacedDigit()
                 }
                 if !studio.overrides.isEmpty {
-                    Text("Testiarvoja \(studio.overrides.count)").bold().foregroundStyle(.orange)
+                    Text("Test values \(studio.overrides.count)").bold().foregroundStyle(.orange)
                 }
-                if !studio.failures.isEmpty { Text("\(studio.failures.count) lukuvirhettä").foregroundStyle(.orange) }
+                if !studio.failures.isEmpty { Text("\(studio.failures.count) read errors").foregroundStyle(.orange) }
                 Spacer()
-                Text(studio.dirty ? "Tallentamattomia muutoksia" : studio.notice)
-                Text("·  Paikallinen  /  0.9.0").foregroundStyle(.secondary)
+                Text(studio.dirty ? "Unsaved changes" : studio.notice)
+                Text("·  Local  /  0.9.0").foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal, 16).padding(.vertical, 9)
         }
         .sheet(isPresented: $help) { StudioHelp() }
         .sheet(isPresented: $studio.coding) { StudioCode(studio: studio) }
         .sheet(isPresented: $studio.checking) { StudioDiagnostics(studio: studio) }
         .disabled(studio.importing)
-        .overlay { if studio.importing { ProgressView("Tuodaan…").padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) } }
+        .overlay { if studio.importing { ProgressView("Importing…").padding().background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12)) } }
         .alert("Studio", isPresented: Binding(get: { studio.error != nil }, set: { if !$0 { studio.error = nil } })) {
             Button("OK") { studio.error = nil }
         } message: { Text(studio.error ?? "") }
-        .alert(newProject ? "Uusi projekti" : "Uusi sovellus", isPresented: $naming) {
-            TextField("Nimi", text: $appName)
-            Button("Peruuta", role: .cancel) {}
+        .alert(newProject ? "New project" : "New application", isPresented: $naming) {
+            TextField("Name", text: $appName)
+            Button("Cancel", role: .cancel) {}
             Button("Luo") {
                 let name = appName.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { return }
                 if newProject {
-                    studio.attempt { try studio.switchProject(StudioProject(name: name, diagrams: [Diagram(name: "Sovellus 1")]), saved: false) }
+                    studio.attempt { try studio.switchProject(StudioProject(name: name, diagrams: [Diagram(name: "Application 1")]), saved: false) }
                 } else if studio.project.diagrams.count >= 1500 {
-                    studio.error = "Projektiin mahtuu 1 500 sovellusta."
+                    studio.error = "A project holds at most 1,500 applications."
                 } else {
                     studio.project.diagrams.append(Diagram(name: name))
                     studio.chooseDiagram(studio.project.diagrams.count - 1)
                 }
             }
         }
-        .confirmationDialog("Poistetaanko \(studio.diagram.name) tästä luonnoksesta?", isPresented: $removing, titleVisibility: .visible) {
-            Button("Tallenna versio ja poista sovellus", role: .destructive) {
+        .confirmationDialog("Remove \(studio.diagram.name) from this draft?", isPresented: $removing, titleVisibility: .visible) {
+            Button("Save a version and remove the application", role: .destructive) {
                 studio.attempt {
                     try studio.save()
                     let index = studio.diagramIndex
@@ -130,25 +130,25 @@ struct StudioView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 5) {
             Menu {
-                Button("Uusi projekti…") { appName = ""; newProject = true; naming = true }
-                Button("Lämmitysesimerkki") {
+                Button("New project…") { appName = ""; newProject = true; naming = true }
+                Button("Heating example") {
                     studio.attempt { try studio.switchProject(.demo(), saved: false) }
                 }
                 Divider()
-                Button("Lisää PI-säätö ja lämpökäyrä") { addExample("Lämpökäyrä ja PI", Logic.heating) }
-                Button("Lisää pumpun kesäpysäytys") { addExample("Kesäpysäytys", Logic.pump) }
+                Button("Add PI control and heating curve") { addExample("Heating curve and PI", Logic.heating) }
+                Button("Add pump summer stop") { addExample("Summer stop", Logic.pump) }
                 Divider()
-                Button("Tuo kytkentä-CSV…") { studio.importFile("connections") }
-                Button("Avaa varmuuskopio…") { studio.importFile("project") }
+                Button("Import connection CSV…") { studio.importFile("connections") }
+                Button("Open backup…") { studio.importFile("project") }
                 Divider()
                 ForEach(studio.projects) { project in
                     Button(project.name + " · " + project.time.formatted(date: .numeric, time: .shortened)) {
                         studio.attempt { try studio.open(project.id) }
                     }.disabled(studio.revisions.first?.id == project.id)
                 }
-            } label: { Label("Projektit", systemImage: "folder") }
+            } label: { Label("Projects", systemImage: "folder") }
                 .controlSize(.large).disabled(studio.mode != .idle).padding(.bottom, 12)
-            Text("TYÖTILA").font(.caption.bold()).foregroundStyle(.secondary).padding(.leading, 8)
+            Text("WORKSPACE").font(.caption.bold()).foregroundStyle(.secondary).padding(.leading, 8)
             ForEach(StudioPage.allCases, id: \.self) { page in
                 Button { studio.page = page } label: {
                     HStack {
@@ -162,12 +162,12 @@ struct StudioView: View {
             }
             Divider().padding(.vertical, 10)
             HStack {
-                Text("SOVELLUKSET").font(.caption.bold()).foregroundStyle(.secondary)
+                Text("APPLICATIONS").font(.caption.bold()).foregroundStyle(.secondary)
                 Spacer()
                 Button { appName = ""; newProject = false; naming = true } label: { Image(systemName: "plus") }
-                    .help("Lisää sovellus")
+                    .help("Add application")
                 Button { removing = true } label: { Image(systemName: "minus") }
-                    .disabled(studio.project.diagrams.count == 1).help("Poista valittu sovellus")
+                    .disabled(studio.project.diagrams.count == 1).help("Remove selected application")
             }.buttonStyle(.borderless).padding(.horizontal, 7).disabled(studio.mode != .idle)
             ScrollView {
                 LazyVStack(spacing: 4) {
@@ -184,9 +184,9 @@ struct StudioView: View {
                     }
                 }
             }.disabled(studio.mode != .idle)
-            Button { help = true } label: { Label("Pikaohje", systemImage: "questionmark.circle") }
+            Button { help = true } label: { Label("Quick guide", systemImage: "questionmark.circle") }
                 .buttonStyle(.borderless).padding(5)
-            Button { studio.importFile("connections") } label: { Label("Tuo kytkentä-CSV…", systemImage: "square.and.arrow.down") }
+            Button { studio.importFile("connections") } label: { Label("Import connection CSV…", systemImage: "square.and.arrow.down") }
                 .buttonStyle(.borderless).disabled(studio.mode != .idle).padding(5)
         }.padding(12).frame(width: 190).background(.bar)
     }
@@ -197,26 +197,26 @@ struct StudioHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Label("Studio 0.9  /  Pikaohje", systemImage: "questionmark.circle").font(.title2.bold())
+                Label("Studio 0.9  /  Quick guide", systemImage: "questionmark.circle").font(.title2.bold())
                 Spacer()
-                Button("Sulje") { dismiss() }.keyboardShortcut(.defaultAction)
+                Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
             }
             Divider()
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Kokeile pumpun kesäpysäytystä").font(.headline)
-                    Text("Valitse Projektit → Lisää pumpun kesäpysäytys. Avaa Testaus ja aseta ulkolämpötilalle testiarvo 13. Paina Askel neljästi. Pumpun pyyntö vaihtuu arvoon 1 kolmen sekunnin kuluttua ensimmäisestä havainnosta. Aseta 17 ja paina Askel. Pyyntö palaa nollaan.")
-                    Text("Piirrä tai kirjoita").font(.headline)
-                    Text("Valitse Lisää lohko. Napsauta lähteen oikeaa porttia ja kohteen vasenta porttia. Voit valita tulon myös oikean reunan valikosta. Järjestä asettelee lohkot suoritusjärjestykseen.")
-                    Text("Ohjelma avaa saman kaavion tekstinä. Jokainen rivi luo yhden lohkon. Esimerkki laskee säätövirheen ja rajaa lähtöpyynnön välille 0–100 %.")
+                    Text("Try the pump summer stop").font(.headline)
+                    Text("Choose Projects → Add pump summer stop. Open Testing and give the outdoor temperature the test value 13. Press Step four times. The pump request changes to 1 three seconds after the first sample. Set 17 and press Step. The request returns to zero.")
+                    Text("Draw or write").font(.headline)
+                    Text("Choose Add block. Click the source's right port and then the target's left port. You can also pick an input in the menu on the right. Arrange lays the blocks out in execution order.")
+                    Text("Program opens the same diagram as text. Each line creates one block. The example calculates the control error and limits the output request to 0–100 %.")
                     Text("sp = CONST(36)\nt = SENSOR(34)\ne = SUB(sp, t)\np = GAIN(e, 24)\ny = OUT(p)")
                         .font(.body.monospaced()).textSelection(.enabled).padding(12)
                         .frame(maxWidth: .infinity, alignment: .leading).background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
-                    Text("Valitse Päivitä kaavio ja tarkista muutokset. Tunnus säilyttää olemassa olevan lohkon sidonnat. Koko projektin varmuuskopio tehdään Versiot-näkymässä.")
-                    Text("Pikanäppäimet").font(.headline)
-                    Text("⇧⌘E  Ohjelma      ⌘B  Tarkista      ⌘R  Simuloi      ⌘S  Tallenna versio\n⌘D  Monista      ⌥⌘Z  Kumoa kaaviossa      ⇧⌥⌘Z  Tee uudelleen")
+                    Text("Choose Update diagram and review the changes. A tag keeps the existing block's mappings. Back up the whole project in the Versions view.")
+                    Text("Keyboard shortcuts").font(.headline)
+                    Text("⇧⌘E  Program      ⌘B  Check      ⌘R  Simulate      ⌘S  Save version\n⌘D  Duplicate      ⌥⌘Z  Undo in diagram      ⇧⌥⌘Z  Redo")
                     Divider()
-                    Text("Simulaatio suoritetaan Macilla. Pistekirjaston tiedot on tarkistettava kohteen sovellusversiosta. I/O ja trendit lukee valitut pisteet vahvistuksen jälkeen. Huolto avaa erillisen Service Pro -ikkunan, jossa voi olla myös kirjoitustoimintoja.")
+                    Text("The simulation runs on the Mac. Check point library data against the site's application version. I/O and trends reads the chosen points after you confirm. Service opens a separate Service Pro window, which may also have write functions.")
                         .foregroundStyle(.secondary)
                 }.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
             }

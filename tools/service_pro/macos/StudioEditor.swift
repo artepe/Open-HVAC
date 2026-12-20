@@ -137,10 +137,10 @@ struct StudioCode: View {
         let removed = current.blocks.filter { !ids.contains($0.id) }
         let added = result.blocks.count - current.blocks.count + removed.count
         let mapped = removed.filter { $0.mapping != nil || !$0.pins.isEmpty }.count
-        details = "Lisäykset \(added)  ·  Poistot \(removed.count)  ·  Poistuvat I/O- tai CSV-sidonnat \(mapped)"
-        if !removed.isEmpty { details += "\nPoistetaan " + removed.prefix(6).map(\.name).joined(separator: ", ") }
-        if added > 0 { details += "\nLohkot järjestetään kytkentöjen mukaan." }
-        details += "\nVoit kumota muutoksen kaaviossa."
+        details = "Added \(added)  ·  Removed \(removed.count)  ·  I/O or CSV mappings removed \(mapped)"
+        if !removed.isEmpty { details += "\nRemoving " + removed.prefix(6).map(\.name).joined(separator: ", ") }
+        if added > 0 { details += "\nBlocks are arranged by their connections." }
+        details += "\nYou can undo the change in the diagram."
         confirming = true
     }
 
@@ -151,11 +151,11 @@ struct StudioCode: View {
                 panel.allowsMultipleSelection = false
                 guard panel.runModal() == .OK, let url = panel.url else { return }
                 let data = try studio.files.read(url, maxBytes: 1024*1024)
-                guard let text = String(data: data, encoding: .utf8) else { throw StudioError("Valitse UTF-8-tekstitiedosto.") }
+                guard let text = String(data: data, encoding: .utf8) else { throw StudioError("Choose a UTF-8 text file.") }
                 draft = text
             } else {
                 let panel = NSSavePanel()
-                panel.nameFieldStringValue = "ohjelma.ohlogic"
+                panel.nameFieldStringValue = "program.ohlogic"
                 guard panel.runModal() == .OK, let url = panel.url else { return }
                 try draft.write(to: url, atomically: true, encoding: .utf8)
             }
@@ -164,8 +164,8 @@ struct StudioCode: View {
 
     private var reference: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Lohkokirjasto").font(.headline)
-            TextField("Hae toimintoa", text: $filter).textFieldStyle(.roundedBorder)
+            Text("Block library").font(.headline)
+            TextField("Search functions", text: $filter).textFieldStyle(.roundedBorder)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(BlockType.groups, id: \.0) { group, kinds in
@@ -203,19 +203,19 @@ struct StudioCode: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
-                Label("Ohjelma", systemImage: "chevron.left.forwardslash.chevron.right").font(.title2.bold())
+                Label("Program", systemImage: "chevron.left.forwardslash.chevron.right").font(.title2.bold())
                 Text(studio.diagram.name).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
-                Button("Avaa…") { file(load: true) }
-                Button("Vie teksti…") { file(load: false) }.keyboardShortcut("s")
+                Button("Open…") { file(load: true) }
+                Button("Export text…") { file(load: false) }.keyboardShortcut("s")
             }.padding(16)
             Divider()
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("tunnus = LOHKO(tulot, arvot)  [\"Nimi\",\"yksikkö\"]").font(.callout.monospaced())
+                        Text("tag = BLOCK(inputs, values)  [\"Name\",\"unit\"]").font(.callout.monospaced())
                         Spacer()
-                        Text("Rivi \(line)").monospacedDigit().foregroundStyle(.secondary)
+                        Text("Line \(line)").monospacedDigit().foregroundStyle(.secondary)
                     }.padding(12)
                     Divider()
                     SourceEditor(source: $draft, line: $line, jump: jump, target: focusLine)
@@ -225,15 +225,15 @@ struct StudioCode: View {
                             Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                             Text(issue).lineLimit(3).textSelection(.enabled)
                             Spacer()
-                            if focusLine > 0 { Button("Näytä rivi") { jump += 1 } }
+                            if focusLine > 0 { Button("Show line") { jump += 1 } }
                         } else if let result {
-                            Label("Tarkistettu · \(result.blocks.count) lohkoa", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                            Label("Checked · \(result.blocks.count) blocks", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
                             Spacer()
-                            Text("Paikallinen simulaatio").foregroundStyle(.secondary)
+                            Text("Local simulation").foregroundStyle(.secondary)
                         } else { ProgressView().controlSize(.small) }
                     }.padding(12).frame(minHeight: 52)
                     Divider()
-                    Text("Käytä desimaalipistettä. Korvaa ? lähtölohkon tunnuksella. Tunnuksen vaihto luo uuden lohkon. Tekstivienti sisältää vain logiikan, nimet ja yksiköt. Käytä koko projektille .ohstudio-varmuuskopiota.")
+                    Text("Use a decimal point. Replace ? with the source block's tag. Changing a tag creates a new block. Text export holds only the logic, names and units. Use an .ohstudio backup for the whole project.")
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(12)
                 }
                 Divider()
@@ -241,11 +241,11 @@ struct StudioCode: View {
             }
             Divider()
             HStack {
-                Button("Peruuta") { if draft != original { discard = true } else { studio.coding = false } }
+                Button("Cancel") { if draft != original { discard = true } else { studio.coding = false } }
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                Button("Tarkista") { check() }.keyboardShortcut("b")
-                Button("Päivitä kaavio…") { review() }.keyboardShortcut(.return, modifiers: .command)
+                Button("Check") { check() }.keyboardShortcut("b")
+                Button("Update diagram…") { review() }.keyboardShortcut(.return, modifiers: .command)
                     .buttonStyle(.borderedProminent).disabled(result == nil || draft == original)
             }.padding(15)
         }.frame(minWidth: 880, idealWidth: 1020, minHeight: 540, idealHeight: 645)
@@ -261,17 +261,17 @@ struct StudioCode: View {
                 check()
             }
             .interactiveDismissDisabled()
-            .alert("Päivitetäänkö kaavio?", isPresented: $confirming) {
-                Button("Peruuta", role: .cancel) {}
-                Button("Päivitä") {
+            .alert("Update the diagram?", isPresented: $confirming) {
+                Button("Cancel", role: .cancel) {}
+                Button("Update") {
                     do {
                         if let result { try studio.install(result, asNew: false); studio.coding = false }
                     } catch { issue = error.localizedDescription }
                 }
             } message: { Text(details) }
-            .alert("Hylätäänkö tekstimuutokset?", isPresented: $discard) {
-                Button("Jatka muokkausta", role: .cancel) {}
-                Button("Hylkää", role: .destructive) { studio.coding = false }
+            .alert("Discard the text changes?", isPresented: $discard) {
+                Button("Keep editing", role: .cancel) {}
+                Button("Discard", role: .destructive) { studio.coding = false }
             }
     }
 }

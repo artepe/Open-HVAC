@@ -5,7 +5,7 @@ enum Logic {
     struct Problem: LocalizedError {
         let line: Int
         let message: String
-        var errorDescription: String? { line == 0 ? message : "Rivi \(line) · \(message)" }
+        var errorDescription: String? { line == 0 ? message : "Line \(line) · \(message)" }
     }
 
     static func validTag(_ tag: String) -> Bool {
@@ -20,7 +20,7 @@ enum Logic {
             let name = b.name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "fi_FI"))
             let ascii = name.lowercased().replacingOccurrences(of: "[^a-z0-9]+", with: "_", options: .regularExpression)
             let base = String(ascii.trimmingCharacters(in: CharacterSet(charactersIn: "_")).prefix(38))
-            let prefix = validTag(base) ? base : "lohko"
+            let prefix = validTag(base) ? base : "block"
             var tag = prefix, n = 2
             while used.contains(tag) { tag = prefix + "_\(n)"; n += 1 }
             used.insert(tag)
@@ -42,7 +42,7 @@ enum Logic {
     }
 
     static func compile(_ source: String, into base: Diagram) throws -> Diagram {
-        guard source.utf8.count <= 1024 * 1024 else { throw Problem(line: 0, message: "Ohjelman enimmäiskoko on 1 Mt.") }
+        guard source.utf8.count <= 1024 * 1024 else { throw Problem(line: 0, message: "The program can be at most 1 MB.") }
         let oldTags = tags(base)
         let old = Dictionary(uniqueKeysWithValues: base.blocks.map { (oldTags[$0.id]!, $0) })
         var diagram = Diagram(id: base.id, name: base.name)
@@ -52,25 +52,25 @@ enum Logic {
         for (index, line) in source.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
             if trim(line).isEmpty { continue }
             func fail(_ message: String) -> Problem { Problem(line: index+1, message: message) }
-            guard diagram.blocks.count < 1500, line.utf8.count <= 16384 else { throw fail("Liikaa lohkoja tai liian pitkä rivi.") }
+            guard diagram.blocks.count < 1500, line.utf8.count <= 16384 else { throw fail("Too many blocks or a line that is too long.") }
             guard let equal = line.firstIndex(of: "="), let open = line.firstIndex(of: "("),
                   let close = line.firstIndex(of: ")"), equal < open, open < close else {
-                throw fail("Kirjoita esimerkiksi tavoite = CONST(36).")
+                throw fail("Write, for example, setpoint = CONST(36).")
             }
             let tag = trim(line[..<equal])
-            guard validTag(tag) else { throw fail("Tunnus alkaa pienellä kirjaimella. Käytä a–z, 0–9 ja alaviivaa, enintään 48 merkkiä.") }
-            guard ids[tag] == nil else { throw fail("Tunnus \(tag) on jo varattu.") }
+            guard validTag(tag) else { throw fail("A tag starts with a lowercase letter. Use a–z, 0–9 and underscores, at most 48 characters.") }
+            guard ids[tag] == nil else { throw fail("The tag \(tag) is already in use.") }
             let operation = trim(line[line.index(after: equal)..<open]).uppercased()
-            guard let kind = types[operation] else { throw fail("Tuntematon lohko \(operation).") }
+            guard let kind = types[operation] else { throw fail("Unknown block \(operation).") }
             let args = trim(line[line.index(after: open)..<close])
             let parts = args.isEmpty ? [] : args.split(separator: ",", omittingEmptySubsequences: false).map(trim)
             let signature = kind.inputs + kind.parameters
             guard parts.count == signature.count else {
-                throw fail("Tarkista parametrit · \(kind.code)(\(signature.joined(separator: ", ")))")
+                throw fail("Check the parameters · \(kind.code)(\(signature.joined(separator: ", ")))")
             }
-            if kind == .imported && old[tag]?.kind != .imported { throw fail("CSV-viitteet luodaan kytkentätiedostosta.") }
+            if kind == .imported && old[tag]?.kind != .imported { throw fail("CSV references come from the connection file.") }
             if let prior = old[tag], prior.kind != kind, prior.mapping != nil || prior.kind == .imported {
-                throw fail("Irrota I/O tai luo eri tunnus ennen tyypin vaihtoa.")
+                throw fail("Remove the I/O mapping or use a new tag before changing the type.")
             }
             var b = old[tag] ?? Block(name: tag, kind: kind, x: 0, y: 0)
             b.tag = tag
@@ -82,14 +82,14 @@ enum Logic {
             if !suffix.isEmpty {
                 guard let pair = try? JSONDecoder().decode([String].self, from: Data(suffix.utf8)),
                       pair.count == 2, !pair[0].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-                    throw fail("Anna nimi ja yksikkö muodossa [\"Nimi\",\"°C\"].")
+                    throw fail("Give the name and unit as [\"Name\",\"°C\"].")
                 }
                 b.name = pair[0]
                 b.unit = pair[1]
             }
             for (i, literal) in parts.dropFirst(kind.inputs.count).enumerated() {
                 guard let number = Double(literal), number.isFinite else {
-                    throw fail("\(kind.parameters[i]) vaatii luvun. Käytä desimaalipistettä.")
+                    throw fail("\(kind.parameters[i]) needs a number. Use a decimal point.")
                 }
                 if i == 0 { b.parameter = number } else { b.second = number }
             }
@@ -98,14 +98,14 @@ enum Logic {
             diagram.blocks.append(b)
             refs.append((index+1, Array(parts.prefix(kind.inputs.count))))
         }
-        guard !diagram.blocks.isEmpty else { throw Problem(line: 0, message: "Lisää ohjelmaan vähintään yksi lohko.") }
+        guard !diagram.blocks.isEmpty else { throw Problem(line: 0, message: "Add at least one block to the program.") }
         var added = false
         for i in diagram.blocks.indices {
             let b = diagram.blocks[i]
             if old[b.tag!] == nil { added = true }
             for (port, input) in zip(b.kind.inputs, refs[i].links) {
                 guard let target = ids[input] else {
-                    throw Problem(line: refs[i].line, message: "Tulo \(port) · lähdettä “\(input)” ei löydy.")
+                    throw Problem(line: refs[i].line, message: "Input \(port) · source “\(input)” not found.")
                 }
                 diagram.blocks[i].inputs[port] = target
             }
@@ -121,7 +121,7 @@ enum Logic {
                     if returning { path.remove(i); finished.insert(i); continue }
                     if finished.contains(i) { continue }
                     if !path.insert(i).inserted {
-                        throw Problem(line: refs[i].line, message: "Kiertävä kytkentä · \(diagram.blocks[i].name)")
+                        throw Problem(line: refs[i].line, message: "Circular connection · \(diagram.blocks[i].name)")
                     }
                     stack.append((i, true))
                     for id in diagram.blocks[i].inputs.values {
@@ -136,21 +136,21 @@ enum Logic {
     }
 
     static let heating = """
-    ulko = SENSOR(-5)  ["Ulkolämpötila","°C"]
-    perus = CONST(30)  ["Perustaso","°C"]
-    korjaus = GAIN(ulko, -0.8)  ["Ulkolämpötilan korjaus","K"]
-    pyynto = ADD(perus, korjaus)  ["Laskettu pyyntö","°C"]
-    tavoite = LIMIT(pyynto, 24, 55)  ["Menoveden tavoite","°C"]
-    meno = SENSOR(33)  ["Menovesi","°C"]
-    ero = SUB(tavoite, meno)  ["Säätövirhe","K"]
-    saato = PI(ero, 8, 0.4)  ["PI-säätö","%"]
-    venttiili = OUT(saato)  ["Venttiilipyyntö","%"]
+    outdoor = SENSOR(-5)  ["Outdoor temperature","°C"]
+    base = CONST(30)  ["Base level","°C"]
+    correction = GAIN(outdoor, -0.8)  ["Outdoor correction","K"]
+    request = ADD(base, correction)  ["Calculated request","°C"]
+    setpoint = LIMIT(request, 24, 55)  ["Supply water setpoint","°C"]
+    supply = SENSOR(33)  ["Supply water","°C"]
+    error = SUB(setpoint, supply)  ["Control error","K"]
+    control = PI(error, 8, 0.4)  ["PI control","%"]
+    valve = OUT(control)  ["Valve request","%"]
     """
 
     static let pump = """
-    ulko = SENSOR(15)  ["Ulkolämpötila","°C"]
-    kesatila = HYST(ulko, 14, 16)  ["Kesätila",""]
-    tarve = NOT(kesatila)  ["Lämmitystarve",""]
-    pumppu = TON(tarve, 3)  ["Pumpun käyntipyyntö",""]
+    outdoor = SENSOR(15)  ["Outdoor temperature","°C"]
+    summer = HYST(outdoor, 14, 16)  ["Summer mode",""]
+    demand = NOT(summer)  ["Heating demand",""]
+    pump = TON(demand, 3)  ["Pump run request",""]
     """
 }

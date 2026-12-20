@@ -1,7 +1,7 @@
 application,period_ms,block,port,type,object,property,index,name
-Lämmityspiiri,200,Menovesi,Arvo,1,100,85,0,Menoveden lämpötila
-Lämmityspiiri,200,Säätö,Mittaus,0,100,85,0,
-Lämmityspiiri,200,Säätö,Ohjaus,1,102,85,0,Venttiilipyyntö
-Lämmityspiiri,200,Venttiili,Tulo,0,102,85,0,
-Lämmityspiiri,200,Venttiili,Vapaa,0,0,0,0,
-Valvonta,1000,Seuranta,Mittaus,0,100,85,0,Menovesi
+Heating circuit,200,Supply water,Value,1,100,85,0,Supply water temperature
+Heating circuit,200,Control,Measurement,0,100,85,0,
+Heating circuit,200,Control,Output,1,102,85,0,Valve request
+Heating circuit,200,Valve,Input,0,102,85,0,
+Heating circuit,200,Valve,Spare,0,0,0,0,
+Monitoring,1000,Watch,Measurement,0,100,85,0,Supply water

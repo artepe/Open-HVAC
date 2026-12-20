@@ -166,7 +166,7 @@ class OumanUSB:
 
     def set_text(self, prop_id: int, text: str) -> dict:
         if not TEXT_OK.match(text or ""):
-            raise ValueError("Nimen pitää olla yksi sana (1–20 merkkiä, ei välilyöntejä eikä |-merkkiä)")
+            raise ValueError("The name must be one word (1–20 characters, no spaces or |)")
         # Sent once: every SET saves to flash, and an unclear reply is settled by reading back.
         return self._text_reply(f"SET PROPERTY {int(prop_id)} {text}", int(prop_id), attempts=1)
 
@@ -233,7 +233,7 @@ class OumanUSB:
 
     def type_file(self, name: str, hard: float = 40.0) -> str:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or ""):
-            raise ValueError("Virheellinen tiedostonimi")
+            raise ValueError("Invalid file name")
         return self._raw(f"TYPE {name}", idle=1.2, hard=hard)
 
     def objects_ini(self) -> str:
@@ -251,7 +251,7 @@ class OumanUSB:
         mi = re.search(r"(\d+)\s*Files in drive.*?Memory usage\s*(\d+)\s*%",
                        text.replace("\n", " "))
         if mi:
-            info = f"{mi.group(1)} tiedostoa, muistin käyttö {mi.group(2)} %"
+            info = f"{mi.group(1)} files, memory use {mi.group(2)} %"
         return dict(files=files, summary=info)  # type: ignore[return-value]
 
     # ---- XModem-CRC file transfer --------------------------------------------
@@ -267,13 +267,13 @@ class OumanUSB:
     def download_from_device(self, name: str, retries: int = 3) -> bytes:
         """Read a file off the EH-800 (device UPLOADs, PC receives)."""
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or ""):
-            raise ValueError("Virheellinen tiedostonimi")
+            raise ValueError("Invalid file name")
         err = None
         for attempt in range(retries):
             try:
                 return self._download_once(name)
             except RuntimeError as e:
-                if "kieltäytyi" in str(e):
+                if "refused" in str(e):
                     raise
                 err = e
                 time.sleep(0.4)
@@ -289,11 +289,11 @@ class OumanUSB:
                 hdr = s.read(s.in_waiting or 0)
                 if b"not uploadable" in hdr:
                     raise RuntimeError(
-                        "Laite kieltäytyi (tiedostoa ei voi lukea): "
+                        "The device refused (the file cannot be read): "
                         + hdr.decode('latin1', 'replace').strip())
                 if b"Error" in hdr or b"not uploaded" in hdr:
                     raise RuntimeError(
-                        "Ohimenevä siirtovirhe: "
+                        "Transient transfer error: "
                         + hdr.decode('latin1', 'replace').strip())
                 started = False
                 for _ in range(15):
@@ -301,7 +301,7 @@ class OumanUSB:
                     if s.in_waiting:
                         started = True; break
                 if not started:
-                    raise RuntimeError(f"Ei XModem-vastausta: {hdr!r}")
+                    raise RuntimeError(f"No XModem response: {hdr!r}")
                 data = bytearray()
                 while True:
                     c = s.read(1)
@@ -329,7 +329,7 @@ class OumanUSB:
     def upload_to_device(self, name: str, data: bytes) -> dict:
         """Write a file onto the EH-800 (PC sends, device DOWNLOADs). WRITES FLASH."""
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or ""):
-            raise ValueError("Virheellinen tiedostonimi")
+            raise ValueError("Invalid file name")
         SOH, EOT, ACK, NAK, CAN, C = 1, 4, 6, 0x15, 0x18, 0x43
         blocks = [data[i:i + 128] for i in range(0, len(data), 128)] or [b""]
         with self.lock:
@@ -346,7 +346,7 @@ class OumanUSB:
                     if c and c[0] == NAK:
                         break
                 else:
-                    raise RuntimeError("Laite ei aloittanut XModem-vastaanottoa")
+                    raise RuntimeError("The device did not start the XModem receive")
                 for i, blk in enumerate(blocks, start=1):
                     payload = blk + bytes([0x1A]) * (128 - len(blk))
                     crc = self._crc16(payload)
@@ -360,7 +360,7 @@ class OumanUSB:
                         if r and r[0] == CAN:
                             raise RuntimeError("Vastaanotto peruttu (CAN)")
                     else:
-                        raise RuntimeError(f"Lohko {i} ei kuitattu (ACK)")
+                        raise RuntimeError(f"Block {i} not acknowledged (ACK)")
                 s.write(bytes([EOT]))
                 s.read(1)  # ACK for EOT
                 time.sleep(0.3)

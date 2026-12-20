@@ -7,14 +7,14 @@ struct StudioDiagnostics: View {
         let errors = items.filter { !$0.warning }.count
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Label("Tarkistus", systemImage: "checklist").font(.title2.bold())
+                Label("Check", systemImage: "checklist").font(.title2.bold())
                 Spacer()
-                Text("Virheet \(errors)   ·   Huomiot \(items.count - errors)").monospacedDigit()
+                Text("Errors \(errors)   ·   Notes \(items.count - errors)").monospacedDigit()
             }
             Text(studio.diagram.name).foregroundStyle(.secondary)
             if items.isEmpty {
-                ContentUnavailableView("Kaavio on valmis simuloitavaksi", systemImage: "checkmark.circle",
-                    description: Text("Tulot ja lohkojen parametrit ovat kunnossa. Tarkista toiminta simulaatiossa."))
+                ContentUnavailableView("The diagram is ready to simulate", systemImage: "checkmark.circle",
+                    description: Text("Inputs and block parameters are in order. Check the behavior in the simulation."))
             } else {
                 List(items) { item in
                     Button {
@@ -33,9 +33,9 @@ struct StudioDiagnostics: View {
                 }
             }
             HStack {
-                Text("I/O-osoitteiden oikeellisuus tarkistetaan laitekohtaisesti.").font(.caption).foregroundStyle(.secondary)
+                Text("I/O addresses are checked per device.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
-                Button("Sulje") { studio.checking = false }.keyboardShortcut(.defaultAction)
+                Button("Close") { studio.checking = false }.keyboardShortcut(.defaultAction)
             }
         }.padding(20).frame(width: 615, height: 390)
     }
@@ -53,40 +53,40 @@ struct StudioDebug: View {
         let testing = studio.mode != .live
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Testaus", systemImage: "play.square.stack").font(.title2.bold())
-                Text("Askel \(studio.tick)").monospacedDigit().foregroundStyle(.secondary)
+                Label("Testing", systemImage: "play.square.stack").font(.title2.bold())
+                Text("Step \(studio.tick)").monospacedDigit().foregroundStyle(.secondary)
                 Spacer()
-                Button("Tarkista") { studio.checking = true }
-                Button { studio.step() } label: { Label("Askel", systemImage: "forward.frame") }
+                Button("Check") { studio.checking = true }
+                Button { studio.step() } label: { Label("Step", systemImage: "forward.frame") }
                     .disabled(studio.mode != .idle && studio.mode != .paused)
-                Button("Nollaa") { studio.stop(clear: true) }.disabled(!testing)
+                Button("Reset") { studio.stop(clear: true) }.disabled(!testing)
             }
-            Text(testing ? "Yksi askel vastaa yhtä sekuntia. Valitse testiarvot ennen ajoa tai sen aikana. Ne tulevat voimaan seuraavalla askeleella ja poistuvat pysäytyksessä." : "Modbus-luku on käynnissä. Pysäytä seuranta ennen paikallista testausta.")
+            Text(testing ? "One step is one second. Set test values before or during a run. They take effect at the next step and are cleared when the run stops." : "Modbus reading is running. Stop monitoring before local testing.")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
-                TextField("Hae lohkoa tai tunnusta", text: $filter).textFieldStyle(.roundedBorder).frame(maxWidth: 260)
+                TextField("Search for a block or tag", text: $filter).textFieldStyle(.roundedBorder).frame(maxWidth: 260)
                 Spacer()
-                Text("Testiarvoja \(studio.overrides.count)").foregroundStyle(.secondary)
-                Button("Vapauta kaikki") { studio.overrides = [:] }.disabled(studio.overrides.isEmpty)
+                Text("Test values \(studio.overrides.count)").foregroundStyle(.secondary)
+                Button("Release all") { studio.overrides = [:] }.disabled(studio.overrides.isEmpty)
             }
             Table(rows, selection: $studio.selected) {
-                TableColumn("Suoritusjärjestys") { b in
+                TableColumn("Execution order") { b in
                     HStack {
                         Image(systemName: b.kind.symbol).foregroundStyle(b.kind.tint).frame(width: 17)
                         Text(b.name)
                     }
                 }
-                TableColumn("Tunnus") { b in Text(tags[b.id] ?? "").font(.body.monospaced()) }
-                TableColumn("Toiminto") { b in Text(b.kind.code).font(.body.monospaced()) }.width(80)
-                TableColumn("Arvo") { b in Text(studio.number(b)).monospacedDigit().bold() }
-                TableColumn("Testiarvo") { b in
+                TableColumn("Tag") { b in Text(tags[b.id] ?? "").font(.body.monospaced()) }
+                TableColumn("Function") { b in Text(b.kind.code).font(.body.monospaced()) }.width(80)
+                TableColumn("Value") { b in Text(studio.number(b)).monospacedDigit().bold() }
+                TableColumn("Test value") { b in
                     if [.sensor, .target].contains(b.kind) {
                         HStack {
                             Toggle("", isOn: Binding(get: { studio.overrides[b.id] != nil }, set: {
                                 studio.overrides[b.id] = $0 ? b.parameter : nil
-                            })).labelsHidden().help("Käytä testiarvoa simulaatiossa")
+                            })).labelsHidden().help("Use a test value in the simulation")
                             if studio.overrides[b.id] != nil {
-                                TextField("Arvo", value: Binding(get: { studio.overrides[b.id] ?? b.parameter }, set: {
+                                TextField("Value", value: Binding(get: { studio.overrides[b.id] ?? b.parameter }, set: {
                                     if $0.isFinite { studio.overrides[b.id] = $0 }
                                 }), format: .number).textFieldStyle(.roundedBorder)
                             }
@@ -110,9 +110,9 @@ struct StudioDebug: View {
                         }
                     }
                     Spacer()
-                    Button("Kaavioon") { studio.page = .graph }
-                    Button("Trendi") { studio.page = .monitor }
-                } else { Text("Valitse lohko tarkastellaksesi sen tuloja.").foregroundStyle(.secondary) }
+                    Button("Show in diagram") { studio.page = .graph }
+                    Button("Trend") { studio.page = .monitor }
+                } else { Text("Choose a block to see its inputs.").foregroundStyle(.secondary) }
             }.frame(minHeight: 54)
         }.padding(22)
     }

@@ -90,7 +90,7 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 
 ## Ouflex
 
-[Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The user interface and Studio documentation are in Finnish. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
+[Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 

@@ -78,10 +78,10 @@ actor StudioWorker {
             child.waitUntilExit()
             try Task.checkCancellation()
             guard child.terminationStatus == 0 else {
-                throw StudioError("Python-palvelu keskeytyi (\(child.terminationStatus)).")
+                throw StudioError("The Python service stopped (\(child.terminationStatus)).")
             }
             let response = try JSONDecoder().decode(Response<T>.self, from: data)
-            guard let result = response.result else { throw StudioError(response.error ?? "Tyhjä vastaus.") }
+            guard let result = response.result else { throw StudioError(response.error ?? "Empty response.") }
             return result
         } onCancel: {
             if child.isRunning { child.terminate() }
@@ -144,7 +144,7 @@ struct WineTool {
         guard Self.validManager(manager, prefix: prefix), wine.hasPrefix("/"),
               FileManager.default.isExecutableFile(atPath: wine),
               ["wine", "wine64"].contains(URL(fileURLWithPath: wine).lastPathComponent) else {
-            throw StudioError("Tarkista Wine, sen ympäristökansio ja Ouflex Toolin asennus.")
+            throw StudioError("Check Wine, its prefix folder and the Ouflex Tool installation.")
         }
         let process = Process()
         let path = URL(fileURLWithPath: wine)
@@ -154,7 +154,7 @@ struct WineTool {
             let file = project.resolvingSymlinksInPath()
             guard file.isFileURL, file.pathExtension.lowercased() == "flprj",
                   try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
-                throw StudioError("Valitse paikallinen .flprj-projektitiedosto.")
+                throw StudioError("Choose a local .flprj project file.")
             }
             // Delegate file association to Wine Explorer. No undocumented Ouflex options.
             process.arguments = ["start", "/unix", file.path]

@@ -20,7 +20,7 @@
         m.style.color = ok ? 'var(--cyan)' : 'var(--orange)';
     }
     async function run(fn) {
-        if (busy) { msg('Edellinen toiminto on vielä kesken.'); return; }
+        if (busy) { msg('The previous action is still running.'); return; }
         busy = true;
         try { await fn(); } catch (e) { msg(e.message); } finally { busy = false; }
     }
@@ -30,43 +30,43 @@
         const d = await call('ports');
         const sel = $('ocPort');
         const own = d.ports.filter(p => p.kind === 'ouflexc');
-        sel.replaceChildren(el('option', null, own.length ? 'Automaattinen' : 'Ei C203/S203-laitetta USB:ssä'));
+        sel.replaceChildren(el('option', null, own.length ? 'Automatic' : 'No C203/S203 device on USB'));
         sel.firstChild.value = '';
         for (const p of own) { const o = el('option', null, p.device); o.value = p.device; sel.append(o); }
         if (d.ports.some(p => p.kind === 'eh800'))
-            $('ocHint').textContent = 'USB:ssä on myös EH-800. Sitä käytetään EH-800-sivulta.';
+            $('ocHint').textContent = 'There is also an EH-800 on USB. Use it from the EH-800 page.';
     }
 
     async function connect() {
-        msg('Tunnistetaan säädin…');
+        msg('Identifying the controller…');
         const d = await call('discover', { port: port() });
-        $('ocChip').textContent = `Yhdistetty · ${d.model} ${d.app}`;
+        $('ocChip').textContent = `Connected · ${d.model} ${d.app}`;
         $('ocChip').classList.add('ok');
         $('ocInfo').textContent = [
-            `${d.model} · sovellus ${d.app}`, `${d.platform} ${d.version}`,
-            d.hardware && `laitteisto ${d.hardware}`, d.firmware, d.port,
+            `${d.model} · application ${d.app}`, `${d.platform} ${d.version}`,
+            d.hardware && `hardware ${d.hardware}`, d.firmware, d.port,
         ].filter(Boolean).join('   ·   ');
         for (const id of ['ocInfoCard', 'ocValCard', 'ocNameCard', 'ocImgCard', 'ocChCard']) $(id).hidden = false;
         if (!d.mapped) {
-            msg(`Tälle ohjelmistoversiolle ei ole pistekarttaa (saatavilla: ${d.maps.join(', ') || 'ei mitään'}). ` +
-                'Tiedostot ja kuvat toimivat silti.');
+            msg(`There is no point map for this software version (available: ${d.maps.join(', ') || 'none'}). ` +
+                'Files and images still work.');
             $('ocValCard').hidden = $('ocNameCard').hidden = true;
         } else {
-            msg(`Tunnistettu. ${d.counts.names} nimettävää tuloa ja lähtöä, ${d.counts.settings} asetusta.`, true);
+            msg(`Identified. ${d.counts.names} nameable inputs and outputs, ${d.counts.settings} settings.`, true);
         }
         await changes();
     }
 
     // ---- values ---------------------------------------------------------------
     async function values(group) {
-        msg('Luetaan arvoja USB:n kautta…');
+        msg('Reading values over USB…');
         for (const b of document.querySelectorAll('[data-ocgroup]')) b.classList.toggle('on', b.dataset.ocgroup === group);
         const started = Date.now();
         let start = 0, all = [], d;
         do {
             d = await call('values', { group, start, port: port() });
             all = all.concat(d.rows);
-            msg(`${d.title}: luettu ${all.length}/${d.total}…`, true);
+            msg(`${d.title}: read ${all.length}/${d.total}…`, true);
             start = d.next;
         } while (start !== null && start !== undefined);
         d.rows = all;
@@ -90,17 +90,17 @@
             }
             return det;
         }));
-        msg(`${d.title}: ${d.rows.length} arvoa luettu ${String(d.seconds).replace('.', ',')} sekunnissa.`, true);
+        msg(`${d.title}: ${d.rows.length} values read in ${d.seconds} seconds.`, true);
     }
 
     // ---- names ----------------------------------------------------------------
     async function loadNames() {
-        msg('Luetaan näytön nimet…');
+        msg('Reading display names…');
         const d = await call('names', { port: port() });
         names = d.rows;
         drawNames();
         const custom = names.filter(r => r.custom).length;
-        msg(`${names.length} nimettävää kohdetta, ${custom} omaa nimeä käytössä.`, true);
+        msg(`${names.length} nameable items, ${custom} custom names in use.`, true);
     }
 
     function drawNames() {
@@ -117,8 +117,8 @@
         const title = el('div', 'eh-name' + (r.custom ? ' eh-custom' : ''), shownName);
         left.append(title);
         left.append(el('div', 'eh-sub', `${r.kind} · olio ${r.object}` +
-            (r.custom ? ` · tehdasnimi: ${r.default}` : ' · tehdasnimi käytössä') +
-            (r.readable ? '' : ' · nimeä ei voitu lukea')));
+            (r.custom ? ` · factory name: ${r.default}` : ' · factory name in use') +
+            (r.readable ? '' : ' · the name could not be read')));
         const box = el('div');
         box.style.textAlign = 'right';
         const wrap = el('div', 'eh-right');
@@ -129,28 +129,28 @@
         inp.placeholder = r.default;
         inp.style.width = '210px';
         inp.style.fontSize = '14px';
-        const save = el('button', 'eh-save', 'Tallenna');
+        const save = el('button', 'eh-save', 'Save');
         save.disabled = true;
-        const reset = el('button', 'eh-mini', 'Tehdasnimi');
+        const reset = el('button', 'eh-mini', 'Factory name');
         reset.hidden = !r.custom;
         const res = el('div', 'eh-res');
         inp.oninput = () => { save.disabled = inp.value === (r.custom || '') || !r.readable; };
         const write = text => run(async () => {
-            if (!auth()) { msg('Rastita ensin “Salli nimien muutokset”.'); return; }
-            msg(`Kirjoitetaan nimi olioon ${r.object}…`);
+            if (!auth()) { msg('Tick “Allow name changes” first.'); return; }
+            msg(`Writing the name to object ${r.object}…`);
             const out = await call('rename', { object: r.object, text, expected: r.custom ?? '',
                 label: r.default, authorized: true, port: port() });
-            if (out.result === 'error') throw new Error('Säädin hylkäsi nimen: ' + (out.error || ''));
+            if (out.result === 'error') throw new Error('The controller rejected the name: ' + (out.error || ''));
             r.custom = out.readback;
             title.textContent = r.custom || r.default;
             title.classList.toggle('eh-custom', !!r.custom);
             inp.value = r.custom || '';
             save.disabled = true;
             reset.hidden = !r.custom;
-            res.textContent = out.result === 'unchanged' ? 'Nimi oli jo tämä.'
-                : `Luettu takaisin: “${out.readback || r.default}”` + (out.result === 'ok' ? '' : ' – ei vastaa kirjoitettua!');
+            res.textContent = out.result === 'unchanged' ? 'The name was already this.'
+                : `Read back: “${out.readback || r.default}”` + (out.result === 'ok' ? '' : ' – does not match what was written!');
             res.className = 'eh-res ' + (out.result === 'mismatch' ? 'ox-err' : 'ox-ok');
-            msg('Nimi tallennettu säätimeen ja tarkistettu takaisin lukemalla.', true);
+            msg('Name saved to the controller and verified by reading it back.', true);
             await changes();
         });
         save.onclick = () => write(inp.value.trim());
@@ -164,63 +164,63 @@
 
     // ---- files and images -----------------------------------------------------
     async function files() {
-        msg('Luetaan tiedostoluettelo…');
+        msg('Reading the file list…');
         const d = await call('files', { port: port() });
-        $('ocFileSum').textContent = `${d.files.length} tiedostoa · ${(d.total / 1048576).toLocaleString('fi-FI', { maximumFractionDigits: 1 })} Mt`;
+        $('ocFileSum').textContent = `${d.files.length} files · ${(d.total / 1048576).toLocaleString('en-GB', { maximumFractionDigits: 1 })} MB`;
         $('ocImgs').replaceChildren(...d.images.map(f => {
             const fig = el('figure');
             const img = el('img');
             img.alt = f.name;
             fig.append(img, el('figcaption', null, `${f.name} · ${f.size} t`));
-            const load = el('button', null, 'Lue kuva');
+            const load = el('button', null, 'Read image');
             const edit = el('button', null, 'Muokkaa…');
             edit.disabled = true;
             let got = null;
             load.onclick = () => run(async () => {
-                msg(`Luetaan ${f.name} (XModem)…`);
+                msg(`Reading ${f.name} (XModem)…`);
                 got = await call('image', { name: f.name, port: port() });
                 if (got.preview) { img.src = got.preview; edit.disabled = false; }
-                msg(got.preview ? `${f.name}: ${got.width} × ${got.height}, ${got.bpp} bittiä. Kopio tallessa: ${got.saved}`
-                    : `${f.name}: ${got.note || 'ei kuvaa'}`, !!got.preview);
+                msg(got.preview ? `${f.name}: ${got.width} × ${got.height}, ${got.bpp} bit. Copy saved: ${got.saved}`
+                    : `${f.name}: ${got.note || 'no image'}`, !!got.preview);
             });
             edit.onclick = () => OumanImage.open({
                 title: f.name, width: got.width, height: got.height, levels: got.levels, src: got.preview,
                 actions: [{
-                    label: 'Tallenna Macille', primary: true,
+                    label: 'Save to Mac', primary: true,
                     run: async grey => {
                         const out = await call('image-export', { name: f.name, original: got.data, grey });
                         call('reveal', { path: out.saved }).catch(() => {});
-                        return `Tallennettu ${out.saved} (${out.bytes} tavua, sama muoto kuin laitteessa). ` +
-                            'Säätimeen ei kirjoitettu mitään.';
+                        return `Saved ${out.saved} (${out.bytes} bytes, same format as on the device). ` +
+                            'Nothing was written to the controller.';
                     },
                 }],
             });
             fig.append(load, edit);
             return fig;
         }));
-        msg(d.images.length ? `${d.images.length} kuvaa. “Lue kuva” siirtää kuvan säätimestä Macille.`
-            : 'Säätimessä ei ole kuvatiedostoja.', true);
+        msg(d.images.length ? `${d.images.length} images. “Read image” copies an image from the controller to the Mac.`
+            : 'The controller has no image files.', true);
     }
 
     // ---- change log -----------------------------------------------------------
     async function changes() {
         const d = await call('changes');
-        if (!d.changes.length) { $('ocCh').replaceChildren(el('p', 'muted', 'Ei muutoksia.')); return; }
+        if (!d.changes.length) { $('ocCh').replaceChildren(el('p', 'muted', 'No changes.')); return; }
         $('ocCh').replaceChildren(...d.changes.map(c => {
             const r = el('div', 'eh-row');
             const left = el('div');
             left.append(el('div', 'eh-name', `${c.label} · “${c.previous}” → “${c.readback ?? c.written}”`));
             left.append(el('div', 'eh-sub', `${c.at} · ${c.model} ${c.app} · olio ${c.object} · ` +
-                ({ ok: 'tarkistettu', mismatch: 'ei vastaa', error: 'hylätty', unchanged: 'ei muutosta' }[c.result] || c.result) +
-                (c.undo_of ? ' · palautus' : '')));
+                ({ ok: 'tarkistettu', mismatch: 'does not match', error: 'rejected', unchanged: 'no change' }[c.result] || c.result) +
+                (c.undo_of ? ' · undo' : '')));
             r.append(left);
             if (!c.undo_of && (c.result === 'ok' || c.result === 'mismatch')) {
-                const b = el('button', null, 'Kumoa');
+                const b = el('button', null, 'Undo');
                 b.style.width = 'auto';
                 b.onclick = () => run(async () => {
-                    if (!auth()) { msg('Rastita ensin “Salli nimien muutokset”.'); return; }
+                    if (!auth()) { msg('Tick “Allow name changes” first.'); return; }
                     const out = await call('undo', { id: c.id, authorized: true, port: port() });
-                    msg(`Palautettu: “${out.readback || 'tehdasnimi'}”.`, out.result === 'ok');
+                    msg(`Restored: “${out.readback || 'factory name'}”.`, out.result === 'ok');
                     if (names.length) await loadNames();
                     await changes();
                 });

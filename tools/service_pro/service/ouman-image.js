@@ -39,9 +39,9 @@ window.OumanImage = (() => {
 
         const back = el('div', 'oi-back');
         const box = el('div', 'oi-box');
-        box.append(el('h3', null, opt.title || 'Kuva'));
-        box.append(el('div', 'oi-sub', `${W} × ${H} pikseliä · ${levels.length} sävyä. ` +
-            'Kuvan koko ja sävyt pysyvät samoina kuin laitteessa.'));
+        box.append(el('h3', null, opt.title || 'Image'));
+        box.append(el('div', 'oi-sub', `${W} × ${H} pixels · ${levels.length} shades. ` +
+            'The image size and shades stay the same as on the device.'));
         const cv = el('canvas', 'oi-canvas');
         cv.width = W; cv.height = H;
         cv.style.width = W * zoom + 'px'; cv.style.height = H * zoom + 'px';
@@ -49,25 +49,25 @@ window.OumanImage = (() => {
         box.append(cv);
 
         const tools = el('div', 'oi-tools');
-        const pick = el('button', null, 'Tuo kuva…');
+        const pick = el('button', null, 'Import image…');
         const dither = el('input'); dither.type = 'checkbox'; dither.checked = levels.length > 2;
-        const dl = el('label'); dl.append(dither, document.createTextNode('Rasterointi'));
+        const dl = el('label'); dl.append(dither, document.createTextNode('Dithering'));
         const sw = levels.map(l => {
             const b = el('button', 'oi-sw'); b.style.background = `rgb(${l},${l},${l})`;
-            b.title = l === 255 ? 'Valkoinen' : l === 0 ? 'Musta' : 'Harmaa';
+            b.title = l === 255 ? 'White' : l === 0 ? 'Black' : 'Grey';
             b.onclick = () => { pen = l; sw.forEach(x => x.classList.toggle('on', x === b)); };
             if (l === pen) b.classList.add('on');
             return b;
         });
-        const txt = el('input'); txt.placeholder = 'Teksti'; txt.style.width = '150px';
+        const txt = el('input'); txt.placeholder = 'Text'; txt.style.width = '150px';
         const size = el('select');
         for (const s of [8, 10, 12, 14, 16, 20, 24, 32]) { const o = el('option', null, s + ' px'); o.value = s; size.append(o); }
         size.value = String(Math.min(16, Math.max(8, Math.round(H / 4))));
-        const addText = el('button', null, 'Lisää teksti');
-        const invert = el('button', null, 'Käännä värit');
-        const clear = el('button', null, 'Tyhjennä');
-        const undoBtn = el('button', null, 'Kumoa');
-        tools.append(pick, dl, el('span', 'oi-sub', 'Kynä:'), ...sw, txt, size, addText, invert, clear, undoBtn);
+        const addText = el('button', null, 'Add text');
+        const invert = el('button', null, 'Invert colors');
+        const clear = el('button', null, 'Clear');
+        const undoBtn = el('button', null, 'Undo');
+        tools.append(pick, dl, el('span', 'oi-sub', 'Pen:'), ...sw, txt, size, addText, invert, clear, undoBtn);
         box.append(tools);
         const msg = el('div', 'oi-msg');
         msg.setAttribute('role', 'status');
@@ -75,7 +75,7 @@ window.OumanImage = (() => {
         if (opt.hint) box.append(el('div', 'oi-sub', opt.hint));
 
         const actions = el('div', 'oi-actions');
-        const cancel = el('button', null, 'Sulje');
+        const cancel = el('button', null, 'Close');
         actions.append(cancel);
         for (const a of opt.actions || []) {
             const b = el('button', a.primary ? 'oi-primary' : null, a.label);
@@ -174,9 +174,9 @@ window.OumanImage = (() => {
                 const im = new Image();
                 im.onload = () => {
                     remember(); px = quantize(greyOf(im)); draw(); URL.revokeObjectURL(url);
-                    msg.style.color = ''; msg.textContent = `${file.name} sovitettu kokoon ${W} × ${H}.`;
+                    msg.style.color = ''; msg.textContent = `${file.name} fitted to ${W} × ${H}.`;
                 };
-                im.onerror = () => { msg.style.color = 'var(--orange)'; msg.textContent = 'Kuvaa ei voitu avata.'; };
+                im.onerror = () => { msg.style.color = 'var(--orange)'; msg.textContent = 'The image could not be opened.'; };
                 im.src = url;
             };
             f.click();

@@ -23,7 +23,7 @@
         busy = true;
         try { await fn(); } catch (e) { msg(e.message); } finally { busy = false; }
     }
-    const fiNum = (v, d) => Number(v).toLocaleString('fi-FI',
+    const fiNum = (v, d) => Number(v).toLocaleString('en-GB',
         { minimumFractionDigits: d, maximumFractionDigits: d });
     function shown(it, raw = it.value) {
         if (raw === null || raw === undefined) return '—';
@@ -32,24 +32,24 @@
 
     // ---- connect -------------------------------------------------------------
     async function connect() {
-        msg('Yhdistetään EH-800:aan…');
+        msg('Connecting to the EH-800…');
         const d = await call('discover');
-        $('ehChip').textContent = 'Yhdistetty · ' + (d.model || 'EH-800') + ' ' + (d.version || '');
+        $('ehChip').textContent = 'Connected · ' + (d.model || 'EH-800') + ' ' + (d.version || '');
         $('ehChip').classList.add('ok');
         $('ehInfo').textContent = [
-            `${d.model || 'EH-800'} · ohjelmistoversio ${d.version || '?'}`,
-            d.serial && `sarjanumero ${d.serial}`,
-            d.actuator && `toimilaite ${d.actuator}`,
+            `${d.model || 'EH-800'} · software version ${d.version || '?'}`,
+            d.serial && `serial number ${d.serial}`,
+            d.actuator && `actuator ${d.actuator}`,
             (d.os || '').replace(/\n/g, ' · '),
             d.time, d.files_summary,
         ].filter(Boolean).join('   ·   ');
         for (const id of ['ehInfoCard', 'ehMeasCard', 'ehSetCard', 'ehTextCard', 'ehBgCard', 'ehChCard'])
             $(id).hidden = false;
-        msg('Yhdistetty. Luetaan mittaukset ja asetukset…', true);
+        msg('Connected. Reading measurements and settings…', true);
         await measurements();
         await catalog();
         await changes();
-        msg('Valmis. Voit muuttaa arvoja suoraan listasta.', true);
+        msg('Ready. You can change values directly in the list.', true);
     }
 
     // ---- measurements --------------------------------------------------------
@@ -57,7 +57,7 @@
         const d = await call('measurements');
         $('ehMeas').replaceChildren(...d.rows
             // show a reading if it carries data, or if the user has named it
-            .filter(r => r.custom_label || !/^Mittaus \d+$/.test(r.label) || r.value !== 0)
+            .filter(r => r.custom_label || !/^Measurement \d+$/.test(r.label) || r.value !== 0)
             .map(r => metric(r)));
     }
 
@@ -67,7 +67,7 @@
         const name = el('div', 'eh-sub', r.label);
         if (r.custom_label) name.classList.add('eh-custom');
         const pencil = el('button', 'eh-pencil', '✎');
-        pencil.title = 'Muuta nimeä';
+        pencil.title = 'Rename';
         head.append(name, pencil);
         b.append(head);
         b.append(el('div', 'v', fiNum(r.value, 1) + ' ' + r.unit));
@@ -80,7 +80,7 @@
             if (head.querySelector('input')) return;
             const inp = el('input', 'eh-nameedit'); inp.value = r.label;
             const ok = el('button', 'eh-save', 'OK');
-            const def = el('button', 'eh-mini', 'Oletus');
+            const def = el('button', 'eh-mini', 'Default');
             name.replaceWith(inp); pencil.replaceWith(ok); head.append(def);
             inp.focus(); inp.select();
             ok.onclick = () => run(async () => { await call('set-meta', { key: r.key, label: inp.value }); measurements(); });
@@ -93,8 +93,8 @@
     // ---- settings catalog ----------------------------------------------------
     async function catalog() {
         const d = await call('catalog');
-        $('ehSetCount').textContent = d.count + ' parametria · ' +
-            d.groups.length + ' ryhmää';
+        $('ehSetCount').textContent = d.count + ' parameters · ' +
+            d.groups.length + ' groups';
         $('ehSet').replaceChildren(...d.groups.map((g, i) => {
             const det = el('details', 'eh-group');
             if (i === 0) det.open = true;
@@ -113,7 +113,7 @@
         const name = el('div', 'eh-name', it.label);
         if (it.custom_label) name.classList.add('eh-custom');
         const pencil = el('button', 'eh-pencil', '✎');
-        pencil.title = 'Muuta nimeä';
+        pencil.title = 'Rename';
         nameLine.append(name, pencil);
         left.append(nameLine);
 
@@ -122,7 +122,7 @@
             const inp = el('input', 'eh-nameedit');
             inp.value = it.label;
             const ok = el('button', 'eh-save', 'OK');
-            const def = el('button', 'eh-mini', 'Oletus');
+            const def = el('button', 'eh-mini', 'Default');
             name.replaceWith(inp); pencil.replaceWith(ok); nameLine.append(def);
             inp.focus(); inp.select();
             const finish = () => catalog();   // reload to redraw cleanly
@@ -149,10 +149,10 @@
         const mbWrap = el('label', 'eh-field');
         mbWrap.append(el('span', 'eh-flabel', 'Modbus'));
         const mb = el('input', 'eh-mb'); mb.value = it.modbus || '';
-        mb.placeholder = '—'; mb.title = 'Modbus-rekisteri (täytä Oumanin listasta)';
+        mb.placeholder = '—'; mb.title = 'Modbus register (fill in from Ouman\'s list)';
         mbWrap.append(mb);
         const noteWrap = el('label', 'eh-field eh-field-note');
-        noteWrap.append(el('span', 'eh-flabel', 'Muistiinpano'));
+        noteWrap.append(el('span', 'eh-flabel', 'Note'));
         const note = el('input', 'eh-note'); note.value = it.note || '';
         note.placeholder = '—'; noteWrap.append(note);
         meta.append(mbWrap, noteWrap);
@@ -186,7 +186,7 @@
         inp.type = 'number';
         inp.step = it.decimals ? Math.pow(10, -it.decimals) : 1;
         inp.value = (it.value * it.scale).toFixed(it.decimals);
-        const save = el('button', 'eh-save', 'Tallenna');
+        const save = el('button', 'eh-save', 'Save');
         save.disabled = true;
         const res = el('div', 'eh-res');
         const baseline = () => Number((it.value * it.scale).toFixed(it.decimals));
@@ -199,13 +199,13 @@
             if (document.activeElement !== inp) inp.value = (it.value * it.scale).toFixed(it.decimals);
         });
         save.onclick = () => run(async () => {
-            if (!auth()) { msg('Rastita ensin “Salli muutokset”.'); return; }
+            if (!auth()) { msg('Tick “Allow changes” first.'); return; }
             const raw = Math.round(Number(inp.value) / it.scale);
             const out = await call('set', { id: it.id, value: raw, authorized: true });
             it.value = out.readback;
             inp.value = (it.value * it.scale).toFixed(it.decimals);
             save.disabled = true;
-            res.textContent = `Tallennettu: ${out.previous} → ${out.readback}` +
+            res.textContent = `Saved: ${out.previous} → ${out.readback}` +
                 (out.result === 'ok' ? '' : ' (' + out.result + ')');
             res.className = 'eh-res ' + (out.result === 'ok' ? 'ox-ok' : 'ox-err');
             await changes();
@@ -218,14 +218,14 @@
 
     // ---- display names (SET PROPERTY, one word) ---------------------------------
     async function texts() {
-        msg('Luetaan näytön nimet…');
+        msg('Reading display names…');
         const d = await call('names');
         $('ehText').replaceChildren(...d.rows.filter(t => t.text !== null).map(t => {
             const r = el('div', 'eh-row');
             const left = el('div');
-            left.append(el('div', 'eh-name', t.text || '(tyhjä)'));
+            left.append(el('div', 'eh-name', t.text || '(empty)'));
             left.append(el('div', 'eh-sub', `${t.label} · ${t.name} · USB #${t.id}` +
-                (t.several_words ? ' · nykyisessä nimessä on välilyönti, uusi nimi on yksi sana' : '')));
+                (t.several_words ? ' · the current name has a space; the new name is one word' : '')));
             const box = el('div');
             box.style.textAlign = 'right';
             const wrap = el('div', 'eh-right');
@@ -235,7 +235,7 @@
             inp.value = t.text;
             inp.style.width = '200px';
             inp.style.fontSize = '14px';
-            const save = el('button', 'eh-save', 'Tallenna');
+            const save = el('button', 'eh-save', 'Save');
             save.disabled = true;
             const resx = el('div', 'eh-res');
             inp.oninput = () => {
@@ -243,15 +243,15 @@
                 save.disabled = !inp.value || inp.value === t.text;
             };
             save.onclick = () => run(async () => {
-                if (!auth()) { msg('Rastita ensin “Salli muutokset”.'); return; }
+                if (!auth()) { msg('Tick “Allow changes” first.'); return; }
                 const out = await call('rename', { id: t.id, text: inp.value, expected: t.text, authorized: true });
                 t.text = out.readback;
                 left.firstChild.textContent = t.text;
                 inp.value = t.text;
                 save.disabled = true;
-                resx.textContent = `Luettu takaisin: “${out.readback}”` + (out.result === 'ok' ? '' : ' – ei vastaa kirjoitettua!');
+                resx.textContent = `Read back: “${out.readback}”` + (out.result === 'ok' ? '' : ' – does not match what was written!');
                 resx.className = 'eh-res ' + (out.result === 'ok' ? 'ox-ok' : 'ox-err');
-                msg('Nimi tallennettu ja tarkistettu.', true);
+                msg('Name saved and verified.', true);
                 await changes();
             });
             inp.onkeydown = e => { if (e.key === 'Enter' && !save.disabled) save.click(); };
@@ -260,12 +260,12 @@
             r.append(left, box);
             return r;
         }));
-        msg(d.rows.length + ' nimeä luettu.', true);
+        msg(d.rows.length + ' names read.', true);
     }
 
     // ---- backgrounds ---------------------------------------------------------
     async function backgrounds() {
-        msg('Luetaan kuvaluettelo…');
+        msg('Reading the image list…');
         const d = await call('files');
         const imgs = (d.files || []).filter(f => /\.bmp$/i.test(f.name));
         $('ehBg').replaceChildren(...imgs.map(f => {
@@ -274,47 +274,47 @@
             img.alt = f.name;
             fig.append(img);
             fig.append(el('figcaption', null, `${f.name} · ${f.size} t`));
-            const load = el('button', null, 'Näytä');
+            const load = el('button', null, 'Show');
             const repl = el('button', null, 'Muokkaa…');
             let got = null;
             load.onclick = () => run(async () => {
                 got = await call('download', { name: f.name });
                 if (got.image) img.src = got.image;
-                else load.textContent = 'ei kuvaa';
+                else load.textContent = 'no image';
             });
             repl.onclick = () => run(async () => {
                 if (!got || !got.image) got = await call('download', { name: f.name });
-                if (!got.image) throw new Error(got.note || 'Kuvaa ei voitu lukea.');
+                if (!got.image) throw new Error(got.note || 'The image could not be read.');
                 img.src = got.image;
                 editImage(f.name, got, img);
             });
             fig.append(load, repl);
             return fig;
         }));
-        msg(imgs.length + ' kuvaa. “Näytä” lataa kuvan laitteelta, “Muokkaa…” avaa editorin.', true);
+        msg(imgs.length + ' images. “Show” loads the image from the device, “Edit…” opens the editor.', true);
     }
 
     function editImage(name, got, img) {
         OumanImage.open({
             title: name, width: got.width, height: got.height, levels: got.levels, src: got.image,
             actions: [{
-                label: 'Kirjoita säätimeen', primary: true,
+                label: 'Write to controller', primary: true,
                 run: async grey => {
-                    if (!auth()) throw new Error('Rastita ensin “Salli muutokset”.');
+                    if (!auth()) throw new Error('Tick “Allow changes” first.');
                     let confirmStart = false;
                     if (/^start\.bmp$/i.test(name)) {
-                        confirmStart = confirm('Käynnistyskuva näkyy vain, kun säädin käynnistyy. Kirjoitetaanko uusi käynnistyskuva?');
+                        confirmStart = confirm('The start-up image is shown only when the controller starts. Write the new start-up image?');
                         if (!confirmStart) throw new Error('Peruttu.');
                     }
-                    msg(`Kirjoitetaan ${name}… (varmuuskopio otetaan ensin)`);
+                    msg(`Writing ${name}… (a backup is taken first)`);
                     const out = await call('image_write', { name, grey, authorized: true, confirm_start: confirmStart });
-                    if (out.result === 'unchanged') return 'Kuva on jo laitteessa tällainen.';
+                    if (out.result === 'unchanged') return 'The device already has this image.';
                     const r = await call('download', { name });
                     if (r.image) img.src = r.image;
                     await changes();
                     const text = out.result === 'ok'
-                        ? `Kirjoitettu ja luettu takaisin. Varmuuskopio: ${out.backup}. Kuva vaihtuu näytölle, kun säädin piirtää näkymän uudelleen.`
-                        : 'Kirjoitettu, mutta takaisinluku ei vastaa kirjoitettua. Palauta varmuuskopio muutoslokista (Kumoa).';
+                        ? `Written and read back. Backup: ${out.backup}. The image appears when the controller redraws the screen.`
+                        : 'Written, but the readback does not match. Restore the backup from the change log (Undo).';
                     msg(text, out.result === 'ok');
                     return text;
                 },
@@ -326,7 +326,7 @@
     async function changes() {
         const d = await call('changes');
         if (!d.changes.length) {
-            $('ehCh').replaceChildren(el('p', 'muted', 'Ei muutoksia tällä istunnolla.'));
+            $('ehCh').replaceChildren(el('p', 'muted', 'No changes in this session.'));
             return;
         }
         $('ehCh').replaceChildren(...d.changes.map(c => {
@@ -337,10 +337,10 @@
             left.append(el('div', 'eh-sub', `${c.at} · ${c.kind} · ${c.result}`));
             r.append(left);
             if (['property', 'name', 'image'].includes(c.kind) && !c.undo_of && c.result !== 'unchanged') {
-                const btn = el('button', null, 'Kumoa');
+                const btn = el('button', null, 'Undo');
                 btn.style.width = 'auto';
                 btn.onclick = () => run(async () => {
-                    if (!auth()) { msg('Rastita ensin “Salli muutokset”.'); return; }
+                    if (!auth()) { msg('Tick “Allow changes” first.'); return; }
                     const out = await call('undo', { undo: c.id, authorized: true });
                     msg(out.note || 'Palautettu.', out.result === 'ok');
                     if (c.kind === 'property') await catalog();

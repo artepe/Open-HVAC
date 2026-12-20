@@ -19,7 +19,7 @@
  const list=$('rsApp'),select=$('rsBlock'),search=$('rsFind');
  let watch=null;
  function stop(){
-   if(watch){clearInterval(watch.timer);watch.btn.textContent='Seuraa';watch=null}
+   if(watch){clearInterval(watch.timer);watch.btn.textContent='Watch';watch=null}
    $('rsWatching').hidden=true;
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
@@ -28,25 +28,25 @@
    stop();
    $('rsControl').hidden=true;$('rsControl').replaceChildren();
    const app=apps[list.value],block=app?.blocks[select.value],box=$('rsPins');box.replaceChildren();
-   $('rsStats').textContent=block?app.period+' ms · '+app.blocks.length+' lohkoa · valitussa lohkossa '+block.pins.length+' liitäntää':'Ei osumia';
+   $('rsStats').textContent=block?app.period+' ms · '+app.blocks.length+' blocks · selected block has '+block.pins.length+' connections':'No matches';
    if(!block)return;
    for(const [name,type,obj,prop,index] of block.pins){
      const tr=node('tr',''),v=node('td','—'),ops=node('td',''),item=map.objects[obj];
      const title=item?.panel?.[0]?.label||item?.name||'';
-     tr.append(node('td',name),node('td',({0:'Tulo',1:'Lähtö'})[type]||'Tyyppi '+type),node('td',obj?title+' · '+obj+'/'+prop:'Ei kytketty'),v,ops);
+     tr.append(node('td',name),node('td',({0:'Input',1:'Output'})[type]||'Type '+type),node('td',obj?title+' · '+obj+'/'+prop:'Not connected'),v,ops);
      if(obj){
        const read=async()=>{
-         const address=host();if(source&&source!==address)throw Error('Lue uuden laitteen ohjelma ensin');
+         const address=host();if(source&&source!==address)throw Error('Read the new device\'s program first');
          v.textContent='…';
          try{const r=(await call('read',{object:obj,props:[prop],index})).values[0];
-         if(host()!==address)throw Error('Osoite vaihtui');
+         if(host()!==address)throw Error('The address changed');
          if(r.error)throw Error(r.error);
-         v.textContent=typeof r.value==='number'?r.value.toLocaleString('fi-FI',{maximumFractionDigits:4}):String(r.value);
-         v.title=address+' · '+new Date().toLocaleTimeString('fi-FI');
+         v.textContent=typeof r.value==='number'?r.value.toLocaleString('en-GB',{maximumFractionDigits:4}):String(r.value);
+         v.title=address+' · '+new Date().toLocaleTimeString('en-GB');
          }catch(e){v.textContent='—';throw e}
        };
-       ops.append(button('Lue',read));
-       const btn=button('Seuraa',async()=>{
+       ops.append(button('Read',read));
+       const btn=button('Watch',async()=>{
          if(watch?.btn===btn){stop();return}
          stop();
          const state={btn,host:host(),pending:false};watch=state;
@@ -59,16 +59,16 @@
              await read();
              if(state===watch){
                $('rsWatching').hidden=false;
-               $('rsWatching').textContent=name+' · '+v.textContent+'  /  '+state.host+'  /  '+new Date().toLocaleTimeString('fi-FI');
+               $('rsWatching').textContent=name+' · '+v.textContent+'  /  '+state.host+'  /  '+new Date().toLocaleTimeString('en-GB');
              }
            }catch(e){if(state===watch){stop();$('rsNote').textContent=e.message}}
            finally{state.pending=false}
          };
-         btn.textContent='Lopeta';state.timer=setInterval(tick,3000);await tick();
+         btn.textContent='Stop';state.timer=setInterval(tick,3000);await tick();
        });ops.append(btn);
        tr.dataset.key=obj+':'+prop;tr.dataset.index=index;
        const ref=item?.panel?.find(r=>r.kind==='setting');
-       if(ref&&item.rows.some(r=>r[1]===prop&&r[2]==='3'))ops.append(button('Muokkaa',()=>window.oxPin(obj,prop,index,ref)));
+       if(ref&&item.rows.some(r=>r[1]===prop&&r[2]==='3'))ops.append(button('Edit',()=>window.oxPin(obj,prop,index,ref)));
      }
      box.append(tr);
    }
@@ -80,16 +80,16 @@
  }
  async function program(live){
    const address=host(),r=await call('diagram',{live});
-   if(!r.apps.length||address!==host())throw Error('Tarkista laite ja lue uudelleen');
+   if(!r.apps.length||address!==host())throw Error('Check the device and read again');
    apps=r.apps;source=live?address:'';stamp=r.sha256;
-   $('rsSource').textContent=(live?address:'Tallenne')+' · '+apps.length+' sovellusta · '+apps.flatMap(a=>a.blocks).length+' lohkoa';
+   $('rsSource').textContent=(live?address:'Recording')+' · '+apps.length+' applications · '+apps.flatMap(a=>a.blocks).length+' blocks';
    $('rsSource').title=stamp;list.replaceChildren();apps.forEach((a,i)=>list.add(new Option(a.name,i)));
    list.value=String(Math.max(0,apps.findIndex(a=>a.name==='HeatingControl')));search.value='';blocks();
    const pid=apps[list.value].blocks.findIndex(b=>b.name.endsWith('.Pid'));if(pid>=0){select.value=String(pid);pins()}
  }
  list.onchange=()=>{search.value='';blocks()};select.onchange=pins;search.oninput=blocks;
  $('rsUpdate').onclick=task(()=>program(true));
- $('oxsHost').addEventListener('input',()=>{$('rsPins').replaceChildren();$('rsSource').textContent='Osoite vaihtui · lue uudelleen'});
+ $('oxsHost').addEventListener('input',()=>{$('rsPins').replaceChildren();$('rsSource').textContent='The address changed · read again'});
  window.addEventListener('ox-verified',({detail:d})=>{
    if(d.host===host())for(const tr of $('rsPins').rows)if(tr.dataset.key===d.key&&Number(tr.dataset.index)===d.index)tr.cells[3].textContent=String(d.value);
  });
@@ -167,32 +167,32 @@
  }
  async function exportFirmware(){
    const file=$('rsFirmware').files[0],status=$('rsFirmwareStatus');
-   if(Number($('rsPanel').value)!==240||lcd.width!==240)throw Error('Koko UI.bin -vienti on käytössä vain 240 × 64 / Ouflex 2.3.2 -näytölle');
-   if(!file||!file.name.toLowerCase().endsWith('.bin'))throw Error('Valitse alkuperäinen Ouflex 2.3.2 UI.bin');
-   status.textContent='Tarkistetaan alkuperäistä firmwarea…';
+   if(Number($('rsPanel').value)!==240||lcd.width!==240)throw Error('Full UI.bin export is available only for the 240 × 64 / Ouflex 2.3.2 display');
+   if(!file||!file.name.toLowerCase().endsWith('.bin'))throw Error('Choose the original Ouflex 2.3.2 UI.bin');
+   status.textContent='Checking the original firmware…';
    const original=new Uint8Array(await file.arrayBuffer());
    const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',original)),b=>b.toString(16).padStart(2,'0')).join('');
    const expected='5facee8919e5545cbdfc84323708fb8a70699a3870c345394afcac94593e9a92';
-   if(digest!==expected)throw Error('Firmware ei täsmää varmennettuun 2.3.2 BIN-tiedostoon (SHA-256 '+digest+')');
+   if(digest!==expected)throw Error('The firmware does not match the verified 2.3.2 BIN file (SHA-256 '+digest+')');
    const off=0x624c,view=new DataView(original.buffer,original.byteOffset,original.byteLength);
    const marker=new TextDecoder('ascii').decode(original).includes('VER_2.3.2_END');
-   if(!marker||String.fromCharCode(...original.slice(off,off+2))!=='BM')throw Error('UI.bin-tunniste tai upotettu BMP puuttuu');
+   if(!marker||String.fromCharCode(...original.slice(off,off+2))!=='BM')throw Error('UI.bin marker or embedded BMP missing');
    const bmpSize=view.getUint32(off+2,true),pixels=view.getUint32(off+10,true),width=view.getInt32(off+18,true),height=view.getInt32(off+22,true);
    if(bmpSize!==7798||pixels!==118||width!==240||height!==64||view.getUint16(off+28,true)!==4||view.getUint32(off+30,true)!==0||off+bmpSize>original.length)
-     throw Error('Upotettu kuva ei vastaa varmennettua 240 × 64, 4-bit BMP -rakennetta');
+     throw Error('The embedded image does not match the verified 240 × 64, 4-bit BMP layout');
    const replacement=bmpBytes();
-   if(replacement.length!==bmpSize)throw Error('Uuden BMP-kuvan koko ei täsmää');
-   for(let i=54;i<118;i++)if(replacement[i]!==original[off+i])throw Error('Väripaletti poikkeaa näytön alkuperäisestä paletista');
+   if(replacement.length!==bmpSize)throw Error('The new BMP image size does not match');
+   for(let i=54;i<118;i++)if(replacement[i]!==original[off+i])throw Error('The color palette differs from the display\'s original palette');
    const result=original.slice();
    result.set(replacement.subarray(pixels),off+pixels);
    let changed=0;for(let i=0;i<replacement.length-pixels;i++)if(result[off+pixels+i]!==original[off+pixels+i])changed++;
-   if(!changed)throw Error('Kuva ei muuttanut firmwarea');
+   if(!changed)throw Error('The image did not change the firmware');
    const outputHash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',result)),b=>b.toString(16).padStart(2,'0')).join('');
    download(result,'UI-Raksense-2.3.2.bin','application/octet-stream');
-   status.textContent=`Valmis · alkuperäinen ${digest.slice(0,16)}… · uusi ${outputHash.slice(0,16)}… · ${changed} pikselitavua muutettu. Päivitä vain yhteensopivalla Ouman UI-päivityksellä; tämä ei kirjoittanut näyttöön.`;
+   status.textContent=`Done · original ${digest.slice(0,16)}… · new ${outputHash.slice(0,16)}… · ${changed} pixel bytes changed. Update only with a compatible Ouman UI update; nothing was written to the display.`;
  }
  async function getImage(id){
-   const f=$(id).files[0];if(!f||!['image/png','image/jpeg','image/webp','image/bmp','image/x-ms-bmp'].includes(f.type)||f.size>12000000)throw Error('Valitse enintään 12 Mt BMP-, PNG-, JPEG- tai WebP-kuva');
+   const f=$(id).files[0];if(!f||!['image/png','image/jpeg','image/webp','image/bmp','image/x-ms-bmp'].includes(f.type)||f.size>12000000)throw Error('Choose a BMP, PNG, JPEG or WebP image of at most 12 MB');
    return createImageBitmap(f);
  }
  const controls=['rsFit','rsZoom','rsX','rsY','rsCaption','rsInvert','rsPanel','rsLayout','rsColors','rsLevel'];
@@ -216,7 +216,7 @@
    window.OuflexMore.saveDisplay(grey);
  };
  $('rsBmp').onclick=bmp;paint();
- $('rsFirmwareExport').onclick=async()=>{const s=$('rsFirmwareStatus');s.textContent='';try{await exportFirmware()}catch(e){s.textContent='Virhe: '+e.message}};
+ $('rsFirmwareExport').onclick=async()=>{const s=$('rsFirmwareStatus');s.textContent='';try{await exportFirmware()}catch(e){s.textContent='Error: '+e.message}};
  async function photo(data){
    if(!data)return background(null);
    background(await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/jpeg'})));
@@ -241,7 +241,7 @@
  }
  function listRefs(){
    const rows=matches();
-   $('rsCount').textContent=rows.length+' / '+refs.length+' viitettä';
+   $('rsCount').textContent=rows.length+' / '+refs.length+' references';
    $('rsRows').replaceChildren(...rows.map(r=>{
      const tr=node('tr','');
      for(const v of [r.menu,r.position,r.label,r.name,r.target,r.property,r.index??'–'])tr.append(node('td',v));
@@ -250,12 +250,12 @@
  }
  $('rsLinks').onclick=()=>{open($('rsRefs').hidden?'rsRefs':'');listRefs()};
  $('rsQuery').oninput=listRefs;
- $('rsDownload').onclick=()=>download(JSON.stringify(matches(),null,2),'valikkoviitteet.json','application/json');
+ $('rsDownload').onclick=()=>download(JSON.stringify(matches(),null,2),'menu-references.json','application/json');
  const shortcuts=[
- ['Valikkoviitteet','Hae kohteita tallenteesta','rsLinks','M4 5H20M4 12H20M4 19H20'],
- ['Ohjelmarakenne','18 sovellusta · 211 lohkoa','rsLogic','M3 4H10V10H3Z M14 14H21V20H14Z M10 7H17V14'],
- ['Pistekartta','Hae asetuksia ja mittauksia','oxMapOpen','M3 5H21M3 12H21M3 19H21M8 3V7M16 10V14M10 17V21'],
- ['Näyttö ja kuvat','Käynnistyskuva ja tausta','rsArt','M2 4H22V19H2Z M3 17L9 10L14 15L17 12L22 17M15 8H17']];
+ ['Menu references','Search items in the recording','rsLinks','M4 5H20M4 12H20M4 19H20'],
+ ['Program structure','18 applications · 211 blocks','rsLogic','M3 4H10V10H3Z M14 14H21V20H14Z M10 7H17V14'],
+ ['Point map','Search settings and measurements','oxMapOpen','M3 5H21M3 12H21M3 19H21M8 3V7M16 10V14M10 17V21'],
+ ['Display and images','Start-up image and background','rsArt','M2 4H22V19H2Z M3 17L9 10L14 15L17 12L22 17M15 8H17']];
  for(const [title,desc,id,path] of shortcuts){
    const b=button('',()=>$(id).click());
    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS(svg.namespaceURI,'path');svg.setAttribute('width',24);svg.setAttribute('height',24);p.setAttribute('d',path);p.setAttribute('fill','none');p.setAttribute('stroke-width',1.7);svg.append(p);

@@ -35,13 +35,13 @@ struct StudioGraph: View {
                                 }
                             }
                         }
-                    } label: { Label("Lisää lohko", systemImage: "plus") }
+                    } label: { Label("Add block", systemImage: "plus") }
                     .fixedSize().disabled(studio.mode != .idle)
                     Button { studio.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                        .disabled(!studio.canUndo).help("Kumoa kaaviomuutos")
+                        .disabled(!studio.canUndo).help("Undo diagram change")
                         .keyboardShortcut("z", modifiers: [.command, .option])
                     Button { studio.undo(redo: true) } label: { Image(systemName: "arrow.uturn.forward") }
-                        .disabled(!studio.canRedo).help("Tee uudelleen")
+                        .disabled(!studio.canRedo).help("Redo")
                         .keyboardShortcut("z", modifiers: [.command, .option, .shift])
                     Divider().frame(height: 17)
                     Button {
@@ -50,8 +50,8 @@ struct StudioGraph: View {
                             try copy.arrange()
                             studio.project.diagrams[studio.diagramIndex] = copy
                         }
-                    } label: { Label("Järjestä", systemImage: "rectangle.3.group") }
-                        .disabled(studio.mode != .idle).help("Järjestä kytkentöjen mukaan")
+                    } label: { Label("Arrange", systemImage: "rectangle.3.group") }
+                        .disabled(studio.mode != .idle).help("Arrange by connections")
                     Spacer()
                     Button { scale = max(0.25, scale - 0.1) } label: { Image(systemName: "minus.magnifyingglass") }
                     Button("\(Int((scale * 100).rounded())) %") { scale = 1 }.monospacedDigit().frame(minWidth: 50)
@@ -63,16 +63,16 @@ struct StudioGraph: View {
                 }
                 Divider()
                 HStack {
-                    Label("\(studio.diagram.blocks.count) lohkoa", systemImage: "square.on.square")
-                    Text("·  \(studio.diagram.blocks.reduce(0) { $0 + $1.inputs.count }) kytkentää")
+                    Label("\(studio.diagram.blocks.count) blocks", systemImage: "square.on.square")
+                    Text("·  \(studio.diagram.blocks.reduce(0) { $0 + $1.inputs.count }) connections")
                     Spacer()
                     if let id = studio.wire, let from = studio.diagram.blocks.first(where: { $0.id == id }) {
-                        Text(from.name + " → valitse tulo").foregroundStyle(Color.accentColor)
-                        Button("Peruuta") { studio.wire = nil }.keyboardShortcut(.cancelAction)
+                        Text(from.name + " → choose an input").foregroundStyle(Color.accentColor)
+                        Button("Cancel") { studio.wire = nil }.keyboardShortcut(.cancelAction)
                     } else if studio.diagram.blocks.contains(where: { !$0.pins.isEmpty }) {
-                        Label("Katkoviiva · sama viite, suunta tuntematon", systemImage: "line.diagonal")
+                        Label("Dashed line · same reference, direction unknown", systemImage: "line.diagonal")
                     } else {
-                        Text("Kytke napsauttamalla lähtöä ja sitten tuloa")
+                        Text("Connect by clicking an output and then an input")
                     }
                 }.font(.caption).foregroundStyle(.secondary).padding(12)
             }
@@ -142,7 +142,7 @@ struct StudioGraph: View {
                         card(b).id(b.id).offset(x: b.x, y: b.y)
                     }
                     if blocks.isEmpty {
-                        Text("Aloita lisäämällä mittaus tai asetusarvo.").foregroundStyle(.secondary).padding(36)
+                        Text("Start by adding a sensor or a setpoint.").foregroundStyle(.secondary).padding(36)
                     }
                 }.frame(width: size.width, height: size.height, alignment: .topLeading)
                     .scaleEffect(scale, anchor: .topLeading)
@@ -172,7 +172,7 @@ struct StudioGraph: View {
             Text(b.name).lineLimit(1).font(.headline)
             Group {
                 if measured { Text(studio.number(b)).bold().foregroundStyle(selected ? Color.accentColor : Color.primary) }
-                else if b.kind == .imported { Text("\(b.pins.count) porttia") }
+                else if b.kind == .imported { Text("\(b.pins.count) ports") }
                 else if b.kind == .difference { Text("A − B") }
                 else if b.kind == .select { Text("SEL · 1 / 0") }
                 else if b.kind.parameters.isEmpty && b.kind != .output { Text(b.kind.code + "  ·  " + b.kind.inputs.joined(separator: ", ")) }
@@ -220,7 +220,7 @@ struct StudioGraph: View {
             } label: {
                 Circle().fill(studio.wire == b.id ? Color.accentColor : tint)
                     .frame(width: studio.wire == b.id ? 16 : 11).frame(width: 22, height: 22).contentShape(Rectangle())
-            }.buttonStyle(.plain).disabled(studio.mode != .idle).offset(x: 11).help("Kytke lähtö · " + b.name)
+            }.buttonStyle(.plain).disabled(studio.mode != .idle).offset(x: 11).help("Connect output · " + b.name)
         }
         .accessibilityLabel(b.name + " · " + b.kind.rawValue)
     }
@@ -228,7 +228,7 @@ struct StudioGraph: View {
     private var inspector: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                TextField("Etsi lohko tai portti", text: $search)
+                TextField("Find a block or port", text: $search)
                 Divider()
                 if !search.isEmpty {
                     ForEach(studio.diagram.blocks.filter { b in
@@ -247,30 +247,30 @@ struct StudioGraph: View {
                         }
                         if let tag = b.tag { Text(tag).font(.caption.monospaced()).textSelection(.enabled) }
                         Text(b.kind.hint).font(.caption).foregroundStyle(.secondary)
-                        Text("Ominaisuudet").font(.headline)
-                        TextField("Nimi", text: field(b, \.name))
-                        TextField("Yksikkö", text: field(b, \.unit))
+                        Text("Properties").font(.headline)
+                        TextField("Name", text: field(b, \.name))
+                        TextField("Unit", text: field(b, \.unit))
                         if let label = b.kind.parameters.first {
                             LabeledContent(label) {
-                                TextField("Arvo", value: field(b, \.parameter), format: .number).frame(width: 92)
+                                TextField("Value", value: field(b, \.parameter), format: .number).frame(width: 92)
                             }
                         }
                         if b.kind.parameters.count == 2 {
                             let other = field(b, \.second)
                             LabeledContent(b.kind.parameters[1]) {
-                                TextField("Arvo", value: Binding(get: { other.wrappedValue ?? b.upper },
+                                TextField("Value", value: Binding(get: { other.wrappedValue ?? b.upper },
                                     set: { other.wrappedValue = $0 }), format: .number).frame(width: 92)
                             }
                         }
                         if let reason = b.parameterError { Text(reason).foregroundStyle(.orange).font(.caption) }
                         if !b.kind.inputs.isEmpty && b.kind != .imported {
                             Divider()
-                            Text("Kytkennät").font(.headline)
+                            Text("Connections").font(.headline)
                             ForEach(b.kind.inputs, id: \.self) { key in
                                 Picker(key, selection: Binding(get: { b.inputs[key] }, set: {
                                     studio.connect(b.id, port: key, source: $0)
                                 })) {
-                                    Text("Vapaa").tag(UUID?.none)
+                                    Text("Unconnected").tag(UUID?.none)
                                     ForEach(studio.diagram.blocks.filter { $0.id != b.id }) {
                                         Text($0.name).tag(Optional($0.id))
                                     }
@@ -280,17 +280,17 @@ struct StudioGraph: View {
                         mapping(b)
                         Divider()
                         if b.kind != .imported {
-                            Button { studio.duplicate(b) } label: { Label("Monista lohko", systemImage: "plus.square.on.square") }
-                                .keyboardShortcut("d").help("Kopioi tulot ja arvot ilman I/O-sidontaa")
+                            Button { studio.duplicate(b) } label: { Label("Duplicate block", systemImage: "plus.square.on.square") }
+                                .keyboardShortcut("d").help("Copies inputs and values without the I/O mapping")
                         }
-                        Button("Poista lohko", role: .destructive) {
+                        Button("Delete block", role: .destructive) {
                             studio.project.diagrams[studio.diagramIndex].remove(b.id)
                             studio.selected = nil
                             studio.stop(clear: true)
                         }
                     }.disabled(studio.mode != .idle)
                     if !b.pins.isEmpty { references(b) }
-                } else { Text("Valitse lohko kaaviosta.").foregroundStyle(.secondary) }
+                } else { Text("Choose a block in the diagram.").foregroundStyle(.secondary) }
             }.textFieldStyle(.roundedBorder).padding(16)
         }
     }
@@ -311,7 +311,7 @@ struct StudioGraph: View {
     @ViewBuilder private func mapping(_ b: Block) -> some View {
         Divider()
         let binding = field(b, \.mapping)
-        Toggle("Seuraa I/O-pistettä", isOn: Binding(get: { b.mapping != nil }, set: {
+        Toggle("Monitor an I/O point", isOn: Binding(get: { b.mapping != nil }, set: {
             binding.wrappedValue = $0 ? Mapping() : nil
         }))
         if let m = b.mapping {
@@ -324,51 +324,51 @@ struct StudioGraph: View {
                     binding.wrappedValue = copy
                 })
             }
-            Picker("Yhteys", selection: Binding(get: { m.transport }, set: { transport in
+            Picker("Connection", selection: Binding(get: { m.transport }, set: { transport in
                 if transport != m.transport { binding.wrappedValue = Mapping.fresh(transport) }
             })) {
                 ForEach(Mapping.transports, id: \.id) { Text($0.name).tag($0.id) }
             }
             switch m.transport {
             case "ouflex", "ouflexc":
-                LabeledContent(m.transport == "ouflex" ? "Objekti" : "Olio") {
-                    TextField("Objekti", value: number(\.object, 0), format: .number.grouping(.never))
+                LabeledContent(m.transport == "ouflex" ? "Object" : "Object") {
+                    TextField("Object", value: number(\.object, 0), format: .number.grouping(.never))
                 }
-                LabeledContent("Ominaisuus") {
-                    TextField("Ominaisuus", value: number(\.property, 85), format: .number.grouping(.never))
+                LabeledContent("Property") {
+                    TextField("Property", value: number(\.property, 85), format: .number.grouping(.never))
                 }
-                LabeledContent("Jakaja") { TextField("Jakaja", value: map.divisor, format: .number) }
+                LabeledContent("Divisor") { TextField("Divisor", value: map.divisor, format: .number) }
                 Text(m.transport == "ouflex"
-                     ? "Ouflexin RPC-luku (portit 111 ja laitteen palveluportti). 85 = nykyarvo. IP-osoite annetaan I/O-välilehdellä."
-                     : "C203/S203:n USB-huoltoliitäntä. 85 = nykyarvo, 661 = käsiajo, 662 = hälytystila. Arvot ovat valmiiksi yksiköissä.")
+                     ? "Ouflex RPC read (port 111 and the device's service port). 85 = present value. Enter the IP address on the I/O tab."
+                     : "C203/S203 USB service port. 85 = present value, 661 = manual mode, 662 = alarm state. Values are already in engineering units.")
                     .font(.caption).foregroundStyle(.secondary)
             case "eh800":
-                Picker("Lähde", selection: Binding(get: { m.property == nil ? 0 : 1 }, set: { kind in
+                Picker("Source", selection: Binding(get: { m.property == nil ? 0 : 1 }, set: { kind in
                     var copy = m
                     copy.property = kind == 0 ? nil : (m.property ?? 1)
                     copy.address = 0
                     binding.wrappedValue = copy
                 })) {
-                    Text("Mittaus (MEASUREMENTS)").tag(0); Text("Parametri (GET PROPERTY)").tag(1)
+                    Text("Measurement (MEASUREMENTS)").tag(0); Text("Parameter (GET PROPERTY)").tag(1)
                 }
                 if m.property == nil {
-                    LabeledContent("Mittaus nro") {
-                        TextField("Mittaus", value: Binding(get: { m.address + 1 }, set: { value in
+                    LabeledContent("Measurement no.") {
+                        TextField("Measurement", value: Binding(get: { m.address + 1 }, set: { value in
                             var copy = m
                             copy.address = max(0, value - 1)
                             binding.wrappedValue = copy
                         }), format: .number)
                     }
                 } else {
-                    LabeledContent("Parametrin numero") {
-                        TextField("Parametri", value: number(\.property, 1), format: .number.grouping(.never))
+                    LabeledContent("Parameter number") {
+                        TextField("Parameter", value: number(\.property, 1), format: .number.grouping(.never))
                     }
                 }
-                LabeledContent("Jakaja") { TextField("Jakaja", value: map.divisor, format: .number) }
-                Text("EH-800 / EH-800B USB-huoltoliitännän kautta. Mittaukset ovat valmiiksi yksiköissä; parametrit ovat raaka-arvoja (esim. jakaja 10).")
+                LabeledContent("Divisor") { TextField("Divisor", value: map.divisor, format: .number) }
+                Text("Through the EH-800 / EH-800B USB service port. Measurements are already in engineering units; parameters are raw values (for example divisor 10).")
                     .font(.caption).foregroundStyle(.secondary)
             default:
-                Picker("Luku", selection: Binding(get: { m.function }, set: { fn in
+                Picker("Read", selection: Binding(get: { m.function }, set: { fn in
                     var copy = m
                     copy.function = fn
                     if fn < 3 { copy.format = "u16"; copy.divisor = 1 }
@@ -376,35 +376,35 @@ struct StudioGraph: View {
                 })) {
                     ForEach(1...4, id: \.self) { Text(["01 · Coil", "02 · DI", "03 · Holding", "04 · Input"][$0 - 1]).tag($0) }
                 }
-                Text("Osoite · 0-pohjainen").font(.caption)
-                TextField("Osoite", value: map.address, format: .number.grouping(.never))
+                Text("Address · zero-based").font(.caption)
+                TextField("Address", value: map.address, format: .number.grouping(.never))
                 if m.function >= 3 {
-                    Picker("Tulkinta", selection: Binding(get: { m.format }, set: { fmt in
+                    Picker("Interpretation", selection: Binding(get: { m.format }, set: { fmt in
                         var copy = m
                         copy.format = fmt
                         if fmt == "ek1" { copy.divisor = 1 }
                         binding.wrappedValue = copy
                     })) {
-                        Text("U16").tag("u16"); Text("I16").tag("i16"); Text("EK1-hälytys").tag("ek1")
-                        Text("I32 · MSW ensin").tag("i32")
-                        Text("U32 · MSW ensin").tag("u32")
+                        Text("U16").tag("u16"); Text("I16").tag("i16"); Text("EK1 alarm").tag("ek1")
+                        Text("I32 · MSW first").tag("i32")
+                        Text("U32 · MSW first").tag("u32")
                     }
                     if m.format != "ek1" {
-                        LabeledContent("Jakaja") { TextField("Jakaja", value: map.divisor, format: .number) }
+                        LabeledContent("Divisor") { TextField("Divisor", value: map.divisor, format: .number) }
                     }
                 }
-                Text("Tarkista osoite kohteen pistekartasta. Ouflex: portti 502, ID 9. Yhteys käynnistyy vain I/O-välilehdeltä.")
+                Text("Check the address in the site's point map. Ouflex: port 502, ID 9. The connection starts only from the I/O tab.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if !m.valid {
-                Label("Tarkista arvot", systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.caption)
+                Label("Check the values", systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.caption)
             }
         }
     }
 
     private func references(_ b: Block) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("CSV · \(b.pins.count) porttia").font(.headline)
+            Text("CSV · \(b.pins.count) ports").font(.headline)
             ForEach(b.pins.indices, id: \.self) { i in
                 let p = b.pins[i]
                 Divider()

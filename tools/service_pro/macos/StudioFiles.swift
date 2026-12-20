@@ -41,12 +41,12 @@ struct ProjectFiles {
     func read(_ url: URL, maxBytes: Int = 16 * 1024 * 1024) throws -> Data {
         let properties = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
         guard properties.isRegularFile == true, let size = properties.fileSize, size <= maxBytes else {
-            throw StudioError("Valitse tiedosto, jonka koko on enintään \(maxBytes / 1024 / 1024) Mt.")
+            throw StudioError("Choose a file of at most \(maxBytes / 1024 / 1024) MB.")
         }
         let file = try FileHandle(forReadingFrom: url)
         defer { try? file.close() }
         let bytes = try file.read(upToCount: maxBytes + 1) ?? Data()
-        guard bytes.count <= maxBytes else { throw StudioError("Tiedosto on liian suuri.") }
+        guard bytes.count <= maxBytes else { throw StudioError("The file is too large.") }
         return bytes
     }
 
@@ -69,7 +69,7 @@ struct ProjectFiles {
         try ensure(dir)
         return try list(dir).filter { $0.pathExtension == "ohstudio" }.map { url in
             let time = try url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast
-            return Revision(id: url, time: time, name: url.lastPathComponent.contains("restore") ? "Ennen palautusta" : "Versio")
+            return Revision(id: url, time: time, name: url.lastPathComponent.contains("restore") ? "Before restore" : "Version")
         }.sorted { $0.id.lastPathComponent > $1.id.lastPathComponent }
     }
 
@@ -79,7 +79,7 @@ struct ProjectFiles {
         for dir in try list(root) {
             guard let id = UUID(uuidString: dir.lastPathComponent),
                   let latest = try revisions(id).first else { continue }
-            let name = (try? load(latest.id).name) ?? "Lukuvirhe · \(id.uuidString.prefix(8))"
+            let name = (try? load(latest.id).name) ?? "Read error · \(id.uuidString.prefix(8))"
             projects.append(Revision(id: latest.id, time: latest.time, name: name))
         }
         return projects.sorted { $0.time > $1.time }
@@ -89,7 +89,7 @@ struct ProjectFiles {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
         let bytes = try encoder.encode(project.validated())
-        guard bytes.count <= 16 * 1024 * 1024 else { throw StudioError("Projekti ylittää 16 Mt.") }
+        guard bytes.count <= 16 * 1024 * 1024 else { throw StudioError("The project exceeds 16 MB.") }
         return bytes
     }
 
@@ -108,7 +108,7 @@ struct ProjectFiles {
 
     func restore(_ url: URL, current: StudioProject) throws -> StudioProject {
         let version = try load(url)
-        guard version.id == current.id else { throw StudioError("Versio kuuluu toiseen projektiin.") }
+        guard version.id == current.id else { throw StudioError("The version belongs to another project.") }
         try save(current, beforeRestore: true)
         try save(version)
         return version
@@ -132,16 +132,16 @@ struct ProjectFiles {
         func change<T: Equatable>(_ label: String, _ a: T, _ b: T) {
             if a != b { lines.append("\(label) · \(a) → \(b)") }
         }
-        change("Nimi", old.name, current.name)
+        change("Name", old.name, current.name)
         for app in old.diagrams where !current.diagrams.contains(where: { $0.id == app.id }) {
-            lines.append("− Sovellus · \(app.name)")
+            lines.append("− Application · \(app.name)")
         }
         for app in current.diagrams {
             guard let prev = old.diagrams.first(where: { $0.id == app.id }) else {
-                lines.append("+ Sovellus · \(app.name) · \(app.blocks.count) lohkoa")
+                lines.append("+ Application · \(app.name) · \(app.blocks.count) blocks")
                 continue
             }
-            change("Sovellus", prev.name, app.name)
+            change("Application", prev.name, app.name)
             let before = Dictionary(uniqueKeysWithValues: prev.blocks.map { ($0.id, $0) })
             let after = Dictionary(uniqueKeysWithValues: app.blocks.map { ($0.id, $0) })
             for b in prev.blocks where after[b.id] == nil { lines.append("− \(prev.name) / \(b.name)") }
@@ -150,14 +150,14 @@ struct ProjectFiles {
                 guard let a = before[b.id] else { lines.append("+ \(key)"); continue }
                 change(key, a.name, b.name)
                 change(key, a.kind.rawValue, b.kind.rawValue)
-                change(key + " · arvo", a.parameter, b.parameter)
-                change(key + " · toinen parametri", a.upper, b.upper)
-                change(key + " · tunnus", a.tag ?? "", b.tag ?? "")
-                change(key + " · profiili", a.profile ?? "", b.profile ?? "")
-                change(key + " · yksikkö", a.unit, b.unit)
+                change(key + " · value", a.parameter, b.parameter)
+                change(key + " · second parameter", a.upper, b.upper)
+                change(key + " · tag", a.tag ?? "", b.tag ?? "")
+                change(key + " · profile", a.profile ?? "", b.profile ?? "")
+                change(key + " · unit", a.unit, b.unit)
                 change(key + " · I/O", a.mapping?.label ?? "—", b.mapping?.label ?? "—")
-                if a.x != b.x || a.y != b.y { lines.append("\(key) · siirretty") }
-                if a.pins != b.pins { lines.append("\(key) · CSV-viitteet muuttuivat") }
+                if a.x != b.x || a.y != b.y { lines.append("\(key) · moved") }
+                if a.pins != b.pins { lines.append("\(key) · CSV references changed") }
                 for port in Set(a.inputs.keys).union(b.inputs.keys).sorted() where a.inputs[port] != b.inputs[port] {
                     let x = a.inputs[port].flatMap { before[$0]?.name } ?? "—"
                     let y = b.inputs[port].flatMap { after[$0]?.name } ?? "—"

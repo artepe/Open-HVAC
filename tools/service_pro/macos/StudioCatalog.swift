@@ -23,10 +23,10 @@ struct StudioCatalog: View {
     }
 
     private let devices = [
-        DeviceProfile(name: "EH-800", transport: "USB-huoltoliitäntä", availability: ""),
-        DeviceProfile(name: "EH-800B", transport: "USB-huoltoliitäntä", availability: ""),
-        DeviceProfile(name: "EH-201/V", transport: "USB / RS-232", availability: "EH-201/V:n omaa sarjaprotokollaa ei ole vielä toteutettu. Laite ei käytä Modbus-rekistereitä."),
-        DeviceProfile(name: "EH-201/L", transport: "MODBUS-200", availability: "EH-201/L:lle ei ole vielä pistekarttaa. Osoitteet riippuvat MODBUS-200-yhdyskäytävästä."),
+        DeviceProfile(name: "EH-800", transport: "USB service port", availability: ""),
+        DeviceProfile(name: "EH-800B", transport: "USB service port", availability: ""),
+        DeviceProfile(name: "EH-201/V", transport: "USB / RS-232", availability: "The EH-201/V native serial protocol is not implemented yet. The device does not use Modbus registers."),
+        DeviceProfile(name: "EH-201/L", transport: "MODBUS-200", availability: "There is no point map for the EH-201/L yet. Addresses depend on the MODBUS-200 gateway."),
         DeviceProfile(name: "EH-203", transport: "MODBUS-200", availability: ""),
         DeviceProfile(name: "A203", transport: "Modbus TCP / RTU", availability: ""),
         DeviceProfile(name: "S203", transport: "Modbus TCP / RTU · USB", availability: ""),
@@ -57,53 +57,53 @@ struct StudioCatalog: View {
         let conflict = studio.diagram.blocks.contains { $0.profile != nil && $0.profile != profile }
         return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Label("Pistekirjasto", systemImage: "books.vertical").font(.title2.bold())
+                Label("Point library", systemImage: "books.vertical").font(.title2.bold())
                 Spacer()
                 Text(currentDevice.transport).font(.callout.monospaced()).foregroundStyle(.secondary)
             }
-            Text("Valitse laitteen tarkka malli ensin. Osoitekartta tulee näkyviin vain tuetulle laiteversiolle.")
+            Text("Choose the exact device model first. The address map appears only for a supported version.")
                 .foregroundStyle(.secondary)
             HStack {
-                Picker("Laite", selection: $device) {
+                Picker("Device", selection: $device) {
                     ForEach(devices) { Text($0.name).tag($0.id) }
                 }.frame(width: 190)
-                Picker("Ohjelmistoversio", selection: $profile) {
+                Picker("Software version", selection: $profile) {
                     ForEach(Array(Set(points.map(\.profile)).filter { $0.hasPrefix(currentDevice.name + " · ") }).sorted(), id: \.self) { Text($0).tag($0) }
-                    if points.isEmpty { Text("Ei sisäistä karttaa").tag("") }
+                    if points.isEmpty { Text("No built-in map").tag("") }
                 }.frame(width: 235).disabled(!currentDevice.available)
-                TextField("Hae nimellä, ryhmällä tai osoitteella", text: $query).textFieldStyle(.roundedBorder)
-                Text("\(rows.count) pistettä").foregroundStyle(.secondary)
+                TextField("Search by name, group or address", text: $query).textFieldStyle(.roundedBorder)
+                Text("\(rows.count) points").foregroundStyle(.secondary)
             }
             if !currentDevice.available {
                 VStack(spacing: 10) {
-                    ContentUnavailableView(currentDevice.name + " · laiteprofiili", systemImage: "info.circle",
+                    ContentUnavailableView(currentDevice.name + " · device profile", systemImage: "info.circle",
                         description: Text(currentDevice.availability))
                     if currentDevice.name.hasPrefix("EH-800") {
-                        Button("Avaa EH-800-huoltonäkymä") { openWindow(id: "service") }
+                        Button("Open the EH-800 service view") { openWindow(id: "service") }
                             .buttonStyle(.borderedProminent)
                     }
                 }.frame(minHeight: 140)
             } else {
             Table(rows, selection: $selection) {
-                TableColumn("Nimi", value: \.name).width(min: 155, ideal: 245)
-                TableColumn("Ryhmä", value: \.group)
-                TableColumn("Osoite") { Text($0.mapping.reference).monospacedDigit() }.width(min: 70, ideal: 90)
-                TableColumn("Muoto") { Text($0.mapping.source == nil ? $0.mapping.format.uppercased() : "USB/RPC") }.width(65)
-                TableColumn("Jakaja") { Text($0.mapping.divisor.formatted()) }.width(55)
-                TableColumn("Yksikkö", value: \.unit).width(62)
+                TableColumn("Name", value: \.name).width(min: 155, ideal: 245)
+                TableColumn("Group", value: \.group)
+                TableColumn("Address") { Text($0.mapping.reference).monospacedDigit() }.width(min: 70, ideal: 90)
+                TableColumn("Format") { Text($0.mapping.source == nil ? $0.mapping.format.uppercased() : "USB/RPC") }.width(65)
+                TableColumn("Divisor") { Text($0.mapping.divisor.formatted()) }.width(55)
+                TableColumn("Unit", value: \.unit).width(62)
             }
             }
             HStack {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(point?.name ?? "Valitse piste taulukosta").bold().lineLimit(1)
+                    Text(point?.name ?? "Choose a point in the table").bold().lineLimit(1)
                     if let point { Text(point.key).font(.caption.monospaced()).lineLimit(1).textSelection(.enabled) }
                 }
                 Spacer()
                 if ["EH-800", "EH-800B", "S203", "C203", "Ouflex"].contains(currentDevice.name) {
-                    Button("Nimet ja kuvat…") { openWindow(id: "service") }
-                        .help("Säätimen näyttönimet ja kuvat muutetaan Huolto-ikkunassa.")
+                    Button("Names and images…") { openWindow(id: "service") }
+                        .help("Controller display names and images are changed in the Service window.")
                 }
-                Button("Lisää mittaus kaavioon") {
+                Button("Add measurement to diagram") {
                     guard let point else { return }
                     if point.profile.hasPrefix("Ouflex") && point.mapping.source == nil && studio.unit == 1 {
                         studio.port = 502
@@ -114,10 +114,10 @@ struct StudioCatalog: View {
                     .buttonStyle(.borderedProminent).disabled(point == nil || studio.mode != .idle || conflict)
             }
             if conflict {
-                Label("Sovelluksessa on jo eri laiteprofiili. Luo uusi sovellus sivupalkista.", systemImage: "exclamationmark.triangle")
+                Label("The application already uses another device profile. Create a new application in the sidebar.", systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
             } else {
-                Text("Modbus-osoitteet ovat nollapohjaisia ja 32-bittisissä pisteissä ylempi sana luetaan ensin. USB-pisteet (olio/ominaisuus, M = mittaus) luetaan huoltoliitännästä. Tarkista piirien käyttötila säätimeltä.")
+                Text("Modbus addresses are zero-based, and 32-bit points read the upper word first. USB points (object/property, M = measurement) are read from the service port. Check the circuits' operating mode on the controller.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.padding(22)

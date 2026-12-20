@@ -46,6 +46,15 @@ struct Tests {
         copy = demo
         copy.diagrams[0].blocks[0].mapping = Mapping(function: 6)
         try mustReject("write code") { _ = try copy.validated() }
+        var legacy = String(decoding: try JSONEncoder().encode(demo), as: UTF8.self)
+        for (english, finnish) in [("Sensor", "Mittaus"), ("Setpoint", "Asetusarvo"), ("Difference", "Erotus"),
+                                   ("Gain", "Vahvistus"), ("Output", "Lähtö"), ("High limit", "Yläraja")] {
+            legacy = legacy.replacingOccurrences(of: "\"kind\":\"\(english)\"", with: "\"kind\":\"\(finnish)\"")
+        }
+        legacy = legacy.replacingOccurrences(of: "\"Input\":", with: "\"Tulo\":")
+        try check(legacy.contains("\"Tulo\"") && legacy.contains("\"Mittaus\""), "Legacy fixture")
+        let reopened = try JSONDecoder().decode(StudioProject.self, from: Data(legacy.utf8)).validated()
+        try check(reopened == demo, "Finnish project from Studio 0.9-0.11 opens")
         print("Graph, simulation and validation OK")
     }
 
@@ -67,7 +76,7 @@ struct Tests {
         try check(decoded == Mapping(function: 3, address: 202, format: "i32", divisor: 10), "Old projects open unchanged")
         try check(!String(decoding: try JSONEncoder().encode(decoded), as: UTF8.self).contains("source"), "Old format kept")
         let back = try JSONDecoder().decode(Mapping.self, from: try JSONEncoder().encode(usb))
-        try check(back == usb && back.label == "USB 203 · 21/85" && eh.label == "EH-800 USB · mittaus 9", "Round-trip and labels")
+        try check(back == usb && back.label == "USB 203 · 21/85" && eh.label == "EH-800 USB · measurement 9", "Round-trip and labels")
         var demo = StudioProject.demo()
         demo.diagrams[0].blocks[0].mapping = Mapping(source: "eh800", property: 402)
         try mustReject("EH-800 web password") { _ = try demo.validated() }
