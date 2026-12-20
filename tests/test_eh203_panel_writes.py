@@ -155,3 +155,27 @@ def test_silent_reads_are_repeated_but_the_write_is_not():
     with pytest.raises(WriteRefused, match="Nothing was sent"):
         write_field(Flaky(), blocks[1], "dhw_setpoint", "56", raw(sim.blocks, "dhw_setpoint"), sleep=lambda s: None)
     assert len(sent) == 1
+
+
+def test_poll_overlapping_a_write_does_not_restore_the_old_value():
+    """A poll that waited for the port while a write ran must not publish older blocks."""
+    _, blocks, _ = display.demo_blocks()
+    monitor = Monitor("/dev/fake", None, False)
+    monitor.cache = dict(blocks)
+    monitor.last_full = 10**9  # an incremental poll that reuses cached settings blocks
+    newer = dict(blocks)
+    newer[13] = bytes([0, 0, 0xDC]) + blocks[13][3:]
+
+    def sample(port, previous, progress):
+        # The write lands while this cycle runs; the cycle still has the old block 13.
+        with monitor.lock:
+            monitor.cache = newer
+            monitor.revision += 1
+        return dict(blocks), None, {}
+
+    with patch("tools.eh203_panel.__main__.sample", side_effect=sample), \
+            patch.object(Monitor, "port_present", return_value=True):
+        monitor.poll()
+    assert monitor.cache[13] == newer[13]
+    assert monitor.state["view"] is None
+    assert monitor.last_full == 0  # the next cycle rereads everything

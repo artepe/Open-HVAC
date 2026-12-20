@@ -17,7 +17,7 @@ from ouman_native.serial_client import Client
 from .display import archive, checked, demo_blocks, describe, sample, trend_row
 from .writer import FIELDS, Journal, Simulated, WriteRefused, write_field
 
-PUBLIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/panel.js": ("panel.js", "text/javascript"),
+PUBLIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/panel.js": ("panel.js", "text/javascript"), "/lcd.js": ("lcd.js", "text/javascript"),
           "/panel.css": ("panel.css", "text/css")}
 ROOT = Path(__file__).parent
 
@@ -85,11 +85,22 @@ class Monitor:
             if not self.port_present():
                 raise FileNotFoundError
             with self.io:
-                data, at_clock, diag = sample(self.port, None if full else self.cache, self.progress)
+                # Take the cache and revision only once the port is ours: a write may have
+                # finished while this poll waited, and its block must not be replaced by an
+                # older copy.
+                with self.lock:
+                    revision = self.revision
+                    previous = None if full else self.cache
+                data, at_clock, diag = sample(self.port, previous, self.progress)
+                with self.lock:
+                    stale = self.revision != revision
+            if stale:
+                raise Paused
             when = datetime.now().astimezone()
             view = describe(data, when, at_clock)
         except Paused:
             self.publish(progress=None)
+            self.last_full = 0
         except (OSError, ValueError) as err:
             if isinstance(err, FileNotFoundError):
                 reason = "Serial port unavailable."
