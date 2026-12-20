@@ -1,0 +1,1188 @@
+<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open HVAC Service Pro</title><style>
+:root{color-scheme:dark;--bg:#eef1f6;--panel:#ffffff;--line:#e1e1e8;--muted:#6b7280;--fg:#222222;--cyan:#51608f;--accent:#51608f;--accent-soft:#849fc2;--magenta:#ec008c;--orange:#c7700a;--red:#d70015;--sidebar:#e7ebf4;--header:#51608f;--card-shadow:0 1px 2px rgba(60,72,110,.08),0 1px 10px rgba(60,72,110,.05)}
+:root{--bg:#1c1c1e;--panel:#2c2c2e;--line:#48484a;--muted:#aeaeb2;--fg:#f5f5f7;--cyan:#64d2ff;--accent:#0a84ff;--accent-soft:#203a59;--magenta:#ff375f;--orange:#ff9f0a;--red:#ff453a;--sidebar:#242426;--header:#2c2c2e;--card-shadow:0 1px 2px rgba(0,0,0,.32),0 8px 24px rgba(0,0,0,.14)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}header{padding:12px 22px;border-bottom:1px solid color-mix(in srgb,#000 12%,var(--header));background:var(--header);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:20}header h1{color:#fff}.header-actions{display:flex;align-items:center;gap:12px}.theme-toggle{width:auto;margin:0;padding:9px 14px;border:1px solid #6b6b70;border-radius:9px;background:#3a3a3c;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}.theme-toggle:hover{background:#48484a;border-color:#8e8e93}:root[data-theme="light"] .theme-toggle{background:#fff;color:#1c1c1e;border-color:#c7c7cc}:root[data-theme="light"] .theme-toggle:hover{background:#e5e5ea}.ox-theme-toggle{display:none!important}header small{color:rgba(255,255,255,.72)}h1{font-size:17px;margin:0 0 2px;letter-spacing:-.01em;font-weight:600}h2{font-size:15px;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-weight:600;letter-spacing:-.01em}small,.muted{color:var(--muted)}main{max-width:1550px;margin:auto;padding:18px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}aside,section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--card-shadow)}aside{align-self:start;background:var(--sidebar);box-shadow:none} details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}summary{cursor:pointer;font-weight:600} .inventory{padding-left:0;list-style:none} .inventory button{text-align:left;overflow-wrap:anywhere}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}input,select{width:100%;font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:7px 9px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}input[type=checkbox]{width:auto;margin:0 6px 0 0;accent-color:var(--accent)}button{width:100%;font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:7px 12px;font-weight:500;margin-top:8px}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.danger{background:var(--panel);border-color:var(--red);color:var(--red)}button:disabled{opacity:.4;cursor:not-allowed}button:not(:disabled):active{filter:brightness(.94)}button:hover:not(:disabled){border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1;min-width:0}.content{display:grid;gap:16px;min-width:0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid var(--line);padding:12px;border-radius:10px;min-width:0}.value{font-size:23px;font-weight:650;margin:8px 0;color:var(--cyan);font-variant-numeric:tabular-nums}.value small{font-size:11px}.split{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.pill{border:1px solid var(--line);border-radius:100px;padding:8px 12px;color:var(--cyan);font-size:12px;white-space:nowrap}svg{display:block;width:100%;height:auto}.pipe{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.flow{stroke-dasharray:10 12;animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}.notice{border-left:3px solid var(--line);padding:9px 12px;background:color-mix(in srgb,var(--fg) 4%,var(--panel));margin:8px 0;border-radius:5px;line-height:1.5}.warn{border-color:var(--orange)}.alarm{border-color:var(--red)}.tablewrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}th,td{padding:9px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:var(--panel);color:var(--muted)}pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:12px;border-radius:8px}#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--orange);line-height:1.4;margin-top:10px}#identity{overflow-wrap:anywhere}.sub{margin-top:12px}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto;margin:0}.tabs button.active{border-color:var(--cyan);color:var(--cyan)}#scadaNav .nav-head{margin:4px 2px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#scadaNav .nav-primary{font-size:14px;font-weight:550;padding:8px 10px;margin-bottom:2px}
+#scadaNav .nav-primary[aria-current=page]{color:#fff}
+#scadaNav .nav-exp{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+#scadaNav .nav-exp>summary{color:var(--muted);font-weight:600;font-size:12px;padding:8px 2px;list-style:revert}
+#scadaNav .nav-exp button{font-size:13px;padding:6px 10px}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{position:static}.split{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .12s ease}button:hover,.ox-railbtn:hover{filter:brightness(1.13)}button:active{transform:scale(.985)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ox-guide{margin:0 0 14px;padding:11px 13px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--fg);font-size:13px;line-height:1.45}.ox-research{padding:0;overflow:hidden}.ox-research .ox-cardhead{padding:14px 18px}.ox-research iframe{display:block;width:100%;height:min(78vh,1000px);min-height:640px;border:0;background:var(--bg)}
+:root,body{color-scheme:dark}.ox-card,.ox-section{background:var(--panel);color:var(--fg)}.ox-hint,.ox-result,.ox-renote{color:var(--muted)}#rsLcd{background:#e5e5e5;border:1px solid var(--line);border-radius:8px;box-shadow:0 3px 14px #0005}#rsRefs th{background:var(--sidebar)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f2f2f7;--panel:#fff;--line:#d1d1d6;--muted:#6e6e73;--fg:#1c1c1e;--cyan:#007aff;--accent:#007aff;--accent-soft:#dcecff;--magenta:#ff375f;--orange:#c93400;--red:#d70015;--sidebar:#e5e5ea;--header:#f2f2f7;--card-shadow:0 1px 3px #0001}
+</style><link rel="stylesheet" href="/engineering.css"><link rel="stylesheet" href="/scada.css"><style>
+.oxp-grid{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px;min-height:60vh}
+.oxp-tree{max-height:72vh;overflow:auto;border:1px solid var(--line,#3334);border-radius:8px;padding:6px;font-size:13px}
+.oxp-tree button{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 6px;border-radius:5px;color:inherit;cursor:pointer;font:inherit}
+.oxp-tree button:hover,.oxp-tree button.on{background:#7a7a7a2e}
+.oxp-tree .k{opacity:.6;font-size:11px;margin-left:4px}
+.oxp-main{max-height:72vh;overflow:auto}
+.oxp-svg{width:100%;border:1px solid var(--line,#3334);border-radius:8px;background:#7a7a7a0d}
+.oxp-svg text{font:11px system-ui;fill:currentColor}
+.oxp-svg .blk rect{fill:#4a90d922;stroke:#4a90d9}.oxp-svg .blk.app rect{fill:#3cb37122;stroke:#3cb371}
+.oxp-svg .blk{cursor:pointer}.oxp-svg line{stroke:#999;stroke-width:1;opacity:.6}
+.oxp-table{width:100%;border-collapse:collapse;font-size:12.5px}.oxp-table td,.oxp-table th{padding:3px 6px;border-bottom:1px solid #7a7a7a33;text-align:left;vertical-align:top}
+.oxp-menu details{margin-left:14px}.oxp-menu summary{cursor:pointer}.oxp-menu .row{margin-left:14px;font-size:12.5px;padding:1px 0}
+.oxp-live{font-weight:600;color:#3cb371}
+@media(max-width:800px){.oxp-grid{grid-template-columns:1fr}}
+</style>
+</head><body><header><div class="rs-brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 25V7h5v18m6 0V12h5v13m6 0V3h5v22"/></svg><h1>OpenHVAC <span>Service Pro</span></h1></div><div class="header-actions"><button id="themeToggle" type="button" class="theme-toggle" aria-pressed="false">Tumma tila: päällä</button><div class="pill" id="status">Ei yhteyttä</div></div></header><main><aside><h2>Yhteys laitteeseen</h2><label>Laite / protokolla</label><select id="mode"><option value="demo">Simulaatio (ei laitetta)</option><option value="ouman">Ouman EH-800 · USB</option><option value="thermia">Thermia Genesis 12/14 · TCP</option><option value="nibe_tcp">NIBE S-sarja · Modbus TCP</option><option value="nibe">NIBE F1355-28 · EMMY USB</option><option value="tcp">Yleinen Modbus TCP · RJ45</option><option value="mango" selected>Mango R290 · Modbus Mirror / HA / Modbus TCP</option><option value="waveshare">Waveshare / USR-IOT · Modbus TCP</option><option value="rtu">Yleinen Modbus RTU · USB RS485</option></select><div id="mangoConnection" class="hidden">
+<label for="mangoTransport">Mango-yhteystapa</label><select id="mangoTransport">
+<option value="ha">Home Assistant WebSocket</option><option value="mirror">Modbus Mirror HTTP</option><option value="modbus">Suora Modbus TCP</option></select>
+<div id="mangoMirror"><label for="mirrorURL">Peilin snapshot-osoite</label>
+<input id="mirrorURL" value="" type="url" autocomplete="off" placeholder="http://mirror.local:1503/snapshot">
+<p class="muted">Koko mittausotos 5 sekunnin välein.</p></div>
+<div id="mangoHA"><label for="haURL">Home Assistantin osoite</label>
+<input id="haURL" value="" placeholder="http://homeassistant.local:8123" autocomplete="off">
+<label for="haToken">Pitkäikäinen käyttöoikeustunnus</label>
+<input id="haToken" type="password" autocomplete="off"><label for="gridPower">Koko lämpöpumpun mitattu sähköteho (valinnainen)</label><input id="gridPower" autocomplete="off" placeholder="sensor.heat_pump_power"><label for="liquidTemp">Lauhduttimen jälkeinen nesteputki (valinnainen)</label><input id="liquidTemp" autocomplete="off" placeholder="sensor.refrigerant_liquid_temperature"></div>
+<p id="mangoTCP" class="muted hidden">FC04 ja FC02 · 5 s · 3 uusintaa · 1 ms viestiväli. Käytä suoraa lukua, kun väylä on tämän istunnon käytössä.</p>
+</div><div id="nibeModelBox" class="hidden"><label for="nibeModel">NIBE S-malli</label><select id="nibeModel"><option>S1155</option><option>S1255</option><option>S1156</option><option>S1256</option></select></div><div id="network"><label>IP / host</label><input id="host" placeholder="Laitteen IP"><div class="row"><div><label>Portti</label><input id="port" type="number" value="502"></div><div><label>Unit ID</label><input id="unit" type="number" value="1"></div></div></div><div id="serialbox"><label>USB-portti (NIBE: tyhjä = tunnistus)</label><input id="serial" list="ports" placeholder="/dev/cu.usbmodem…"><datalist id="ports"></datalist><button id="refreshports">Tunnista USB- ja sarjaportit</button><ul id="usbresults" class="inventory"></ul><div id="rtuopts" class="row"><div><label>Baud</label><input id="baud" type="number" value="9600"></div><div><label>Pariteetti</label><select id="parity"><option>N</option><option>E</option><option>O</option></select></div><div><label>Stop</label><select id="stopbits"><option>1</option><option>2</option></select></div></div><label id="rtuunitlabel">RTU Unit ID</label><input id="rtuunit" type="number" value="1"></div><div id="rawopts"><label>Lukufunktio</label><select id="fc"><option value="4">FC04 Input registers</option><option value="3">FC03 Holding registers</option><option value="2">FC02 Discrete inputs</option><option value="1">FC01 Coils</option></select><div class="row"><div><label>0-pohjainen osoite</label><input id="address" type="number" value="0"></div><div><label>Määrä (1–16)</label><input id="count" type="number" value="1"></div></div></div><label id="intervalLabel" for="interval">Kierrosten välinen tauko (s)</label><input id="interval" type="number" value="10" min="5" max="120"><label><input type="checkbox" id="authorized">Minulla on lupa kytkeytyä tähän laitteeseen. Ymmärrän USB-huoltotilan riskit.</label><button class="primary" id="connect">Yhdistä / aloita</button><button id="disconnect">Pysäytä yhteys</button><div id="msg" role="status"></div>
+<details><summary>Yhteysprofiilit</summary>
+<label for="profiles">Tallennetut profiilit</label><select id="profiles"><option value="">Valitse profiili</option></select>
+<div class="row"><button id="loadprofile">Lataa</button><button id="deleteprofile">Poista</button></div>
+<label for="profilename">Profiilin nimi</label><input id="profilename" maxlength="80">
+<button id="saveprofile">Tallenna nykyiset asetukset</button>
+<p class="muted">Lataaminen ei avaa yhteyttä. Käyttöoikeus vahvistetaan erikseen.</p>
+</details>
+<details><summary>Yhteysdiagnostiikka ja laitehaku</summary>
+<button id="tcpcheck" class="hidden">Testaa TCP-yhteys ilman Modbus-kyselyä</button>
+<button id="checkconnection">Testaa valittu yhteys</button>
+<button id="findlan">Etsi lähiverkon laitteita</button>
+<p class="muted">Passiivinen IPv4-haku macOS:n ARP-välimuistista. Verkkonaapurin löytyminen ei varmista Modbus-tukea.</p>
+<ul id="lanresults" class="inventory"></ul></details><p class="muted" style="font-size:12px;line-height:1.5">Vain paikallinen käyttö. Thermia ja Modbus päivittyvät kierroksittain. NIBE USB on yksi mittausotos; jatkuvaa pollingia ei ole varmennettu.</p><hr style="border:0;border-top:1px solid var(--line)"><h2>Istunnon tiedot</h2><p id="identity" class="muted">Ei laitetta</p><p id="stamp" class="muted">Ei näytettä</p><button id="export">Vie istunnon CSV</button><button id="waveRead" class="hidden">Lue kerran</button><div id="waveExports" class="hidden"><button id="waveCSV">Vie Waveshare CSV</button><button id="waveJSON">Vie Waveshare JSON</button></div><button id="audit">Vie kirjoitusloki</button></aside><div class="content"><section id="engineering">
+<details id="engineeringDetails">
+<summary>Parameter Engineering</summary>
+<div class="pe-controls">
+<label>Profiili<select id="peProfile">
+<option value="mango" selected>Mango Energy R290 · 770 Tuya-parametria</option>
+<option value="nibe">NIBE F1355-28 · EMMY USB</option>
+<option value="nibe_tcp">NIBE S-sarja · Modbus TCP</option>
+<option value="thermia">Thermia Genesis</option>
+<option value="ouman">Ouman EH-800B · USB</option>
+</select></label>
+<label id="peFirmwareLabel" hidden>Kartta<select id="peFirmware"></select></label>
+<label>Kategoria<select id="peCategory"></select></label>
+<label>Haku<input id="peFilter" type="search" placeholder="Nimi, kuvaus tai osoite"></label>
+</div>
+<div class="pe-actions">
+<label><input id="peFavorites" type="checkbox"> Suosikit</label>
+<label><input id="peOnlyChanged" type="checkbox"> Muuttuneet</label>
+<button id="peRefresh">Päivitä arvot</button>
+</div>
+<details id="peTuya">
+<summary>Lue Tuya 3.5 -kategoria</summary>
+<div class="pe-controls">
+<label>Isäntä<input id="tuyaHost" autocomplete="off"></label>
+<label>Laitetunnus<input id="tuyaId" autocomplete="off"></label>
+<label>Paikallinen avain<input id="tuyaKey" type="password" autocomplete="off"></label>
+</div>
+<label><input id="tuyaAuthorized" type="checkbox"> Olen valtuutettu lukemaan tätä laitetta</label>
+<button id="tuyaRead">Lue valittu kategoria</button>
+</details>
+<div class="pe-actions">
+<label>Varmuuskopion nimi<input id="peBackupName" maxlength="80"></label>
+<button id="peBackup">Tallenna luetut arvot</button>
+<label>Vertailupohja<select id="peCompare"></select></label>
+</div>
+<p id="peStatus" role="status" class="muted"></p>
+<div class="pe-table tablewrap">
+<table><thead><tr><th>Suosikki</th><th>Parametri ja kuvaus</th><th>Osoite</th><th>Nykyinen</th><th>Ehdotettu</th><th>Tyyppi ja rajat</th><th>Oikeus</th><th>Laite ja näyttö</th><th>Viimeksi luettu</th></tr></thead><tbody id="peRows"></tbody></table>
+</div>
+<details id="peNibe" hidden>
+<summary>F1355-28 · hyväksytty lämpökäyrän muutos</summary>
+<p>Vaatii päättyneen USB-otoksen, yhden muutoksen hyväksynnän ja takaisinluennan.</p>
+<div class="pe-controls">
+<label>Laitetunniste kirjoitusoikeuden aktivointiin<input id="peArmText" placeholder="F1355-28 / 9445R7" autocomplete="off"></label>
+<label>Odotettu arvo<input id="peExpected" type="number" min="6" max="7"></label>
+<label>Ehdotettu arvo<input id="peTarget" type="number" min="6" max="7"></label>
+</div>
+<div class="pe-actions"><button id="peArm">Aktivoi laitteelle</button><button id="pePreview">Esikatsele</button>
+<label>Vahvistus<input id="peConfirm" placeholder="APPLY" autocomplete="off"></label>
+<button class="danger" id="peApply" disabled>Hyväksy ja kirjoita</button></div>
+<p id="pePlan" role="status"></p>
+</details>
+<details id="peThermia" hidden>
+<summary>Genesis 12 · lämpökäyrän simulointi</summary>
+<p>Simuloitu käyrä 24 / 28 / 32 / 36 / 40 / 44 / 48 °C. Fyysinen Modbus TCP on vain luku.</p>
+<div class="pe-controls">
+<label>Piste<input id="simPoint" type="number" value="4" min="1" max="7"></label>
+<label>Odotettu °C<input id="simExpected" type="number" value="36" step="0.01"></label>
+<label>Ehdotettu °C<input id="simTarget" type="number" value="36.5" step="0.01"></label>
+<label>Kohteen min °C<input id="simMin" type="number" value="20"></label>
+<label>Kohteen max °C<input id="simMax" type="number" value="55"></label>
+</div>
+<button id="peSimulate">Simuloi ja lue takaisin</button><p id="peSimResult" role="status"></p>
+</details>
+<details>
+<summary>Muutoshistoria ja palautus</summary>
+<div class="tablewrap"><table><thead><tr><th>Aika</th><th>Laite</th><th>Parametri</th><th>Muutos</th><th>Tulos</th><th>Palautus</th></tr></thead><tbody id="peChanges"></tbody></table></div>
+</details>
+</details>
+</section>
+<section>
+<details id="serviceHistory">
+<summary>Huoltohistoria ja raportit</summary>
+<div class="pe-controls">
+<label>Asiakas<input id="serviceCustomer" maxlength="100"></label>
+<label>Laite<input id="serviceDevice" maxlength="100"></label>
+<label>Huoltomerkintä<input id="serviceNote" maxlength="300"></label>
+</div>
+<div class="pe-actions">
+<button id="saveService">Kirjaa istunto</button><button id="reloadService">Päivitä historia</button>
+<button id="exportJson">Vie JSON</button><button id="printService">Tulosta / PDF</button>
+</div>
+<p id="serviceStatus" class="muted" role="status"></p><ul id="serviceEvents"></ul><ul id="serviceLog"></ul>
+</details>
+</section>
+<section id="wavePanel" class="hidden">
+<h2>Waveshare / USR-IOT</h2>
+<p id="waveStatus" role="status"></p>
+<p class="muted">Passiivinen yhteys näyttää laitteelta tähän TCP-yhteyteen saapuvat kehykset. Parittoman kehyksen rekisteriosoite on tuntematon. Kertaluku edellyttää, että passiivinen istunto on pysäytetty.</p>
+<h3>Rekisterit ja bitit</h3>
+<p id="waveRegistersMessage" class="muted"></p>
+<div class="tablewrap"><table><thead><tr><th>Osoite</th><th>Arvo</th><th>Alkuperä</th></tr></thead><tbody id="waveRegisters"></tbody></table></div>
+<h3>Modbus TCP -kehykset</h3>
+<div class="tablewrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Aika</th><th>Yhteys</th><th>Suunta</th><th>Transaction ID</th><th>Unit ID</th><th>FC</th><th>Yhdistäminen</th><th>Heksadata</th></tr></thead><tbody id="waveFrames"></tbody></table></div>
+</section><div id="mangoPanel" class="hidden">
+<section><div class="row"><h2>Mango R290</h2><span id="mangoSource" class="muted"></span></div>
+<p id="mangoStatus" role="status" class="muted"></p><div class="cards" id="mangoOverview"></div></section>
+<div class="split"><section><h2>Kylmäpiiri</h2><svg viewBox="0 0 500 320" aria-label="Kylmäpiirin kaaviokuva"><rect width="500" height="320" rx="12" fill="#0c1624"/><path class="pipe" d="M250 85V42H395V115" stroke="#e88a68"/><path class="pipe" d="M395 165V266H272" stroke="#e9b468"/><path class="pipe" d="M228 266H105V165" stroke="#5d9de2"/><path class="pipe" d="M105 115V42H250V85" stroke="#5d9de2"/><g id="mango_flow" opacity="0"><path class="pipe flow" d="M250 85V42H395V115M395 165V266H272M228 266H105V165M105 115V42H250V85" stroke="#fff" opacity=".55"/></g><g fill="#26394c" stroke="#7086a1" stroke-width="2"><circle cx="250" cy="100" r="29"/><rect x="72" y="113" width="66" height="57" rx="8"/><rect x="362" y="113" width="66" height="57" rx="8"/><path d="M228 252L272 280V252L228 280Z"/></g><g fill="#e4edf7" font-size="13" text-anchor="middle"><text x="250" y="145">Kompressori</text><text x="250" y="163" id="mango_rpm" fill="#59d9d4">—</text><text x="105" y="195">Höyrystin</text><text x="105" y="216" id="mango_evap" fill="#80b6f7">—</text><text x="395" y="195">Lauhdutin</text><text x="395" y="216" id="mango_bubble" fill="#ffb564">—</text><text x="250" y="302" id="mango_eev">EEV —</text><text x="105" y="28" id="mango_low_pressure">—</text><text x="395" y="28" id="mango_high_pressure">—</text></g></svg>
+<div class="cards" id="mangoCircuit"></div></section>
+<section><h2>Hälytykset</h2><div id="mangoAlarmSummary" role="status"></div>
+<div class="tablewrap"><table><thead><tr><th>Signaali</th><th>Tila / koodi</th></tr></thead><tbody id="mangoAlarms"></tbody></table></div></section></div>
+<div class="split"><section><h2>Kompressori ja invertteri</h2><div class="cards" id="mangoDrive"></div></section>
+<section><h2>Vesipuoli</h2><div class="cards" id="mangoWater"></div></section></div>
+<section id="mangoFanSection"><h2>Puhaltimet</h2><div class="cards" id="mangoFans"></div></section>
+<section id="mangoTrendSection"><h2>Mittaus- ja diagnostiikkahistoria</h2>
+<label for="mangoTrend">Mittaus tai laskentatulos</label><select id="mangoTrend"></select>
+<svg id="mangoChart" viewBox="0 0 900 190" role="img" aria-label="Valitun Mango-mittauksen kuvaaja"></svg>
+<p id="mangoChartInfo" class="muted"></p></section>
+<section><div class="row"><h2>Rekisteriprofiili</h2><input id="mangoFilter" type="search" aria-label="Suodata Mango-rekistereitä" placeholder="Nimi, tunniste tai osoite"></div>
+<details><summary>Päällekkäisyydet ja tulkinnanvaraiset nimet</summary><ul id="mangoNotes"></ul></details>
+<div class="tablewrap"><table><thead><tr><th>Signaali</th><th>Arvo</th><th>Osoite</th><th>Tyyppi / kerroin</th><th>Raaka</th><th>Raportoitu</th><th>Laatu / syy</th><th>Peilin laatu</th><th>Havaittu tila</th></tr></thead><tbody id="mangoRegs"></tbody></table></div></section>
+</div><div id="processContent"><section><div class="row"><h2>Lämpöpumpun prosessi</h2><span style="text-align:right" id="source" class="muted">Ei dataa</span></div><div class="cards" id="metrics"></div></section><div class="split"><section><h2>Kylmäpiiri · kaaviokuva</h2><svg viewBox="0 0 500 320" aria-label="Kylmäpiirin kaaviokuva"><rect width="500" height="320" rx="12" fill="#0c1624"/><path class="pipe" d="M250 85V42H395V115" stroke="#e88a68"/><path class="pipe" d="M395 165V266H272" stroke="#e9b468"/><path class="pipe" d="M228 266H105V165" stroke="#5d9de2"/><path class="pipe" d="M105 115V42H250V85" stroke="#5d9de2"/><g id="flow" opacity="0"><path class="pipe flow" d="M250 85V42H395V115M395 165V266H272M228 266H105V165M105 115V42H250V85" stroke="#fff" opacity=".55"/></g><g fill="#26394c" stroke="#7086a1" stroke-width="2"><circle cx="250" cy="100" r="29"/><rect x="72" y="113" width="66" height="57" rx="8"/><rect x="362" y="113" width="66" height="57" rx="8"/><path d="M228 252L272 280V252L228 280Z"/></g><g fill="#e4edf7" font-size="13" text-anchor="middle"><text x="250" y="145">Kompressori</text><text x="250" y="163" id="s_rpm" fill="#59d9d4">—</text><text x="105" y="195">Höyrystin</text><text x="105" y="216" id="s_evap" fill="#80b6f7">—</text><text x="395" y="195">Lauhdutin</text><text x="395" y="216" id="s_bubble" fill="#ffb564">—</text><text x="250" y="302" id="s_eev">EEV —</text><text x="105" y="28" id="s_low_pressure">—</text><text x="395" y="28" id="s_high_pressure">—</text></g></svg><p class="muted" style="font-size:12px">Kaavio ei kuvaa tarkkaa laitemallin putkistoa. Mittausarvoja ei täytetä arvauksilla.</p></section><section><h2>Hälytykset ja huomiot</h2><div id="findings"><div class="notice">Aloita yhteys tai simulaatio.</div></div><h2 class="sub">Johdetut mittausarvot</h2><div id="derived" class="muted">Ei mittauksia</div><p class="muted" style="font-size:12px">Sääntöpohjainen analyysi. Ei kylmäainemassan arviota eikä automaattista vikadiagnoosia.</p></section></div><section><div class="row"><h2>Mittauskäyrä</h2><select id="trend" aria-label="Valitse trendi"></select></div><svg id="chart" viewBox="0 0 900 190" aria-label="Mittausarvon trendi"></svg><small id="chartinfo">Ei näytteitä</small></section><section><div class="row"><h2>Rekisterit ja mittaukset</h2><input id="filter" type="search" placeholder="Suodata nimeä, osoitetta…"></div><div class="tablewrap"><table><thead><tr><th>Signaali</th><th>Arvo</th><th>Osoite</th><th>Raaka</th><th>Laatu</th></tr></thead><tbody id="regs"></tbody></table></div></section></div></div></main><div id="scadaShell">
+<nav id="scadaNav" aria-label="Työtilat">
+<p class="nav-head">Ouman-säätimet</p>
+<button data-page="eh800" class="nav-primary">EH-800 · USB</button>
+<button data-page="ouflexc" class="nav-primary">C203 / S203 · USB</button>
+<button data-page="eh203" class="nav-primary">EH-203 · RS-232</button>
+<button data-page="mango" class="nav-primary">Mango R290 · Control</button>
+<button data-page="ouflex" class="nav-primary">Ouflex · verkko</button>
+<button data-page="settings">Yhteysasetukset</button>
+<details class="nav-exp"><summary>Kokeelliset työkalut</summary>
+<button data-page="overview">Yleisnäkymä</button><button data-page="process">Prosessikuva</button>
+<button data-page="devices">Laitteet</button><button data-page="parameters">Parametrit</button>
+<button data-page="trend">Trendi</button><button data-page="refrigeration">Kylmälaskenta</button>
+<button data-page="electrical">Sähkömittaukset</button><button data-page="ai">AI-analyysi</button>
+<button data-page="alarms">Hälytyssäännöt</button><button data-page="protocol">Protokolla-analyysi</button>
+<button data-page="recorder">Tallennin</button><button data-page="reports">Huoltoraportti</button>
+<button data-page="buildings">Kiinteistöt</button><button data-page="gateway">Raksense Gateway</button>
+</details>
+</nav>
+<div class="scada-content">
+<div class="workspace-bar"><h2 id="workspaceTitle">Overview</h2><div><button id="focusMode" aria-pressed="false">Leveä näkymä</button> <button id="fullScreen">Koko näyttö</button></div></div>
+<div data-workspace="overview"><section><div class="workspace-bar"><h3>Laite ja mittaukset</h3><button data-jump="settings">Yhteysasetukset</button></div>
+<p id="overviewStatus" role="status"></p><div id="overviewMetrics" class="scada-metrics"></div></section>
+<section><h3>Omat mittaukset</h3><div id="overviewCards" class="scada-metrics"></div></section></div>
+
+<div data-workspace="process" hidden>
+<section><div class="scada-toolbar"><label>Prosessikuva<select id="plantType">
+<option value="air">Ilmavesilämpöpumppu</option><option value="ground">Maalämpöpumppu</option><option value="evi">EVI-kylmäpiiri</option>
+<option value="single">Yksivaiheinen kylmäainekierto</option><option value="tandem">Usean kompressorin järjestelmä</option>
+<option value="tank">Varaajajärjestelmä</option><option value="mix">Lämmitysverkko ja sekoitus</option>
+<option value="ahu">Ilmanvaihtokone</option></select></label><p id="processQuality"></p>
+<button id="returnLive" hidden>Palaa live-näkymään</button></div>
+<svg id="plantDiagram" viewBox="0 0 1240 650" role="img" aria-label="Mittausohjattu prosessikuva"></svg>
+<div id="componentDetails" aria-live="polite"></div></section><div id="legacyProcessMount"></div></div>
+
+<div data-workspace="devices" hidden>
+<section><div class="scada-toolbar"><label>Haku<input id="entitySearch" type="search" placeholder="Nimi, osoite tai entiteetti"></label>
+<label>Valmistaja<select id="entityManufacturer"></select></label><label>Integraatio<select id="entityIntegration"></select></label>
+<label>Laite<select id="entityDevice"></select></label><label>Mittauslaji<select id="entityType"></select></label>
+<label><input id="entityFavorites" type="checkbox"> Suosikit</label></div>
+<div class="scada-toolbar"><button id="selectVisible">Valitse näkyvät</button><button id="clearSelected">Tyhjennä valinta</button>
+<button data-jump="trend">Avaa kuvaajassa</button><button data-jump="ai">Avaa analyysissä</button>
+<button data-jump="alarms">Avaa hälytyksissä</button><button id="useCards">Omat kortit</button>
+<button id="useCop">Käytä valittua COP-ottotehona</button><button id="clearCop">Poista COP-lähde</button></div>
+<div class="scada-toolbar"><label>Ryhmän nimi<input id="entityGroupName" maxlength="60"></label><button id="saveEntityGroup">Tallenna ryhmä</button>
+<label>Mittausryhmä<select id="entityGroup"></select></label><button id="loadEntityGroup">Lataa</button></div>
+<p id="entityStatus" role="status"></p><div class="scada-table tablewrap"><table><thead><tr><th>Valinta</th><th>Entiteetti / osoite</th><th>Laite</th><th>Arvo / raaka</th><th>Tyyppi</th><th>Laatu / raportoitu</th><th>Raportointiväli</th></tr></thead><tbody id="entityBody"></tbody></table></div>
+<button id="moreEntities">Näytä lisää</button></section></div>
+
+<div data-workspace="parameters" id="parameterMount" hidden></div>
+
+<div data-workspace="trend" hidden>
+<section id="trendPrint"><div class="scada-toolbar">
+<label>Tallenne<select id="trendSession"></select></label><label>Alku<input id="trendFrom" type="datetime-local"></label><label>Loppu<input id="trendTo" type="datetime-local"></label>
+<label>Vertailutallenne<select id="trendCompare"></select></label>
+<label>Analyysipohja<select id="trendTemplate"></select></label><button id="applyTemplate">Valitse pohja</button>
+<label>Pohjan nimi<input id="trendTemplateName" maxlength="60"></label><button id="saveTrendTemplate">Tallenna oma pohja</button></div>
+<div class="scada-toolbar"><label><input id="trendLive" type="checkbox" checked> Live</label>
+<button id="trendUpdate">Päivitä</button><button id="trendFocus">Suurenna kuvaaja</button><button id="detachTrend">Avaa omassa ikkunassa</button>
+<button id="trendPng">PNG</button><button id="trendSvg">SVG</button><button id="trendCsv">CSV</button><button id="trendPdf">PDF / tulosta</button></div>
+<div id="trendStyles" class="scada-toolbar"></div><p id="trendStatus" role="status"></p><div id="trendChart" aria-label="Mittausaikasarjat"></div>
+<div class="tablewrap"><table><thead><tr><th>Mittaus</th><th>N</th><th>Min</th><th>Max</th><th>Keskiarvo</th><th>Hajonta</th></tr></thead><tbody id="trendStats"></tbody></table></div></section>
+</div>
+
+<div data-workspace="refrigeration" hidden><section><div class="workspace-bar"><h3>Kylmäpiirin mittaukset ja laskenta</h3><button data-jump="process">Prosessikuva</button></div>
+<div id="refrigerationMetrics" class="scada-metrics"></div><div class="scada-toolbar">
+<label>Paineiden referenssi<select id="pressureReference"><option value="">Tuntematon</option><option value="absolute">Absoluuttinen bar(a)</option><option value="gauge">Ylipaine bar(g)</option></select></label>
+<label>Mitattu ilmanpaine bar(a)<input id="pressureAmbient" type="number" step=".001"></label>
+<button id="calculatePressure">Laske painesuhde</button></div><p id="pressureResult" role="status"></p></section>
+<section><h3>Paine–entalpia · vahvistetut mittauspisteet</h3>
+<div class="scada-toolbar"><label>Kylmäaine<select id="phFluid"><option value="">Valitse</option><option>R290</option><option>R32</option><option>R410A</option><option>R134a</option><option>R407C</option><option>R744</option></select></label>
+<label>Imupaine bar(a)<input id="phSuctionP" type="number" step=".001"></label><label>Imukaasu °C<input id="phSuctionT" type="number" step=".1"></label>
+<label>Paine kuumakaasussa bar(a)<input id="phDischargeP" type="number" step=".001"></label><label>Kuumakaasu °C<input id="phDischargeT" type="number" step=".1"></label>
+<label>Nestepaine bar(a)<input id="phLiquidP" type="number" step=".001"></label><label>Nestelinja °C<input id="phLiquidT" type="number" step=".1"></label></div>
+<label><input id="phConfirmed" type="checkbox"> Kylmäaine, absoluuttiset paineet ja samanaikaiset mittauspisteet tarkistettu</label>
+<button id="calculatePH">Laske toimintapisteet</button><p id="phStatus" role="status"></p><div id="phGraph"></div></section>
+<section><h3>Poikkeamat ja mittausnäyttö</h3><button id="inspectFindings">Analysoi valittu tallenne</button><div id="findingsEvidence"></div></section></div>
+
+<div data-workspace="electrical" hidden><section><h3>Sähkömittaukset</h3><div id="electricalMetrics" class="scada-metrics"></div><button data-jump="devices">Valitse sähkömittarit</button></section></div>
+
+<div data-workspace="ai" hidden><section><h3>AI-analyysi</h3><p id="aiSelection"></p>
+<div class="scada-toolbar"><label>Tallenne<select id="aiSession"></select></label><label>Kysymys<input id="aiQuestion" maxlength="600"></label></div>
+<div id="aiActions" class="scada-toolbar"><button data-ai="now">Analysoi nyt</button><button data-ai="15m">Viimeiset 15 minuuttia</button><button data-ai="24h">Viimeiset 24 tuntia</button>
+<button data-ai="defrost">Tutki sulatusjaksot</button><button data-ai="compressor">Tutki kompressorin toimintaa</button><button data-ai="efficiency">Tutki energiatehokkuutta</button>
+<button data-ai="compare">Vertaa mittausjaksoja</button><button data-ai="report">Luo raporttiluonnos</button><button data-ai="followup">Jatka keskustelua</button></div>
+<label><input id="allowAI" type="checkbox"> Lähetä valitut mittaustiedot valitulle mallipalvelulle</label>
+<p id="aiStatus" role="status"></p><pre id="aiOutput"></pre><button id="aiHistory">Aiemmat analyysit</button><div id="aiPast"></div></section></div>
+
+<div data-workspace="alarms" hidden><section><h3>Paikalliset hälytyssäännöt</h3><div class="scada-toolbar">
+<label>Nimi<input id="alarmName" maxlength="100"></label><label>Viive (s)<input id="alarmDelay" type="number" value="0" min="0"></label>
+<label><input id="alarmNotifications" type="checkbox"> macOS-ilmoitukset</label><button id="addAlarmCondition">Lisää ehto</button><button id="saveAlarmRule">Tallenna sääntö</button></div>
+<div id="alarmConditions"></div><p id="alarmStatus" role="status"></p><ul id="alarmRules"></ul><div id="alarmEvents"></div></section></div>
+
+<div data-workspace="protocol" hidden><section><h3>Protokollat ja varmennus</h3><p id="protocolStatus"></p><table><thead><tr><th>Yhteys</th><th>Varmennettu laajuus</th></tr></thead><tbody id="protocolTable"></tbody></table></section><div id="protocolMount"></div></div>
+
+<div data-workspace="recorder" hidden><section><h3>Paikallinen tallennin</h3>
+<div class="scada-toolbar"><label>Tallenteen nimi<input id="recordLabel" maxlength="100"></label><label>Kohde<input id="recordSite" maxlength="100"></label>
+<label><input id="recordAutomatic" type="checkbox" checked> Automaattinen tallennus</label></div>
+<div id="recordActions" class="scada-toolbar"><button data-record="start">Aloita</button><button data-record="pause">Tauota</button><button data-record="resume">Jatka</button><button data-record="stop">Pysäytä</button></div>
+<p id="recordStatus" role="status"></p><div class="scada-toolbar"><label>Tallenne<select id="recordSession"></select></label>
+<label>Toistoaika<input id="replayTime" type="range"></label><button id="replayOpen">Avaa prosessissa</button><button id="replayPlay">Toista</button></div>
+<iframe title="Tallennevertailu" style="border:0;width:100%;height:940px" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;fi&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;OpenHVAC · Tallennevertailu&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box}body{background:#eef4f7;color:#163448;font:15px system-ui;margin:0}
+main{max-width:1080px;margin:auto;padding:3%}header,nav,article{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header{justify-content:space-between}h1{font-size:25px;margin:6px 0}
+b{color:#007968}label,section,article div{background:white;border:1px solid #d5e2e8;border-radius:12px;padding:14px;min-width:0}
+label,article div{flex:1 1 235px}input,select{display:block;width:100%;margin-top:7px;font:inherit}
+button,::file-selector-button,select{background:#103951;color:white;border:0;border-radius:7px;padding:9px;cursor:pointer}
+section,article{margin-top:14px}canvas{width:100%;height:265px}strong{display:block;font-size:23px;margin:7px 0}
+small{display:block;line-height:1.7}#status{overflow-wrap:anywhere}
+@media print{nav,button,select{display:none}}
+&lt;/style&gt;
+&lt;main&gt;
+&lt;header&gt;&lt;div&gt;&lt;b&gt;OpenHVAC / Tallennin&lt;/b&gt;&lt;h1&gt;Tallennevertailu&lt;/h1&gt;&lt;/div&gt;
+&lt;div&gt;&lt;button id=&quot;demo&quot;&gt;Kokeile esimerkkiä&lt;/button&gt; &lt;button onclick=&quot;print()&quot;&gt;Tulosta / PDF&lt;/button&gt;&lt;/div&gt;&lt;/header&gt;
+&lt;p&gt;Valitse yksi tai kaksi CSV-tiedostoa. Tiedot käsitellään vain tässä ikkunassa.&lt;/p&gt;
+&lt;nav&gt;&lt;label&gt;A · Mittaus&lt;input type=&quot;file&quot; id=&quot;a&quot; accept=&quot;.csv&quot;&gt;&lt;/label&gt;
+&lt;label&gt;B · Vertailu&lt;input type=&quot;file&quot; id=&quot;b&quot; accept=&quot;.csv&quot;&gt;&lt;/label&gt;
+&lt;button id=&quot;clear&quot;&gt;Tyhjennä&lt;/button&gt;&lt;/nav&gt;
+&lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;section&gt;&lt;label style=&quot;border:none;padding:0;display:block&quot;&gt;Mittauspiste&lt;select id=&quot;point&quot;&gt;&lt;/select&gt;&lt;/label&gt;
+&lt;canvas&gt;&lt;/canvas&gt;&lt;small&gt;Kulunut aika tallenteen alusta (min). Katkos merkitsee hylättyä näytettä.&lt;/small&gt;&lt;/section&gt;
+&lt;article&gt;&lt;/article&gt;&lt;p id=&quot;delta&quot;&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const el=id=&gt;document.getElementById(id)
+const excluded=new Set(&#x27;stale invalid sentinel zero_ambiguous unknown unavailable missing error bad&#x27;.split(&#x27; &#x27;))
+function parse(source){
+  const s=source.replace(/^\uFEFF/,&#x27;&#x27;).trimEnd()
+  const wide=s.startsWith(&#x27;aika;&#x27;), sep=wide?&#x27;;&#x27;:&#x27;,&#x27;
+  const groups=new Map()
+  let row=[],field=&#x27;&#x27;,quoted=false,header,count=0,first=Infinity
+  function add(name,unit,t,v,q){
+    if(++count&gt;250000)throw Error(&#x27;Enintään 250 000 näytettä&#x27;)
+    const key=JSON.stringify([name,unit])
+    if(!groups.has(key))groups.set(key,[])
+    const n=Number(v.replace(&#x27;,&#x27;,&#x27;.&#x27;))
+    groups.get(key).push([t,v.trim() &amp;&amp; Number.isFinite(n) &amp;&amp; !excluded.has(q.trim().toLowerCase())?n:null])
+  }
+  function consume(r){
+    if(!header){
+      header=r
+      if(!(wide &amp;&amp; r.length&gt;1 || r.join(&#x27;,&#x27;)===&#x27;unix_time,entity,value,unit,quality&#x27; ||
+        r.join(&#x27;,&#x27;)===&#x27;session,timestamp,mode,key,value,unit,raw,quality,address&#x27;))
+        throw Error(&#x27;Valitse OpenHVAC-trendi, istunto tai Ouflex-seuranta CSV-muodossa&#x27;)
+      if(new Set(r).size!==r.length)throw Error(&#x27;Sarakkeiden nimet eivät ole yksilöllisiä&#x27;)
+      return
+    }
+    const session=header[0]===&#x27;session&#x27;
+    const t=wide?Date.parse(r[0]):session?Date.parse(r[1]):Number(r[0])*1000
+    if(!r[0] || !Number.isFinite(t)||r.length!==header.length)throw Error(&#x27;Viallinen aikaleima tai sarakemäärä&#x27;)
+    first=Math.min(first,t)
+    if(wide)r.slice(1).forEach((v,i)=&gt;add(header[i+1],&#x27;&#x27;,t,v,&#x27;&#x27;))
+    else if(session)add(r[3],r[5],t,r[4],r[7])
+    else add(r[1],r[3],t,r[2],r[4])
+  }
+  for(let i=0;i&lt;=s.length;i++){
+    const c=s[i]??&#x27;\n&#x27;
+    if(c===&#x27;&quot;&#x27;){
+      if(quoted &amp;&amp; s[i+1]===&#x27;&quot;&#x27;){field+=&#x27;&quot;&#x27;;i++}
+      else quoted=!quoted
+    }else if(!quoted &amp;&amp; (c===sep||c===&#x27;\n&#x27;)){
+      row.push(field);field=&#x27;&#x27;
+      if(c===&#x27;\n&#x27;){consume(row);row=[]}
+    }else if(c!==&#x27;\r&#x27;)field+=c
+  }
+  if(quoted||!count)throw Error(&#x27;Keskeneräinen tai tyhjä tallenne&#x27;)
+  for(const rows of groups.values())rows.sort((a,b)=&gt;a[0]-b[0])
+  return {groups,first}
+}
+const data=[null,null],colors=[&#x27;#007968&#x27;,&#x27;#ad4916&#x27;]
+const fmt=x=&gt;x.toLocaleString(&#x27;fi-FI&#x27;,{maximumFractionDigits:3})
+function reset(){
+  const keys=new Set(data.flatMap(d=&gt;d?[...d.groups.keys()]:[]))
+  const old=el(&#x27;point&#x27;).value
+  el(&#x27;point&#x27;).replaceChildren(...Array.from(keys,k=&gt;new Option(JSON.parse(k).join(&#x27; &#x27;),k)))
+  if(keys.has(old))el(&#x27;point&#x27;).value=old
+  el(&#x27;status&#x27;).textContent=data.map((d,i)=&gt;d?&#x27;AB&#x27;[i]+&#x27; · &#x27;+d.name+&#x27; (&#x27;+d.groups.size+&#x27; pistettä)&#x27;:&#x27;&#x27;).filter(Boolean).join(&#x27;  /  &#x27;)||&#x27;Ei tallenteita. Kokeile esimerkkiä tai avaa CSV.&#x27;
+  draw()
+}
+function draw(){
+  const key=el(&#x27;point&#x27;).value,unit=key?JSON.parse(key)[1]:&#x27;&#x27;
+  const cards=document.querySelector(&#x27;article&#x27;),canvas=document.querySelector(&#x27;canvas&#x27;)
+  cards.replaceChildren();el(&#x27;delta&#x27;).textContent=&#x27;&#x27;
+  const w=Math.max(300,canvas.clientWidth),ctx=canvas.getContext(&#x27;2d&#x27;)
+  canvas.width=w*2;canvas.height=530;ctx.scale(2,2)
+  let lo=Infinity,hi=-Infinity,end=1
+  const means=data.map((d,i)=&gt;{
+    if(!d)return
+    const rows=d.groups.get(key)||[]
+    let min=Infinity,max=-Infinity,sum=0,n=0
+    for(const [t,v] of rows){
+      end=Math.max(end,t-d.first)
+      if(v===null)continue
+      min=Math.min(min,v);max=Math.max(max,v);sum+=v;n++
+    }
+    lo=Math.min(lo,min);hi=Math.max(hi,max)
+    const card=document.createElement(&#x27;div&#x27;)
+    card.style.borderTop=&#x27;4px solid &#x27;+colors[i]
+    card.textContent=&#x27;AB&#x27;[i]+&#x27; · &#x27;+(rows.length?n+&#x27; / &#x27;+rows.length+&#x27; kelvollista näytettä&#x27;:&#x27;Piste puuttuu&#x27;)
+    cards.append(card)
+    if(!n)return
+    const avg=document.createElement(&#x27;strong&#x27;)
+    avg.textContent=&#x27;Ka. &#x27;+fmt(sum/n)+&#x27; &#x27;+unit
+    card.append(avg,&#x27;Min &#x27;+fmt(min)+&#x27; · Max &#x27;+fmt(max))
+    return sum/n
+  })
+  if(means.every(Number.isFinite))el(&#x27;delta&#x27;).textContent=&#x27;Keskiarvojen ero B − A = &#x27;+fmt(means[1]-means[0])+&#x27; &#x27;+unit
+  if(lo===Infinity)return
+  if(lo===hi){lo--;hi++}
+  ctx.fillStyle=&#x27;#496475&#x27;;ctx.font=&#x27;12px system-ui&#x27;
+  for(let j=0;j&lt;=4;j++){
+    const y=15+j*55
+    ctx.fillText(fmt(hi-(hi-lo)*j/4),0,y+4,58)
+    ctx.fillText(fmt(end*j/240000),61+(w-110)*j/4,258,45)
+    ctx.fillStyle=&#x27;#e2ebef&#x27;;ctx.fillRect(61,y,w-86,1);ctx.fillStyle=&#x27;#496475&#x27;
+  }
+  data.forEach((d,i)=&gt;{
+    if(!d)return
+    ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=ctx.fillStyle=colors[i]
+    let start=true
+    for(const [t,v] of d.groups.get(key)||[]){
+      if(v===null){start=true;continue}
+      const x=61+(w-110)*(t-d.first)/end,y=15+220*(hi-v)/(hi-lo)
+      if(start){ctx.moveTo(x,y);ctx.fillRect(x-2,y-2,4,4)}
+      else ctx.lineTo(x,y)
+      start=false
+    }
+    ctx.stroke()
+  })
+}
+let generation=[0,0]
+function clearData(){
+  for(const i of [0,1]){generation[i]++;data[i]=null;el(&#x27;ab&#x27;[i]).value=&#x27;&#x27;}
+}
+for(const i of [0,1])el(&#x27;ab&#x27;[i]).onchange=async e=&gt;{
+  if(data.some(d=&gt;d?.demo)){data.fill(null);generation[0]++;generation[1]++}
+  const file=e.target.files[0],ticket=++generation[i]
+  data[i]=null;reset()
+  if(!file)return
+  try{
+    if(file.size&gt;16000000)throw Error(&#x27;Tiedoston enimmäiskoko on 16 Mt&#x27;)
+    const s=await file.text()
+    if(ticket!==generation[i])return
+    data[i]={...parse(s),name:file.name};reset()
+  }catch(err){if(ticket===generation[i])el(&#x27;status&#x27;).textContent=&#x27;AB&#x27;[i]+&#x27; · &#x27;+err.message}
+}
+el(&#x27;clear&#x27;).onclick=()=&gt;{clearData();reset()}
+el(&#x27;demo&#x27;).onclick=()=&gt;{
+  clearData()
+  for(const i of [0,1]){
+    let s=&#x27;unix_time,entity,value,unit,quality\n&#x27;
+    for(let j=0;j&lt;=120;j++)for(const [name,base] of [[&#x27;Menovesi&#x27;,37],[&#x27;Paluuvesi&#x27;,31]])
+      s+=[j*60,name,base+i*2+Math.sin(j/9+i)*3+Math.cos(j/4), &#x27;°C&#x27;,j===42?&#x27;missing&#x27;:&#x27;ok&#x27;].join(&#x27;,&#x27;)+&#x27;\n&#x27;
+    data[i]={...parse(s),demo:true,name:&#x27;Esimerkki &#x27;+(i+1)}
+  }
+  reset()
+}
+el(&#x27;point&#x27;).onchange=draw
+new ResizeObserver(draw).observe(document.querySelector(&#x27;section&#x27;))
+reset()
+&lt;/script&gt;&lt;/html&gt;
+"></iframe><div id="recordHistory"></div></section></div>
+
+<div data-workspace="reports" hidden><section id="reportPaper"><h3>Huoltoraportti</h3>
+<div class="scada-toolbar"><label>Yritys<input id="reportCompany" maxlength="100"></label><label>Logo<input id="reportLogo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>Tallenne<select id="reportSession"></select></label><button id="buildReport">Muodosta</button><button id="printReport">PDF / tulosta</button></div>
+<label>Teknikon kommentit<textarea id="reportComment" maxlength="1000"></textarea></label><div id="reportOutput"></div></section><div id="reportMount"></div></div>
+
+<div data-workspace="buildings" hidden><section><h3>Kiinteistökohtaiset yhteydet</h3>
+<div class="scada-toolbar"><label>Kohteen nimi<input id="buildingName" maxlength="100"></label>
+<label>Hyväksytty Mirror-osoite<input id="buildingUrl" type="url" placeholder="https://gateway.example/snapshot"></label>
+<button id="saveBuilding">Tallenna kohde</button></div><p id="buildingStatus" role="status"></p><div id="buildingRows"></div></section></div>
+
+<div data-workspace="gateway" hidden><section><h3>Raksense Gateway · Research</h3><p>Gatewayn lukuyhteys käyttää kohteelle hyväksyttyä HTTP(S) snapshot -osoitetta.</p>
+<button data-jump="buildings">Valitse kiinteistö</button><p id="gatewayStatus" role="status"></p></section></div>
+
+<div data-workspace="eh800" hidden>
+<style>
+[data-workspace=eh800] .eh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+[data-workspace=eh800] .eh-row:last-child{border-bottom:0}
+[data-workspace=eh800] .eh-name{font-weight:600}
+[data-workspace=eh800] .eh-explain{color:var(--fg);font-size:12.5px;line-height:1.45;margin:2px 0 3px;max-width:52ch;opacity:.82}
+[data-workspace=eh800] .eh-nameline{display:flex;align-items:center;gap:6px}
+[data-workspace=eh800] .eh-name.eh-custom{color:var(--magenta)}
+[data-workspace=eh800] .eh-pencil{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;opacity:0;transition:opacity .12s}
+[data-workspace=eh800] .eh-row:hover .eh-pencil{opacity:.7}
+[data-workspace=eh800] .eh-pencil:hover{opacity:1;color:var(--accent)}
+[data-workspace=eh800] .eh-nameedit{font-size:13px;font-weight:600;padding:3px 7px;min-width:220px}
+[data-workspace=eh800] .eh-mini{font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=eh800] .eh-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px}
+[data-workspace=eh800] .eh-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+[data-workspace=eh800] .eh-flabel{min-width:fit-content}
+[data-workspace=eh800] .eh-mb{width:96px;font-size:12px;padding:3px 7px}
+[data-workspace=eh800] .eh-note{width:220px;max-width:46vw;font-size:12px;padding:3px 7px}
+[data-workspace=eh800] .eh-field-note{flex:1 1 220px}
+[data-workspace=eh800] .eh-sub{color:var(--muted);font-size:12px;line-height:1.5}
+[data-workspace=eh800] .eh-row>div:first-child{max-width:60ch}
+[data-workspace=eh800] .eh-val{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:17px;white-space:nowrap}
+[data-workspace=eh800] .eh-right{display:flex;gap:8px;align-items:center}
+[data-workspace=eh800] .eh-right input{width:96px;font-size:16px;margin:0}
+[data-workspace=eh800] .eh-right button{width:auto;margin:0;padding:9px 16px}
+[data-workspace=eh800] .eh-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=eh800] .eh-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+[data-workspace=eh800] .eh-metric{border:1px solid var(--line);border-radius:10px;padding:11px}
+[data-workspace=eh800] .eh-metric .v{font-size:20px;font-weight:650;color:var(--cyan);font-variant-numeric:tabular-nums;margin-top:4px}
+[data-workspace=eh800] details.eh-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 14px}
+[data-workspace=eh800] details.eh-group>summary{padding:13px 0;font-weight:650;cursor:pointer}
+[data-workspace=eh800] .eh-bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+[data-workspace=eh800] .eh-bg figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+[data-workspace=eh800] .eh-bg img{max-width:100%;image-rendering:pixelated;background:#fff;border-radius:4px;min-height:40px}
+[data-workspace=eh800] .eh-bg figcaption{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+[data-workspace=eh800] .eh-bg button{width:100%;margin-top:8px;padding:7px}
+[data-workspace=eh800] .eh-res{font-size:12px;margin-top:6px}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman EH-800 · USB-huoltoliitäntä</h3><span class="ox-chip" id="ehChip">Ei yhteyttä</span></div>
+<p class="muted" id="ehIntro">Kytke EH-800 tai EH-800B USB-kaapelilla. Työkalu näyttää mittaukset ja asetukset selkokielisesti ja antaa muuttaa asetuksia, näytön nimiä ja taustakuvia. Jokainen muutos luetaan takaisin laitteelta ja kirjataan muutoslokiin, josta sen voi kumota. Kuvasta otetaan varmuuskopio ennen kirjoitusta.</p>
+<div class="row"><button class="ox-big" id="ehConnect">Yhdistä</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="ehAuth" style="width:18px;height:18px">Salli muutokset</label></div>
+<p id="ehMsg" class="muted" style="white-space:pre-wrap"></p>
+</section>
+<section class="ox-card" id="ehInfoCard" hidden><h3>Laite</h3><div id="ehInfo" class="eh-sub"></div></section>
+<section class="ox-card" id="ehMeasCard" hidden><div class="workspace-bar"><h3>Mittaukset</h3><button id="ehMeasRefresh" style="width:auto;margin:0">Päivitä</button></div><div id="ehMeas" class="eh-metrics"></div></section>
+<section class="ox-card" id="ehSetCard" hidden><div class="workspace-bar"><h3>Asetukset</h3><span class="muted" id="ehSetCount"></span></div><div id="ehSet"></div></section>
+<section class="ox-card" id="ehTextCard" hidden><div class="workspace-bar"><h3>Näytön nimet</h3><button id="ehTextLoad" style="width:auto;margin:0">Lue nimet</button></div><p class="eh-sub">Piirien, mittausten ja hälytysten nimet, jotka näkyvät säätimen näytöllä. USB-liitäntä tallentaa yhden sanan (enintään 20 merkkiä); käytä tarvittaessa alaviivaa tai yhdysmerkkiä.</p><div id="ehText"></div></section>
+<section class="ox-card" id="ehBgCard" hidden><div class="workspace-bar"><h3>Taustakuvat ja käynnistyskuva</h3><button id="ehBgLoad" style="width:auto;margin:0">Lataa kuvat laitteelta</button></div><div id="ehBg" class="eh-bg"></div></section>
+<section class="ox-card" id="ehChCard" hidden><div class="workspace-bar"><h3>Muutosloki</h3><button id="ehChRefresh" style="width:auto;margin:0">Päivitä</button></div><div id="ehCh"></div></section>
+</div>
+<div data-workspace="eh203" hidden>
+<style>
+/* EH-203 front panel: blue housing, 16 x 4 green LCD with scale, key row as on the real controller */
+[data-workspace=eh203] .ouman{align-self:start;border-radius:22px;padding:18px 22px 22px;background:linear-gradient(160deg,#6f93c4,#4a6fa6 55%,#3c5d91);border:1px solid #33507f;box-shadow:inset 0 2px 2px #ffffff55,0 6px 14px #1a2d4a33;display:flex;flex-direction:column;gap:14px;min-width:0}
+[data-workspace=eh203] .brandline{display:flex;justify-content:space-between;align-items:center;font:800 22px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;color:#f7b04a;text-shadow:0 1px 0 #2a3f63}
+[data-workspace=eh203] .brandline .state{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#dfe8f5;text-shadow:none;display:flex;gap:7px;align-items:center}
+[data-workspace=eh203] .brandline .state:before{content:"";width:7px;height:7px;border-radius:50%;background:#efac59}[data-workspace=eh203] .brandline .state.ok:before{background:#98e6af;box-shadow:0 0 8px #90ffae}
+[data-workspace=eh203] .lcd{position:relative;display:flex;align-items:stretch;gap:6px;background:linear-gradient(170deg,#c9dc6a,#aec94d);color:#1f2a0c;border-radius:6px;padding:12px 10px 10px 14px;
+  border:6px solid #1d2b44;box-shadow:inset 0 3px 8px #2b3a0c66,0 1px 0 #ffffff44;font:600 clamp(15px,2.15vw,22px)/1.32 "Courier New",ui-monospace,Menlo,monospace;letter-spacing:.02em;text-shadow:1px 1px 0 #1f2a0c22}
+[data-workspace=eh203] .lcd .chars{flex:none;min-width:16ch}.lcd .ln{white-space:pre;height:1.32em}
+[data-workspace=eh203] .lcd .more{font-size:.55em;line-height:1.4;align-self:center;opacity:.75}
+[data-workspace=eh203] .lcd .scale{flex:auto;min-width:60px;max-width:120px;align-self:stretch;color:#1f2a0c;overflow:visible}.lcd .scale text{font:600 7px "Courier New",monospace;fill:currentColor}
+[data-workspace=eh203] .pad{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+[data-workspace=eh203] .pad .k{background:radial-gradient(circle at 40% 30%,#9fc3ec,#5d8bc6 70%);color:#163257;border:1px solid #2f5288;box-shadow:0 3px 0 #2a4774,inset 0 1px 1px #ffffffaa;font-weight:800;padding:0;min-width:0}
+[data-workspace=eh203] .pad .k:hover{filter:brightness(1.08)}.pad .k:active{transform:translateY(2px);box-shadow:0 1px 0 #2a4774}
+[data-workspace=eh203] .pad .group{width:46px;height:46px;border-radius:12px}
+[data-workspace=eh203] .pad .rocker{display:flex;flex-direction:column;gap:3px}.pad .rocker .k{width:46px;height:34px;border-radius:22px 22px 8px 8px;font-size:14px}.pad .rocker .k+.k{border-radius:8px 8px 22px 22px}
+[data-workspace=eh203] .pad .oval{width:58px;height:40px;border-radius:20px;font-size:22px}.pad .ok{width:50px;height:50px;border-radius:50%;font-size:15px}
+[data-workspace=eh203] .pad .side{display:flex;flex-direction:column;gap:6px}.pad .small{width:40px;height:32px;border-radius:16px;font-size:12px}
+[data-workspace=eh203] .pad .k:disabled{opacity:.5}
+@media(max-width:600px){[data-workspace=eh203] .ouman{padding:14px}[data-workspace=eh203] .pad{gap:6px}[data-workspace=eh203] .pad .oval{width:46px}[data-workspace=eh203] .lcd{font-size:clamp(13px,4.3vw,19px);padding:9px 6px 8px 9px}[data-workspace=eh203] .lcd .scale{min-width:44px}}
+
+[data-workspace=eh203] .blink{animation:e3blink 1s steps(2,start) infinite}@keyframes e3blink{to{visibility:hidden}}
+[data-workspace=eh203] .e3-grid{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:start}
+[data-workspace=eh203] .e3-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+[data-workspace=eh203] .e3-row:last-child{border-bottom:0}
+[data-workspace=eh203] .e3-row small{display:block;color:var(--muted);font-size:11.5px}
+[data-workspace=eh203] .e3-row b{color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-workspace=eh203] .e3-edit{display:flex;gap:8px;align-items:center;white-space:nowrap}
+[data-workspace=eh203] .e3-edit input{width:84px;margin:0;padding:6px 8px}
+[data-workspace=eh203] .e3-edit button,[data-workspace=eh203] .workspace-bar button{width:auto;margin:0;padding:6px 12px}
+[data-workspace=eh203] .e3-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=eh203] .e3-ok{color:var(--cyan)}[data-workspace=eh203] .e3-bad{color:var(--orange)}
+[data-workspace=eh203] .e3-help{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:10px}
+@media(max-width:1100px){[data-workspace=eh203] .e3-grid{grid-template-columns:1fr}}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman EH-203 · RS-232</h3><span class="ox-chip" id="e3Chip">Not connected</span></div>
+<div class="row"><select id="e3Port" style="width:auto;margin:0"></select>
+<button id="e3Ports" style="width:auto;margin:0">Find ports</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="e3Writes" style="width:18px;height:18px" checked>Allow setting changes</label>
+<button id="e3Connect" class="primary" style="width:auto;margin:0">Connect</button><button id="e3Read" style="width:auto;margin:0" hidden>Read now</button><button id="e3Disconnect" style="width:auto;margin:0" hidden>Disconnect</button></div>
+<div id="e3Msg" role="status" class="e3-help"></div>
+</section>
+<div class="e3-grid">
+<section class="ox-card"><div id="e3Panel"></div>
+<p class="e3-help">Works like the controller's own keys: OK opens and edits, − / + change the value, OK saves, ESC goes back, the house key switches H1 / H2 / HW. Keyboard: arrows, Enter, Esc, G, I. The screen is rebuilt from values read over RS-232; the controller's own LCD cannot be read.</p></section>
+<div id="e3Side" hidden>
+<section class="ox-card"><h3>Settings</h3><div id="e3Settings"></div><p class="e3-help" id="e3WriteNote"></p></section>
+<section class="ox-card"><h3>Changes</h3><div id="e3Journal"></div></section>
+<section class="ox-card"><h3>Measurements</h3><div id="e3Meas"></div></section>
+</div></div>
+</div>
+<div data-workspace="mango" hidden>
+<style>
+[data-workspace=mango] .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+[data-workspace=mango] .mc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+[data-workspace=mango] .mc-card{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+[data-workspace=mango] .mc-card span,[data-workspace=mango] .mc-help{color:var(--muted);font-size:12px;line-height:1.45}
+[data-workspace=mango] .mc-card b{color:var(--cyan);font-size:18px;font-variant-numeric:tabular-nums}
+[data-workspace=mango] .mc-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+[data-workspace=mango] .mc-sw{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--fg)}[data-workspace=mango] .mc-sw input{width:18px;height:18px;margin:0}
+[data-workspace=mango] .mc-num{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;color:var(--fg)}[data-workspace=mango] .mc-num input{width:80px;margin:0}
+[data-workspace=mango] table{width:100%;border-collapse:collapse}[data-workspace=mango] td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[data-workspace=mango] td button+button,[data-workspace=mango] td input+button,[data-workspace=mango] td input+input{margin-left:6px!important}
+[data-workspace=mango] .mc-v{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+[data-workspace=mango] .mc-prot td:first-child{border-left:3px solid #e8a33d;padding-left:8px}
+[data-workspace=mango] .mc-tag{font-size:11px;color:#1b1b1b;background:#e8a33d;border-radius:6px;padding:1px 6px}
+[data-workspace=mango] .mc-bad{color:#ff8a7a}
+[data-workspace=mango] .mc-reason{font-size:13px;line-height:1.5}
+</style>
+<section class="ox-card"><div class="workspace-bar"><h3>Mango R290 · Adaptive compressor control</h3><span class="ox-chip" id="mcChip">Not connected</span></div>
+<div class="row"><input id="mcUrl" placeholder="Home Assistant address, e.g. http://homeassistant.local:8123" style="flex:2;margin:0">
+<input id="mcToken" type="password" placeholder="Long-lived access token (empty = saved token)" autocomplete="off" style="flex:2;margin:0">
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="mcRemember" style="width:18px;height:18px;margin:0">Remember in Keychain</label>
+<button id="mcConnect" class="primary" style="width:auto;margin:0">Connect</button><button id="mcForget" style="width:auto;margin:0">Forget token</button></div>
+<p class="mc-help">Create the token in Home Assistant: Profile → Security → Long-lived access tokens. Studio talks only to this Home Assistant; the pump is reached through its mango_tuya_local integration.</p>
+<div id="mcMsg" role="status" class="mc-help"></div></section>
+<div id="mcBody" hidden>
+<div class="mc-grid">
+<section class="ox-card"><div class="workspace-bar"><h3 id="mcState">—</h3><button id="mcRefresh" style="width:auto;margin:0">Refresh</button></div>
+<p class="mc-help"><span id="mcWrites"></span> · heartbeat <span id="mcHeartbeat"></span> · safety conditions: <span id="mcGates"></span></p>
+<p class="mc-reason" id="mcReason"></p><div class="mc-cards" id="mcCards"></div></section>
+<section class="ox-card"><h3>Controller</h3>
+<label for="mcMode">Mode</label><select id="mcMode"></select>
+<div id="mcSwitches"></div><div id="mcNumbers"></div>
+<div class="row"><button data-btn="button.mango_adaptive_analyze_now" style="width:auto;margin:0">Analyse now</button>
+<button data-btn="button.mango_adaptive_restore_originals" style="width:auto;margin:0">Restore originals</button>
+<button data-btn="button.mango_adaptive_reset_learning" style="width:auto;margin:0">Reset learning</button></div>
+<p class="mc-help">The controller never writes EEV, EVI, pressure, hot-gas, oil-return or protection parameters. Restore originals puts the backed-up table, setpoint and PID values back and switches to MONITOR ONLY.</p></section>
+<section class="ox-card"><h3>Controller writes (24 h)</h3><div id="mcLog"></div></section>
+</div>
+<section class="ox-card"><div class="workspace-bar"><h3>Pump parameters</h3><span class="mc-help" id="mcCount"></span></div>
+<div class="row"><select id="mcSection" style="width:auto;margin:0"></select><input id="mcSearch" placeholder="Search name, ID or description" style="flex:1;margin:0">
+<button id="mcBackup" style="width:auto;margin:0">Save backup of all</button></div>
+<p class="mc-help">Raw values as the pump stores them. Each write is journaled, checked against the parameter's own limits and counts only when the pump reports the new value back. Orange rows are protection-related and need the confirmation word. Changing a frequency-table cell by hand makes the adaptive controller adopt it and switch to MONITOR ONLY.</p>
+<div style="overflow:auto"><table><tbody id="mcParams"></tbody></table></div></section>
+<section class="ox-card"><h3>Studio parameter changes</h3><div id="mcJournal"></div></section>
+</div>
+</div>
+<div data-workspace="ouflexc" hidden>
+<style>
+[data-workspace=ouflexc] .eh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+[data-workspace=ouflexc] .eh-row:last-child{border-bottom:0}
+[data-workspace=ouflexc] .eh-name{font-weight:600}
+[data-workspace=ouflexc] .eh-name.eh-custom{color:var(--magenta)}
+[data-workspace=ouflexc] .eh-sub{color:var(--muted);font-size:12px;line-height:1.5}
+[data-workspace=ouflexc] .eh-val{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+[data-workspace=ouflexc] .eh-right{display:flex;gap:8px;align-items:center}
+[data-workspace=ouflexc] .eh-right input{margin:0}
+[data-workspace=ouflexc] .eh-right button{width:auto;margin:0;padding:8px 14px}
+[data-workspace=ouflexc] .eh-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=ouflexc] .eh-mini{font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=ouflexc] .eh-res{font-size:12px;margin-top:6px}
+[data-workspace=ouflexc] details.eh-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 14px}
+[data-workspace=ouflexc] details.eh-group>summary{padding:12px 0;font-weight:650;cursor:pointer}
+[data-workspace=ouflexc] .oc-groups{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+[data-workspace=ouflexc] .oc-groups button{width:auto;margin:0;padding:7px 12px}
+[data-workspace=ouflexc] .oc-groups button.on{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+[data-workspace=ouflexc] .eh-bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+[data-workspace=ouflexc] .eh-bg figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+[data-workspace=ouflexc] .eh-bg img{max-width:100%;image-rendering:pixelated;background:#fff;border-radius:4px;min-height:40px}
+[data-workspace=ouflexc] .eh-bg figcaption{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+[data-workspace=ouflexc] .eh-bg button{width:100%;margin-top:8px;padding:7px}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman C203 / S203 · USB-huoltoliitäntä</h3><span class="ox-chip" id="ocChip">Ei yhteyttä</span></div>
+<p class="muted">Kytke C203 tai S203 Mini-USB-kaapelilla (laitteen huoltoportti). Työkalu lukee arvot, näytön nimet, tiedostot ja kuvat. Ainoa asia, jota säätimeen kirjoitetaan, on tulojen ja lähtöjen näyttönimi: jokainen nimi luetaan takaisin ja kirjataan muutoslokiin, josta sen voi kumota. Tyhjä nimi palauttaa tehdasnimen.</p>
+<div class="row"><select id="ocPort" style="width:auto;margin:0"><option value="">Automaattinen</option></select>
+<button id="ocRescan" style="width:auto;margin:0">Etsi</button>
+<button class="ox-big" id="ocConnect">Yhdistä</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="ocAuth" style="width:18px;height:18px">Salli nimien muutokset</label></div>
+<p id="ocHint" class="muted"></p>
+<p id="ocMsg" class="muted" style="white-space:pre-wrap"></p>
+</section>
+<section class="ox-card" id="ocInfoCard" hidden><h3>Laite</h3><div id="ocInfo" class="eh-sub"></div></section>
+<section class="ox-card" id="ocValCard" hidden><h3>Arvot</h3>
+<div class="oc-groups"><button data-ocgroup="io">Tulot ja lähdöt</button><button data-ocgroup="calc">Laskenta ja tilat</button><button data-ocgroup="settings">Asetukset</button><button data-ocgroup="alarms">Hälytykset</button><button data-ocgroup="manual">Käsiajot</button></div>
+<div id="ocVal"></div></section>
+<section class="ox-card" id="ocNameCard" hidden><div class="workspace-bar"><h3>Näytön nimet</h3><button id="ocNameLoad" style="width:auto;margin:0">Lue nimet</button></div>
+<p class="eh-sub">Mittausten, tulojen ja releiden nimet säätimen näytöllä (enintään 20 merkkiä, ääkköset sallittu).</p>
+<input id="ocNameFilter" placeholder="Hae nimellä" style="max-width:320px"><div id="ocNames"></div></section>
+<section class="ox-card" id="ocImgCard" hidden><div class="workspace-bar"><h3>Kuvat</h3><span class="muted" id="ocFileSum"></span><button id="ocFiles" style="width:auto;margin:0">Lue tiedostoluettelo</button></div>
+<p class="eh-sub">Kuvat siirretään säätimestä Macille. Muokattu kuva tallennetaan Macille samassa muodossa kuin laitteessa; säätimeen kuvia ei kirjoiteta tästä.</p>
+<div id="ocImgs" class="eh-bg"></div></section>
+<section class="ox-card" id="ocChCard" hidden><div class="workspace-bar"><h3>Muutosloki</h3><button id="ocChRefresh" style="width:auto;margin:0">Päivitä</button></div><div id="ocCh"></div></section>
+</div>
+<div data-workspace="ouflex" hidden>
+<style>
+[data-workspace=ouflex] .ox-card button,[data-workspace=ouflex] .ox-card input,[data-workspace=ouflex] .ox-card select{width:auto;margin-top:0}
+[data-workspace=ouflex] .ox-card input[type=checkbox]{width:18px;height:18px;padding:0}
+[data-workspace=ouflex] .ox-card label{display:inline-flex;gap:8px;align-items:center;margin:0}
+.ox-row button{padding:8px 16px}
+.ox-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+[data-workspace=ouflex] .ox-cardhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+[data-workspace=ouflex] .ox-search{flex:1 1 220px;min-width:160px;font-size:14px;padding:7px 11px}
+[data-workspace=ouflex] .ox-flatpath{font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;margin-bottom:1px}
+[data-workspace=ouflex] .ox-logview{max-height:420px;overflow:auto;font-size:12px;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
+[data-workspace=ouflex] .ox-logitem{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+[data-workspace=ouflex] .ox-logitem:hover{color:var(--accent)}
+[data-workspace=ouflex] .ox-logitem .ox-logsize{margin-left:auto;color:var(--muted);font-size:12px}
+[data-workspace=ouflex] .ox-alarm{padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px}
+[data-workspace=ouflex] .ox-empty{color:var(--muted);padding:10px 2px}
+[data-workspace=ouflex] .ox-layout{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;align-items:start}
+[data-workspace=ouflex] .ox-rail{position:sticky;top:66px;display:flex;flex-direction:column;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--card-shadow)}
+[data-workspace=ouflex] .ox-railbtn{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;font-size:10.5px;line-height:1.15;font-weight:500;margin:0}
+[data-workspace=ouflex] .ox-railbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+[data-workspace=ouflex] .ox-railbtn:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+[data-workspace=ouflex] .ox-railbtn.active{color:#fff;background:var(--accent);border-color:var(--accent)}
+[data-workspace=ouflex] .ox-sections{min-width:0}
+@media(max-width:720px){.header-actions{gap:6px}.theme-toggle{padding:7px 9px;font-size:12px}header{padding-left:12px;padding-right:12px}[data-workspace=ouflex] .ox-layout{grid-template-columns:1fr}[data-workspace=ouflex] .ox-rail{position:static;flex-direction:row;flex-wrap:wrap}[data-workspace=ouflex] .ox-railbtn{width:auto;flex:1 1 72px}}
+.ox-connect{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ox-connect input{width:160px}
+.ox-big{font-size:16px;padding:10px 22px;background:var(--cyan);color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+.ox-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px}
+.ox-chip.ok{color:var(--cyan);border-color:var(--cyan)}
+.ox-switch{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:14px}
+.ox-crumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:15px}
+[data-workspace=ouflex] .ox-crumbs button{background:none;border:0;color:var(--cyan);cursor:pointer;padding:0;font-size:15px}
+.ox-block{border-bottom:1px solid var(--line)}
+.ox-block:last-child{border-bottom:0}
+.ox-row{display:flex;align-items:center;gap:12px;padding:12px 10px;min-height:52px}
+.ox-row.menu{cursor:pointer}.ox-row.menu:hover{background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.ox-label{font-size:15px}
+[data-workspace=ouflex] .ox-nameara{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+[data-workspace=ouflex] .ox-label.ox-custom{color:var(--magenta)}
+[data-workspace=ouflex] .ox-pencil{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px;opacity:0;transition:opacity .12s}
+[data-workspace=ouflex] .ox-block:hover .ox-pencil{opacity:.7}
+[data-workspace=ouflex] .ox-pencil:hover{opacity:1;color:var(--accent)}
+[data-workspace=ouflex] .ox-nameedit{width:240px!important;font-size:15px!important;font-weight:600;padding:6px 10px}
+[data-workspace=ouflex] .ox-mini{width:auto!important;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=ouflex] .ox-savedev{background:var(--magenta)!important;border-color:var(--magenta)!important;color:#fff!important}
+[data-workspace=ouflex] .ox-renote{font-size:12px;color:var(--muted)}
+[data-workspace=ouflex] .ox-renote.ox-err{color:var(--red)}
+[data-workspace=ouflex] .ox-renohelp{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 2px;padding:8px 11px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border-left:3px solid var(--accent-soft);border-radius:5px;max-width:60ch}
+[data-workspace=ouflex] .ox-renote.ox-ok{color:#1a7f37}
+[data-workspace=ouflex] .ox-namerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
+[data-workspace=ouflex] .ox-namerow:last-child{border-bottom:0}
+[data-workspace=ouflex] .ox-namefield{flex:1 1 240px;max-width:360px;font-size:15px;padding:8px 11px}
+[data-workspace=ouflex] .ox-namerow .ox-save{width:auto!important;margin:0}
+[data-workspace=ouflex] .ox-meta{display:flex;gap:16px;flex-wrap:wrap;margin:0 10px 10px;align-items:center}
+[data-workspace=ouflex] .ox-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0}
+[data-workspace=ouflex] .ox-mb{width:110px!important;font-size:13px!important;padding:5px 9px}
+[data-workspace=ouflex] .ox-note{width:260px!important;max-width:46vw;font-size:13px!important;padding:5px 9px}
+[data-workspace=ouflex] .ox-field-note{flex:1 1 240px}
+[data-workspace=ouflex] .ox-textinput{width:260px!important;font-size:16px!important}
+.ox-value{font-size:17px;font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
+.ox-kind{font-size:12px;color:var(--muted);min-width:70px}
+[data-workspace=ouflex] .ox-row input,[data-workspace=ouflex] .ox-row select{width:120px;font-size:16px}
+.ox-hint{font-size:12px;color:var(--muted)}
+.ox-info{width:auto!important;margin:0!important;padding:2px 9px!important;font-size:13px!important;background:transparent!important;border-color:var(--line)!important;color:var(--cyan)!important;border-radius:999px!important}
+.ox-desc{margin:0 10px 10px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border-left:3px solid var(--accent);border-radius:5px;font-size:13px;line-height:1.5;color:var(--fg)}
+.ox-edit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 10px 14px}
+.ox-editlabel{font-size:13px;color:var(--muted)}
+[data-workspace=ouflex] .ox-edit input,[data-workspace=ouflex] .ox-edit select{width:140px;font-size:16px;padding:9px 11px}
+.ox-save{width:auto!important;margin:0!important;padding:9px 20px!important;background:var(--cyan)!important;color:#fff!important;border:0!important;font-weight:700!important}
+.ox-save:disabled{opacity:.4!important;cursor:not-allowed}
+.ox-result{font-size:13px;flex:1;min-width:140px}
+.ox-ok{color:var(--cyan)}.ox-err{color:var(--red)}
+.ox-change{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ox-change span:first-child{color:var(--muted);min-width:120px}
+</style>
+<link rel="stylesheet" href="/raksense.css">
+<div class="ox-card"><div class="ox-connect">
+<label>Ouflexin osoite <input id="oxsHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
+<button class="ox-big" id="oxsConnect">Yhdistä</button>
+<button id="oxMapOpen">Pistekartta ja ohjeet</button><span id="oxsChip" class="ox-chip">Ei yhteyttä</span>
+<label class="ox-switch"><input type="checkbox" id="oxsAllow" checked> Salli muutokset</label>
+</div><p id="oxsMsg" class="ox-hint" role="status">Valitse vasemmalta näkymä. Yhdistä säätimeen, kun haluat lukea sen arvoja.</p></div>
+<div class="rs-tools"><button id="rsLogic" aria-expanded="false">Ohjelmarakenne</button><button id="rsArt" aria-expanded="false">Näyttö ja kuvat</button><button id="rsLinks" aria-expanded="false">Valikkoviitteet</button></div>
+<div id="rsStart">
+<div class="rs-cover"><canvas id="rsCover" width="1400" height="400"></canvas><div><small>RAKSENSE &nbsp; / &nbsp; OUFLEX</small><h2>Ohjelman rakenne</h2><p>EK1 &nbsp; · &nbsp; Alusta 1.8.6 &nbsp; · &nbsp; Tallenne 12.12.2026</p></div></div>
+<div class="rs-grid" id="rsShortcuts"></div></div>
+<div id="rsDiagram" class="ox-card" hidden>
+<div class="rs-line"><h3>Ohjelmarakenne</h3><span id="rsSource"></span><button id="rsUpdate">Lue ohjelma laitteelta</button></div>
+<div class="rs-line"><select id="rsApp" aria-label="Sovellus"></select><input id="rsFind" placeholder="Hae lohkoa tai liitäntää" aria-label="Lohkohaku"><select id="rsBlock" aria-label="Lohko"></select></div>
+<p id="rsWatching" role="status" hidden></p><p id="rsStats"></p><div id="rsControl" hidden></div><div class="tablewrap"><table><thead><tr><th>Liitäntä</th><th>Tyyppi</th><th>Objekti / ominaisuus</th><th>Arvo</th><th>Toiminnot</th></tr></thead><tbody id="rsPins"></tbody></table></div>
+<p class="ox-hint">Tulot ja lähdöt perustuvat ohjelmatiedostoon. Lue hakee nykyarvon. Seuraa lukee valittua pistettä kolmen sekunnin välein niin kauan kuin näkymä on auki. Muokkaus avaa laitteen valikkoasetukset. Sama objekti voi liittyä useaan lohkoon.</p></div>
+<section id="rsRefs" class="ox-card" hidden>
+<h3>Valikkoviitteet · EK1 · 12.12.2026</h3>
+<p class="ox-hint">Paikallinen tallenne. Järjestysnumero kertoo sijainnin tallenteessa. Tyhjä nimi tarkoittaa, ettei kohteen nimeä löytynyt.</p>
+<div class="rs-line"><input id="rsQuery" type="search" placeholder="Hae nimeä tai numeroa" aria-label="Hae viitteitä"><span id="rsCount"></span><button id="rsDownload">Vie hakutulos JSON-tiedostona</button></div>
+<div class="tablewrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th>Valikko</th><th>Nro</th><th>Nimi</th><th>Kohde</th><th>Objekti</th><th>Ominaisuus</th><th>Indeksi</th></tr></thead><tbody id="rsRows"></tbody></table></div></section>
+<div class="ox-card" id="rsStudio" hidden>
+<div class="rs-line"><h3>Käynnistyskuva</h3><span><span id="rsSize">240 × 64 px · BMP 4 bit</span></span></div>
+<div class="rs-editor"><div><canvas id="rsLcd" width="240" height="64"></canvas>
+<p class="ox-hint" id="rsProgHint">Kun säädin on pysähtynyt, pidä näytön <b>OK</b>- ja <b>ESC</b>-painikkeita pohjassa, kunnes ohjelmointitila käynnistyy.</p>
+<p class="ox-hint" id="rsTemplateHint" hidden>132 × 64 on mallipohja. Voit viedä kuvan Macille PNG- tai BMP-tiedostona.</p>
+<div class="rs-line"><button id="rsSaveDisplay" class="rs-primary" aria-describedby="rsProgHint">Tallenna näyttöön</button><button id="rsPng">Vie PNG</button><button id="rsBmp">Vie BMP</button></div>
+<label>Rajaus<select id="rsFit"><option value="fit">Näytä koko kuva</option><option value="fill">Täytä näyttö</option></select></label>
+<label>Suurennus<input type="range" id="rsZoom" min="25" max="300" value="100"></label>
+<label>Vaakasiirto<input type="range" id="rsX" min="-100" max="100" value="0"></label>
+<label>Pystysiirto<input type="range" id="rsY" min="-100" max="100" value="0"></label>
+<label>Teksti kuvan päällä<select id="rsCaption"><option value="">Ei tekstiä</option><option value="top">Yläreunassa</option><option value="bottom">Alareunassa</option></select></label>
+<label><input type="checkbox" id="rsInvert"> Käännä sävyt</label></div>
+<div><label>Näyttö<select id="rsPanel"><option value="240">Ouflex 2.3.2 · 240 × 64</option><option value="132">Muut mallipohjat · 132 × 64</option></select></label><label>Asettelu<select id="rsLayout"><option value="text">Pelkkä teksti · STARTING…</option><option value="mark">Teksti ja tunnus</option><option value="center">Keskitetty teksti</option></select></label><label>Teksti<input id="rsWord" value="Raksense" maxlength="24"></label><label>Oma kuva<input type="file" id="rsFile" accept="image/png,image/jpeg,image/webp,image/bmp,.bmp"></label><label>Sävyt<select id="rsColors"><option value="2">Mustavalkoinen</option><option value="4">Neljä harmaasävyä</option></select></label><label>Vaaleusraja<input type="range" min="1" max="254" id="rsLevel" value="142"></label>
+<div class="rs-line"><button id="rsClear">Palauta teksti</button><button id="rsRestore">Nollaa säädöt</button></div></div></div>
+<section class="rs-firmware"><h4>Vie täysi 2.3.2 UI.bin</h4><p>Valitse alkuperäinen, tarkistussummaltaan varmennettu UI.bin. Työkalu korvaa vain aloituskuvan pikselit ja vie kokonaisen BIN-tiedoston Oumanin päivitystyökalua varten. Se ei kirjoita näyttöön suoraan.</p><div class="rs-line"><input type="file" id="rsFirmware" accept=".bin,application/octet-stream"><button id="rsFirmwareExport">Rakenna muokattu UI.bin</button></div><p id="rsFirmwareStatus" role="status"></p></section>
+<hr><h3>Service Pron Ouflex-tausta</h3><p>Valitse kortin taustaksi kuva tältä Macilta. Valinta säilyy sovelluksen tiedoissa.</p>
+<div class="rs-line"><input id="rsPhoto" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Taustakuva"><button id="rsReset">Palauta tausta</button></div></div>
+<p id="rsNote" role="status"></p>
+<style>
+#ekSteps{width:min(520px,94vw);padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);box-shadow:var(--card-shadow)}
+#ekSteps::backdrop{background:rgba(0,0,0,.5)}
+#ekSteps h3{margin:0 0 4px}
+#ekTarget,#ekStatus{overflow-wrap:anywhere}
+#ekPicture{display:block;width:100%;height:auto;margin:14px 0;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px}
+#ekSteps fieldset{margin:0;padding:0;border:0;min-width:0}
+#ekSteps label{display:flex;align-items:center;font-size:14px;color:var(--fg)}
+#ekSteps .rs-line{justify-content:flex-end;margin:16px 0 0}
+</style>
+<dialog id="ekSteps" aria-labelledby="ekTitle" aria-describedby="ekTarget ekStatus">
+<h3 id="ekTitle">Käynnistyskuvan tallennus</h3>
+<div id="ekTarget" class="ox-hint"></div>
+<img id="ekPicture" alt="Näyttöön tallennettava käynnistyskuva" width="240" height="64" hidden>
+<p id="ekStatus" role="status"></p>
+<fieldset id="ekControls">
+<div id="ekMode" hidden>
+<p class="ox-guide">Pidä näytön <b>OK</b>- ja <b>ESC</b>-painikkeita pohjassa muutaman sekunnin ajan, kunnes ohjelmointitila käynnistyy.</p>
+<label><input type="checkbox" id="ekProg"> Näyttö on ohjelmointitilassa</label>
+</div>
+<div id="ekVerification" hidden>
+<button id="ekVerify">Tarkista käynnistys</button>
+<div class="rs-line">Näkyikö kuva näytössä?<button id="ekSeen">Näen kuvan</button><button id="ekNotSeen">En näe</button></div>
+</div>
+<div class="rs-line">
+<button id="ekClose" autofocus>Sulje</button>
+<button id="ekRestart" hidden>Käynnistä säädin</button>
+<button id="ekStop" class="rs-primary" hidden>Pysäytä säädin</button>
+<button id="ekWrite" class="rs-primary" hidden disabled>Tallenna näyttöön</button>
+</div>
+</fieldset>
+</dialog>
+<section class="ox-card" id="oxMap" hidden>
+<div class="ox-cardhead"><h3>Ouflex · pistekartta</h3><button id="oxMapClose">Sulje</button></div>
+<p class="ox-hint">Vertailuaineisto 12.12.2026 · alusta 1.8.6 · 1 444 objektia ja 457 valikkoriviä. Tarkista kytketyn laitteen tiedot ennen muutosta.</p>
+<details><summary>Näin muokkaat ja palautat arvon</summary>
+<ol><li>Yhdistä oikeaan Ouflexiin. Ota ensin Järjestelmä-välilehdellä sovelluksen varmuuskopio.</li>
+<li>Hae esimerkiksi L1, käyttövesi tai objektin numero. Avaa kohde ja valitse Näytä laitteen asetukset. Tarkista nimi, yksikkö ja rajat laitteen tiedoista.</li>
+<li>Valitse Salli muutokset. Muuta yhtä arvoa, tarkista esikatselu ja vahvista. Tarkista takaisinluku ja tiedoston tila. Muutokset-välilehdellä voit palauttaa aiemman arvon.</li>
+<li>Mittaukset ja laskentatulokset näyttävät prosessin tilan. Lohkot kuvaavat ohjelman rakennetta. Kaikkia ominaisuuksia ei voi muuttaa. Asiantuntijatilassa lue arvo ja varmista sen käyttötarkoitus ennen kirjoitusta.</li></ol></details>
+<div class="ox-cardhead"><input class="ox-search" id="oxMapSearch" placeholder="Hae nimeä, tunnusta tai ominaisuutta" aria-label="Pistehaku">
+<select id="oxScope" aria-label="Rajaus"><option value="all">Kaikki kohteet</option><option value="3">Asetukset</option><option value="2">Mittaukset</option><option value="wire">Kytkennät</option><option value="block">Ohjelmalohkot</option></select></div>
+<p id="oxMapCount" role="status"></p><div id="oxMapList" style="max-height:55vh;overflow:auto;overflow-wrap:anywhere"></div></section>
+<div class="ox-layout"><nav class="ox-rail" id="oxsRail" hidden></nav><div class="ox-sections">
+<section class="ox-card ox-section ox-research" data-section="research" id="oxResearch" hidden><div class="ox-cardhead"><h3>Ouflex-tutkimuskeskus</h3><button id="oxResearchClose">Sulje tutkimuskeskus</button></div><iframe id="oxResearchFrame" title="Ouflex-tutkimuskeskus" src="/tutkimus.html"></iframe></section>
+<div class="ox-card ox-section" data-section="process" id="oxsMenuCard" hidden>
+<div style="display:flex;align-items:center"><div class="ox-crumbs" id="oxsCrumbs"></div>
+<button id="oxsRefresh" style="margin-left:auto">Päivitä arvot</button></div>
+<p class="ox-guide">Selaa säätimen valikoita. Avaa rivi lukeaksesi arvon tai muuttaaksesi asetusta.</p><div id="oxsRows"></div></div>
+<div class="ox-card ox-section" data-section="home" id="oxsHomeCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Aloitusnäytön nimet</h3>
+<button id="oxsHomeLoad" style="margin-left:auto">Lataa</button></div>
+<p class="ox-guide">Lataa näytön otsikot, muokkaa haluttua nimeä ja tallenna se säätimeen. Vie varmuuskopio ennen erämuutoksia.</p><p class="ox-hint">Muokkaa nimiä luonnoksena. Vain ”Tallenna laitteelle” kirjoittaa yhden rivin säätimeen. Takaisinluku ei vahvista päivittymistä paneelilla.</p>
+<div class="rs-line"><input type="search" id="titleSearch" placeholder="Hae nimeä tai riviä" aria-label="Hae nimiä"><button id="titleBackup">Vie luetut nimet</button><label>Tuo nimet luonnokseksi <input type="file" id="titleImport" accept=".json"></label></div>
+<div id="oxsHome"></div></div>
+<div class="ox-card ox-section" data-section="params" id="oxsAllCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Kaikki parametrit</h3>
+<input id="oxsAllSearch" class="ox-search" placeholder="Hae nimellä, arvolla tai polulla…">
+<button id="oxsAllLoad" style="margin-left:auto">Lataa kaikki</button></div>
+<p class="ox-guide">Hae kaikkia asetuksia nimellä tai tunnuksella. Avaa asetus muokataksesi sitä. Varmista laitteen sallimat arvot.</p><p id="oxsAllInfo" class="ox-hint">Lataa kytketyn laitteen asetukset. Haku toimii myös objekti- ja ominaisuustunnuksilla.</p>
+<div id="oxsAll"></div></div>
+<div class="ox-card ox-section" data-section="meas" id="oxsMeasCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Kaikki mittaukset</h3>
+<input id="oxsMeasSearch" class="ox-search" placeholder="Hae mittausta…">
+<button id="oxsMeasLoad" style="margin-left:auto">Lataa mittaukset</button></div>
+<p class="ox-guide">Lataa ja hae anturien sekä laskennan nykyarvoja. Mittaussivu on vain lukemista varten.</p><p id="oxsMeasInfo" class="ox-hint">Kaikki laitteen elävät mittausarvot (≈130 kpl).</p>
+<div id="oxsMeasList"></div></div>
+<div class="ox-card ox-section" data-section="logs" id="oxsLogCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Laitteen lokit</h3>
+<button id="oxsLogLoad" style="margin-left:auto">Lataa lokit</button></div>
+<p class="ox-guide">Lataa säätimeltä saatavilla olevat hälytys- ja tapahtumalokit. Avaa loki tarkastelua varten.</p><p id="oxsLogInfo" class="ox-hint">Hälytyshistoria, tapahtumat ja virhelokit suoraan säätimeltä.</p>
+<div id="oxsLogList"></div>
+<pre id="oxsLogView" class="ox-logview" hidden></pre></div>
+<style>
+.oxm-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.oxm-bar input,.oxm-bar select,.oxm-bar button{width:auto!important;margin:0!important}
+.oxm-bar input.oxm-num{width:74px!important}
+.oxm-table{width:100%;border-collapse:collapse;font-size:13px}
+.oxm-table th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}
+.oxm-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.oxm-table td.oxm-v{color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oxm-table input{width:90px!important;margin:0!important;padding:4px 7px!important;font-size:13px!important}
+.oxm-table button{width:auto!important;margin:0 0 0 4px!important;padding:4px 10px!important;font-size:12px!important}
+.oxm-chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;margin:2px}
+.oxm-chip button{border:0!important;background:none!important;color:var(--muted)!important;padding:0!important;width:auto!important;margin:0!important;cursor:pointer}
+.oxm-sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.oxm-kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:13px}
+.oxm-kv dt{color:var(--muted)}
+.oxm-pre{max-height:240px;overflow:auto;font-size:12px;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.oxm-err{color:var(--red)}.oxm-ok{color:#1a7f37}
+#oxmChart{width:100%;height:280px;display:block;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+</style>
+<div class="ox-card ox-section" data-section="project" id="oxsProjectCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Projekti · Ouflex Tool Macille</h3></div>
+<p class="ox-guide">Säätimeen tallennettu Ouflex Tool -projekti (<code>/root/tool_data.zip</code> → device.dev), luettuna Macilla ilman Windowsia. Projekti haetaan vain lukemalla. Salasanat ja tunnukset jätetään pois. Näet sovellukset, lohkokaaviot ja kytkennät, I/O:n, näytön valikkopuun ja aikaohjelmat, ja voit lukea objektien arvot säätimestä samaan näkymään.</p>
+<div class="oxm-bar"><button id="oxpFetch">Hae projekti säätimestä</button><button id="oxpOpen">Avaa viimeksi haettu</button>
+<select id="oxpView" aria-label="Näkymä"><option value="apps">Sovellukset ja lohkot</option><option value="io">Fyysinen I/O</option><option value="menus">Näytön valikot</option><option value="sched">Aikaohjelmat</option><option value="find">Haku kaikista objekteista</option></select>
+<select id="oxpLang" aria-label="Kieli"><option>fi-FI</option><option>en-GB</option><option>sv-SE</option></select>
+<button id="oxpLive">Lue arvot säätimestä</button><button id="oxpJson">Vie JSON</button></div>
+<p id="oxpInfo" class="ox-hint" role="status">Hae projekti säätimestä.</p>
+<div class="oxp-grid"><div id="oxpTree" class="oxp-tree"></div><div id="oxpMain" class="oxp-main"></div></div>
+</div>
+<div class="ox-card ox-section" data-section="modbus" id="oxsModbusCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Modbus TCP · säätimen oma kartta</h3></div>
+<p class="ox-guide">Säätimen Modbus-palvelin (portti 502, yksikkö 9). Rivit tulevat säätimen omasta tiedostosta mbs_tcp.txt: rekisteri, objekti, skaalaus ja kirjoitusoikeus. Samalla kartalla Home Assistant tai muu automaatio voi lukea säädintä ilman RPC:tä.</p>
+<div class="oxm-bar"><label>Portti <input id="oxmPort" class="oxm-num" value="502"></label><label>Yksikkö <input id="oxmUnit" class="oxm-num" value="9"></label>
+<button id="oxmLoad">Lue kartta ja arvot</button><button id="oxmSched">Lue myös aikaohjelmat (~20 s)</button>
+<button id="oxmHa">Vie Home Assistant YAML</button><button id="oxmCsv">Vie CSV</button></div>
+<div class="oxm-bar"><select id="oxmGroup" aria-label="Ryhmä"><option value="">Kaikki ryhmät</option></select>
+<input id="oxmSearch" class="ox-search" placeholder="Hae nimellä, rekisterillä tai objektilla" aria-label="Haku">
+<label><input type="checkbox" id="oxmOnlyRw"> Vain kirjoitettavat</label></div>
+<p id="oxmInfo" class="ox-hint" role="status">Lue kartta säätimeltä.</p>
+<div class="tablewrap" style="max-height:60vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Ryhmä</th><th>Nimi</th><th>Rek.</th><th>Arvo</th><th>Muuta</th></tr></thead><tbody id="oxmRows"></tbody></table></div>
+<p class="ox-hint">Kirjoitus käyttää FC16:ta vain riveille, jotka säätimen kartta merkitsee kirjoitettaviksi. Ennen kirjoitusta arvo luetaan, sen jälkeen se luetaan takaisin Modbusilla ja RPC:llä. Muutos näkyy Kirjoitukset-osiossa, josta sen voi palauttaa. Hälytystilan bittien merkitys on päätelty testilaitteelta.</p>
+</div>
+<div class="ox-card ox-section" data-section="live" id="oxsLiveCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Seuranta</h3></div>
+<p class="ox-guide">Valitse enintään 8 pistettä ja seuraa niiden arvoja reaaliajassa. Tiedot pysyvät vain tässä ikkunassa; vie ne CSV-tiedostona.</p>
+<div class="oxm-bar"><input id="oxmLiveSearch" class="ox-search" list="oxmLiveList" placeholder="Hae pistettä (esim. UI 3, Menovesi, SupplyWaterSet)" aria-label="Lisää piste"><datalist id="oxmLiveList"></datalist><button id="oxmLiveAdd">Lisää</button></div>
+<div id="oxmLiveChips"></div>
+<div class="oxm-bar"><label>Väli <select id="oxmLiveEvery"><option value="2">2 s</option><option value="5" selected>5 s</option><option value="15">15 s</option><option value="60">60 s</option></select></label>
+<button id="oxmLiveStart">Aloita</button><button id="oxmLiveStop">Pysäytä</button><button id="oxmLiveCsv">Vie CSV</button><button id="oxmLiveClear">Tyhjennä</button><span id="oxmLiveInfo" class="ox-hint"></span></div>
+<canvas id="oxmChart" width="1200" height="280"></canvas>
+</div>
+<div class="ox-card ox-section" data-section="device" id="oxsDeviceCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Laite</h3><button id="oxmInfoLoad" style="margin-left:auto">Päivitä</button></div>
+<dl class="oxm-kv" id="oxmKv"></dl>
+<details class="ox-guide" id="ekLogoBox"><summary>Integroidun näytön käynnistyskuva (UI 2.3.2)</summary>
+<p>Valmistajan menetelmä (Ouflex Tool, Päivitä UI): säädin pysäytetään, näyttö viedään ohjelmointitilaan painamalla <b>OK</b> ja <b>ESC</b> muutaman sekunnin ajan, ja UI-paketti siirretään näytölle. Siirto kestää noin 2 minuuttia, ja näyttö vilkkuu sen ajan. Säätö on pysähdyksissä koko vaiheen ajan. Muutos koskee vain käynnistyskuvaa. Sovellusta, I/O-asetuksia ja parametreja ei muuteta.</p>
+<div class="oxm-bar"><button id="ekEdit">Piirrä tai muokkaa kuvaa…</button><label>tai valmis kuva (BMP 240 × 64, 4 bit) <input id="ekBmp" type="file" accept=".bmp"></label><label>Valmisteltu paketti (BIN, valinnainen) <input id="ekBin" type="file" accept=".bin"></label></div>
+<div class="oxm-bar"><figure style="margin:0"><figcaption class="ox-hint">Valmistajan alkuperäinen (UI 2.3.2)</figcaption><img id="ekOrig" width="240" height="64" style="width:480px;height:128px;image-rendering:pixelated;border:1px solid var(--line)" alt="Alkuperäinen käynnistyskuva" hidden></figure>
+<figure style="margin:0"><figcaption class="ox-hint">Uusi</figcaption><img id="ekPreview" width="240" height="64" style="width:480px;height:128px;image-rendering:pixelated;border:1px solid var(--line)" alt="Uuden käynnistyskuvan esikatselu" hidden></figure></div>
+<div class="oxm-bar"><button id="ekCheck">Tarkista yhteensopivuus</button><button id="ekPrepare" disabled>Varmuuskopioi ja valmistele</button><button id="ekRestorePrep">Valmistele alkuperäisen palautus</button></div>
+<div class="oxm-bar"><button id="ekStart">Käynnistä säädin (palautus keskeytyksestä)</button><button id="ekJournal">Näytä loki</button></div>
+<pre id="ekLogoStatus" class="oxm-pre" role="status"></pre>
+</details>
+
+<div class="oxm-bar"><button id="oxmClock">Aseta säätimen kello Macin ajasta</button><span id="oxmClockMsg" class="ox-hint"></span></div>
+<h4>Aktiiviset hälytykset</h4><div id="oxmAlarms" class="ox-hint">—</div>
+<h4>Käynnistysloki (vahtikoira)</h4><pre id="oxmWd" class="oxm-pre"></pre>
+<h4>Tilannekuvat</h4>
+<p class="ox-guide">Tilannekuva tallentaa kaikki Modbus-arvot ja valikkoasetukset tälle Macille. Vertaa kahta kuvaa tai kuvaa nykytilaan nähdäksesi, mikä muuttui.</p>
+<div class="oxm-bar"><input id="oxmSnapNote" placeholder="Muistiinpano (valinnainen)" style="min-width:240px"><button id="oxmSnap">Ota tilannekuva</button></div>
+<div class="tablewrap"><table class="oxm-table"><thead><tr><th>Aika</th><th>Muistiinpano</th><th>Arvoja</th><th>Vertaa</th></tr></thead><tbody id="oxmSnaps"></tbody></table></div>
+<p id="oxmDiffInfo" class="ox-hint" role="status"></p>
+<div class="tablewrap" style="max-height:45vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Ryhmä</th><th>Nimi</th><th>Ennen</th><th>Jälkeen</th></tr></thead><tbody id="oxmDiff"></tbody></table></div>
+</div>
+<div class="ox-card ox-section" data-section="changes" id="oxsChangesCard" hidden><h3 style="margin-top:0">Viimeisimmät muutokset</h3>
+<p class="ox-guide">Tarkista, vastaavatko aiemmat muutokset säätimen nykyisiä arvoja.</p><button id="oxRecheck">Tarkista laitteelta</button>
+<p class="ox-hint">Vertaa enintään 20 kohteen viimeisintä onnistunutta kirjoitusta säätimen nykyarvoon. Otsikot tarkistetaan myös valikkotiedostosta. Paneelissa näkyvää tekstiä ei saada luettua tätä kautta.</p>
+<div id="oxChecked" role="status"></div><div id="oxsChanges"></div></div>
+<details class="ox-card ox-section" data-section="system" id="oxsSystemCard" hidden><summary>Asiantuntijatila (tiedostot, raaka-RPC, varmuuskopio)</summary>
+<p class="ox-guide">Tekninen näkymä tiedostoille, varmuuskopioille ja yksittäisille ominaisuuksille. Käytä vain, kun tiedät objektin ja ominaisuuden merkityksen.</p><section><div class="workspace-bar"><h3>Ouflex · ONC RPC</h3><span class="muted">Legacy Ouflex 2.3.x · portmapper 111</span></div>
+<div class="scada-toolbar"><label>Ouflexin IP<input id="oxHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
+<button id="oxDiscover">Etsi palvelut</button><button id="oxBackup">Varmuuskopioi sovellus</button>
+<label><input type="checkbox" id="oxAuth"> Testilaite: salli kirjoitukset</label></div>
+<p id="oxStatus" role="status" class="muted">Ei yhteyttä</p></section>
+<div class="split"><section><h3>Tiedostoselain</h3>
+<div class="scada-toolbar"><label>Polku<input id="oxPath" value="/root/Device/objects"></label><button id="oxLs">Listaa</button><button id="oxUp">Ylös</button></div>
+<div class="tablewrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Nimi</th><th>Tyyppi</th></tr></thead><tbody id="oxFiles"></tbody></table></div></section>
+<section><h3>Tiedoston sisältö</h3><p id="oxFileInfo" class="muted">Valitse tiedosto</p>
+<pre id="oxFileText" style="max-height:360px;overflow:auto;font-size:12px;white-space:pre-wrap"></pre></section></div>
+<section><h3>Ominaisuudet</h3>
+<div class="scada-toolbar"><label>Objekti<input id="oxObj" value="851968"></label><label>Ominaisuudet<input id="oxProps" value="77 28 31 85 665"></label>
+<label>Indeksi<input id="oxIndex" placeholder="tyhjä = koko arvo"></label><button id="oxRead">Lue</button></div>
+<div class="scada-toolbar"><label>Ominaisuusalue alkaen<input id="oxRangeStart" value="0" inputmode="numeric"></label><label>päättyen<input id="oxRangeEnd" value="31" inputmode="numeric"></label><button id="oxReadRange">Lue alue</button><span class="muted">Enintään 64 ominaisuutta kerralla; rakenteisista tyypeistä näytetään raakamuotoinen XDR.</span></div>
+<div class="tablewrap"><table><thead><tr><th>Ominaisuus</th><th>Tyyppi</th><th>Arvo</th><th></th></tr></thead><tbody id="oxValues"></tbody></table></div></section>
+<section><h3>Edistynyt ominaisuuseditori</h3>
+<div class="scada-toolbar"><label>Objekti<input id="oxWObj"></label><label>Ominaisuus<input id="oxWProp"></label>
+<label>Tyyppi<select id="oxWType"><option value="bool">bool (1)</option><option value="u8">u8 (2)</option><option value="s8">s8 (5)</option><option value="s16">s16 (6)</option><option value="double">double (9)</option><option value="text">text (10)</option><option value="enum">enum (29)</option><option value="u32">u32 (4)</option><option value="u16">u16 (3)</option><option value="s32">s32 (7)</option><option value="float">float (8)</option></select></label>
+<label>Indeksi<input id="oxWIndex" placeholder="tyhjä = koko arvo"></label><label>Arvo<input id="oxWValue"></label><button id="oxWrite">Kirjoita</button></div>
+<p class="muted">Luku tunnistaa tyypin automaattisesti ja täyttää editorin. Kirjoitus sallii vain laitteen tyypin kanssa täsmäävän skalaariarvon, tallentaa ennen-kuvan, varmistaa takaisinluvun ja tarkistaa objektitiedoston eheyden. Tekstissä NUL ja ohjausmerkit estetään. Rakenne- ja ohjelmalohkoarvot voi tarkastella raakamuodossa; niitä ei kirjoiteta arvaamalla.</p>
+<p id="oxWriteResult" role="status"></p></section>
+<section><h3>Valikkoeditori · aloitusnäytön otsikko</h3>
+<div class="scada-toolbar"><label>Valikko-objekti<input id="oxMenuObj" value="122486853"></label><button id="oxMenu">Lataa valikko</button></div>
+<div class="tablewrap"><table><thead><tr><th>RPC-indeksi</th><th>Otsikko</th><th>Viittaus</th><th></th></tr></thead><tbody id="oxMenuRows"></tbody></table></div>
+<p class="muted">Rivi 1 on aloitusnäytön yhteenvedon otsikko. LB=13-kentän merkitystä ei ole varmistettu.</p></section>
+<section><div class="workspace-bar"><h3>Muutosloki ja palautus</h3><button id="oxChanges">Päivitä</button></div>
+<div class="tablewrap"><table><thead><tr><th>Aika</th><th>Objekti / ominaisuus</th><th>Ennen</th><th>Jälkeen</th><th>Tulos</th><th>Tiedosto</th><th></th></tr></thead><tbody id="oxLog"></tbody></table></div></section>
+</details>
+</div></div>
+</div>
+
+<div data-workspace="settings" hidden><div id="connectionMount"></div><section><h3>AI-mallipalvelu</h3>
+<div class="scada-toolbar"><label>Palvelu<select id="aiProvider"><option value="ollama">Ollama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="compatible">OpenAI-yhteensopiva</option></select></label>
+<label>Malli<input id="aiModel" placeholder="Mallin tunniste"></label><label>Yhteensopivan palvelun URL<input id="aiEndpoint" type="url"></label>
+<label>API-avain<input id="aiKey" type="password" autocomplete="off"></label><button id="saveAI">Tallenna asetukset</button></div><p id="aiSettingsStatus" role="status"></p></section></div>
+</div></div>
+<script>
+const token='__TOKEN__', $=id=>document.getElementById(id);let state={},pending=null, busy=false;const fmt=(v,u='')=>v===null||v===undefined?'—':Number(v).toLocaleString('fi-FI',{maximumFractionDigits:2})+(u?' '+u:'');const val=id=>$(id).value;const num=id=>{if(val(id).trim()==='')throw Error('Täytä '+id);return Number(val(id))};const show=(id,b)=>$(id).classList.toggle('hidden',!b);function clearPlan(){if(typeof window.resetParameterPlan==='function')window.resetParameterPlan()}async function api(path,body){let opt={headers:{'X-OpenHVAC-Token':token}};if(body!==undefined){opt.method='POST';opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch(path,opt), d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}async function action(fn){if(busy)return;busy=true;try{await fn()}catch(e){$('msg').textContent=e.message}finally{busy=false}}function mode(){let m=val('mode');const mango=m==='mango', transport=val('mangoTransport'), mirror=mango&&transport==='mirror';const network=['tcp','thermia','nibe_tcp','waveshare'].includes(m)||(mango&&transport==='modbus');
+show('mangoConnection',mango);show('mangoHA',transport==='ha');show('mangoTCP',transport==='modbus');show('mangoMirror',mirror);show('intervalLabel',!mirror);show('interval',!mirror);
+show('nibeModelBox',m==='nibe_tcp');show('network',network);show('tcpcheck',network);show('checkconnection',!network&&!mango);show('waveRead',m==='waveshare');$('connect').textContent=m==='waveshare'?'Aloita passiivinen kuuntelu':'Yhdistä / aloita';show('serialbox',m==='nibe'||m==='rtu'||m==='ouman');['rtuopts','rtuunitlabel','rtuunit'].forEach(id=>show(id,m==='rtu'));show('rawopts',['tcp','rtu','waveshare'].includes(m));clearPlan()}$('mode').onchange=()=>{mode()};mode();$('connect').onclick=()=>action(async()=>{clearPlan();const m=val('mode');if(m!=='demo'&&!$('authorized').checked)throw Error('Vahvista käyttöoikeus');const d=settings();if(m==='mango'&&d.transport==='ha')d.ha_token=val('haToken');$('msg').textContent=(await api('/api/connect',d)).message;if(d.ha_token)$('haToken').value=''});$('disconnect').onclick=()=>action(async()=>{clearPlan();$('msg').textContent=(await api('/api/disconnect',{})).message});async function download(path,name){let r=await fetch(path,{headers:{'X-OpenHVAC-Token':token}});if(!r.ok)throw Error('Vienti epäonnistui');let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}$('export').onclick=()=>action(()=>download('/api/export','openhvac-session.csv'));$('audit').onclick=()=>action(()=>download('/api/audit','openhvac-write-audit.jsonl'));
+$('waveRead').onclick=()=>action(async()=>{
+    if(val('mode')!=='waveshare')return;
+    $('msg').textContent=(await api('/api/waveshare/read',settings())).message;
+});
+$('waveCSV').onclick=()=>action(()=>download('/api/waveshare.csv','openhvac-waveshare.csv'));
+$('waveJSON').onclick=()=>action(()=>download('/api/waveshare.json','openhvac-waveshare.json'));
+
+function renderWaveshare(s) {
+    const wave=s.waveshare;
+    show('wavePanel',!!wave&&!mangoVisible(s));
+    show('processContent',!wave&&!mangoVisible(s));
+    show('waveExports',!!wave);
+    show('export',!wave);
+    $('waveRead').disabled=!!s.connected;
+    if(!wave)return;
+    const labels={connecting:'Yhdistetään',connected:'TCP yhdistetty',idle:'TCP yhdistetty · odotetaan kehyksiä',
+        traffic_resumed:'TCP yhdistetty · kehyksiä vastaanotettu',reconnecting:'Uusi yhteysyritys',
+        read:'Kertaluku vastaanotettu',complete:'Kertaluku valmis · TCP suljettu',error:wave.code||'Virhe',stopped:'Pysäytetty'};
+    const status=labels[wave.status]||wave.status;
+    $('status').textContent=status.toUpperCase();
+    $('waveStatus').textContent=[status,wave.peer,wave.stage,wave.status!=='error'?wave.code:'',wave.delay?wave.delay+' s kuluttua':'',wave.message,
+        wave.last_frame?'Viimeisin kehys '+new Date(wave.last_frame*1000).toLocaleTimeString('fi-FI'):''].filter(Boolean).join(' · ');
+    $('identity').textContent='Waveshare / USR-IOT · Research';
+    $('waveRegistersMessage').textContent=s.rows.length
+        ?'Laitteelta vastaanotetut raaka-arvot, jotka täsmäsivät kertalukupyyntöön. Rekisterikartan tulkinta on avoin.'
+        :'Ei osoitteeseen yhdistettyjä arvoja. Passiivisen kehyksen arvon alkuperä on tuntematon.';
+    function makeRow(cells) {
+        const tr=document.createElement('tr');
+        tr.append(...cells.map(value=>text('td',value??'—')));
+        return tr;
+    }
+    $('waveRegisters').replaceChildren(...s.rows.map(r=>makeRow([r.key,r.value,'Laitteen vastaus · pyyntöön täsmännyt'])));
+    const matches={unpaired:'Tuntematon · pariton',foreign:'Tuntematon · vieras',request:'Oma pyyntö',matched_header:'Otsake täsmäsi'};
+    $('waveFrames').replaceChildren(...[...wave.frames].reverse().map(f=>makeRow([
+        new Date(f.time*1000).toLocaleTimeString('fi-FI'),f.connection,f.direction?.toUpperCase(),f.tid,f.unit,
+        f.fc==null?null:'0x'+f.fc.toString(16).padStart(2,'0'),matches[f.match]||'Tuntematon · virheellinen kehys',f.raw])));
+}
+function text(el,txt,cls){let n=document.createElement(el);n.textContent=txt;if(cls)n.className=cls;return n}function regs(){let filter=val('filter').toLowerCase();$('regs').replaceChildren(...(state.rows||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(filter)).map(r=>{let tr=document.createElement('tr');[r.label,fmt(r.value,r.unit),r.address,r.raw??'—',r.quality].forEach(v=>tr.append(text('td',v)));return tr}))}$('filter').oninput=regs;function chart(select='trend', plot='chart', info='chartinfo'){let key=val(select), p=(state.history||[]).map(h=>[h.time,typeof h.values[key]==='boolean'?Number(h.values[key]):h.values[key]]), good=p.filter(v=>Number.isFinite(v[1])),svg=$(plot);svg.replaceChildren();if(!good.length){$(info).textContent='Ei näytteitä';return}const ns='http://www.w3.org/2000/svg', add=(tag,attrs,t)=>{let n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(t!==undefined)n.textContent=t;svg.append(n);return n};let min=Math.min(...good.map(x=>x[1])),max=Math.max(...good.map(x=>x[1])),lo=min===max?min-1:min,hi=min===max?max+1:max,t0=p[0][0],t1=p.at(-1)[0];const X=t=>65+(t-t0)/(t1-t0||1)*810,Y=v=>160-(v-lo)/(hi-lo)*140;for(let i=0;i<5;i++){let y=20+i*35;add('line',{x1:65,x2:875,y1:y,y2:y,stroke:'#26374a'});add('text',{x:55,y:y+4,'text-anchor':'end',fill:'#9cacc1','font-size':11},fmt(hi-(hi-lo)*i/4))}let path='',move=true;let previousTime=null;for(let [t,v] of p){if(!Number.isFinite(v)){move=true;continue}if(select==='mangoTrend'&&previousTime!==null&&t-previousTime>7.5)move=true;previousTime=t;path+=(move?'M':'L')+X(t)+' '+Y(v)+' ';move=false}add('path',{d:path,stroke:'#59d9d4','stroke-width':2.5,fill:'none'});if(select==='mangoTrend'){for(const t of new Set([t0,t1]))add('text',{x:X(t),y:181,'text-anchor':t===t0?'start':'end',fill:'#9cacc1','font-size':11},new Date(t*1000).toLocaleTimeString('fi-FI'))}let last=good.at(-1);add('circle',{cx:X(last[0]),cy:Y(last[1]),r:4,fill:'#59d9d4'});$(info).textContent=good.length+' näytettä · min '+fmt(min)+' · max '+fmt(max)+' · viimeisin '+fmt(last[1])} $('trend').onchange=()=>chart();
+function settings() {
+    const m=val('mode');
+    return {mode:m,...(m==='nibe_tcp'?{model:val('nibeModel')}:{}),...(m==='mango'?{transport:val('mangoTransport'),ha_url:val('haURL'),grid_power_entity:val('gridPower'),liquid_temperature_entity:val('liquidTemp'),mirror_url:val('mirrorURL')}:{}),host:val('host'),port:num('port'),unit:m==='rtu'?num('rtuunit'):num('unit'),serial:val('serial'),baud:num('baud'),parity:val('parity'),stopbits:num('stopbits'),interval:num('interval'),fc:num('fc'),address:num('address'),count:num('count'),authorized:$('authorized').checked};
+}
+function resetAuthorization() {
+    $('authorized').checked=false;
+    clearPlan();
+}
+const profileFields=['mode','host','port','serial','baud','parity','stopbits','interval','fc','address','count'];
+for(const field of [...profileFields,'unit','rtuunit'])
+    $(field).addEventListener('change',resetAuthorization);
+let savedProfiles=[];
+function updateProfiles(data, selected=val('profiles')) {
+    savedProfiles=data.profiles;
+    $('profiles').replaceChildren(new Option('Valitse profiili',''),
+        ...savedProfiles.map(p=>new Option(p.name,p.name)));
+    $('profiles').value=savedProfiles.some(p=>p.name===selected)?selected:'';
+}
+$('saveprofile').onclick=()=>action(async()=>{
+    const name=val('profilename').trim();
+    if(savedProfiles.some(p=>p.name===name) && !window.confirm('Korvataanko profiili '+name+'?'))return;
+    updateProfiles(await api('/api/profiles/save',{name,config:settings()}),name);
+    $('msg').textContent='Profiili tallennettu.';
+});
+$('loadprofile').onclick=()=>action(()=>{
+    const p=savedProfiles.find(p=>p.name===val('profiles'));
+    if(!p)throw Error('Valitse profiili');
+    for(const field of profileFields)$(field).value=p.config[field];
+    $(p.config.mode==='rtu'?'rtuunit':'unit').value=p.config.unit;
+    if(p.config.mode==='nibe_tcp')$('nibeModel').value=p.config.model;
+    if(p.config.mode==='mango'){
+        $('mangoTransport').value=p.config.transport||'ha';
+        if(p.config.ha_url)$('haURL').value=p.config.ha_url;
+        $('gridPower').value=p.config.grid_power_entity||'';
+        $('liquidTemp').value=p.config.liquid_temperature_entity||'';
+        if(p.config.mirror_url)$('mirrorURL').value=p.config.mirror_url;
+        $('haToken').value='';
+    }
+    $('profilename').value=p.name;
+    mode();
+    resetAuthorization();
+    $('msg').textContent='Profiili ladattu.';
+});
+$('deleteprofile').onclick=()=>action(async()=>{
+    const name=val('profiles');
+    if(!name)throw Error('Valitse profiili');
+    if(!window.confirm('Poistetaanko profiili '+name+'?'))return;
+    updateProfiles(await api('/api/profiles/delete',{name}));
+    if(val('profilename')===name)$('profilename').value='';
+    $('msg').textContent='Profiili poistettu.';
+});
+$('tcpcheck').onclick=()=>action(async()=>{
+    const d=await api('/api/tcp-check',{host:val('host'),port:num('port'),authorized:$('authorized').checked});
+    $('msg').textContent=[d.stage,d.code,d.message].filter(Boolean).join(' · ');
+});
+$('checkconnection').onclick=()=>action(async()=>{
+    const d=await api('/api/connection-check',settings());
+    $('msg').textContent=[d.stage,d.code,d.message].filter(Boolean).join(' · ');
+});
+function inventoryRow(label, choose) {
+    const item=document.createElement('li'), button=text('button',label);
+    button.onclick=choose;
+    item.append(button);
+    return item;
+}
+$('findlan').onclick=()=>action(async()=>{
+    const d=await api('/api/lan');
+    $('lanresults').replaceChildren(...d.devices.map(p=>inventoryRow(
+        p.host+' · '+p.interface+' · '+p.mac,()=>{
+            if(!['tcp','thermia','waveshare'].includes(val('mode')))$('mode').value='tcp';
+            $('host').value=p.host;
+            mode();
+            resetAuthorization();
+            $('msg').textContent='Osoite valittu. Vahvista käyttöoikeus ennen yhteystestiä.';
+        })));
+    $('msg').textContent=d.devices.length+' verkkonaapuria ARP-välimuistissa.';
+});
+$('refreshports').onclick=()=>action(async()=>{
+    const d=await api('/api/ports');
+    const label=p=>[p.kind==='emmy'?'NIBE EMMY COM · Research':p.product||p.description,p.vid_pid,p.device].filter(Boolean).join(' · ');
+    $('ports').replaceChildren(...d.ports.map(p=>{const o=new Option(p.device,p.device);o.label=label(p);return o}));
+    $('usbresults').replaceChildren(...d.ports.map(p=>inventoryRow(label(p),()=>{
+        $('serial').value=p.device;
+        resetAuthorization();
+        $('msg').textContent='Portti valittu. Vahvista käyttöoikeus ennen yhteystestiä.';
+    })));
+    $('msg').textContent=d.message||d.ports.length+' sarjaporttia löydetty.';
+});
+api('/api/profiles').then(data=>updateProfiles(data)).catch(e=>$('msg').textContent=e.message);
+function render(s){if(state.session!==s.session)clearPlan();state=s;let r=s.rows||[], m=Object.fromEntries(r.map(x=>[x.key,x]));let keys=s.mode==='nibe'?['outdoor','supply','return','target_supply','brine_in','brine_out','degree_minutes','curve']:['rpm','discharge','supply','dhw','brine_in','brine_out','superheat','subcool'];if(['tcp','rtu','ouman'].includes(s.mode))keys=r.slice(0,8).map(x=>x.key);$('metrics').replaceChildren(...keys.map(k=>{let x=m[k],n=text('div','','metric');n.append(text('small',x?.label||({rpm:'Kompressori',discharge:'Kuumakaasu',supply:'Menovesi',dhw:'Käyttövesi',brine_in:'Keruu sisään',brine_out:'Keruu ulos',superheat:'Tulistus',subcool:'Alijäähtyminen'}[k]||k)),text('div',fmt(x?.value,x?.unit),'value'),text('small',x?.quality||'Ei arvoa'));return n}));let age=s.time?(Date.now()/1000-s.time):0;$('status').textContent=({live:s.mode==='demo'?'SIMULAATIO':'LIVE / KOKEELLINEN',snapshot:'USB MITTAUSOTOS',connecting:'YHDISTETÄÄN',error:s.code||'Virhe',stopped:'PYSÄYTETTY'})[s.status]||'EI YHTEYTTÄ';$('source').textContent=s.mode==='demo'?'Synteettiset arvot':s.mode==='nibe'?'USB-otos · Research':s.status==='live'?(s.mode==='thermia'?'Verified · dokumentoitu rekisterikartta, tulkinta varmistettava':'Modbus · laitteen raaka-arvot'):'Ei live-dataa';$('identity').textContent=s.identity||s.error||'Ei laitetta';$('stamp').textContent=s.time?'Otos '+new Date(s.time*1000).toLocaleTimeString('fi-FI')+' · '+Math.round(age)+' s sitten':'Ei näytettä';for(let k of ['rpm','evap','bubble','eev','low_pressure','high_pressure'])$('s_'+k).textContent=(k==='eev'?'EEV ':'')+fmt(m[k]?.value,m[k]?.unit);$('flow').setAttribute('opacity',m.rpm?.value>0?'1':'0');let findings=s.findings||[];$('findings').replaceChildren(...(findings.length?findings:[{level:'info',text:s.error||'Ei mittauksia'}]).map(f=>text('div',f.text,'notice '+f.level)));$('derived').replaceChildren(...Object.entries(s.derived||{}).map(([k,v])=>text('div',k+': '+fmt(v,'K'),'notice')));let k=val('trend');$('trend').replaceChildren(...r.filter(x=>!x.key.startsWith('alarm_')).map(x=>{let o=text('option',x.label);o.value=x.key;return o}));if([...$('trend').options].some(o=>o.value===k))$('trend').value=k;regs();chart();$('connect').disabled=!!s.connected;if(s.write_blocked||s.status==='error'||s.status==='stopped')clearPlan();renderWaveshare(s);renderMango(s)}
+let mangoProfile={rows:[],notes:[]};
+function mangoVisible(s) {
+    return (s.connected?s.mode:val('mode'))==='mango';
+}
+function mangoValue(row) {
+    if(row?.value===null||row?.value===undefined)return '—';
+    if(row.data_type==='bool')return row.value?'Aktiivinen':'Pois';
+    return row.value.toLocaleString('fi-FI',{maximumFractionDigits:Math.max(3,row.precision||0)})+
+        (row.unit?' '+row.unit:'');
+}
+function mangoTable(id, rows) {
+    $(id).replaceChildren(...rows.map(fields=>{
+        const row=document.createElement('tr');
+        row.append(...fields.map(value=>text('td',value)));
+        return row;
+    }));
+}
+const mangoQuality={fresh:'Tuore', unchanged:'Muuttumaton', stale:'Vanhentunut', invalid:'Virheellinen'};
+function mangoRegisters() {
+    const filter=val('mangoFilter').trim().toLowerCase();
+    const rows=state.mode==='mango' && state.rows?.length ? state.rows : mangoProfile.rows;
+    mangoTable('mangoRegs',rows.filter(r=>[r.label,r.key,r.address,r.entity_id].join(' ').toLowerCase().includes(filter))
+        .map(r=>[r.label,mangoValue(r),r.address,r.data_type+' × '+r.scale,r.raw==null?(r.sentinel==null?'—':'≈ 0x'+r.sentinel.toString(16).toUpperCase()):r.raw+' / 0x'+r.raw.toString(16).toUpperCase().padStart(4,'0'),
+            r.updated?new Date(r.updated).toLocaleString('fi-FI'):'—',
+            mangoQuality[r.quality] ? mangoQuality[r.quality]+' · '+r.reason : 'Varmentamaton',
+            r.source_quality??'—',r.observed==null?'—':r.observed+(r.observed_unit?' '+r.observed_unit:'')]));
+}
+function renderMango(s) {
+    const visible=mangoVisible(s);
+    show('mangoPanel',visible);
+    if(!visible)return;
+    const rows=s.mode==='mango' && s.rows?.length ? s.rows : mangoProfile.rows;
+    const byId=new Map(rows.map(row=>[row.key,row]));
+    const transport=s.mode==='mango'?s.transport:val('mangoTransport');
+    const mirror=transport==='mirror';
+    const derived=s.mode==='mango' ? s.mango_diagnostics||[] : [];
+    derived.forEach(row=>byId.set(row.key,row));
+    const putCards=(id,keys)=>$(id).replaceChildren(...keys.map(k=>byId.get(k)).filter(Boolean).map(r=>{
+        const card=text('div','','metric');
+        card.append(text('small',r.label),text('div',mangoValue(r),'value'));
+        if(r.reason)card.append(text('small',mangoQuality[r.quality]||r.reason));
+        return card;
+    }));
+    $('mangoSource').textContent={mirror:'Modbus Mirror HTTP · HAOS',ha:'Home Assistant WebSocket',
+        modbus:'Modbus TCP · FC04 / FC02'}[transport]||'';
+    const counts=Object.entries(mangoQuality).map(([key,label])=>label+' '+rows.filter(r=>r.quality===key).length);
+    const available=rows.filter(r=>r.value!==null).length;
+    const sampled=mirror ? s.snapshot_timestamp : s.time ? new Date(s.time*1000) : null;
+    $('mangoStatus').textContent=(s.mode==='mango'&&s.error?s.error+' · ':'')+
+        available+' / '+rows.length+' käytettävissä'+(mirror?' · '+counts.join(' · '):'')+
+        (s.mode==='mango'&&sampled?' · Lähdeotos '+new Date(sampled).toLocaleString('fi-FI'):'');
+    if(s.mode==='mango'&&s.status==='live')$('status').textContent=mirror ?
+        (available?'PEILI · TUORE OTOS':'PEILI · EI HYVÄKSYTTYJÄ MITTAUKSIA'):'LIVE · MANGO R290';
+    if(s.mode==='mango'&&s.status==='stale')$('status').textContent='PEILIN OTOS VANHENTUNUT';
+    const oldSelection=val('mangoTrend');
+    $('mangoTrend').replaceChildren(...[...rows,...derived].map(r=>{
+        const option=text('option',r.label+(r.unit?' · '+r.unit:'')+(r.address?' · '+r.address:''));
+        option.value=r.key;
+        return option;
+    }));
+    if(byId.has(oldSelection))$('mangoTrend').value=oldSelection;
+    if(s.mode==='mango')chart('mangoTrend','mangoChart','mangoChartInfo');
+    else $('mangoChartInfo').textContent='Ei näytteitä';
+    putCards('mangoOverview',['hp_running_speed','hp_menovesi','hp_paluuvesi','hp_water_pump_flow','invt_pout_power_kw']);
+    putCards('mangoCircuit',['hp_discharge_temperature','hp_suction_temperature','hp_fin_temperature',
+        'hp_valve_rear_temperature','hp_eev_aux_opening','hp_main_eev_superheat_actual',
+        'calculated_superheat','subcool_estimate','superheat_difference','pressure_delta','saturation_delta','hp_subcool_superheat_controller','hp_evi_superheat_actual','hp_evi_superheat_target','hp_system_efficiency_pct']);
+    const diagram={rpm:'hp_running_speed',evap:'hp_evap_sat_temperature',bubble:'hp_cond_sat_temperature',
+        eev:'hp_eev_main_opening',low_pressure:'hp_low_pressure',high_pressure:'hp_high_pressure'};
+    for(const [part,key] of Object.entries(diagram))
+        $('mango_'+part).textContent=(part==='eev'?'EEV ':'')+mangoValue(byId.get(key));
+    $('mango_flow').setAttribute('opacity',byId.get('hp_running_speed')?.value>0?'1':'0');
+    putCards('mangoDrive',['hp_running_speed','hp_compressor_target_speed','compressor_error',
+        'hp_compressor_power_modbus','hp_output_current','hp_output_voltage','hp_inverter_temperature',
+        'hp_bus_voltage','hp_inverter_input_current','hp_pfc_temperature','hp_compressor_runtime_hours',
+        'hp_module_current','hp_module_temperature','hp_compressor_load_pct','hp_inverter_status_bits',
+        'hp_fault_code_2_inverter','hp_module_inverter_frequency_limit_info','hp_speed_1045']);
+    putCards('mangoFans',['hp_fan_1_rpm_target','hp_fan_1_rpm_actual','fan_1_error',
+        'hp_fan_2_rpm_target','hp_fan_2_rpm_actual','fan_2_error','hp_fan_1_speed_actual',
+        'hp_fan_1_speed_set','hp_ec_fan_1','hp_ec_fan_2']);
+    putCards('mangoWater',['water_power','mango_cop','mango_grid_input_kw','water_delta','hp_menovesi','hp_paluuvesi','hp_module_outlet_water_temp','hp_module_water_temp',
+        'hp_system_total_outlet_temp','hp_pyyntilampotila_modbus','hp_ohjauslampotila_modbus',
+        'hp_varaaja_lampotila','hp_puskuri_lampotila','hp_water_pump_flow','hp_pump_speed_rps',
+        'hp_water_pump_pwm','hp_pump_pwm_output','hp_system_power_kw','hp_water_pump_current']);
+    const alarms=rows.filter(r=>/fault|warning/i.test(r.label)||r.key==='hp_kylmaine_vuoto');
+    const active=alarms.filter(r=>r.value!==null&&r.value!==0);
+    const missing=alarms.filter(r=>r.value===null).length;
+    $('mangoAlarmSummary').textContent=active.length+' aktiivista tilaa tai nollasta poikkeavaa koodia · '+missing+' arvoa puuttuu';
+    mangoTable('mangoAlarms',[...active,...alarms.filter(r=>!active.includes(r))].map(r=>[r.label,mangoValue(r)]));
+    mangoRegisters();
+}
+$('mangoTransport').onchange=()=>{resetAuthorization();mode()};
+$('haURL').onchange=resetAuthorization;
+$('mirrorURL').onchange=resetAuthorization;
+$('mangoTrend').onchange=()=>chart('mangoTrend','mangoChart','mangoChartInfo');
+$('mangoFilter').oninput=mangoRegisters;
+api('/api/mango/profile').then(profile=>{
+    mangoProfile=profile;
+    $('mangoNotes').replaceChildren(...profile.notes.map(n=>text('li',
+        'FC'+String(n.function).padStart(2,'0')+'/'+n.address+' · '+n.note)));
+}).catch(error=>$('msg').textContent=error.message);
+async function tick(){try{render(await api('/api/state'))}catch(e){
+    if(state.transport==='mirror'&&state.rows){
+        render({...state,status:'error',snapshot_fresh:false,mango_diagnostics:[],
+            rows:state.rows.map(row=>row.value==null?row:{...row,value:null,quality:'stale',reason:'local_service_unavailable'})});
+    }
+    $('status').textContent='PAIKALLINEN PALVELU EI VASTAA';
+}finally{setTimeout(tick,1200)}}tick();
+</script><script src="/engineering.js"></script><script src="/echarts.min.js"></script><script src="/process.js"></script><script src="/trend.js"></script><script src="/scada.js"></script><script src="/ouflex.js"></script><script src="/ouflex-simple.js"></script><script src="/ouflex-more.js"></script><script src="/ouflex-project.js"></script><script src="/raksense.js"></script><script src="/ouman-image.js"></script><script src="/eh800.js"></script><script src="/ouflexc.js"></script><script src="/eh203-lcd.js"></script><script src="/eh203.js"></script><script src="/mango-control.js"></script></body></html>
