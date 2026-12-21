@@ -22,12 +22,24 @@
           "firmware": "Controller application or firmware version",
           "assume_f1355": "I verified the F1355 model on the display. Accept readings without product information."
         }
+      },
+      "setpoints": {
+        "title": "Temperature setpoints",
+        "description": "Known temperature controls are selected by default. Check {model}, version {firmware} and the Modbus unit ID on the controller. To enable changes, enter the current {setting} in °C from that panel. EH models also require FC43 identification. To disable changes, clear Enable changes and save.",
+        "data": {
+          "allow_writes": "Enable changes",
+          "confirmed": "I verified the model, version and unit ID on the controller",
+          "panel_value": "Current panel setpoint (°C)"
+        }
       }
     },
     "error": {
       "invalid_config": "Check the address, serial device, firmware version or point map.",
       "cannot_connect": "No valid readings. Check the controller, application version and connection.",
-      "port_in_use": "Cannot open this UDP port. Choose a free port and configure the sender to use it."
+      "port_in_use": "Cannot open this UDP port. Choose a free port and configure the sender to use it.",
+      "confirm_panel": "Verify the controller and enter its current setpoint.",
+      "identity_failed": "Could not verify the controller. Check the connection, model, firmware and gateway support for EH identification.",
+      "panel_mismatch": "The controller does not report that setpoint. Check the selected unit and setting."
     },
     "abort": {
       "already_configured": "This connection is already configured."

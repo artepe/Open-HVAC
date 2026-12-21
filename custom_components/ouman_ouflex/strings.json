@@ -4,13 +4,14 @@
     "step": {
       "user": {
         "title": "Connect Ouflex and import application points",
-        "description": "Start with monitoring. After verifying the map, use Ouflex write access to enable controls. Measurements and alarms remain read-only.",
+        "description": "Mapped controls are selected by default. Verify the controller and application map before enabling them; clear the checkbox for monitoring only. Measurements and alarms remain read-only.",
         "data": {
           "host": "IP address",
           "port": "TCP port",
           "unit_id": "Unit ID",
           "map_json": "Existing normalized map JSON (manual mode only)",
-          "auto_ftp_map": "Automatically import all Ouflex points from FTP"
+          "auto_ftp_map": "Automatically import all Ouflex points from FTP",
+          "allow_writes": "Allow writes to verified mapped controls"
         }
       }
     },
@@ -26,7 +27,7 @@
     "step": {
       "write_access": {
         "title": "Ouflex write access",
-        "description": "Controls are off by default. Check the controller and point map before enabling writes. Importing or refreshing the map turns writes off again.",
+        "description": "Check the controller and point map before allowing writes. New entries enable mapped controls by default. Importing or refreshing the map turns writes off again.",
         "data": {
           "allow_writes": "Allow writes to mapped controls"
         }

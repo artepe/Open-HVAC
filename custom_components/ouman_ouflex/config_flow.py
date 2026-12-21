@@ -38,8 +38,11 @@ class OuflexFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 await self.async_set_unique_id(
                     '%s:%s:%s' % (data['host'], data['port'], data['unit_id']))
                 self._abort_if_unique_id_configured()
+                data = dict(data)
+                enabled = data.pop('allow_writes', True) is True
                 return self.async_create_entry(
-                    title='Ouflex ' + data['host'], data=data)
+                    title='Ouflex ' + data['host'], data=data,
+                    options={'allow_writes': enabled})
             except (ValueError, KeyError, TypeError, json.JSONDecodeError):
                 errors['base'] = 'invalid_map'
             except Exception:
@@ -49,6 +52,7 @@ class OuflexFlow(config_entries.ConfigFlow, domain=DOMAIN):
             vol.Required('port', default=502): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
             vol.Required('unit_id', default=1): vol.All(vol.Coerce(int), vol.Range(min=1, max=255)),
             vol.Required('auto_ftp_map', default=True): bool,
+            vol.Required('allow_writes', default=True): bool,
             vol.Optional('map_json', default=''): selector.TextSelector(
                 selector.TextSelectorConfig(multiline=True)),
         }))
@@ -126,5 +130,5 @@ class OuflexOptions(config_entries.OptionsFlow):
             options = {k: v for k, v in self.config_entry.options.items() if k != 'write_policy'}
             return self.async_create_entry(title='', data={**options, **user_input})
         return self.async_show_form(step_id='write_access', data_schema=vol.Schema({
-            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', False)): bool,
+            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', True)): bool,
         }))

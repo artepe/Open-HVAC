@@ -90,10 +90,50 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         ouman.c203_rtu.DeviceException):
                     errors["base"] = "port_in_use" if self.profile in UDP_PORTS else "cannot_connect"
                 else:
+                    if self.profile in TCP_MODELS:
+                        self.connection_data = data
+                        return await self.async_step_setpoints()
                     return self.async_create_entry(title=PROFILES[self.profile], data=data)
             form = self.add_suggested_values_to_schema(form, user_input)
         return self.async_show_form(step_id="connection", data_schema=form, errors=errors,
                                     description_placeholders={"model": PROFILES[self.profile]})
+
+
+    async def async_step_setpoints(self, user_input=None):
+        """Offer known controls by default, but verify the actual panel before enabling."""
+        data = self.connection_data
+        profile = data["profile"]
+        point = ouman.ouman_203.settings(profile, data["firmware"])[0]
+        errors = {}
+        if user_input is not None:
+            enabled = user_input["allow_writes"] is True
+            if enabled:
+                if user_input.get("confirmed") is not True or "panel_value" not in user_input:
+                    errors["base"] = "confirm_panel"
+                else:
+                    try:
+                        readings = await self.hass.async_add_executor_job(
+                            ouman.poll, {**data, "allow_writes": True})
+                    except (OSError, RuntimeError, ValueError, ouman.modbus.ModbusError):
+                        errors["base"] = "identity_failed"
+                    else:
+                        if readings[point.key].value != user_input["panel_value"]:
+                            errors["base"] = "panel_mismatch"
+            if not errors:
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=PROFILES[profile], data=data,
+                                               options={"allow_writes": enabled})
+        form = vol.Schema({
+            vol.Required("allow_writes", default=True): bool,
+            vol.Optional("confirmed", default=False): bool,
+            vol.Optional("panel_value"): vol.Coerce(float),
+        })
+        if user_input is not None:
+            form = self.add_suggested_values_to_schema(form, user_input)
+        return self.async_show_form(
+            step_id="setpoints", errors=errors, data_schema=form,
+            description_placeholders={"model": profile, "firmware": data["firmware"],
+                                      "setting": point.name})
 
 
 class SetpointOptions(config_entries.OptionsFlowWithReload):
@@ -130,7 +170,7 @@ class SetpointOptions(config_entries.OptionsFlowWithReload):
             description_placeholders={"model": profile, "firmware": data["firmware"],
                                       "setting": point.name},
             data_schema=vol.Schema({
-                vol.Required("allow_writes", default=entry.options.get("allow_writes", False)): bool,
+                vol.Required("allow_writes", default=entry.options.get("allow_writes", True)): bool,
                 vol.Optional("confirmed", default=False): bool,
                 vol.Optional("panel_value"): vol.Coerce(float),
             }),

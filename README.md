@@ -18,7 +18,7 @@ If you are unsure what to do, use an AI assistant to guide you through installat
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch, known setpoint controls are selected by default for six Modbus TCP profiles, subject to controller and panel verification. Monitoring-only profiles stay read-only. Existing EH-800 and Ouflex installations can keep using their separate integrations.
 
 Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
@@ -32,11 +32,11 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
-| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints with `--allow-writes`; demo simulator |
+| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
-Start with monitoring and compare the readings with the controller panel. For Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device, including when upgrading from 1.0.0. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
+Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
 ## Downloads
 
@@ -71,8 +71,8 @@ The two standalone Ouman integrations below can also be installed directly from 
 
 ## EH-203 virtual display
 
-Use the [read-only browser panel](tools/eh203_panel/README.md) to view
-heating and hot water readings, inspect settings and export trends.
+Use the [browser panel](tools/eh203_panel/README.md) to view
+heating and hot water readings, inspect and change supported settings, and export trends.
 Try it without hardware from the repository root.
 
 ```sh
@@ -81,7 +81,7 @@ python -m tools.eh203_panel --demo --open
 ```
 
 For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
-RS-232 port. The controller must respond to read requests.
+RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
 protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
 
@@ -107,7 +107,7 @@ The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus
 2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
-Monitoring is the default. Verify the map and enable **Ouflex write access** in the integration options to expose settings as numbers and selections as select entities. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
+New installations from the current source select mapped controls by default. Verify the map, or clear the write access checkbox to monitor only. Existing installations retain their permissions; use **Ouflex write access** in the integration options to change them. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 

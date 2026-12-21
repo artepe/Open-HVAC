@@ -219,7 +219,7 @@ function connection(){
     <li>Check the cable and verify that the adapter is set to RS-232.</li>
     <li>Close other applications using this port.</li>
     <li>Select Start. The first cycle takes about 20 seconds.</li>
-    </ol><p class="note">${writes().enabled?"Setting writes are enabled for a limited list of setpoints. The panel cannot acknowledge alarms or change the clock.":"The panel only sends read requests. Start it with --allow-writes to change setpoints. It cannot acknowledge alarms or change the clock."}</p>`;
+    </ol><p class="note">${writes().enabled?"Setting writes are enabled for a limited list of setpoints. The panel cannot acknowledge alarms or change the clock.":"The panel only sends read requests. Restart it without --read-only to change setpoints. It cannot acknowledge alarms or change the clock."}</p>`;
   const raw=v?`<article class="card"><h2>${recordingActive()?"Recorded":"Controller"} details</h2>${row("Model",esc(v.device.model))}${row("Firmware",esc(v.device.firmware))}${row("Build date",esc(v.device.build_date))}
     <details><summary>Data blocks</summary>${table(["ID","Hex bytes"],Object.entries(v.raw).map(([id,hex])=>tr([id,`<code>${esc(hex)}</code>`])).join(""))}</details></article>`:"";
   if(live.demo)return card("Offline demo","<p>Start the panel with an explicit serial port to read a controller.</p>")+raw;

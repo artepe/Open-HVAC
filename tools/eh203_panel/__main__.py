@@ -132,7 +132,7 @@ class Monitor:
 
     def write(self, key, value, expected, undo_of=None):
         if not self.writes:
-            raise WriteRefused("Writes are off. Restart the panel with --allow-writes")
+            raise WriteRefused("Writes are off. Restart the panel without --read-only")
         with self.io:
             if self.sim:
                 sim, stamp = self.sim
@@ -265,7 +265,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_data(json.dumps(entry, ensure_ascii=False).encode())
 
 
-def main():
+def make_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--port", help="explicit local serial port")
@@ -275,10 +275,19 @@ def main():
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--paused", action="store_true", help="wait for the start button before opening USB")
     parser.add_argument("--idle", type=int, default=0, help="exit after this many seconds without a browser")
-    parser.add_argument("--allow-writes", action="store_true",
-                        help="allow guarded setting changes on the controller (always on in --demo)")
+    access = parser.add_mutually_exclusive_group()
+    access.add_argument("--allow-writes", dest="allow_writes", action="store_true",
+                        help="allow guarded setting changes on the controller (default)")
+    access.add_argument("--read-only", dest="allow_writes", action="store_false",
+                        help="disable setting changes on a real controller")
+    parser.set_defaults(allow_writes=True)
     parser.add_argument("--journal", type=Path, default=Path.home()/".openhvac"/"eh203-writes.jsonl",
                         help="JSON Lines log of controller writes")
+    return parser
+
+
+def main():
+    parser = make_parser()
     args = parser.parse_args()
     if args.demo and args.recording:
         parser.error("Choose either --demo or --port with --recording")

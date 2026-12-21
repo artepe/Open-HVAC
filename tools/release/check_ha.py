@@ -41,6 +41,8 @@ async def check(root):
 
         async def add(profile, values):
             result = await flow.async_configure(await start(profile), values)
+            if result.get("step_id") == "setpoints":
+                result = await flow.async_configure(result["flow_id"], {"allow_writes": False})
             assert result["type"] == "create_entry", result
             entry = result["result"]
             await hass.async_block_till_done()
@@ -153,6 +155,8 @@ async def check(root):
             assert not bus.read.called
             retry_result = await flow.async_configure(retry, {"host": "controller.local",
                                                              "firmware": "3.0.10", "unit_id": 2})
+            assert retry_result["step_id"] == "setpoints", retry_result
+            retry_result = await flow.async_configure(retry_result["flow_id"], {"allow_writes": False})
             assert retry_result["type"] == "create_entry", retry_result
             await hass.async_block_till_done()
             readonly = retry_result["result"]
@@ -160,19 +164,23 @@ async def check(root):
             covered.add("C203")
             assert not hass.states.async_all("number")
             assert await hass.config_entries.async_unload(readonly.entry_id)
-            entry = await add("A203", {"host": "controller.local", "port": 502, "unit_id": 1,
-                                       "firmware": "2.0.2"})
-            options = hass.config_entries.options
-            setup = await options.async_init(entry.entry_id)
-            assert setup["step_id"] == "init", setup
+            setup = await flow.async_configure(await start("A203"),
+                {"host": "controller.local", "port": 502, "unit_id": 1, "firmware": "2.0.2"})
+            assert setup["step_id"] == "setpoints", setup
+            assert next(k for k in setup["data_schema"].schema if k.schema == "allow_writes").default() is True
             confirm = {"allow_writes": True, "confirmed": True, "panel_value": 21.3}
             for bad, reason in (({"confirmed": False}, "confirm_panel"), ({"panel_value": 19}, "panel_mismatch")):
-                result = await options.async_configure(setup["flow_id"], {**confirm, **bad})
+                result = await flow.async_configure(setup["flow_id"], {**confirm, **bad})
                 assert result["errors"]["base"] == reason, result
             assert not hass.states.async_all("number")
-            result = await options.async_configure(setup["flow_id"], confirm)
+            result = await flow.async_configure(setup["flow_id"], confirm)
             assert result["type"] == "create_entry", result
+            entry = result["result"]
             await hass.async_block_till_done()
+            assert entry.state == config_entries.ConfigEntryState.LOADED
+            assert entry.options["allow_writes"] is True
+            covered.add("A203")
+            options = hass.config_entries.options
             assert not bus.write.called
             numbers = hass.states.async_all("number")
             assert len(numbers) == 2, numbers

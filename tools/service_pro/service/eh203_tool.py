@@ -52,8 +52,7 @@ class EH203:
             raise ValueError("The EH-203 panel is missing from this Studio build")
         args = [self.python, "-B", "-u", "-m", "tools.eh203_panel", "--port", serial, "--http", "0",
                 "--idle", str(IDLE), "--journal", str(self.data / "eh203-writes.jsonl")]
-        if writes:
-            args.append("--allow-writes")
+        args.append("--allow-writes" if writes else "--read-only")
         proc = subprocess.Popen(args, cwd=self.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True, env={"PYTHONDONTWRITEBYTECODE": "1",
                                                                           "PATH": "/usr/bin:/bin"})
@@ -123,7 +122,7 @@ class EH203:
         serial = str(d.get("port", "")).strip()
         if not PORT_PATTERN.match(serial):
             raise ValueError("Select the serial port of the EH-203 adapter")
-        writes = bool(d.get("writes"))
+        writes = d.get("writes", True) is True
         with self.lock:
             if self.running():
                 self.stop_child()

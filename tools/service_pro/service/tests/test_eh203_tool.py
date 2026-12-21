@@ -2,6 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from eh203_tool import EH203  # noqa: E402
@@ -28,6 +29,13 @@ class EH203ToolTest(unittest.TestCase):
     def test_missing_panel_is_reported(self):
         with self.assertRaisesRegex(ValueError, "missing"):
             self.tool.handle("start", {"port": "/dev/cu.usbserial-TEST"})
+
+    def test_write_access_default_and_explicit_opt_out(self):
+        for body, expected in (({}, True), ({"writes": True}, True), ({"writes": False}, False),
+                               ({"writes": "false"}, False)):
+            with patch.object(self.tool, "start_child") as start, patch.object(self.tool, "call"):
+                self.tool.handle("start", {"port": "/dev/cu.usbserial-TEST", **body})
+                start.assert_called_once_with("/dev/cu.usbserial-TEST", expected)
 
     def test_calls_need_a_running_panel(self):
         for action in ("write", "undo", "refresh", "pause"):

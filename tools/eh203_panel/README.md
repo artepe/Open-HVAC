@@ -64,10 +64,10 @@ cancels). The keyboard works too: arrow keys, Enter and Escape. You can also
 select **Edit** on the Settings page, enter a value, select **Review**, then
 **Write to simulator**.
 
-On a real controller writes are off. Turn them on explicitly:
+In the current source, guarded setting changes on a real controller are enabled by default. Use `--read-only` for monitoring only. No setting is changed until you select and confirm a specific change. The earlier 0.2.0 release requires `--allow-writes` explicitly (the flag also works in current source).
 
 ```sh
-python -m tools.eh203_panel --port /dev/cu.usbserial-… --allow-writes --open
+python -m tools.eh203_panel --port /dev/cu.usbserial-… --open
 ```
 
 Writable settings: L1/L2 room setpoint, DHW setpoint, L1/L2 night setback,

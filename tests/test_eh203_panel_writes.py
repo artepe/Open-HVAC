@@ -125,9 +125,9 @@ def test_monitor_demo_write_and_undo():
     assert monitor.revision == 2
 
 
-def test_live_writes_off_by_default():
-    monitor = Monitor("/dev/fake", None, True)
-    with pytest.raises(WriteRefused, match="--allow-writes"):
+def test_live_monitor_read_only_opt_out():
+    monitor = Monitor("/dev/fake", None, True, writes=False)
+    with pytest.raises(WriteRefused, match="--read-only"):
         monitor.write("l1_room_setpoint", "22", "00 d7")
     assert monitor.snapshot()["writes"]["enabled"] is False
 
@@ -179,3 +179,14 @@ def test_poll_overlapping_a_write_does_not_restore_the_old_value():
     assert monitor.cache[13] == newer[13]
     assert monitor.state["view"] is None
     assert monitor.last_full == 0  # the next cycle rereads everything
+
+
+def test_panel_cli_defaults_to_guarded_writes():
+    from tools.eh203_panel.__main__ import make_parser
+
+    parser = make_parser()
+    assert parser.parse_args(["--port", "/dev/fake"]).allow_writes is True
+    assert parser.parse_args(["--port", "/dev/fake", "--read-only"]).allow_writes is False
+    assert parser.parse_args(["--port", "/dev/fake", "--allow-writes"]).allow_writes is True
+    with pytest.raises(SystemExit):
+        parser.parse_args(["--port", "/dev/fake", "--allow-writes", "--read-only"])

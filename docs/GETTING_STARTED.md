@@ -75,7 +75,7 @@ The demo generates example heating data inside your computer. It is a useful fir
 
 If a command fails, copy the exact error to your AI assistant, along with your operating system and the step you are on.
 
-For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). Ask your AI assistant to adapt the commands to your operating system, actual serial port and existing `.venv` environment. Start with read-only monitoring.
+For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). Ask your AI assistant to adapt the commands to your operating system, actual serial port and existing `.venv` environment. For initial read-only monitoring in the current source, add `--read-only`; the older panel release starts in read-only mode.
 
 ## Controller-specific downloads
 
