@@ -7,11 +7,20 @@ Local, source-available tools for reading and controlling Ouman heating controll
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
 
+## Install Open-HVAC
+
+**New to Open-HVAC? [Start here: step-by-step installation guide](docs/GETTING_STARTED.md).**
+If you are unsure what to do, use an AI assistant to guide you through installation; the guide includes a ready-to-copy prompt with your own controller and computer details.
+
+- [Download Home Assistant integration (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip)
+- [Download EH-203 browser display with demo (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip)
+- [Choose another controller or find newer releases](https://github.com/artepe/Open-HVAC/releases)
+
 ## Home Assistant
 
 The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
 
-After installing the development requirements, run `python tools/release/build_releases.py home-assistant`. The ZIP in `dist/` contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
+Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
 ## Supported controllers
 
@@ -31,7 +40,7 @@ Start with monitoring and compare the readings with the controller panel. For Op
 
 ## Downloads
 
-Build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
+[Download ready-made packages](https://github.com/artepe/Open-HVAC/releases). Developers can build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
 
 | Package | Contents |
 | --- | --- |
@@ -46,7 +55,7 @@ Build all current packages with `python tools/release/build_releases.py`. Each a
 | `eh203-panel` | [EH-203 virtual display](tools/eh203_panel/README.md) with an offline demo |
 | `nibe-f1355` | Experimental NibeGW reader, settings tool, register tables and offline tests |
 
-## Quick start
+## Developer quick start
 
 Python 3.10 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
 
