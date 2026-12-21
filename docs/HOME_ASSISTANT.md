@@ -6,6 +6,8 @@ In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 
 
 ## Install
 
+**New user?** Download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
+
 1. Unzip the **Home Assistant** archive. Copy the complete `custom_components/open_hvac` folder, including `drivers`, to `/config/custom_components/open_hvac`. Leave the separate tools folder on your computer.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Open HVAC**.
 3. Pick the exact model, application version and connection. Add one entry per device. A serial port or UDP listening port can only be used by one entry.

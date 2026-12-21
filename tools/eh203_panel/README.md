@@ -6,6 +6,8 @@ your browser. A limited set of setpoints can be changed (see
 [Changing settings](#changing-settings)). The panel cannot send key presses to
 the controller, change the clock or acknowledge alarms.
 
+**First time installing Open-HVAC?** [Download the ready-made panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip) and follow the [beginner guide for Windows, macOS and Linux](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware). Use its AI prompt if you need help with installation.
+
 ## Try it without hardware
 
 Use Python 3.10 or later. Run these commands from the repository root or the
