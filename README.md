@@ -74,7 +74,7 @@ python -m tools.eh203_panel --demo --open
 For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
 RS-232 port. The controller must respond to read requests.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
-protocol details, bench results and limits.
+protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
 
 ![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
 
