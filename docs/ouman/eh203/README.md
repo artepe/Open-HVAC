@@ -8,6 +8,7 @@ or a physical output measurement.
 | --- | --- |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 transport follow-up](2.16/transport-20261221.md) | Address aliasing, frame boundaries, USB timing, startup and hardware investigation |
+| [2.16 board test points](2.16/test-points-20261222.md) | TTL results, passive I²C captures and the evidence for address `0x68` |
 | [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation and update delays |
 | [2.16 measurements](2.16/README.md#data-dictionary) | Ten tables covering 4,453 exchanges, 71 regular IDs, 88 field candidates, test outcomes and 1,771 calculation samples |
 | [2.18 serial research](../EH203_RS232.md) | Wiring, framing, original 2.18 experiments, evidence from the Windows tools, and the virtual display |
