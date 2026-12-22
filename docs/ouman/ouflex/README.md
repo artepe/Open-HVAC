@@ -70,7 +70,8 @@ cannot redefine the reference. Differences do not prove an active schedule.
 For all twelve exception calendars the complete property reply contained
 three XDR words (2, 1, 20) followed by 84 zero bytes. The helper
 `empty_exception_calendar` recognizes only that exact reply and the observed
-object range. Populated schedule encoding and writes remain unverified.
+object range. The blocks accept Modbus writes although the map marks them read-only. The
+[2026-12-22 update](research/STATUS-2026-12-22.md#time-programs) describes the record format.
 
 ## Application and control loops
 
