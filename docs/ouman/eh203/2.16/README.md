@@ -257,9 +257,9 @@ The recorded host times were used for elapsed intervals. The controller
 clock was left unchanged and the battery was not tested.
 
 IDs 4–11 were zero-filled at baseline. The time and weekday/function
-pairings in the block list remain candidates. An actual schedule trigger,
-the controller's calendar date and the cause of the clock anomaly remain
-unverified.
+pairings in the block list remain candidates. An actual schedule trigger
+remains unverified. The [22 December follow-up](followup-20261222.md#clock)
+explains the clock anomaly.
 
 ## Firmware comparison and open questions
 
