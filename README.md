@@ -97,6 +97,8 @@ The `ouman_eh800` integration polls the controller's measurements every 15 secon
 
 Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PID_KNOWN_ISSUES.md) before changing settings. The full USB command reference is in [EH800B_USB_PROTOCOL.md](docs/EH800B_USB_PROTOCOL.md).
 
+> **Security:** a networked (Ethernet) EH-800 speaks unencrypted HTTP with weak authentication, so its credentials travel in cleartext and can also be read over USB. Never expose it to the internet; use a VPN or Home Assistant's secured remote access, a separate VLAN and non-default credentials. See [networked EH-800 security](docs/EH800B_USB.md#security--networked-eh-800). This USB integration does not put the controller on the network.
+
 ## Ouflex
 
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
