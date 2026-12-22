@@ -1,7 +1,7 @@
 # Ouflex Linux console and mini-USB connector
 
-Status 2026-12-22: static analysis and one USB connection test. No boot log was captured for this
-page. **The mini-USB connector has not enumerated as a USB device. What it carries is unknown.**
+Status 2026-12-22: static analysis, one USB connection test, a read-only look at the live operating
+system over the network, and a check of Ouman's own manuals. No boot log was captured for this page. **The mini-USB connector has not enumerated as a USB device. What it carries is unknown.**
 
 Sources:
 
@@ -57,6 +57,20 @@ From the controller's own configuration objects (D):
 | `ttyS4` | serial port 1 (RJ45), also used for the I/O board update | 19200 |
 | `ttyUSB0` | USB serial port for an SMS modem | 9600 |
 
+## Ouman's documented USB connection
+
+Ouman's manuals do not describe the mini-USB as a serial console. In the newer Ouflex AX manual the PC
+connects over the USB-C port with the **Ouflex BA Tool** or **Flexiot device scanner**, with DHCP enabled
+on the PC and no separate network settings: the USB appears as a network link, not a COM port. The other
+USB connector on that device is a host port for a GSM modem. The older Ouflex A manual documents no USB
+port, driver or console at all; the device is programmed with the Ouflex BA Tool, and a service code
+(*huoltokoodi*) gates backups and manual mode.
+
+So the supported way to connect a PC is the BA Tool over a network link, Ethernet or IP-over-USB, reaching
+the same object and property layer this project already uses over Ethernet. It is not an operating-system
+shell, and no telnet or SSH is documented. Sources: Ouman Ouflex AX user manual YM0079 and Ouflex A user
+manual YM0007A.
+
 ## Inferences
 
 - **The boot log is from an Ouflex A, not the legacy generation.** Kernel 2.6.38.8 and UBIFS match A,
@@ -75,10 +89,10 @@ protocol. Their behaviour does not predict this one.
 ## Unknown
 
 - mini-USB pinout, signal levels, and whether it is a USB device port, USB host port or UART
-- whether the bench unit starts a getty or a shell on ttyS0. `getty` and `login` exist in the
-  packages, but no legacy `inittab` was available
 - U-Boot version, environment and boot delay on the bench unit
-- running processes, open files and sockets as seen from Linux
+- live process detail, open files and sockets: the `/proc` directory lists the process IDs, but the file
+  server returns the virtual `/proc` file contents empty, so names, sockets and modules need the console
+- the login credentials for the `ttyS0` console
 
 ## Measuring the connector
 
@@ -103,9 +117,37 @@ Disconnect loads and field wiring. Do not connect the port to a computer or adap
 A Pico H or ESP32-S3 can serve as a 3.3 V receive-only UART adapter, but the FT232 is simpler.
 Do not use either one on RS-232 or 5 V signals.
 
+## Operating system and services, read-only over the network
+
+The RPC device service (file download, directory list) serves the whole root filesystem read-only, not
+only `/root/Device`. This was confirmed by reading `/etc/inittab` and the `/etc/init.d` scripts. Virtual
+`/proc` files come back empty, because the file server returns a file's declared size and procfs reports
+zero; a `/proc` directory listing still enumerates the live process IDs.
+
+- **A login runs on the console.** The live `/etc/inittab` has `2:235:respawn:/sbin/getty 115200 ttyS0 linux`
+  active; the `tty1`-`tty6` and `ttyUSB0` getty lines are commented out. So reaching `ttyS0` gives a login
+  prompt, and then a credential is needed.
+- **No network shell.** `/etc/inetd.conf` offers only FTP. There is no telnet or SSH.
+- **Boot services** (from `/etc/rcS.d` and the init scripts):
+
+  | Order | Script | What it starts |
+  |---|---|---|
+  | S31 | `portmap` | the RPC portmapper on port 111 |
+  | S32 | `toolconnection_file` | mounts a ramdisk, then `/root/server` (the RPC file and tool server) and `startftpd.sh` |
+  | S33 | `wdserver.sh` | `/root/wdserver`, the watchdog server |
+  | S34 | `startapplication` | `platform.sh`, the control platform |
+  | S35 | `startweb` | `httpd -h /www/`, a BusyBox web server (port 80 was closed to the scan) |
+  | S36 | `startftp` | `tcpsvd 0.0.0.0 21 ftpd /ftp`, FTP chrooted to `/ftp` |
+
+  FTP is chrooted to `/ftp`, which is why it exposes far less than the RPC file server. Credential files
+  were not read.
+
+This answers the service and network part of the investigation read-only. Live process, socket and memory
+detail still needs the `ttyS0` console.
+
 ## How controller objects reach the operating system
 
-Known from RPC and Modbus work on the bench unit and from its scripts:
+Known from RPC and Modbus work on the bench unit and from its init scripts, read over the network (see the section above):
 
 | Operating system part | Ouflex side |
 |---|---|
@@ -128,6 +170,7 @@ Known from RPC and Modbus work on the bench unit and from its scripts:
 | Values and settings | Modbus TCP 502, RPC | nothing; keep using these |
 | Object and project files | RPC download | files that RPC returns empty, but not in this phase |
 | Boot failures, watchdog resets, flash errors | none; the network is not up yet | the main benefit |
-| Processes, memory, port ownership | inferred | direct confirmation |
+| Service list and boot order | confirmed read-only from `/etc` | — |
+| Live process detail, sockets, memory | process IDs only; `/proc` contents come back empty | the main runtime benefit |
 
 The console is therefore a diagnostic addition, not a new Home Assistant transport.
