@@ -44,7 +44,7 @@ For TCP enter the controller or gateway address and port, normally 502. Match th
 
 Only documented setpoints become number entities. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. Check your automations after switching between sensor and number entities.
 
-For Ouflex, paste the normalized JSON map with schema_version 1, identity and points. Use a map for your own application. For FTP import or mapped controls use the separate **Ouman Ouflex** integration. For EH-800 property controls keep the separate **ouman_eh800** YAML integration. Never run two integrations against the same serial port. Ouman readings refresh every 30 seconds.
+For Ouflex, paste the normalized JSON map with schema_version 1, identity and points. Use a map for your own application. After the application has been changed or restored, make a new map: the description stored on the controller can still be [for the old application](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/ouflex/research/STATUS-2026-12-22.md#warning-the-point-description-can-be-out-of-date), and the import does not detect it. For FTP import or mapped controls use the separate **Ouman Ouflex** integration. For EH-800 property controls keep the separate **ouman_eh800** YAML integration. Never run two integrations against the same serial port. Ouman readings refresh every 30 seconds.
 
 ## NIBE
 
