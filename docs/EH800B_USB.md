@@ -25,6 +25,17 @@
 - Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Property 92 (manual valve position) moves the real valve when the controller is in manual mode; don't drive it from an automation. See the [PID and valve notes](PID_KNOWN_ISSUES.md).
 - Use one program at a time on the USB port. Stop Home Assistant's polling before you use another tool on the shell, and don't send `KEYECHO`: it restarts the controller.
 
+## Security — networked EH-800
+
+The Ethernet EH-800 communicates over unencrypted HTTP with weak authentication. Its web credentials travel in cleartext and can also be read over the USB service port (properties 401 and 402). A **networked EH-800 therefore carries a potential security risk**: anyone on the same network can capture its credentials, and an EH-800 reachable from the internet can be read — and have its heating settings changed — by third parties. In winter that is a physical risk, not only a privacy one.
+
+- **Do not expose the controller to the internet.** No router port forwarding to the EH-800.
+- Use remote access only through a VPN or Home Assistant's own secured remote access.
+- Put the controller on a separate or trusted VLAN, away from guest and untrusted devices.
+- Change the default web credentials. They can be read over USB, so treat them as known until changed.
+
+This `ouman_eh800` integration uses the local USB service port, not the network, so it does not place the controller online. The same credential-exposure caveat still applies to anyone with USB access.
+
 ## Installation
 
 1. Copy `custom_components/ouman_eh800` to `/config/custom_components/ouman_eh800` on Home Assistant.
