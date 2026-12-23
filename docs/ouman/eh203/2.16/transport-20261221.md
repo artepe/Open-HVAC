@@ -62,15 +62,10 @@ Relevant source references: [EH-203 manual, modem wiring](https://ouman.fi/docum
 
 The published CSVs contain response metadata and comparison results only. The original bench logs, vendor binaries and local REA bundles are retained privately. The findings concern the tested 2.16 unit. Physical board inspection or a matching program-memory image is still required to identify the controller firmware architecture.
 
-
 ## Passive SCLTEST / SDATEST capture
 
-On 22 December 2026, the EH-203 v2.16 was monitored through FT232R GPIO inputs connected to TP6 (candidate SCL) and the board point marked SDATEST (candidate SDA). All GPIO directions were inputs. No I²C command was transmitted and no controller setting was changed.
-
-The earlier captures made at nominal 640 kHz and above have irregular sample delivery and cannot be treated as complete bus recordings. They produced apparent addresses `0x68` and `0x50`, but the `0x50` observation is consistent with a missing clock pulse in the same `0x68` exchange. It is not evidence for a separate EEPROM.
-
-A passive capture at nominal 1.655 MHz with FT232R divider 29 recorded two repeated transfers. Each contained 91 observed SCL pulses and the sequence `D0 00`, repeated START, `D1`, seven data bytes, then STOP. The 7-bit address candidate is `0x68`. The two reads began `D1 56 B6 80 81 80 80 80` and `D1 00 B7 80 81 80 80 80`. The seconds-like byte changed from `56` to `00` while the next byte changed from `B6` to `B7` across the minute boundary. This repeatable pattern supports a clock/calendar device at address `0x68`. Exact component identity and the meaning of the upper data bits are unknown. The captured final clock sequence does not show a separately decoded terminal NACK, so the byte values should be treated as observations rather than a complete validated RTC read.
-
-FT232R sampling is lossy and irregular at the tested higher settings. The nominal sample rate is generated from a divider, but the effective rate and coverage were not independently validated. These results identify a strong address and time-like read pattern, not an exact RTC model. A clear photograph of the device marking or a recording from a logic analyzer is needed to identify the chip conclusively. The earlier `0x50` EEPROM hypothesis is withdrawn.
-
-The passively recorded sample files and device serial identifier are retained locally and are not published. No processor or firmware image was identified by these measurements.
+The [22 December board follow-up](i2c-20261222.md) compares 20 probable
+clock reads at `0x68` with elapsed host time and archived serial readings.
+The two earlier `0x50` fragments did not yield an EEPROM word address.
+See the [decoded clock observations](rtc-observations.csv) for the sample
+offsets and remaining uncertainty in the last acknowledgement.
