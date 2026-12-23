@@ -60,6 +60,25 @@ def test_refused_before_sending(key, value, message):
     assert sim.blocks == before
 
 
+def test_three_point_curve_ignores_the_unused_points():
+    sim, client, blocks = setup()
+
+    def write(key, value):
+        return write_field(client, blocks[1], key, value, raw(sim.blocks, key))["result"]
+
+    # As read from a 2.16 unit: three-point (byte 0 = 1), points 2 and 4 left over from five-point mode.
+    sim.blocks[65] = bytes([1, 120, 50, 120, 28, 120]) + blocks[65][6:]
+    assert [write(f"l1_curve_y{i}", v) for i, v in ((5, "18"), (3, "41"), (1, "45"))] == ["verified"] * 3
+    assert sim.blocks[65][:6] == bytes([1, 45, 50, 41, 28, 18])
+    with pytest.raises(WriteRefused, match="rise"):  # The points in use are still checked.
+        write("l1_curve_y5", "42")
+    with pytest.raises(WriteRefused, match="rise"):  # So is a change to an unused point.
+        write("l1_curve_y2", "49")
+    sim.blocks[65] = bytes([0]) + sim.blocks[65][1:]
+    with pytest.raises(WriteRefused, match="rise"):  # A five-point curve uses all five.
+        write("l1_curve_y1", "46")
+
+
 def test_stale_value_and_other_device_refused():
     sim, client, blocks = setup()
     with pytest.raises(WriteRefused, match="changed since"):

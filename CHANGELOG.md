@@ -8,6 +8,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - The EH-203 panel enables guarded writes by default on startup, with `--read-only` as an explicit opt-out. Service Pro honors that opt-out. Read-only transports and laboratory safeguards are unchanged.
 
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
+- The EH-203 panel no longer refuses changes to a three-point heating curve because of the two points that curve does not use.
 
 ## [1.0.1] - 2026-12-20
 
