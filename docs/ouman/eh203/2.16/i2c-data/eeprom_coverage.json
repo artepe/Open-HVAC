@@ -1,0 +1,20 @@
+{
+  "bytes": 1024,
+  "known": 0,
+  "unknown": 1024,
+  "percent": 0.0,
+  "e2": null,
+  "observed_read_e2": [],
+  "blocks": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "conflict_offsets": [],
+  "write_bytes": 0,
+  "located_reads": 0,
+  "writes": [],
+  "read_history": {},
+  "note": "No mixing of E2 banks, no inferred pointer, no filling of unknown data. Mask is one byte per offset."
+}
