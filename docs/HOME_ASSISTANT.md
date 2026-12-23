@@ -1,10 +1,12 @@
 # Open HVAC for Home Assistant
 
-One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. Start with monitoring. No controller writes are made during setup.
+One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. Known TCP setpoint controls are selected by default in current source, subject to verification. No setting writes are made during setup. Existing release ZIPs are unchanged.
 
 In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 17 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 ## Install
+
+**New user?** Download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
 
 1. Unzip the **Home Assistant** archive. Copy the complete `custom_components/open_hvac` folder, including `drivers`, to `/config/custom_components/open_hvac`. Leave the separate tools folder on your computer.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Open HVAC**.
@@ -38,7 +40,7 @@ For TCP enter the controller or gateway address and port, normally 502. Match th
 
 **MODBUS-200 alarm warning.** The card automatically acknowledges alarms when updating registers 254 and 255. This can silence the controller's local alarm even in monitoring mode. Verify alarm delivery independently before commissioning. See [Ouman's manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 
-**Optional setpoint controls.** All six TCP setpoint profiles start in monitoring mode. After upgrading from 1.0.0, enable changes again under **Open HVAC → Configure**. Check the model, version and unit ID on the controller, then enter the requested setpoint in °C from that panel. The value must match a fresh device reading. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear **Enable changes** and save to return to monitoring.
+**Setpoint controls.** All six TCP setpoint profiles in the current source select known controls by default during setup, but require verification before enabling them. Existing entries retain their current permissions; version 1.0.1 and earlier require enabling controls under **Open HVAC → Configure** after setup. Check the model, version and unit ID on the controller, then enter the requested setpoint in °C from that panel. The value must match a fresh device reading. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear **Enable changes** and save to return to monitoring.
 
 Only documented setpoints become number entities. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. Check your automations after switching between sensor and number entities.
 

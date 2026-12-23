@@ -46,14 +46,15 @@ COMPONENTS = {
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
         "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
         "docs/ouman/eh203/NOTICE.txt", "docs/ouman/eh203/alarms.md"]),
-    "eh203-panel": ("0.1.0", "tools/eh203_panel/README.md", [
+    "eh203-panel": ("0.2.0", "tools/eh203_panel/README.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
         "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
         "docs/ouman/eh203/fields.csv", "docs/ouman/eh203/NOTICE.txt",
         "tools/eh203_capture.py", "tools/eh203_analyze.py",
         "tools/eh203_panel/*.py", "tools/eh203_panel/simulated.json",
         "tools/eh203_panel/index.html", "tools/eh203_panel/icon.svg",
-        "tools/eh203_panel/panel.css", "tools/eh203_panel/panel.js"]),
+        "tools/eh203_panel/panel.css", "tools/eh203_panel/panel.js",
+        "tools/eh203_panel/lcd.js"]),
     "nibe-f1355": ("0.1.0-alpha.2", "modules/nibe-f1355/README.md", [
         "modules/nibe-f1355/*.py", "modules/nibe-f1355/*.json", "modules/nibe-f1355/LOG.SET"]),
 }

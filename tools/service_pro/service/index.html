@@ -1,0 +1,1188 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open HVAC Service Pro</title><style>
+:root{color-scheme:dark;--bg:#eef1f6;--panel:#ffffff;--line:#e1e1e8;--muted:#6b7280;--fg:#222222;--cyan:#51608f;--accent:#51608f;--accent-soft:#849fc2;--magenta:#ec008c;--orange:#c7700a;--red:#d70015;--sidebar:#e7ebf4;--header:#51608f;--card-shadow:0 1px 2px rgba(60,72,110,.08),0 1px 10px rgba(60,72,110,.05)}
+:root{--bg:#1c1c1e;--panel:#2c2c2e;--line:#48484a;--muted:#aeaeb2;--fg:#f5f5f7;--cyan:#64d2ff;--accent:#0a84ff;--accent-soft:#203a59;--magenta:#ff375f;--orange:#ff9f0a;--red:#ff453a;--sidebar:#242426;--header:#2c2c2e;--card-shadow:0 1px 2px rgba(0,0,0,.32),0 8px 24px rgba(0,0,0,.14)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}header{padding:12px 22px;border-bottom:1px solid color-mix(in srgb,#000 12%,var(--header));background:var(--header);color:#fff;display:flex;justify-content:space-between;align-items:center;gap:12px;position:sticky;top:0;z-index:20}header h1{color:#fff}.header-actions{display:flex;align-items:center;gap:12px}.theme-toggle{width:auto;margin:0;padding:9px 14px;border:1px solid #6b6b70;border-radius:9px;background:#3a3a3c;color:#fff;font-size:13px;font-weight:600;white-space:nowrap}.theme-toggle:hover{background:#48484a;border-color:#8e8e93}:root[data-theme="light"] .theme-toggle{background:#fff;color:#1c1c1e;border-color:#c7c7cc}:root[data-theme="light"] .theme-toggle:hover{background:#e5e5ea}.ox-theme-toggle{display:none!important}header small{color:rgba(255,255,255,.72)}h1{font-size:17px;margin:0 0 2px;letter-spacing:-.01em;font-weight:600}h2{font-size:15px;margin:0 0 12px;font-weight:600;letter-spacing:-.01em}h3{font-weight:600;letter-spacing:-.01em}small,.muted{color:var(--muted)}main{max-width:1550px;margin:auto;padding:18px;display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px}aside,section{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--card-shadow)}aside{align-self:start;background:var(--sidebar);box-shadow:none} details{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}summary{cursor:pointer;font-weight:600} .inventory{padding-left:0;list-style:none} .inventory button{text-align:left;overflow-wrap:anywhere}label{display:block;color:var(--muted);font-size:12px;margin:10px 0 4px}input,select{width:100%;font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:7px 9px}input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 25%,transparent)}input[type=checkbox]{width:auto;margin:0 6px 0 0;accent-color:var(--accent)}button{width:100%;font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--fg);border-radius:6px;padding:7px 12px;font-weight:500;margin-top:8px}button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}button.danger{background:var(--panel);border-color:var(--red);color:var(--red)}button:disabled{opacity:.4;cursor:not-allowed}button:not(:disabled):active{filter:brightness(.94)}button:hover:not(:disabled){border-color:color-mix(in srgb,var(--fg) 22%,var(--line))}.row{display:flex;gap:10px;align-items:center}.row>*{flex:1;min-width:0}.content{display:grid;gap:16px;min-width:0}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{border:1px solid var(--line);padding:12px;border-radius:10px;min-width:0}.value{font-size:23px;font-weight:650;margin:8px 0;color:var(--cyan);font-variant-numeric:tabular-nums}.value small{font-size:11px}.split{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.pill{border:1px solid var(--line);border-radius:100px;padding:8px 12px;color:var(--cyan);font-size:12px;white-space:nowrap}svg{display:block;width:100%;height:auto}.pipe{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round}.flow{stroke-dasharray:10 12;animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-44}}.notice{border-left:3px solid var(--line);padding:9px 12px;background:color-mix(in srgb,var(--fg) 4%,var(--panel));margin:8px 0;border-radius:5px;line-height:1.5}.warn{border-color:var(--orange)}.alarm{border-color:var(--red)}.tablewrap{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;font-size:12px;text-align:left}th,td{padding:9px;border-bottom:1px solid var(--line)}th{position:sticky;top:0;background:var(--panel);color:var(--muted)}pre{overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;background:var(--bg);padding:12px;border-radius:8px}#msg{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--orange);line-height:1.4;margin-top:10px}#identity{overflow-wrap:anywhere}.sub{margin-top:12px}.hidden{display:none!important}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tabs button{width:auto;margin:0}.tabs button.active{border-color:var(--cyan);color:var(--cyan)}#scadaNav .nav-head{margin:4px 2px 6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+#scadaNav .nav-primary{font-size:14px;font-weight:550;padding:8px 10px;margin-bottom:2px}
+#scadaNav .nav-primary[aria-current=page]{color:#fff}
+#scadaNav .nav-exp{border-top:1px solid var(--line);margin-top:14px;padding-top:4px}
+#scadaNav .nav-exp>summary{color:var(--muted);font-weight:600;font-size:12px;padding:8px 2px;list-style:revert}
+#scadaNav .nav-exp button{font-size:13px;padding:6px 10px}
+@media(max-width:900px){main{grid-template-columns:1fr}aside{position:static}.split{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}}
+button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .12s ease}button:hover,.ox-railbtn:hover{filter:brightness(1.13)}button:active{transform:scale(.985)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ox-guide{margin:0 0 14px;padding:11px 13px;border-left:3px solid var(--accent);border-radius:0 8px 8px 0;background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--fg);font-size:13px;line-height:1.45}.ox-research{padding:0;overflow:hidden}.ox-research .ox-cardhead{padding:14px 18px}.ox-research iframe{display:block;width:100%;height:min(78vh,1000px);min-height:640px;border:0;background:var(--bg)}
+:root,body{color-scheme:dark}.ox-card,.ox-section{background:var(--panel);color:var(--fg)}.ox-hint,.ox-result,.ox-renote{color:var(--muted)}#rsLcd{background:#e5e5e5;border:1px solid var(--line);border-radius:8px;box-shadow:0 3px 14px #0005}#rsRefs th{background:var(--sidebar)}
+:root[data-theme="light"]{color-scheme:light;--bg:#f2f2f7;--panel:#fff;--line:#d1d1d6;--muted:#6e6e73;--fg:#1c1c1e;--cyan:#007aff;--accent:#007aff;--accent-soft:#dcecff;--magenta:#ff375f;--orange:#c93400;--red:#d70015;--sidebar:#e5e5ea;--header:#f2f2f7;--card-shadow:0 1px 3px #0001}
+</style><link rel="stylesheet" href="/engineering.css"><link rel="stylesheet" href="/scada.css"><style>
+.oxp-grid{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:12px;min-height:60vh}
+.oxp-tree{max-height:72vh;overflow:auto;border:1px solid var(--line,#3334);border-radius:8px;padding:6px;font-size:13px}
+.oxp-tree button{display:block;width:100%;text-align:left;background:none;border:0;padding:3px 6px;border-radius:5px;color:inherit;cursor:pointer;font:inherit}
+.oxp-tree button:hover,.oxp-tree button.on{background:#7a7a7a2e}
+.oxp-tree .k{opacity:.6;font-size:11px;margin-left:4px}
+.oxp-main{max-height:72vh;overflow:auto}
+.oxp-svg{width:100%;border:1px solid var(--line,#3334);border-radius:8px;background:#7a7a7a0d}
+.oxp-svg text{font:11px system-ui;fill:currentColor}
+.oxp-svg .blk rect{fill:#4a90d922;stroke:#4a90d9}.oxp-svg .blk.app rect{fill:#3cb37122;stroke:#3cb371}
+.oxp-svg .blk{cursor:pointer}.oxp-svg line{stroke:#999;stroke-width:1;opacity:.6}
+.oxp-table{width:100%;border-collapse:collapse;font-size:12.5px}.oxp-table td,.oxp-table th{padding:3px 6px;border-bottom:1px solid #7a7a7a33;text-align:left;vertical-align:top}
+.oxp-menu details{margin-left:14px}.oxp-menu summary{cursor:pointer}.oxp-menu .row{margin-left:14px;font-size:12.5px;padding:1px 0}
+.oxp-live{font-weight:600;color:#3cb371}
+@media(max-width:800px){.oxp-grid{grid-template-columns:1fr}}
+</style>
+</head><body><header><div class="rs-brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 25V7h5v18m6 0V12h5v13m6 0V3h5v22"/></svg><h1>OpenHVAC <span>Service Pro</span></h1></div><div class="header-actions"><button id="themeToggle" type="button" class="theme-toggle" aria-pressed="false">Dark mode: on</button><div class="pill" id="status">Not connected</div></div></header><main><aside><h2>Device connection</h2><label>Device / protocol</label><select id="mode"><option value="demo">Simulation (no device)</option><option value="ouman">Ouman EH-800 · USB</option><option value="thermia">Thermia Genesis 12/14 · TCP</option><option value="nibe_tcp">NIBE S series · Modbus TCP</option><option value="nibe">NIBE F1355-28 · EMMY USB</option><option value="tcp">Generic Modbus TCP · RJ45</option><option value="mango" selected>Mango R290 · Modbus Mirror / HA / Modbus TCP</option><option value="waveshare">Waveshare / USR-IOT · Modbus TCP</option><option value="rtu">Generic Modbus RTU · USB RS485</option></select><div id="mangoConnection" class="hidden">
+<label for="mangoTransport">Mango connection</label><select id="mangoTransport">
+<option value="ha">Home Assistant WebSocket</option><option value="mirror">Modbus Mirror HTTP</option><option value="modbus">Direct Modbus TCP</option></select>
+<div id="mangoMirror"><label for="mirrorURL">Mirror snapshot URL</label>
+<input id="mirrorURL" value="" type="url" autocomplete="off" placeholder="http://mirror.local:1503/snapshot">
+<p class="muted">Full measurement sample every 5 seconds.</p></div>
+<div id="mangoHA"><label for="haURL">Home Assistant URL</label>
+<input id="haURL" value="" placeholder="http://homeassistant.local:8123" autocomplete="off">
+<label for="haToken">Long-lived access token</label>
+<input id="haToken" type="password" autocomplete="off"><label for="gridPower">Measured electrical power of the whole heat pump (optional)</label><input id="gridPower" autocomplete="off" placeholder="sensor.heat_pump_power"><label for="liquidTemp">Liquid line after the condenser (optional)</label><input id="liquidTemp" autocomplete="off" placeholder="sensor.refrigerant_liquid_temperature"></div>
+<p id="mangoTCP" class="muted hidden">FC04 and FC02 · 5 s · 3 retries · 1 ms message gap. Use a direct read when this session has the bus to itself.</p>
+</div><div id="nibeModelBox" class="hidden"><label for="nibeModel">NIBE S-malli</label><select id="nibeModel"><option>S1155</option><option>S1255</option><option>S1156</option><option>S1256</option></select></div><div id="network"><label>IP / host</label><input id="host" placeholder="Device IP"><div class="row"><div><label>Port</label><input id="port" type="number" value="502"></div><div><label>Unit ID</label><input id="unit" type="number" value="1"></div></div></div><div id="serialbox"><label>USB port (NIBE: empty = detect)</label><input id="serial" list="ports" placeholder="/dev/cu.usbmodem…"><datalist id="ports"></datalist><button id="refreshports">Detect USB and serial ports</button><ul id="usbresults" class="inventory"></ul><div id="rtuopts" class="row"><div><label>Baud</label><input id="baud" type="number" value="9600"></div><div><label>Parity</label><select id="parity"><option>N</option><option>E</option><option>O</option></select></div><div><label>Stop</label><select id="stopbits"><option>1</option><option>2</option></select></div></div><label id="rtuunitlabel">RTU Unit ID</label><input id="rtuunit" type="number" value="1"></div><div id="rawopts"><label>Read function</label><select id="fc"><option value="4">FC04 Input registers</option><option value="3">FC03 Holding registers</option><option value="2">FC02 Discrete inputs</option><option value="1">FC01 Coils</option></select><div class="row"><div><label>0-based address</label><input id="address" type="number" value="0"></div><div><label>Count (1–16)</label><input id="count" type="number" value="1"></div></div></div><label id="intervalLabel" for="interval">Pause between rounds (s)</label><input id="interval" type="number" value="10" min="5" max="120"><label><input type="checkbox" id="authorized">I am allowed to connect to this device. I understand the risks of the USB service mode.</label><button class="primary" id="connect">Connect / start</button><button id="disconnect">Stop connection</button><div id="msg" role="status"></div>
+<details><summary>Connection profiles</summary>
+<label for="profiles">Saved profiles</label><select id="profiles"><option value="">Choose a profile</option></select>
+<div class="row"><button id="loadprofile">Load</button><button id="deleteprofile">Delete</button></div>
+<label for="profilename">Profile name</label><input id="profilename" maxlength="80">
+<button id="saveprofile">Save current settings</button>
+<p class="muted">Loading does not open a connection. Permission is confirmed separately.</p>
+</details>
+<details><summary>Connection diagnostics and device search</summary>
+<button id="tcpcheck" class="hidden">Test the TCP connection without a Modbus query</button>
+<button id="checkconnection">Test the selected connection</button>
+<button id="findlan">Find devices on the local network</button>
+<p class="muted">Passive IPv4 search of the macOS ARP cache. Finding a network neighbor does not confirm Modbus support.</p>
+<ul id="lanresults" class="inventory"></ul></details><p class="muted" style="font-size:12px;line-height:1.5">Local use only. Thermia and Modbus update in rounds. NIBE USB is a single measurement sample; continuous polling is not verified.</p><hr style="border:0;border-top:1px solid var(--line)"><h2>Session details</h2><p id="identity" class="muted">No device</p><p id="stamp" class="muted">No sample</p><button id="export">Export session CSV</button><button id="waveRead" class="hidden">Read once</button><div id="waveExports" class="hidden"><button id="waveCSV">Vie Waveshare CSV</button><button id="waveJSON">Vie Waveshare JSON</button></div><button id="audit">Export write log</button></aside><div class="content"><section id="engineering">
+<details id="engineeringDetails">
+<summary>Parameter Engineering</summary>
+<div class="pe-controls">
+<label>Profile<select id="peProfile">
+<option value="mango" selected>Mango Energy R290 · 770 Tuya parameters</option>
+<option value="nibe">NIBE F1355-28 · EMMY USB</option>
+<option value="nibe_tcp">NIBE S series · Modbus TCP</option>
+<option value="thermia">Thermia Genesis</option>
+<option value="ouman">Ouman EH-800B · USB</option>
+</select></label>
+<label id="peFirmwareLabel" hidden>Map<select id="peFirmware"></select></label>
+<label>Category<select id="peCategory"></select></label>
+<label>Haku<input id="peFilter" type="search" placeholder="Name, description or address"></label>
+</div>
+<div class="pe-actions">
+<label><input id="peFavorites" type="checkbox"> Favorites</label>
+<label><input id="peOnlyChanged" type="checkbox"> Changed</label>
+<button id="peRefresh">Refresh values</button>
+</div>
+<details id="peTuya">
+<summary>Read Tuya 3.5 category</summary>
+<div class="pe-controls">
+<label>Host<input id="tuyaHost" autocomplete="off"></label>
+<label>Device ID<input id="tuyaId" autocomplete="off"></label>
+<label>Local key<input id="tuyaKey" type="password" autocomplete="off"></label>
+</div>
+<label><input id="tuyaAuthorized" type="checkbox"> I am authorized to read this device</label>
+<button id="tuyaRead">Read the selected category</button>
+</details>
+<div class="pe-actions">
+<label>Backup name<input id="peBackupName" maxlength="80"></label>
+<button id="peBackup">Save the values read</button>
+<label>Baseline<select id="peCompare"></select></label>
+</div>
+<p id="peStatus" role="status" class="muted"></p>
+<div class="pe-table tablewrap">
+<table><thead><tr><th>Favorite</th><th>Parameter and description</th><th>Address</th><th>Current</th><th>Proposed</th><th>Type and limits</th><th>Access</th><th>Device and display</th><th>Last read</th></tr></thead><tbody id="peRows"></tbody></table>
+</div>
+<details id="peNibe" hidden>
+<summary>F1355-28 · approved heating curve change</summary>
+<p>Requires a finished USB sample, approval of one change and a readback.</p>
+<div class="pe-controls">
+<label>Device ID for enabling write access<input id="peArmText" placeholder="F1355-28 / 9445R7" autocomplete="off"></label>
+<label>Expected value<input id="peExpected" type="number" min="6" max="7"></label>
+<label>Proposed value<input id="peTarget" type="number" min="6" max="7"></label>
+</div>
+<div class="pe-actions"><button id="peArm">Enable for device</button><button id="pePreview">Preview</button>
+<label>Confirmation<input id="peConfirm" placeholder="APPLY" autocomplete="off"></label>
+<button class="danger" id="peApply" disabled>Approve and write</button></div>
+<p id="pePlan" role="status"></p>
+</details>
+<details id="peThermia" hidden>
+<summary>Genesis 12 · heating curve simulation</summary>
+<p>Simulated curve 24 / 28 / 32 / 36 / 40 / 44 / 48 °C. Physical Modbus TCP is read only.</p>
+<div class="pe-controls">
+<label>Piste<input id="simPoint" type="number" value="4" min="1" max="7"></label>
+<label>Expected °C<input id="simExpected" type="number" value="36" step="0.01"></label>
+<label>Proposed °C<input id="simTarget" type="number" value="36.5" step="0.01"></label>
+<label>Target min °C<input id="simMin" type="number" value="20"></label>
+<label>Target max °C<input id="simMax" type="number" value="55"></label>
+</div>
+<button id="peSimulate">Simulate and read back</button><p id="peSimResult" role="status"></p>
+</details>
+<details>
+<summary>Change history and undo</summary>
+<div class="tablewrap"><table><thead><tr><th>Time</th><th>Device</th><th>Parameter</th><th>Change</th><th>Result</th><th>Undo</th></tr></thead><tbody id="peChanges"></tbody></table></div>
+</details>
+</details>
+</section>
+<section>
+<details id="serviceHistory">
+<summary>Service history and reports</summary>
+<div class="pe-controls">
+<label>Customer<input id="serviceCustomer" maxlength="100"></label>
+<label>Device<input id="serviceDevice" maxlength="100"></label>
+<label>Service note<input id="serviceNote" maxlength="300"></label>
+</div>
+<div class="pe-actions">
+<button id="saveService">Log session</button><button id="reloadService">Refresh history</button>
+<button id="exportJson">Vie JSON</button><button id="printService">Print / PDF</button>
+</div>
+<p id="serviceStatus" class="muted" role="status"></p><ul id="serviceEvents"></ul><ul id="serviceLog"></ul>
+</details>
+</section>
+<section id="wavePanel" class="hidden">
+<h2>Waveshare / USR-IOT</h2>
+<p id="waveStatus" role="status"></p>
+<p class="muted">The passive connection shows frames arriving from the device on this TCP connection. The register address of an unpaired frame is unknown. A one-off read requires the passive session to be stopped.</p>
+<h3>Registers and bits</h3>
+<p id="waveRegistersMessage" class="muted"></p>
+<div class="tablewrap"><table><thead><tr><th>Address</th><th>Value</th><th>Origin</th></tr></thead><tbody id="waveRegisters"></tbody></table></div>
+<h3>Modbus TCP frames</h3>
+<div class="tablewrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Time</th><th>Connection</th><th>Direction</th><th>Transaction ID</th><th>Unit ID</th><th>FC</th><th>Connecting</th><th>Hex data</th></tr></thead><tbody id="waveFrames"></tbody></table></div>
+</section><div id="mangoPanel" class="hidden">
+<section><div class="row"><h2>Mango R290</h2><span id="mangoSource" class="muted"></span></div>
+<p id="mangoStatus" role="status" class="muted"></p><div class="cards" id="mangoOverview"></div></section>
+<div class="split"><section><h2>Refrigerant circuit</h2><svg viewBox="0 0 500 320" aria-label="Refrigerant circuit diagram"><rect width="500" height="320" rx="12" fill="#0c1624"/><path class="pipe" d="M250 85V42H395V115" stroke="#e88a68"/><path class="pipe" d="M395 165V266H272" stroke="#e9b468"/><path class="pipe" d="M228 266H105V165" stroke="#5d9de2"/><path class="pipe" d="M105 115V42H250V85" stroke="#5d9de2"/><g id="mango_flow" opacity="0"><path class="pipe flow" d="M250 85V42H395V115M395 165V266H272M228 266H105V165M105 115V42H250V85" stroke="#fff" opacity=".55"/></g><g fill="#26394c" stroke="#7086a1" stroke-width="2"><circle cx="250" cy="100" r="29"/><rect x="72" y="113" width="66" height="57" rx="8"/><rect x="362" y="113" width="66" height="57" rx="8"/><path d="M228 252L272 280V252L228 280Z"/></g><g fill="#e4edf7" font-size="13" text-anchor="middle"><text x="250" y="145">Compressor</text><text x="250" y="163" id="mango_rpm" fill="#59d9d4">—</text><text x="105" y="195">Evaporator</text><text x="105" y="216" id="mango_evap" fill="#80b6f7">—</text><text x="395" y="195">Condenser</text><text x="395" y="216" id="mango_bubble" fill="#ffb564">—</text><text x="250" y="302" id="mango_eev">EEV —</text><text x="105" y="28" id="mango_low_pressure">—</text><text x="395" y="28" id="mango_high_pressure">—</text></g></svg>
+<div class="cards" id="mangoCircuit"></div></section>
+<section><h2>Alarms</h2><div id="mangoAlarmSummary" role="status"></div>
+<div class="tablewrap"><table><thead><tr><th>Signal</th><th>State / code</th></tr></thead><tbody id="mangoAlarms"></tbody></table></div></section></div>
+<div class="split"><section><h2>Compressor and inverter</h2><div class="cards" id="mangoDrive"></div></section>
+<section><h2>Water side</h2><div class="cards" id="mangoWater"></div></section></div>
+<section id="mangoFanSection"><h2>Fans</h2><div class="cards" id="mangoFans"></div></section>
+<section id="mangoTrendSection"><h2>Measurement and diagnostics history</h2>
+<label for="mangoTrend">Measurement or calculated result</label><select id="mangoTrend"></select>
+<svg id="mangoChart" viewBox="0 0 900 190" role="img" aria-label="Chart of the selected Mango measurement"></svg>
+<p id="mangoChartInfo" class="muted"></p></section>
+<section><div class="row"><h2>Register profile</h2><input id="mangoFilter" type="search" aria-label="Filter Mango registers" placeholder="Name, identifier or address"></div>
+<details><summary>Overlaps and ambiguous names</summary><ul id="mangoNotes"></ul></details>
+<div class="tablewrap"><table><thead><tr><th>Signal</th><th>Value</th><th>Address</th><th>Type / factor</th><th>Raw</th><th>Reported</th><th>Quality / reason</th><th>Mirror quality</th><th>Observed state</th></tr></thead><tbody id="mangoRegs"></tbody></table></div></section>
+</div><div id="processContent"><section><div class="row"><h2>Heat pump process</h2><span style="text-align:right" id="source" class="muted">No data</span></div><div class="cards" id="metrics"></div></section><div class="split"><section><h2>Refrigerant circuit · diagram</h2><svg viewBox="0 0 500 320" aria-label="Refrigerant circuit diagram"><rect width="500" height="320" rx="12" fill="#0c1624"/><path class="pipe" d="M250 85V42H395V115" stroke="#e88a68"/><path class="pipe" d="M395 165V266H272" stroke="#e9b468"/><path class="pipe" d="M228 266H105V165" stroke="#5d9de2"/><path class="pipe" d="M105 115V42H250V85" stroke="#5d9de2"/><g id="flow" opacity="0"><path class="pipe flow" d="M250 85V42H395V115M395 165V266H272M228 266H105V165M105 115V42H250V85" stroke="#fff" opacity=".55"/></g><g fill="#26394c" stroke="#7086a1" stroke-width="2"><circle cx="250" cy="100" r="29"/><rect x="72" y="113" width="66" height="57" rx="8"/><rect x="362" y="113" width="66" height="57" rx="8"/><path d="M228 252L272 280V252L228 280Z"/></g><g fill="#e4edf7" font-size="13" text-anchor="middle"><text x="250" y="145">Compressor</text><text x="250" y="163" id="s_rpm" fill="#59d9d4">—</text><text x="105" y="195">Evaporator</text><text x="105" y="216" id="s_evap" fill="#80b6f7">—</text><text x="395" y="195">Condenser</text><text x="395" y="216" id="s_bubble" fill="#ffb564">—</text><text x="250" y="302" id="s_eev">EEV —</text><text x="105" y="28" id="s_low_pressure">—</text><text x="395" y="28" id="s_high_pressure">—</text></g></svg><p class="muted" style="font-size:12px">The diagram does not show the exact piping of the device model. Measurements are never filled in with guesses.</p></section><section><h2>Alarms and notices</h2><div id="findings"><div class="notice">Start a connection or a simulation.</div></div><h2 class="sub">Derived measurements</h2><div id="derived" class="muted">No measurements</div><p class="muted" style="font-size:12px">Rule-based analysis. No refrigerant charge estimate and no automatic fault diagnosis.</p></section></div><section><div class="row"><h2>Measurement chart</h2><select id="trend" aria-label="Choose a trend"></select></div><svg id="chart" viewBox="0 0 900 190" aria-label="Measurement trend"></svg><small id="chartinfo">No samples</small></section><section><div class="row"><h2>Registers and measurements</h2><input id="filter" type="search" placeholder="Filter by name, address…"></div><div class="tablewrap"><table><thead><tr><th>Signal</th><th>Value</th><th>Address</th><th>Raw</th><th>Quality</th></tr></thead><tbody id="regs"></tbody></table></div></section></div></div></main><div id="scadaShell">
+<nav id="scadaNav" aria-label="Workspaces">
+<p class="nav-head">Ouman controllers</p>
+<button data-page="eh800" class="nav-primary">EH-800 · USB</button>
+<button data-page="ouflexc" class="nav-primary">C203 / S203 · USB</button>
+<button data-page="eh203" class="nav-primary">EH-203 · RS-232</button>
+<button data-page="mango" class="nav-primary">Mango R290 · Control</button>
+<button data-page="ouflex" class="nav-primary">Ouflex · network</button>
+<button data-page="settings">Connection settings</button>
+<details class="nav-exp"><summary>Experimental tools</summary>
+<button data-page="overview">Overview</button><button data-page="process">Process view</button>
+<button data-page="devices">Devices</button><button data-page="parameters">Parameters</button>
+<button data-page="trend">Trendi</button><button data-page="refrigeration">Refrigeration calculations</button>
+<button data-page="electrical">Electrical measurements</button><button data-page="ai">AI analysis</button>
+<button data-page="alarms">Alarm rules</button><button data-page="protocol">Protocol analysis</button>
+<button data-page="recorder">Recorder</button><button data-page="reports">Service report</button>
+<button data-page="buildings">Sites</button><button data-page="gateway">Raksense Gateway</button>
+</details>
+</nav>
+<div class="scada-content">
+<div class="workspace-bar"><h2 id="workspaceTitle">Overview</h2><div><button id="focusMode" aria-pressed="false">Wide view</button> <button id="fullScreen">Full screen</button></div></div>
+<div data-workspace="overview"><section><div class="workspace-bar"><h3>Device and measurements</h3><button data-jump="settings">Connection settings</button></div>
+<p id="overviewStatus" role="status"></p><div id="overviewMetrics" class="scada-metrics"></div></section>
+<section><h3>My measurements</h3><div id="overviewCards" class="scada-metrics"></div></section></div>
+
+<div data-workspace="process" hidden>
+<section><div class="scada-toolbar"><label>Process view<select id="plantType">
+<option value="air">Air-to-water heat pump</option><option value="ground">Ground source heat pump</option><option value="evi">EVI refrigerant circuit</option>
+<option value="single">Single-stage refrigerant cycle</option><option value="tandem">Multi-compressor system</option>
+<option value="tank">Storage tank system</option><option value="mix">Heating network and mixing</option>
+<option value="ahu">Air handling unit</option></select></label><p id="processQuality"></p>
+<button id="returnLive" hidden>Back to live view</button></div>
+<svg id="plantDiagram" viewBox="0 0 1240 650" role="img" aria-label="Measurement-driven process view"></svg>
+<div id="componentDetails" aria-live="polite"></div></section><div id="legacyProcessMount"></div></div>
+
+<div data-workspace="devices" hidden>
+<section><div class="scada-toolbar"><label>Haku<input id="entitySearch" type="search" placeholder="Name, address or entity"></label>
+<label>Manufacturer<select id="entityManufacturer"></select></label><label>Integration<select id="entityIntegration"></select></label>
+<label>Device<select id="entityDevice"></select></label><label>Measurement type<select id="entityType"></select></label>
+<label><input id="entityFavorites" type="checkbox"> Favorites</label></div>
+<div class="scada-toolbar"><button id="selectVisible">Choose visible</button><button id="clearSelected">Clear selection</button>
+<button data-jump="trend">Open in chart</button><button data-jump="ai">Open in analysis</button>
+<button data-jump="alarms">Open in alarms</button><button id="useCards">My cards</button>
+<button id="useCop">Use selected as COP input power</button><button id="clearCop">Remove COP source</button></div>
+<div class="scada-toolbar"><label>Group name<input id="entityGroupName" maxlength="60"></label><button id="saveEntityGroup">Save group</button>
+<label>Measurement group<select id="entityGroup"></select></label><button id="loadEntityGroup">Load</button></div>
+<p id="entityStatus" role="status"></p><div class="scada-table tablewrap"><table><thead><tr><th>Selection</th><th>Entity / address</th><th>Device</th><th>Value / raw</th><th>Type</th><th>Quality / reported</th><th>Reporting interval</th></tr></thead><tbody id="entityBody"></tbody></table></div>
+<button id="moreEntities">Show more</button></section></div>
+
+<div data-workspace="parameters" id="parameterMount" hidden></div>
+
+<div data-workspace="trend" hidden>
+<section id="trendPrint"><div class="scada-toolbar">
+<label>Recording<select id="trendSession"></select></label><label>Start<input id="trendFrom" type="datetime-local"></label><label>End<input id="trendTo" type="datetime-local"></label>
+<label>Comparison recording<select id="trendCompare"></select></label>
+<label>Analysis template<select id="trendTemplate"></select></label><button id="applyTemplate">Choose a template</button>
+<label>Template name<input id="trendTemplateName" maxlength="60"></label><button id="saveTrendTemplate">Save my template</button></div>
+<div class="scada-toolbar"><label><input id="trendLive" type="checkbox" checked> Live</label>
+<button id="trendUpdate">Refresh</button><button id="trendFocus">Enlarge chart</button><button id="detachTrend">Open in its own window</button>
+<button id="trendPng">PNG</button><button id="trendSvg">SVG</button><button id="trendCsv">CSV</button><button id="trendPdf">PDF / print</button></div>
+<div id="trendStyles" class="scada-toolbar"></div><p id="trendStatus" role="status"></p><div id="trendChart" aria-label="Measurement time series"></div>
+<div class="tablewrap"><table><thead><tr><th>Measurement</th><th>N</th><th>Min</th><th>Max</th><th>Mean</th><th>Spread</th></tr></thead><tbody id="trendStats"></tbody></table></div></section>
+</div>
+
+<div data-workspace="refrigeration" hidden><section><div class="workspace-bar"><h3>Refrigerant circuit measurements and calculation</h3><button data-jump="process">Process view</button></div>
+<div id="refrigerationMetrics" class="scada-metrics"></div><div class="scada-toolbar">
+<label>Pressure reference<select id="pressureReference"><option value="">Unknown</option><option value="absolute">Absolute bar(a)</option><option value="gauge">Gauge bar(g)</option></select></label>
+<label>Measured air pressure bar(a)<input id="pressureAmbient" type="number" step=".001"></label>
+<button id="calculatePressure">Calculate pressure ratio</button></div><p id="pressureResult" role="status"></p></section>
+<section><h3>Pressure–enthalpy · confirmed measurement points</h3>
+<div class="scada-toolbar"><label>Refrigerant<select id="phFluid"><option value="">Choose</option><option>R290</option><option>R32</option><option>R410A</option><option>R134a</option><option>R407C</option><option>R744</option></select></label>
+<label>Suction pressure bar(a)<input id="phSuctionP" type="number" step=".001"></label><label>Suction gas °C<input id="phSuctionT" type="number" step=".1"></label>
+<label>Hot gas pressure bar(a)<input id="phDischargeP" type="number" step=".001"></label><label>Hot gas °C<input id="phDischargeT" type="number" step=".1"></label>
+<label>Liquid pressure bar(a)<input id="phLiquidP" type="number" step=".001"></label><label>Liquid line °C<input id="phLiquidT" type="number" step=".1"></label></div>
+<label><input id="phConfirmed" type="checkbox"> Refrigerant, absolute pressures and simultaneous measurement points checked</label>
+<button id="calculatePH">Calculate operating points</button><p id="phStatus" role="status"></p><div id="phGraph"></div></section>
+<section><h3>Deviations and measurement display</h3><button id="inspectFindings">Analyze the selected recording</button><div id="findingsEvidence"></div></section></div>
+
+<div data-workspace="electrical" hidden><section><h3>Electrical measurements</h3><div id="electricalMetrics" class="scada-metrics"></div><button data-jump="devices">Choose electricity meters</button></section></div>
+
+<div data-workspace="ai" hidden><section><h3>AI analysis</h3><p id="aiSelection"></p>
+<div class="scada-toolbar"><label>Recording<select id="aiSession"></select></label><label>Question<input id="aiQuestion" maxlength="600"></label></div>
+<div id="aiActions" class="scada-toolbar"><button data-ai="now">Analyze now</button><button data-ai="15m">Last 15 minutes</button><button data-ai="24h">Last 24 hours</button>
+<button data-ai="defrost">Study defrost cycles</button><button data-ai="compressor">Study compressor operation</button><button data-ai="efficiency">Study energy efficiency</button>
+<button data-ai="compare">Compare measurement periods</button><button data-ai="report">Create a report draft</button><button data-ai="followup">Continue the conversation</button></div>
+<label><input id="allowAI" type="checkbox"> Send the selected measurement data to the selected model service</label>
+<p id="aiStatus" role="status"></p><pre id="aiOutput"></pre><button id="aiHistory">Earlier analyses</button><div id="aiPast"></div></section></div>
+
+<div data-workspace="alarms" hidden><section><h3>Local alarm rules</h3><div class="scada-toolbar">
+<label>Nimi<input id="alarmName" maxlength="100"></label><label>Delay (s)<input id="alarmDelay" type="number" value="0" min="0"></label>
+<label><input id="alarmNotifications" type="checkbox"> macOS notifications</label><button id="addAlarmCondition">Add condition</button><button id="saveAlarmRule">Save rule</button></div>
+<div id="alarmConditions"></div><p id="alarmStatus" role="status"></p><ul id="alarmRules"></ul><div id="alarmEvents"></div></section></div>
+
+<div data-workspace="protocol" hidden><section><h3>Protocols and verification</h3><p id="protocolStatus"></p><table><thead><tr><th>Connection</th><th>Verified scope</th></tr></thead><tbody id="protocolTable"></tbody></table></section><div id="protocolMount"></div></div>
+
+<div data-workspace="recorder" hidden><section><h3>Local recorder</h3>
+<div class="scada-toolbar"><label>Recording name<input id="recordLabel" maxlength="100"></label><label>Target<input id="recordSite" maxlength="100"></label>
+<label><input id="recordAutomatic" type="checkbox" checked> Automatic recording</label></div>
+<div id="recordActions" class="scada-toolbar"><button data-record="start">Start</button><button data-record="pause">Pause</button><button data-record="resume">Resume</button><button data-record="stop">Stop</button></div>
+<p id="recordStatus" role="status"></p><div class="scada-toolbar"><label>Recording<select id="recordSession"></select></label>
+<label>Playback time<input id="replayTime" type="range"></label><button id="replayOpen">Open in process view</button><button id="replayPlay">Play</button></div>
+<iframe title="Recording comparison" style="border:0;width:100%;height:940px" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
+&lt;title&gt;OpenHVAC · Recording comparison&lt;/title&gt;
+&lt;style&gt;
+*{box-sizing:border-box}body{background:#eef4f7;color:#163448;font:15px system-ui;margin:0}
+main{max-width:1080px;margin:auto;padding:3%}header,nav,article{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+header{justify-content:space-between}h1{font-size:25px;margin:6px 0}
+b{color:#007968}label,section,article div{background:white;border:1px solid #d5e2e8;border-radius:12px;padding:14px;min-width:0}
+label,article div{flex:1 1 235px}input,select{display:block;width:100%;margin-top:7px;font:inherit}
+button,::file-selector-button,select{background:#103951;color:white;border:0;border-radius:7px;padding:9px;cursor:pointer}
+section,article{margin-top:14px}canvas{width:100%;height:265px}strong{display:block;font-size:23px;margin:7px 0}
+small{display:block;line-height:1.7}#status{overflow-wrap:anywhere}
+@media print{nav,button,select{display:none}}
+&lt;/style&gt;
+&lt;main&gt;
+&lt;header&gt;&lt;div&gt;&lt;b&gt;OpenHVAC / Recorder&lt;/b&gt;&lt;h1&gt;Recording comparison&lt;/h1&gt;&lt;/div&gt;
+&lt;div&gt;&lt;button id=&quot;demo&quot;&gt;Try an example&lt;/button&gt; &lt;button onclick=&quot;print()&quot;&gt;Print / PDF&lt;/button&gt;&lt;/div&gt;&lt;/header&gt;
+&lt;p&gt;Choose one or two CSV files. The data is processed only in this window.&lt;/p&gt;
+&lt;nav&gt;&lt;label&gt;A · Measurement&lt;input type=&quot;file&quot; id=&quot;a&quot; accept=&quot;.csv&quot;&gt;&lt;/label&gt;
+&lt;label&gt;B · Comparison&lt;input type=&quot;file&quot; id=&quot;b&quot; accept=&quot;.csv&quot;&gt;&lt;/label&gt;
+&lt;button id=&quot;clear&quot;&gt;Clear&lt;/button&gt;&lt;/nav&gt;
+&lt;p id=&quot;status&quot; role=&quot;status&quot;&gt;&lt;/p&gt;
+&lt;section&gt;&lt;label style=&quot;border:none;padding:0;display:block&quot;&gt;Measurement point&lt;select id=&quot;point&quot;&gt;&lt;/select&gt;&lt;/label&gt;
+&lt;canvas&gt;&lt;/canvas&gt;&lt;small&gt;Time elapsed since the start of the recording (min). A gap marks a rejected sample.&lt;/small&gt;&lt;/section&gt;
+&lt;article&gt;&lt;/article&gt;&lt;p id=&quot;delta&quot;&gt;&lt;/p&gt;
+&lt;/main&gt;
+&lt;script&gt;
+const el=id=&gt;document.getElementById(id)
+const excluded=new Set(&#x27;stale invalid sentinel zero_ambiguous unknown unavailable missing error bad&#x27;.split(&#x27; &#x27;))
+function parse(source){
+  const s=source.replace(/^\uFEFF/,&#x27;&#x27;).trimEnd()
+  const wide=s.startsWith(&#x27;aika;&#x27;), sep=wide?&#x27;;&#x27;:&#x27;,&#x27;
+  const groups=new Map()
+  let row=[],field=&#x27;&#x27;,quoted=false,header,count=0,first=Infinity
+  function add(name,unit,t,v,q){
+    if(++count&gt;250000)throw Error(&#x27;At most 250,000 samples&#x27;)
+    const key=JSON.stringify([name,unit])
+    if(!groups.has(key))groups.set(key,[])
+    const n=Number(v.replace(&#x27;,&#x27;,&#x27;.&#x27;))
+    groups.get(key).push([t,v.trim() &amp;&amp; Number.isFinite(n) &amp;&amp; !excluded.has(q.trim().toLowerCase())?n:null])
+  }
+  function consume(r){
+    if(!header){
+      header=r
+      if(!(wide &amp;&amp; r.length&gt;1 || r.join(&#x27;,&#x27;)===&#x27;unix_time,entity,value,unit,quality&#x27; ||
+        r.join(&#x27;,&#x27;)===&#x27;session,timestamp,mode,key,value,unit,raw,quality,address&#x27;))
+        throw Error(&#x27;Choose an OpenHVAC trend, session or Ouflex monitoring file in CSV format&#x27;)
+      if(new Set(r).size!==r.length)throw Error(&#x27;Column names are not unique&#x27;)
+      return
+    }
+    const session=header[0]===&#x27;session&#x27;
+    const t=wide?Date.parse(r[0]):session?Date.parse(r[1]):Number(r[0])*1000
+    if(!r[0] || !Number.isFinite(t)||r.length!==header.length)throw Error(&#x27;Invalid timestamp or column count&#x27;)
+    first=Math.min(first,t)
+    if(wide)r.slice(1).forEach((v,i)=&gt;add(header[i+1],&#x27;&#x27;,t,v,&#x27;&#x27;))
+    else if(session)add(r[3],r[5],t,r[4],r[7])
+    else add(r[1],r[3],t,r[2],r[4])
+  }
+  for(let i=0;i&lt;=s.length;i++){
+    const c=s[i]??&#x27;\n&#x27;
+    if(c===&#x27;&quot;&#x27;){
+      if(quoted &amp;&amp; s[i+1]===&#x27;&quot;&#x27;){field+=&#x27;&quot;&#x27;;i++}
+      else quoted=!quoted
+    }else if(!quoted &amp;&amp; (c===sep||c===&#x27;\n&#x27;)){
+      row.push(field);field=&#x27;&#x27;
+      if(c===&#x27;\n&#x27;){consume(row);row=[]}
+    }else if(c!==&#x27;\r&#x27;)field+=c
+  }
+  if(quoted||!count)throw Error(&#x27;Incomplete or empty recording&#x27;)
+  for(const rows of groups.values())rows.sort((a,b)=&gt;a[0]-b[0])
+  return {groups,first}
+}
+const data=[null,null],colors=[&#x27;#007968&#x27;,&#x27;#ad4916&#x27;]
+const fmt=x=&gt;x.toLocaleString(&#x27;en-GB&#x27;,{maximumFractionDigits:3})
+function reset(){
+  const keys=new Set(data.flatMap(d=&gt;d?[...d.groups.keys()]:[]))
+  const old=el(&#x27;point&#x27;).value
+  el(&#x27;point&#x27;).replaceChildren(...Array.from(keys,k=&gt;new Option(JSON.parse(k).join(&#x27; &#x27;),k)))
+  if(keys.has(old))el(&#x27;point&#x27;).value=old
+  el(&#x27;status&#x27;).textContent=data.map((d,i)=&gt;d?&#x27;AB&#x27;[i]+&#x27; · &#x27;+d.name+&#x27; (&#x27;+d.groups.size+&#x27; points)&#x27;:&#x27;&#x27;).filter(Boolean).join(&#x27;  /  &#x27;)||&#x27;No recordings. Try an example or open a CSV.&#x27;
+  draw()
+}
+function draw(){
+  const key=el(&#x27;point&#x27;).value,unit=key?JSON.parse(key)[1]:&#x27;&#x27;
+  const cards=document.querySelector(&#x27;article&#x27;),canvas=document.querySelector(&#x27;canvas&#x27;)
+  cards.replaceChildren();el(&#x27;delta&#x27;).textContent=&#x27;&#x27;
+  const w=Math.max(300,canvas.clientWidth),ctx=canvas.getContext(&#x27;2d&#x27;)
+  canvas.width=w*2;canvas.height=530;ctx.scale(2,2)
+  let lo=Infinity,hi=-Infinity,end=1
+  const means=data.map((d,i)=&gt;{
+    if(!d)return
+    const rows=d.groups.get(key)||[]
+    let min=Infinity,max=-Infinity,sum=0,n=0
+    for(const [t,v] of rows){
+      end=Math.max(end,t-d.first)
+      if(v===null)continue
+      min=Math.min(min,v);max=Math.max(max,v);sum+=v;n++
+    }
+    lo=Math.min(lo,min);hi=Math.max(hi,max)
+    const card=document.createElement(&#x27;div&#x27;)
+    card.style.borderTop=&#x27;4px solid &#x27;+colors[i]
+    card.textContent=&#x27;AB&#x27;[i]+&#x27; · &#x27;+(rows.length?n+&#x27; / &#x27;+rows.length+&#x27; valid samples&#x27;:&#x27;Point missing&#x27;)
+    cards.append(card)
+    if(!n)return
+    const avg=document.createElement(&#x27;strong&#x27;)
+    avg.textContent=&#x27;Ka. &#x27;+fmt(sum/n)+&#x27; &#x27;+unit
+    card.append(avg,&#x27;Min &#x27;+fmt(min)+&#x27; · Max &#x27;+fmt(max))
+    return sum/n
+  })
+  if(means.every(Number.isFinite))el(&#x27;delta&#x27;).textContent=&#x27;Difference of means B − A = &#x27;+fmt(means[1]-means[0])+&#x27; &#x27;+unit
+  if(lo===Infinity)return
+  if(lo===hi){lo--;hi++}
+  ctx.fillStyle=&#x27;#496475&#x27;;ctx.font=&#x27;12px system-ui&#x27;
+  for(let j=0;j&lt;=4;j++){
+    const y=15+j*55
+    ctx.fillText(fmt(hi-(hi-lo)*j/4),0,y+4,58)
+    ctx.fillText(fmt(end*j/240000),61+(w-110)*j/4,258,45)
+    ctx.fillStyle=&#x27;#e2ebef&#x27;;ctx.fillRect(61,y,w-86,1);ctx.fillStyle=&#x27;#496475&#x27;
+  }
+  data.forEach((d,i)=&gt;{
+    if(!d)return
+    ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle=ctx.fillStyle=colors[i]
+    let start=true
+    for(const [t,v] of d.groups.get(key)||[]){
+      if(v===null){start=true;continue}
+      const x=61+(w-110)*(t-d.first)/end,y=15+220*(hi-v)/(hi-lo)
+      if(start){ctx.moveTo(x,y);ctx.fillRect(x-2,y-2,4,4)}
+      else ctx.lineTo(x,y)
+      start=false
+    }
+    ctx.stroke()
+  })
+}
+let generation=[0,0]
+function clearData(){
+  for(const i of [0,1]){generation[i]++;data[i]=null;el(&#x27;ab&#x27;[i]).value=&#x27;&#x27;}
+}
+for(const i of [0,1])el(&#x27;ab&#x27;[i]).onchange=async e=&gt;{
+  if(data.some(d=&gt;d?.demo)){data.fill(null);generation[0]++;generation[1]++}
+  const file=e.target.files[0],ticket=++generation[i]
+  data[i]=null;reset()
+  if(!file)return
+  try{
+    if(file.size&gt;16000000)throw Error(&#x27;The maximum file size is 16 MB&#x27;)
+    const s=await file.text()
+    if(ticket!==generation[i])return
+    data[i]={...parse(s),name:file.name};reset()
+  }catch(err){if(ticket===generation[i])el(&#x27;status&#x27;).textContent=&#x27;AB&#x27;[i]+&#x27; · &#x27;+err.message}
+}
+el(&#x27;clear&#x27;).onclick=()=&gt;{clearData();reset()}
+el(&#x27;demo&#x27;).onclick=()=&gt;{
+  clearData()
+  for(const i of [0,1]){
+    let s=&#x27;unix_time,entity,value,unit,quality\n&#x27;
+    for(let j=0;j&lt;=120;j++)for(const [name,base] of [[&#x27;Supply water&#x27;,37],[&#x27;Return water&#x27;,31]])
+      s+=[j*60,name,base+i*2+Math.sin(j/9+i)*3+Math.cos(j/4), &#x27;°C&#x27;,j===42?&#x27;missing&#x27;:&#x27;ok&#x27;].join(&#x27;,&#x27;)+&#x27;\n&#x27;
+    data[i]={...parse(s),demo:true,name:&#x27;Example &#x27;+(i+1)}
+  }
+  reset()
+}
+el(&#x27;point&#x27;).onchange=draw
+new ResizeObserver(draw).observe(document.querySelector(&#x27;section&#x27;))
+reset()
+&lt;/script&gt;&lt;/html&gt;
+"></iframe><div id="recordHistory"></div></section></div>
+
+<div data-workspace="reports" hidden><section id="reportPaper"><h3>Service report</h3>
+<div class="scada-toolbar"><label>Company<input id="reportCompany" maxlength="100"></label><label>Logo<input id="reportLogo" type="file" accept="image/png,image/jpeg,image/webp"></label>
+<label>Recording<select id="reportSession"></select></label><button id="buildReport">Generate</button><button id="printReport">PDF / print</button></div>
+<label>Technician comments<textarea id="reportComment" maxlength="1000"></textarea></label><div id="reportOutput"></div></section><div id="reportMount"></div></div>
+
+<div data-workspace="buildings" hidden><section><h3>Site-specific connections</h3>
+<div class="scada-toolbar"><label>Site name<input id="buildingName" maxlength="100"></label>
+<label>Approved Mirror URL<input id="buildingUrl" type="url" placeholder="https://gateway.example/snapshot"></label>
+<button id="saveBuilding">Save site</button></div><p id="buildingStatus" role="status"></p><div id="buildingRows"></div></section></div>
+
+<div data-workspace="gateway" hidden><section><h3>Raksense Gateway · Research</h3><p>The gateway read connection uses the HTTP(S) snapshot URL approved for the site.</p>
+<button data-jump="buildings">Choose a site</button><p id="gatewayStatus" role="status"></p></section></div>
+
+<div data-workspace="eh800" hidden>
+<style>
+[data-workspace=eh800] .eh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+[data-workspace=eh800] .eh-row:last-child{border-bottom:0}
+[data-workspace=eh800] .eh-name{font-weight:600}
+[data-workspace=eh800] .eh-explain{color:var(--fg);font-size:12.5px;line-height:1.45;margin:2px 0 3px;max-width:52ch;opacity:.82}
+[data-workspace=eh800] .eh-nameline{display:flex;align-items:center;gap:6px}
+[data-workspace=eh800] .eh-name.eh-custom{color:var(--magenta)}
+[data-workspace=eh800] .eh-pencil{border:0;background:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 4px;opacity:0;transition:opacity .12s}
+[data-workspace=eh800] .eh-row:hover .eh-pencil{opacity:.7}
+[data-workspace=eh800] .eh-pencil:hover{opacity:1;color:var(--accent)}
+[data-workspace=eh800] .eh-nameedit{font-size:13px;font-weight:600;padding:3px 7px;min-width:220px}
+[data-workspace=eh800] .eh-mini{font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=eh800] .eh-meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px}
+[data-workspace=eh800] .eh-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+[data-workspace=eh800] .eh-flabel{min-width:fit-content}
+[data-workspace=eh800] .eh-mb{width:96px;font-size:12px;padding:3px 7px}
+[data-workspace=eh800] .eh-note{width:220px;max-width:46vw;font-size:12px;padding:3px 7px}
+[data-workspace=eh800] .eh-field-note{flex:1 1 220px}
+[data-workspace=eh800] .eh-sub{color:var(--muted);font-size:12px;line-height:1.5}
+[data-workspace=eh800] .eh-row>div:first-child{max-width:60ch}
+[data-workspace=eh800] .eh-val{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:17px;white-space:nowrap}
+[data-workspace=eh800] .eh-right{display:flex;gap:8px;align-items:center}
+[data-workspace=eh800] .eh-right input{width:96px;font-size:16px;margin:0}
+[data-workspace=eh800] .eh-right button{width:auto;margin:0;padding:9px 16px}
+[data-workspace=eh800] .eh-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=eh800] .eh-metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+[data-workspace=eh800] .eh-metric{border:1px solid var(--line);border-radius:10px;padding:11px}
+[data-workspace=eh800] .eh-metric .v{font-size:20px;font-weight:650;color:var(--cyan);font-variant-numeric:tabular-nums;margin-top:4px}
+[data-workspace=eh800] details.eh-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 14px}
+[data-workspace=eh800] details.eh-group>summary{padding:13px 0;font-weight:650;cursor:pointer}
+[data-workspace=eh800] .eh-bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+[data-workspace=eh800] .eh-bg figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+[data-workspace=eh800] .eh-bg img{max-width:100%;image-rendering:pixelated;background:#fff;border-radius:4px;min-height:40px}
+[data-workspace=eh800] .eh-bg figcaption{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+[data-workspace=eh800] .eh-bg button{width:100%;margin-top:8px;padding:7px}
+[data-workspace=eh800] .eh-res{font-size:12px;margin-top:6px}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman EH-800 · USB service port</h3><span class="ox-chip" id="ehChip">Not connected</span></div>
+<p class="muted" id="ehIntro">Connect an EH-800 or EH-800B with a USB cable. The tool shows measurements and settings in plain language and lets you change settings, display names and background images. Every change is read back from the device and recorded in the change log, from which it can be undone. The image is backed up before writing.</p>
+<div class="row"><button class="ox-big" id="ehConnect">Connect</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="ehAuth" style="width:18px;height:18px">Allow changes</label></div>
+<p id="ehMsg" class="muted" style="white-space:pre-wrap"></p>
+</section>
+<section class="ox-card" id="ehInfoCard" hidden><h3>Device</h3><div id="ehInfo" class="eh-sub"></div></section>
+<section class="ox-card" id="ehMeasCard" hidden><div class="workspace-bar"><h3>Measurements</h3><button id="ehMeasRefresh" style="width:auto;margin:0">Refresh</button></div><div id="ehMeas" class="eh-metrics"></div></section>
+<section class="ox-card" id="ehSetCard" hidden><div class="workspace-bar"><h3>Settings</h3><span class="muted" id="ehSetCount"></span></div><div id="ehSet"></div></section>
+<section class="ox-card" id="ehTextCard" hidden><div class="workspace-bar"><h3>Display names</h3><button id="ehTextLoad" style="width:auto;margin:0">Read names</button></div><p class="eh-sub">Names of circuits, measurements and alarms shown on the controller display. The USB port stores one word (at most 20 characters); use an underscore or a hyphen if needed.</p><div id="ehText"></div></section>
+<section class="ox-card" id="ehBgCard" hidden><div class="workspace-bar"><h3>Background images and start-up image</h3><button id="ehBgLoad" style="width:auto;margin:0">Load images from the device</button></div><div id="ehBg" class="eh-bg"></div></section>
+<section class="ox-card" id="ehChCard" hidden><div class="workspace-bar"><h3>Change log</h3><button id="ehChRefresh" style="width:auto;margin:0">Refresh</button></div><div id="ehCh"></div></section>
+</div>
+<div data-workspace="eh203" hidden>
+<style>
+/* EH-203 front panel: blue housing, 16 x 4 green LCD with scale, key row as on the real controller */
+[data-workspace=eh203] .ouman{align-self:start;border-radius:22px;padding:18px 22px 22px;background:linear-gradient(160deg,#6f93c4,#4a6fa6 55%,#3c5d91);border:1px solid #33507f;box-shadow:inset 0 2px 2px #ffffff55,0 6px 14px #1a2d4a33;display:flex;flex-direction:column;gap:14px;min-width:0}
+[data-workspace=eh203] .brandline{display:flex;justify-content:space-between;align-items:center;font:800 22px/1 -apple-system,"Helvetica Neue",Arial,sans-serif;letter-spacing:.06em;color:#f7b04a;text-shadow:0 1px 0 #2a3f63}
+[data-workspace=eh203] .brandline .state{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.08em;color:#dfe8f5;text-shadow:none;display:flex;gap:7px;align-items:center}
+[data-workspace=eh203] .brandline .state:before{content:"";width:7px;height:7px;border-radius:50%;background:#efac59}[data-workspace=eh203] .brandline .state.ok:before{background:#98e6af;box-shadow:0 0 8px #90ffae}
+[data-workspace=eh203] .lcd{position:relative;display:flex;align-items:stretch;gap:6px;background:linear-gradient(170deg,#c9dc6a,#aec94d);color:#1f2a0c;border-radius:6px;padding:12px 10px 10px 14px;
+  border:6px solid #1d2b44;box-shadow:inset 0 3px 8px #2b3a0c66,0 1px 0 #ffffff44;font:600 clamp(15px,2.15vw,22px)/1.32 "Courier New",ui-monospace,Menlo,monospace;letter-spacing:.02em;text-shadow:1px 1px 0 #1f2a0c22}
+[data-workspace=eh203] .lcd .chars{flex:none;min-width:16ch}.lcd .ln{white-space:pre;height:1.32em}
+[data-workspace=eh203] .lcd .more{font-size:.55em;line-height:1.4;align-self:center;opacity:.75}
+[data-workspace=eh203] .lcd .scale{flex:auto;min-width:60px;max-width:120px;align-self:stretch;color:#1f2a0c;overflow:visible}.lcd .scale text{font:600 7px "Courier New",monospace;fill:currentColor}
+[data-workspace=eh203] .pad{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+[data-workspace=eh203] .pad .k{background:radial-gradient(circle at 40% 30%,#9fc3ec,#5d8bc6 70%);color:#163257;border:1px solid #2f5288;box-shadow:0 3px 0 #2a4774,inset 0 1px 1px #ffffffaa;font-weight:800;padding:0;min-width:0}
+[data-workspace=eh203] .pad .k:hover{filter:brightness(1.08)}.pad .k:active{transform:translateY(2px);box-shadow:0 1px 0 #2a4774}
+[data-workspace=eh203] .pad .group{width:46px;height:46px;border-radius:12px}
+[data-workspace=eh203] .pad .rocker{display:flex;flex-direction:column;gap:3px}.pad .rocker .k{width:46px;height:34px;border-radius:22px 22px 8px 8px;font-size:14px}.pad .rocker .k+.k{border-radius:8px 8px 22px 22px}
+[data-workspace=eh203] .pad .oval{width:58px;height:40px;border-radius:20px;font-size:22px}.pad .ok{width:50px;height:50px;border-radius:50%;font-size:15px}
+[data-workspace=eh203] .pad .side{display:flex;flex-direction:column;gap:6px}.pad .small{width:40px;height:32px;border-radius:16px;font-size:12px}
+[data-workspace=eh203] .pad .k:disabled{opacity:.5}
+@media(max-width:600px){[data-workspace=eh203] .ouman{padding:14px}[data-workspace=eh203] .pad{gap:6px}[data-workspace=eh203] .pad .oval{width:46px}[data-workspace=eh203] .lcd{font-size:clamp(13px,4.3vw,19px);padding:9px 6px 8px 9px}[data-workspace=eh203] .lcd .scale{min-width:44px}}
+
+[data-workspace=eh203] .blink{animation:e3blink 1s steps(2,start) infinite}@keyframes e3blink{to{visibility:hidden}}
+[data-workspace=eh203] .e3-grid{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:16px;align-items:start}
+[data-workspace=eh203] .e3-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}
+[data-workspace=eh203] .e3-row:last-child{border-bottom:0}
+[data-workspace=eh203] .e3-row small{display:block;color:var(--muted);font-size:11.5px}
+[data-workspace=eh203] .e3-row b{color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+[data-workspace=eh203] .e3-edit{display:flex;gap:8px;align-items:center;white-space:nowrap}
+[data-workspace=eh203] .e3-edit input{width:84px;margin:0;padding:6px 8px}
+[data-workspace=eh203] .e3-edit button,[data-workspace=eh203] .workspace-bar button{width:auto;margin:0;padding:6px 12px}
+[data-workspace=eh203] .e3-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=eh203] .e3-ok{color:var(--cyan)}[data-workspace=eh203] .e3-bad{color:var(--orange)}
+[data-workspace=eh203] .e3-help{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:10px}
+@media(max-width:1100px){[data-workspace=eh203] .e3-grid{grid-template-columns:1fr}}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman EH-203 · RS-232</h3><span class="ox-chip" id="e3Chip">Not connected</span></div>
+<div class="row"><select id="e3Port" style="width:auto;margin:0"></select>
+<button id="e3Ports" style="width:auto;margin:0">Find ports</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="e3Writes" style="width:18px;height:18px" checked>Allow setting changes</label>
+<button id="e3Connect" class="primary" style="width:auto;margin:0">Connect</button><button id="e3Read" style="width:auto;margin:0" hidden>Read now</button><button id="e3Disconnect" style="width:auto;margin:0" hidden>Disconnect</button></div>
+<div id="e3Msg" role="status" class="e3-help"></div>
+</section>
+<div class="e3-grid">
+<section class="ox-card"><div id="e3Panel"></div>
+<p class="e3-help">Works like the controller's own keys: OK opens and edits, − / + change the value, OK saves, ESC goes back, the house key switches H1 / H2 / HW. Keyboard: arrows, Enter, Esc, G, I. The screen is rebuilt from values read over RS-232; the controller's own LCD cannot be read.</p></section>
+<div id="e3Side" hidden>
+<section class="ox-card"><h3>Settings</h3><div id="e3Settings"></div><p class="e3-help" id="e3WriteNote"></p></section>
+<section class="ox-card"><h3>Changes</h3><div id="e3Journal"></div></section>
+<section class="ox-card"><h3>Measurements</h3><div id="e3Meas"></div></section>
+</div></div>
+</div>
+<div data-workspace="mango" hidden>
+<style>
+[data-workspace=mango] .mc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;align-items:start}
+[data-workspace=mango] .mc-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+[data-workspace=mango] .mc-card{border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:4px}
+[data-workspace=mango] .mc-card span,[data-workspace=mango] .mc-help{color:var(--muted);font-size:12px;line-height:1.45}
+[data-workspace=mango] .mc-card b{color:var(--cyan);font-size:18px;font-variant-numeric:tabular-nums}
+[data-workspace=mango] .mc-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+[data-workspace=mango] .mc-sw{display:flex;gap:8px;align-items:center;margin:6px 0;color:var(--fg)}[data-workspace=mango] .mc-sw input{width:18px;height:18px;margin:0}
+[data-workspace=mango] .mc-num{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;color:var(--fg)}[data-workspace=mango] .mc-num input{width:80px;margin:0}
+[data-workspace=mango] table{width:100%;border-collapse:collapse}[data-workspace=mango] td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+[data-workspace=mango] td button+button,[data-workspace=mango] td input+button,[data-workspace=mango] td input+input{margin-left:6px!important}
+[data-workspace=mango] .mc-v{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:15px;white-space:nowrap}
+[data-workspace=mango] .mc-prot td:first-child{border-left:3px solid #e8a33d;padding-left:8px}
+[data-workspace=mango] .mc-tag{font-size:11px;color:#1b1b1b;background:#e8a33d;border-radius:6px;padding:1px 6px}
+[data-workspace=mango] .mc-bad{color:#ff8a7a}
+[data-workspace=mango] .mc-reason{font-size:13px;line-height:1.5}
+</style>
+<section class="ox-card"><div class="workspace-bar"><h3>Mango R290 · Adaptive compressor control</h3><span class="ox-chip" id="mcChip">Not connected</span></div>
+<div class="row"><input id="mcUrl" placeholder="Home Assistant address, e.g. http://homeassistant.local:8123" style="flex:2;margin:0">
+<input id="mcToken" type="password" placeholder="Long-lived access token (empty = saved token)" autocomplete="off" style="flex:2;margin:0">
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="mcRemember" style="width:18px;height:18px;margin:0">Remember in Keychain</label>
+<button id="mcConnect" class="primary" style="width:auto;margin:0">Connect</button><button id="mcForget" style="width:auto;margin:0">Forget token</button></div>
+<p class="mc-help">Create the token in Home Assistant: Profile → Security → Long-lived access tokens. Studio talks only to this Home Assistant; the pump is reached through its mango_tuya_local integration.</p>
+<div id="mcMsg" role="status" class="mc-help"></div></section>
+<div id="mcBody" hidden>
+<div class="mc-grid">
+<section class="ox-card"><div class="workspace-bar"><h3 id="mcState">—</h3><button id="mcRefresh" style="width:auto;margin:0">Refresh</button></div>
+<p class="mc-help"><span id="mcWrites"></span> · heartbeat <span id="mcHeartbeat"></span> · safety conditions: <span id="mcGates"></span></p>
+<p class="mc-reason" id="mcReason"></p><div class="mc-cards" id="mcCards"></div></section>
+<section class="ox-card"><h3>Controller</h3>
+<label for="mcMode">Mode</label><select id="mcMode"></select>
+<div id="mcSwitches"></div><div id="mcNumbers"></div>
+<div class="row"><button data-btn="button.mango_adaptive_analyze_now" style="width:auto;margin:0">Analyse now</button>
+<button data-btn="button.mango_adaptive_restore_originals" style="width:auto;margin:0">Restore originals</button>
+<button data-btn="button.mango_adaptive_reset_learning" style="width:auto;margin:0">Reset learning</button></div>
+<p class="mc-help">The controller never writes EEV, EVI, pressure, hot-gas, oil-return or protection parameters. Restore originals puts the backed-up table, setpoint and PID values back and switches to MONITOR ONLY.</p></section>
+<section class="ox-card"><h3>Controller writes (24 h)</h3><div id="mcLog"></div></section>
+</div>
+<section class="ox-card"><div class="workspace-bar"><h3>Pump parameters</h3><span class="mc-help" id="mcCount"></span></div>
+<div class="row"><select id="mcSection" style="width:auto;margin:0"></select><input id="mcSearch" placeholder="Search name, ID or description" style="flex:1;margin:0">
+<button id="mcBackup" style="width:auto;margin:0">Save backup of all</button></div>
+<p class="mc-help">Raw values as the pump stores them. Each write is journaled, checked against the parameter's own limits and counts only when the pump reports the new value back. Orange rows are protection-related and need the confirmation word. Changing a frequency-table cell by hand makes the adaptive controller adopt it and switch to MONITOR ONLY.</p>
+<div style="overflow:auto"><table><tbody id="mcParams"></tbody></table></div></section>
+<section class="ox-card"><h3>Studio parameter changes</h3><div id="mcJournal"></div></section>
+</div>
+</div>
+<div data-workspace="ouflexc" hidden>
+<style>
+[data-workspace=ouflexc] .eh-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+[data-workspace=ouflexc] .eh-row:last-child{border-bottom:0}
+[data-workspace=ouflexc] .eh-name{font-weight:600}
+[data-workspace=ouflexc] .eh-name.eh-custom{color:var(--magenta)}
+[data-workspace=ouflexc] .eh-sub{color:var(--muted);font-size:12px;line-height:1.5}
+[data-workspace=ouflexc] .eh-val{color:var(--cyan);font-variant-numeric:tabular-nums;font-size:16px;white-space:nowrap}
+[data-workspace=ouflexc] .eh-right{display:flex;gap:8px;align-items:center}
+[data-workspace=ouflexc] .eh-right input{margin:0}
+[data-workspace=ouflexc] .eh-right button{width:auto;margin:0;padding:8px 14px}
+[data-workspace=ouflexc] .eh-save{background:var(--cyan);color:#fff;border:0;font-weight:700}
+[data-workspace=ouflexc] .eh-mini{font-size:12px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=ouflexc] .eh-res{font-size:12px;margin-top:6px}
+[data-workspace=ouflexc] details.eh-group{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:0 14px}
+[data-workspace=ouflexc] details.eh-group>summary{padding:12px 0;font-weight:650;cursor:pointer}
+[data-workspace=ouflexc] .oc-groups{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+[data-workspace=ouflexc] .oc-groups button{width:auto;margin:0;padding:7px 12px}
+[data-workspace=ouflexc] .oc-groups button.on{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+[data-workspace=ouflexc] .eh-bg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+[data-workspace=ouflexc] .eh-bg figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+[data-workspace=ouflexc] .eh-bg img{max-width:100%;image-rendering:pixelated;background:#fff;border-radius:4px;min-height:40px}
+[data-workspace=ouflexc] .eh-bg figcaption{font-size:12px;color:var(--muted);margin-top:6px;word-break:break-all}
+[data-workspace=ouflexc] .eh-bg button{width:100%;margin-top:8px;padding:7px}
+</style>
+<section class="ox-card">
+<div class="workspace-bar"><h3>Ouman C203 / S203 · USB service port</h3><span class="ox-chip" id="ocChip">Not connected</span></div>
+<p class="muted">Connect a C203 or S203 with a Mini-USB cable (the device's service port). The tool reads values, display names, files and images. The only thing written to the controller is the display name of inputs and outputs: every name is read back and recorded in the change log, from which it can be undone. An empty name restores the factory name.</p>
+<div class="row"><select id="ocPort" style="width:auto;margin:0"><option value="">Automatic</option></select>
+<button id="ocRescan" style="width:auto;margin:0">Search</button>
+<button class="ox-big" id="ocConnect">Connect</button>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="ocAuth" style="width:18px;height:18px">Allow name changes</label></div>
+<p id="ocHint" class="muted"></p>
+<p id="ocMsg" class="muted" style="white-space:pre-wrap"></p>
+</section>
+<section class="ox-card" id="ocInfoCard" hidden><h3>Device</h3><div id="ocInfo" class="eh-sub"></div></section>
+<section class="ox-card" id="ocValCard" hidden><h3>Values</h3>
+<div class="oc-groups"><button data-ocgroup="io">Inputs and outputs</button><button data-ocgroup="calc">Calculation and states</button><button data-ocgroup="settings">Settings</button><button data-ocgroup="alarms">Alarms</button><button data-ocgroup="manual">Manual overrides</button></div>
+<div id="ocVal"></div></section>
+<section class="ox-card" id="ocNameCard" hidden><div class="workspace-bar"><h3>Display names</h3><button id="ocNameLoad" style="width:auto;margin:0">Read names</button></div>
+<p class="eh-sub">Names of measurements, inputs and relays on the controller display (at most 20 characters, Finnish letters allowed).</p>
+<input id="ocNameFilter" placeholder="Search by name" style="max-width:320px"><div id="ocNames"></div></section>
+<section class="ox-card" id="ocImgCard" hidden><div class="workspace-bar"><h3>Images</h3><span class="muted" id="ocFileSum"></span><button id="ocFiles" style="width:auto;margin:0">Read file list</button></div>
+<p class="eh-sub">Images are copied from the controller to the Mac. An edited image is saved on the Mac in the same format as on the device; images are not written to the controller from here.</p>
+<div id="ocImgs" class="eh-bg"></div></section>
+<section class="ox-card" id="ocChCard" hidden><div class="workspace-bar"><h3>Change log</h3><button id="ocChRefresh" style="width:auto;margin:0">Refresh</button></div><div id="ocCh"></div></section>
+</div>
+<div data-workspace="ouflex" hidden>
+<style>
+[data-workspace=ouflex] .ox-card button,[data-workspace=ouflex] .ox-card input,[data-workspace=ouflex] .ox-card select{width:auto;margin-top:0}
+[data-workspace=ouflex] .ox-card input[type=checkbox]{width:18px;height:18px;padding:0}
+[data-workspace=ouflex] .ox-card label{display:inline-flex;gap:8px;align-items:center;margin:0}
+.ox-row button{padding:8px 16px}
+.ox-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+[data-workspace=ouflex] .ox-cardhead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+[data-workspace=ouflex] .ox-search{flex:1 1 220px;min-width:160px;font-size:14px;padding:7px 11px}
+[data-workspace=ouflex] .ox-flatpath{font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;margin-bottom:1px}
+[data-workspace=ouflex] .ox-logview{max-height:420px;overflow:auto;font-size:12px;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px}
+[data-workspace=ouflex] .ox-logitem{display:flex;align-items:center;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+[data-workspace=ouflex] .ox-logitem:hover{color:var(--accent)}
+[data-workspace=ouflex] .ox-logitem .ox-logsize{margin-left:auto;color:var(--muted);font-size:12px}
+[data-workspace=ouflex] .ox-alarm{padding:6px 2px;border-bottom:1px solid var(--line);font-size:13px}
+[data-workspace=ouflex] .ox-empty{color:var(--muted);padding:10px 2px}
+[data-workspace=ouflex] .ox-layout{display:grid;grid-template-columns:82px minmax(0,1fr);gap:14px;align-items:start}
+[data-workspace=ouflex] .ox-rail{position:sticky;top:66px;display:flex;flex-direction:column;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:var(--card-shadow)}
+[data-workspace=ouflex] .ox-railbtn{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer;font-size:10.5px;line-height:1.15;font-weight:500;margin:0}
+[data-workspace=ouflex] .ox-railbtn svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+[data-workspace=ouflex] .ox-railbtn:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+[data-workspace=ouflex] .ox-railbtn.active{color:#fff;background:var(--accent);border-color:var(--accent)}
+[data-workspace=ouflex] .ox-sections{min-width:0}
+@media(max-width:720px){.header-actions{gap:6px}.theme-toggle{padding:7px 9px;font-size:12px}header{padding-left:12px;padding-right:12px}[data-workspace=ouflex] .ox-layout{grid-template-columns:1fr}[data-workspace=ouflex] .ox-rail{position:static;flex-direction:row;flex-wrap:wrap}[data-workspace=ouflex] .ox-railbtn{width:auto;flex:1 1 72px}}
+.ox-connect{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ox-connect input{width:160px}
+.ox-big{font-size:16px;padding:10px 22px;background:var(--cyan);color:#fff;border:0;border-radius:8px;font-weight:600;cursor:pointer}
+.ox-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px}
+.ox-chip.ok{color:var(--cyan);border-color:var(--cyan)}
+.ox-switch{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:14px}
+.ox-crumbs{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px;font-size:15px}
+[data-workspace=ouflex] .ox-crumbs button{background:none;border:0;color:var(--cyan);cursor:pointer;padding:0;font-size:15px}
+.ox-block{border-bottom:1px solid var(--line)}
+.ox-block:last-child{border-bottom:0}
+.ox-row{display:flex;align-items:center;gap:12px;padding:12px 10px;min-height:52px}
+.ox-row.menu{cursor:pointer}.ox-row.menu:hover{background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.ox-label{font-size:15px}
+[data-workspace=ouflex] .ox-nameara{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+[data-workspace=ouflex] .ox-label.ox-custom{color:var(--magenta)}
+[data-workspace=ouflex] .ox-pencil{border:0;background:none;color:var(--muted);cursor:pointer;font-size:14px;padding:0 4px;opacity:0;transition:opacity .12s}
+[data-workspace=ouflex] .ox-block:hover .ox-pencil{opacity:.7}
+[data-workspace=ouflex] .ox-pencil:hover{opacity:1;color:var(--accent)}
+[data-workspace=ouflex] .ox-nameedit{width:240px!important;font-size:15px!important;font-weight:600;padding:6px 10px}
+[data-workspace=ouflex] .ox-mini{width:auto!important;font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+[data-workspace=ouflex] .ox-savedev{background:var(--magenta)!important;border-color:var(--magenta)!important;color:#fff!important}
+[data-workspace=ouflex] .ox-renote{font-size:12px;color:var(--muted)}
+[data-workspace=ouflex] .ox-renote.ox-err{color:var(--red)}
+[data-workspace=ouflex] .ox-renohelp{font-size:12px;color:var(--muted);line-height:1.5;margin:6px 0 2px;padding:8px 11px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border-left:3px solid var(--accent-soft);border-radius:5px;max-width:60ch}
+[data-workspace=ouflex] .ox-renote.ox-ok{color:#1a7f37}
+[data-workspace=ouflex] .ox-namerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 0;border-bottom:1px solid var(--line)}
+[data-workspace=ouflex] .ox-namerow:last-child{border-bottom:0}
+[data-workspace=ouflex] .ox-namefield{flex:1 1 240px;max-width:360px;font-size:15px;padding:8px 11px}
+[data-workspace=ouflex] .ox-namerow .ox-save{width:auto!important;margin:0}
+[data-workspace=ouflex] .ox-meta{display:flex;gap:16px;flex-wrap:wrap;margin:0 10px 10px;align-items:center}
+[data-workspace=ouflex] .ox-field{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);margin:0}
+[data-workspace=ouflex] .ox-mb{width:110px!important;font-size:13px!important;padding:5px 9px}
+[data-workspace=ouflex] .ox-note{width:260px!important;max-width:46vw;font-size:13px!important;padding:5px 9px}
+[data-workspace=ouflex] .ox-field-note{flex:1 1 240px}
+[data-workspace=ouflex] .ox-textinput{width:260px!important;font-size:16px!important}
+.ox-value{font-size:17px;font-variant-numeric:tabular-nums;min-width:110px;text-align:right}
+.ox-kind{font-size:12px;color:var(--muted);min-width:70px}
+[data-workspace=ouflex] .ox-row input,[data-workspace=ouflex] .ox-row select{width:120px;font-size:16px}
+.ox-hint{font-size:12px;color:var(--muted)}
+.ox-info{width:auto!important;margin:0!important;padding:2px 9px!important;font-size:13px!important;background:transparent!important;border-color:var(--line)!important;color:var(--cyan)!important;border-radius:999px!important}
+.ox-desc{margin:0 10px 10px;padding:10px 12px;background:color-mix(in srgb,var(--accent) 7%,var(--panel));border-left:3px solid var(--accent);border-radius:5px;font-size:13px;line-height:1.5;color:var(--fg)}
+.ox-edit{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 10px 14px}
+.ox-editlabel{font-size:13px;color:var(--muted)}
+[data-workspace=ouflex] .ox-edit input,[data-workspace=ouflex] .ox-edit select{width:140px;font-size:16px;padding:9px 11px}
+.ox-save{width:auto!important;margin:0!important;padding:9px 20px!important;background:var(--cyan)!important;color:#fff!important;border:0!important;font-weight:700!important}
+.ox-save:disabled{opacity:.4!important;cursor:not-allowed}
+.ox-result{font-size:13px;flex:1;min-width:140px}
+.ox-ok{color:var(--cyan)}.ox-err{color:var(--red)}
+.ox-change{display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ox-change span:first-child{color:var(--muted);min-width:120px}
+</style>
+<link rel="stylesheet" href="/raksense.css">
+<div class="ox-card"><div class="ox-connect">
+<label>Ouflex address <input id="oxsHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
+<button class="ox-big" id="oxsConnect">Connect</button>
+<button id="oxMapOpen">Point map and instructions</button><span id="oxsChip" class="ox-chip">Not connected</span>
+<label class="ox-switch"><input type="checkbox" id="oxsAllow" checked> Allow changes</label>
+</div><p id="oxsMsg" class="ox-hint" role="status">Choose a view on the left. Connect to the controller when you want to read its values.</p></div>
+<div class="rs-tools"><button id="rsLogic" aria-expanded="false">Program structure</button><button id="rsArt" aria-expanded="false">Display and images</button><button id="rsLinks" aria-expanded="false">Menu references</button></div>
+<div id="rsStart">
+<div class="rs-cover"><canvas id="rsCover" width="1400" height="400"></canvas><div><small>RAKSENSE &nbsp; / &nbsp; OUFLEX</small><h2>Program structure</h2><p>EK1 &nbsp; · &nbsp; Platform 1.8.6 &nbsp; · &nbsp; Recording 12.12.2026</p></div></div>
+<div class="rs-grid" id="rsShortcuts"></div></div>
+<div id="rsDiagram" class="ox-card" hidden>
+<div class="rs-line"><h3>Program structure</h3><span id="rsSource"></span><button id="rsUpdate">Read the program from the device</button></div>
+<div class="rs-line"><select id="rsApp" aria-label="Application"></select><input id="rsFind" placeholder="Search for a block or connection" aria-label="Block search"><select id="rsBlock" aria-label="Block"></select></div>
+<p id="rsWatching" role="status" hidden></p><p id="rsStats"></p><div id="rsControl" hidden></div><div class="tablewrap"><table><thead><tr><th>Connection</th><th>Type</th><th>Object / property</th><th>Value</th><th>Actions</th></tr></thead><tbody id="rsPins"></tbody></table></div>
+<p class="ox-hint">Inputs and outputs come from the program file. Read fetches the current value. Watch reads the selected point every three seconds while the view is open. Edit opens the device's menu settings. The same object can belong to several blocks.</p></div>
+<section id="rsRefs" class="ox-card" hidden>
+<h3>Menu references · EK1 · 12.12.2026</h3>
+<p class="ox-hint">Local recording. The sequence number gives the position in the recording. An empty name means the item's name was not found.</p>
+<div class="rs-line"><input id="rsQuery" type="search" placeholder="Search by name or number" aria-label="Search references"><span id="rsCount"></span><button id="rsDownload">Export the search result as JSON</button></div>
+<div class="tablewrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th>Menu</th><th>No.</th><th>Nimi</th><th>Target</th><th>Object</th><th>Property</th><th>Index</th></tr></thead><tbody id="rsRows"></tbody></table></div></section>
+<div class="ox-card" id="rsStudio" hidden>
+<div class="rs-line"><h3>Start-up image</h3><span><span id="rsSize">240 × 64 px · BMP 4 bit</span></span></div>
+<div class="rs-editor"><div><canvas id="rsLcd" width="240" height="64"></canvas>
+<p class="ox-hint" id="rsProgHint">When the controller is stopped, hold the display's <b>OK</b> and <b>ESC</b> buttons until programming mode starts.</p>
+<p class="ox-hint" id="rsTemplateHint" hidden>132 × 64 is a template. You can export the image to the Mac as a PNG or BMP file.</p>
+<div class="rs-line"><button id="rsSaveDisplay" class="rs-primary" aria-describedby="rsProgHint">Save to display</button><button id="rsPng">Vie PNG</button><button id="rsBmp">Vie BMP</button></div>
+<label>Cropping<select id="rsFit"><option value="fit">Show the whole image</option><option value="fill">Fill the display</option></select></label>
+<label>Zoom<input type="range" id="rsZoom" min="25" max="300" value="100"></label>
+<label>Horizontal shift<input type="range" id="rsX" min="-100" max="100" value="0"></label>
+<label>Vertical shift<input type="range" id="rsY" min="-100" max="100" value="0"></label>
+<label>Text over the image<select id="rsCaption"><option value="">No text</option><option value="top">At the top</option><option value="bottom">At the bottom</option></select></label>
+<label><input type="checkbox" id="rsInvert"> Invert tones</label></div>
+<div><label>Display<select id="rsPanel"><option value="240">Ouflex 2.3.2 · 240 × 64</option><option value="132">Other templates · 132 × 64</option></select></label><label>Layout<select id="rsLayout"><option value="text">Text only · STARTING…</option><option value="mark">Text and logo</option><option value="center">Centered text</option></select></label><label>Text<input id="rsWord" value="Raksense" maxlength="24"></label><label>My image<input type="file" id="rsFile" accept="image/png,image/jpeg,image/webp,image/bmp,.bmp"></label><label>Tones<select id="rsColors"><option value="2">Black and white</option><option value="4">Four grey levels</option></select></label><label>Brightness threshold<input type="range" min="1" max="254" id="rsLevel" value="142"></label>
+<div class="rs-line"><button id="rsClear">Reset text</button><button id="rsRestore">Reset adjustments</button></div></div></div>
+<section class="rs-firmware"><h4>Export full 2.3.2 UI.bin</h4><p>Choose the original UI.bin with a verified checksum. The tool replaces only the start-up image pixels and exports a whole BIN file for Ouman's update tool. It does not write to the display directly.</p><div class="rs-line"><input type="file" id="rsFirmware" accept=".bin,application/octet-stream"><button id="rsFirmwareExport">Build the edited UI.bin</button></div><p id="rsFirmwareStatus" role="status"></p></section>
+<hr><h3>Service Pro Ouflex background</h3><p>Choose an image on this Mac as the card background. The choice is kept in the app data.</p>
+<div class="rs-line"><input id="rsPhoto" type="file" accept="image/png,image/jpeg,image/webp" aria-label="Background image"><button id="rsReset">Reset background</button></div></div>
+<p id="rsNote" role="status"></p>
+<style>
+#ekSteps{width:min(520px,94vw);padding:22px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);box-shadow:var(--card-shadow)}
+#ekSteps::backdrop{background:rgba(0,0,0,.5)}
+#ekSteps h3{margin:0 0 4px}
+#ekTarget,#ekStatus{overflow-wrap:anywhere}
+#ekPicture{display:block;width:100%;height:auto;margin:14px 0;image-rendering:pixelated;border:1px solid var(--line);border-radius:6px}
+#ekSteps fieldset{margin:0;padding:0;border:0;min-width:0}
+#ekSteps label{display:flex;align-items:center;font-size:14px;color:var(--fg)}
+#ekSteps .rs-line{justify-content:flex-end;margin:16px 0 0}
+</style>
+<dialog id="ekSteps" aria-labelledby="ekTitle" aria-describedby="ekTarget ekStatus">
+<h3 id="ekTitle">Saving the start-up image</h3>
+<div id="ekTarget" class="ox-hint"></div>
+<img id="ekPicture" alt="Start-up image to save to the display" width="240" height="64" hidden>
+<p id="ekStatus" role="status"></p>
+<fieldset id="ekControls">
+<div id="ekMode" hidden>
+<p class="ox-guide">Hold the display's <b>OK</b> and <b>ESC</b> buttons for a few seconds until programming mode starts.</p>
+<label><input type="checkbox" id="ekProg"> The display is in programming mode</label>
+</div>
+<div id="ekVerification" hidden>
+<button id="ekVerify">Check the start</button>
+<div class="rs-line">Did the image show on the display?<button id="ekSeen">I see the image</button><button id="ekNotSeen">I do not</button></div>
+</div>
+<div class="rs-line">
+<button id="ekClose" autofocus>Close</button>
+<button id="ekRestart" hidden>Start the controller</button>
+<button id="ekStop" class="rs-primary" hidden>Stop the controller</button>
+<button id="ekWrite" class="rs-primary" hidden disabled>Save to display</button>
+</div>
+</fieldset>
+</dialog>
+<section class="ox-card" id="oxMap" hidden>
+<div class="ox-cardhead"><h3>Ouflex · point map</h3><button id="oxMapClose">Close</button></div>
+<p class="ox-hint">Reference data 12.12.2026 · platform 1.8.6 · 1,444 objects and 457 menu rows. Check the connected device's details before a change.</p>
+<details><summary>How to change and restore a value</summary>
+<ol><li>Connect to the real Ouflex. First take an application backup on the System tab.</li>
+<li>Search for example L1, domestic hot water or an object number. Open the item and choose Show device settings. Check the name, unit and limits in the device details.</li>
+<li>Choose Allow changes. Change one value, check the preview and confirm. Check the readback and the file state. On the Changes tab you can restore an earlier value.</li>
+<li>Measurements and calculated results show the state of the process. Blocks describe the program structure. Not every property can be changed. In expert mode, read the value and make sure of its purpose before writing.</li></ol></details>
+<div class="ox-cardhead"><input class="ox-search" id="oxMapSearch" placeholder="Search by name, ID or property" aria-label="Point search">
+<select id="oxScope" aria-label="Filter"><option value="all">All items</option><option value="3">Settings</option><option value="2">Measurements</option><option value="wire">Connections</option><option value="block">Program blocks</option></select></div>
+<p id="oxMapCount" role="status"></p><div id="oxMapList" style="max-height:55vh;overflow:auto;overflow-wrap:anywhere"></div></section>
+<div class="ox-layout"><nav class="ox-rail" id="oxsRail" hidden></nav><div class="ox-sections">
+<section class="ox-card ox-section ox-research" data-section="research" id="oxResearch" hidden><div class="ox-cardhead"><h3>Ouflex research center</h3><button id="oxResearchClose">Close the research center</button></div><iframe id="oxResearchFrame" title="Ouflex research center" src="/tutkimus.html"></iframe></section>
+<div class="ox-card ox-section" data-section="process" id="oxsMenuCard" hidden>
+<div style="display:flex;align-items:center"><div class="ox-crumbs" id="oxsCrumbs"></div>
+<button id="oxsRefresh" style="margin-left:auto">Refresh values</button></div>
+<p class="ox-guide">Browse the controller's menus. Open a row to read a value or change a setting.</p><div id="oxsRows"></div></div>
+<div class="ox-card ox-section" data-section="home" id="oxsHomeCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Home screen names</h3>
+<button id="oxsHomeLoad" style="margin-left:auto">Load</button></div>
+<p class="ox-guide">Load the display headings, edit a name and save it to the controller. Export a backup before batch changes.</p><p class="ox-hint">Edit names as a draft. Only “Save to device” writes one row to the controller. The readback does not confirm that the panel updated.</p>
+<div class="rs-line"><input type="search" id="titleSearch" placeholder="Search by name or row" aria-label="Search names"><button id="titleBackup">Export the names read</button><label>Import names as a draft <input type="file" id="titleImport" accept=".json"></label></div>
+<div id="oxsHome"></div></div>
+<div class="ox-card ox-section" data-section="params" id="oxsAllCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">All parameters</h3>
+<input id="oxsAllSearch" class="ox-search" placeholder="Search by name, value or path…">
+<button id="oxsAllLoad" style="margin-left:auto">Load all</button></div>
+<p class="ox-guide">Search all settings by name or ID. Open a setting to edit it. Make sure of the values the device allows.</p><p id="oxsAllInfo" class="ox-hint">Load the connected device's settings. Search also works with object and property IDs.</p>
+<div id="oxsAll"></div></div>
+<div class="ox-card ox-section" data-section="meas" id="oxsMeasCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">All measurements</h3>
+<input id="oxsMeasSearch" class="ox-search" placeholder="Search measurements…">
+<button id="oxsMeasLoad" style="margin-left:auto">Load measurements</button></div>
+<p class="ox-guide">Load and search current values of sensors and calculations. The measurements page is read only.</p><p id="oxsMeasInfo" class="ox-hint">All live measurements of the device (≈130).</p>
+<div id="oxsMeasList"></div></div>
+<div class="ox-card ox-section" data-section="logs" id="oxsLogCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Device logs</h3>
+<button id="oxsLogLoad" style="margin-left:auto">Load logs</button></div>
+<p class="ox-guide">Load the alarm and event logs available from the controller. Open a log to view it.</p><p id="oxsLogInfo" class="ox-hint">Alarm history, events and error logs straight from the controller.</p>
+<div id="oxsLogList"></div>
+<pre id="oxsLogView" class="ox-logview" hidden></pre></div>
+<style>
+.oxm-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.oxm-bar input,.oxm-bar select,.oxm-bar button{width:auto!important;margin:0!important}
+.oxm-bar input.oxm-num{width:74px!important}
+.oxm-table{width:100%;border-collapse:collapse;font-size:13px}
+.oxm-table th{position:sticky;top:0;background:var(--panel);text-align:left;font-weight:600;color:var(--muted);padding:6px;border-bottom:1px solid var(--line)}
+.oxm-table td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
+.oxm-table td.oxm-v{color:var(--cyan);font-variant-numeric:tabular-nums;white-space:nowrap}
+.oxm-table input{width:90px!important;margin:0!important;padding:4px 7px!important;font-size:13px!important}
+.oxm-table button{width:auto!important;margin:0 0 0 4px!important;padding:4px 10px!important;font-size:12px!important}
+.oxm-chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;margin:2px}
+.oxm-chip button{border:0!important;background:none!important;color:var(--muted)!important;padding:0!important;width:auto!important;margin:0!important;cursor:pointer}
+.oxm-sw{display:inline-block;width:10px;height:10px;border-radius:2px}
+.oxm-kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;font-size:13px}
+.oxm-kv dt{color:var(--muted)}
+.oxm-pre{max-height:240px;overflow:auto;font-size:12px;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+.oxm-err{color:var(--red)}.oxm-ok{color:#1a7f37}
+#oxmChart{width:100%;height:280px;display:block;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+</style>
+<div class="ox-card ox-section" data-section="project" id="oxsProjectCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Project · Ouflex Tool for Mac</h3></div>
+<p class="ox-guide">The Ouflex Tool project stored in the controller (<code>/root/tool_data.zip</code> → device.dev), read on the Mac without Windows. The project is fetched read-only. Passwords and credentials are left out. You see the applications, block diagrams and connections, the I/O, the display menu tree and the time programs, and you can read object values from the controller into the same view.</p>
+<div class="oxm-bar"><button id="oxpFetch">Fetch the project from the controller</button><button id="oxpOpen">Open the last fetched</button>
+<select id="oxpView" aria-label="View"><option value="apps">Applications and blocks</option><option value="io">Physical I/O</option><option value="menus">Display menus</option><option value="sched">Time programs</option><option value="find">Search all objects</option></select>
+<select id="oxpLang" aria-label="Kieli"><option>fi-FI</option><option>en-GB</option><option>sv-SE</option></select>
+<button id="oxpLive">Read values from the controller</button><button id="oxpJson">Vie JSON</button></div>
+<p id="oxpInfo" class="ox-hint" role="status">Fetch the project from the controller.</p>
+<div class="oxp-grid"><div id="oxpTree" class="oxp-tree"></div><div id="oxpMain" class="oxp-main"></div></div>
+</div>
+<div class="ox-card ox-section" data-section="modbus" id="oxsModbusCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Modbus TCP · the controller's own map</h3></div>
+<p class="ox-guide">The controller's Modbus server (port 502, unit 9). The rows come from the controller's own mbs_tcp.txt file: register, object, scaling and write access. With the same map, Home Assistant or other automation can read the controller without RPC.</p>
+<div class="oxm-bar"><label>Port <input id="oxmPort" class="oxm-num" value="502"></label><label>Unit <input id="oxmUnit" class="oxm-num" value="9"></label>
+<button id="oxmLoad">Read map and values</button><button id="oxmSched">Also read time programs (~20 s)</button>
+<button id="oxmHa">Vie Home Assistant YAML</button><button id="oxmCsv">Vie CSV</button></div>
+<div class="oxm-bar"><select id="oxmGroup" aria-label="Group"><option value="">All groups</option></select>
+<input id="oxmSearch" class="ox-search" placeholder="Search by name, register or object" aria-label="Haku">
+<label><input type="checkbox" id="oxmOnlyRw"> Writable only</label></div>
+<p id="oxmInfo" class="ox-hint" role="status">Read the map from the controller.</p>
+<div class="tablewrap" style="max-height:60vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Nimi</th><th>Reg.</th><th>Value</th><th>Change</th></tr></thead><tbody id="oxmRows"></tbody></table></div>
+<p class="ox-hint">Writes use FC16 only for rows the controller's map marks as writable. The value is read before writing and read back afterwards over Modbus and RPC. The change appears in the Writes section, from which it can be undone. The meaning of the alarm state bits was inferred from a test device.</p>
+</div>
+<div class="ox-card ox-section" data-section="live" id="oxsLiveCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Monitoring</h3></div>
+<p class="ox-guide">Choose at most 8 points and follow their values in real time. The data stays in this window only; export it as a CSV file.</p>
+<div class="oxm-bar"><input id="oxmLiveSearch" class="ox-search" list="oxmLiveList" placeholder="Search for a point (e.g. UI 3, supply water, SupplyWaterSet)" aria-label="Add point"><datalist id="oxmLiveList"></datalist><button id="oxmLiveAdd">Add</button></div>
+<div id="oxmLiveChips"></div>
+<div class="oxm-bar"><label>Interval <select id="oxmLiveEvery"><option value="2">2 s</option><option value="5" selected>5 s</option><option value="15">15 s</option><option value="60">60 s</option></select></label>
+<button id="oxmLiveStart">Start</button><button id="oxmLiveStop">Stop</button><button id="oxmLiveCsv">Vie CSV</button><button id="oxmLiveClear">Clear</button><span id="oxmLiveInfo" class="ox-hint"></span></div>
+<canvas id="oxmChart" width="1200" height="280"></canvas>
+</div>
+<div class="ox-card ox-section" data-section="device" id="oxsDeviceCard" hidden>
+<div class="ox-cardhead"><h3 style="margin-top:0">Device</h3><button id="oxmInfoLoad" style="margin-left:auto">Refresh</button></div>
+<dl class="oxm-kv" id="oxmKv"></dl>
+<details class="ox-guide" id="ekLogoBox"><summary>Start-up image of the integrated display (UI 2.3.2)</summary>
+<p>Manufacturer's method (Ouflex Tool, Update UI): the controller is stopped, the display is put into programming mode by holding <b>OK</b> and <b>ESC</b> for a few seconds, and the UI package is transferred to the display. The transfer takes about 2 minutes and the display flickers meanwhile. Control is stopped for the whole step. The change affects only the start-up image. The application, I/O settings and parameters are not changed.</p>
+<div class="oxm-bar"><button id="ekEdit">Draw or edit the image…</button><label>or a ready image (BMP 240 × 64, 4 bit) <input id="ekBmp" type="file" accept=".bmp"></label><label>Prepared package (BIN, optional) <input id="ekBin" type="file" accept=".bin"></label></div>
+<div class="oxm-bar"><figure style="margin:0"><figcaption class="ox-hint">Manufacturer's original (UI 2.3.2)</figcaption><img id="ekOrig" width="240" height="64" style="width:480px;height:128px;image-rendering:pixelated;border:1px solid var(--line)" alt="Original start-up image" hidden></figure>
+<figure style="margin:0"><figcaption class="ox-hint">New</figcaption><img id="ekPreview" width="240" height="64" style="width:480px;height:128px;image-rendering:pixelated;border:1px solid var(--line)" alt="Preview of the new start-up image" hidden></figure></div>
+<div class="oxm-bar"><button id="ekCheck">Check compatibility</button><button id="ekPrepare" disabled>Back up and prepare</button><button id="ekRestorePrep">Prepare restoring the original</button></div>
+<div class="oxm-bar"><button id="ekStart">Start the controller (recover from an interruption)</button><button id="ekJournal">Show log</button></div>
+<pre id="ekLogoStatus" class="oxm-pre" role="status"></pre>
+</details>
+
+<div class="oxm-bar"><button id="oxmClock">Set the controller clock from the Mac</button><span id="oxmClockMsg" class="ox-hint"></span></div>
+<h4>Active alarms</h4><div id="oxmAlarms" class="ox-hint">—</div>
+<h4>Start-up log (watchdog)</h4><pre id="oxmWd" class="oxm-pre"></pre>
+<h4>Snapshots</h4>
+<p class="ox-guide">A snapshot saves all Modbus values and menu settings on this Mac. Compare two snapshots, or a snapshot with the current state, to see what changed.</p>
+<div class="oxm-bar"><input id="oxmSnapNote" placeholder="Note (optional)" style="min-width:240px"><button id="oxmSnap">Take a snapshot</button></div>
+<div class="tablewrap"><table class="oxm-table"><thead><tr><th>Time</th><th>Note</th><th>Values</th><th>Compare</th></tr></thead><tbody id="oxmSnaps"></tbody></table></div>
+<p id="oxmDiffInfo" class="ox-hint" role="status"></p>
+<div class="tablewrap" style="max-height:45vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Nimi</th><th>Before</th><th>After</th></tr></thead><tbody id="oxmDiff"></tbody></table></div>
+</div>
+<div class="ox-card ox-section" data-section="changes" id="oxsChangesCard" hidden><h3 style="margin-top:0">Latest changes</h3>
+<p class="ox-guide">Check whether earlier changes match the controller's current values.</p><button id="oxRecheck">Check against the device</button>
+<p class="ox-hint">Compares the latest successful write of at most 20 items with the controller's current value. Headings are also checked in the menu file. Text shown on the panel cannot be read this way.</p>
+<div id="oxChecked" role="status"></div><div id="oxsChanges"></div></div>
+<details class="ox-card ox-section" data-section="system" id="oxsSystemCard" hidden><summary>Expert mode (files, raw RPC, backup)</summary>
+<p class="ox-guide">Technical view for files, backups and single properties. Use it only when you know what the object and property mean.</p><section><div class="workspace-bar"><h3>Ouflex · ONC RPC</h3><span class="muted">Legacy Ouflex 2.3.x · portmapper 111</span></div>
+<div class="scada-toolbar"><label>Ouflexin IP<input id="oxHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
+<button id="oxDiscover">Find services</button><button id="oxBackup">Back up the application</button>
+<label><input type="checkbox" id="oxAuth"> Test device: allow writes</label></div>
+<p id="oxStatus" role="status" class="muted">Not connected</p></section>
+<div class="split"><section><h3>File browser</h3>
+<div class="scada-toolbar"><label>Path<input id="oxPath" value="/root/Device/objects"></label><button id="oxLs">List</button><button id="oxUp">Up</button></div>
+<div class="tablewrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Nimi</th><th>Type</th></tr></thead><tbody id="oxFiles"></tbody></table></div></section>
+<section><h3>File contents</h3><p id="oxFileInfo" class="muted">Choose a file</p>
+<pre id="oxFileText" style="max-height:360px;overflow:auto;font-size:12px;white-space:pre-wrap"></pre></section></div>
+<section><h3>Properties</h3>
+<div class="scada-toolbar"><label>Object<input id="oxObj" value="851968"></label><label>Properties<input id="oxProps" value="77 28 31 85 665"></label>
+<label>Index<input id="oxIndex" placeholder="empty = whole value"></label><button id="oxRead">Lue</button></div>
+<div class="scada-toolbar"><label>Property range from<input id="oxRangeStart" value="0" inputmode="numeric"></label><label>to<input id="oxRangeEnd" value="31" inputmode="numeric"></label><button id="oxReadRange">Read range</button><span class="muted">At most 64 properties at a time; structured types are shown as raw XDR.</span></div>
+<div class="tablewrap"><table><thead><tr><th>Property</th><th>Type</th><th>Value</th><th></th></tr></thead><tbody id="oxValues"></tbody></table></div></section>
+<section><h3>Advanced property editor</h3>
+<div class="scada-toolbar"><label>Object<input id="oxWObj"></label><label>Property<input id="oxWProp"></label>
+<label>Type<select id="oxWType"><option value="bool">bool (1)</option><option value="u8">u8 (2)</option><option value="s8">s8 (5)</option><option value="s16">s16 (6)</option><option value="double">double (9)</option><option value="text">text (10)</option><option value="enum">enum (29)</option><option value="u32">u32 (4)</option><option value="u16">u16 (3)</option><option value="s32">s32 (7)</option><option value="float">float (8)</option></select></label>
+<label>Index<input id="oxWIndex" placeholder="empty = whole value"></label><label>Value<input id="oxWValue"></label><button id="oxWrite">Write</button></div>
+<p class="muted">Reading detects the type automatically and fills in the editor. Writing allows only a scalar value matching the device's type, saves a before image, confirms the readback and checks the integrity of the object file. NUL and control characters are blocked in text. Structure and program block values can be viewed in raw form; they are never written by guessing.</p>
+<p id="oxWriteResult" role="status"></p></section>
+<section><h3>Menu editor · home screen heading</h3>
+<div class="scada-toolbar"><label>Menu object<input id="oxMenuObj" value="122486853"></label><button id="oxMenu">Load menu</button></div>
+<div class="tablewrap"><table><thead><tr><th>RPC index</th><th>Heading</th><th>Reference</th><th></th></tr></thead><tbody id="oxMenuRows"></tbody></table></div>
+<p class="muted">Row 1 is the heading of the home screen summary. The meaning of the LB=13 field is not confirmed.</p></section>
+<section><div class="workspace-bar"><h3>Change log and undo</h3><button id="oxChanges">Refresh</button></div>
+<div class="tablewrap"><table><thead><tr><th>Time</th><th>Object / property</th><th>Before</th><th>After</th><th>Result</th><th>File</th><th></th></tr></thead><tbody id="oxLog"></tbody></table></div></section>
+</details>
+</div></div>
+</div>
+
+<div data-workspace="settings" hidden><div id="connectionMount"></div><section><h3>AI model service</h3>
+<div class="scada-toolbar"><label>Service<select id="aiProvider"><option value="ollama">Ollama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="compatible">OpenAI-compatible</option></select></label>
+<label>Malli<input id="aiModel" placeholder="Model identifier"></label><label>URL of the compatible service<input id="aiEndpoint" type="url"></label>
+<label>API-avain<input id="aiKey" type="password" autocomplete="off"></label><button id="saveAI">Save settings</button></div><p id="aiSettingsStatus" role="status"></p></section></div>
+</div></div>
+<script>
+const token='__TOKEN__', $=id=>document.getElementById(id);let state={},pending=null, busy=false;const fmt=(v,u='')=>v===null||v===undefined?'—':Number(v).toLocaleString('en-GB',{maximumFractionDigits:2})+(u?' '+u:'');const val=id=>$(id).value;const num=id=>{if(val(id).trim()==='')throw Error('Fill in '+id);return Number(val(id))};const show=(id,b)=>$(id).classList.toggle('hidden',!b);function clearPlan(){if(typeof window.resetParameterPlan==='function')window.resetParameterPlan()}async function api(path,body){let opt={headers:{'X-OpenHVAC-Token':token}};if(body!==undefined){opt.method='POST';opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch(path,opt), d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}async function action(fn){if(busy)return;busy=true;try{await fn()}catch(e){$('msg').textContent=e.message}finally{busy=false}}function mode(){let m=val('mode');const mango=m==='mango', transport=val('mangoTransport'), mirror=mango&&transport==='mirror';const network=['tcp','thermia','nibe_tcp','waveshare'].includes(m)||(mango&&transport==='modbus');
+show('mangoConnection',mango);show('mangoHA',transport==='ha');show('mangoTCP',transport==='modbus');show('mangoMirror',mirror);show('intervalLabel',!mirror);show('interval',!mirror);
+show('nibeModelBox',m==='nibe_tcp');show('network',network);show('tcpcheck',network);show('checkconnection',!network&&!mango);show('waveRead',m==='waveshare');$('connect').textContent=m==='waveshare'?'Start passive listening':'Connect / start';show('serialbox',m==='nibe'||m==='rtu'||m==='ouman');['rtuopts','rtuunitlabel','rtuunit'].forEach(id=>show(id,m==='rtu'));show('rawopts',['tcp','rtu','waveshare'].includes(m));clearPlan()}$('mode').onchange=()=>{mode()};mode();$('connect').onclick=()=>action(async()=>{clearPlan();const m=val('mode');if(m!=='demo'&&!$('authorized').checked)throw Error('Confirm permission');const d=settings();if(m==='mango'&&d.transport==='ha')d.ha_token=val('haToken');$('msg').textContent=(await api('/api/connect',d)).message;if(d.ha_token)$('haToken').value=''});$('disconnect').onclick=()=>action(async()=>{clearPlan();$('msg').textContent=(await api('/api/disconnect',{})).message});async function download(path,name){let r=await fetch(path,{headers:{'X-OpenHVAC-Token':token}});if(!r.ok)throw Error('Export failed');let a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}$('export').onclick=()=>action(()=>download('/api/export','openhvac-session.csv'));$('audit').onclick=()=>action(()=>download('/api/audit','openhvac-write-audit.jsonl'));
+$('waveRead').onclick=()=>action(async()=>{
+    if(val('mode')!=='waveshare')return;
+    $('msg').textContent=(await api('/api/waveshare/read',settings())).message;
+});
+$('waveCSV').onclick=()=>action(()=>download('/api/waveshare.csv','openhvac-waveshare.csv'));
+$('waveJSON').onclick=()=>action(()=>download('/api/waveshare.json','openhvac-waveshare.json'));
+
+function renderWaveshare(s) {
+    const wave=s.waveshare;
+    show('wavePanel',!!wave&&!mangoVisible(s));
+    show('processContent',!wave&&!mangoVisible(s));
+    show('waveExports',!!wave);
+    show('export',!wave);
+    $('waveRead').disabled=!!s.connected;
+    if(!wave)return;
+    const labels={connecting:'Connecting',connected:'TCP connected',idle:'TCP connected · waiting for frames',
+        traffic_resumed:'TCP connected · frames received',reconnecting:'New connection attempt',
+        read:'One-off read received',complete:'One-off read done · TCP closed',error:wave.code||'Error',stopped:'Stopped'};
+    const status=labels[wave.status]||wave.status;
+    $('status').textContent=status.toUpperCase();
+    $('waveStatus').textContent=[status,wave.peer,wave.stage,wave.status!=='error'?wave.code:'',wave.delay?wave.delay+' s from now':'',wave.message,
+        wave.last_frame?'Latest frame '+new Date(wave.last_frame*1000).toLocaleTimeString('en-GB'):''].filter(Boolean).join(' · ');
+    $('identity').textContent='Waveshare / USR-IOT · Research';
+    $('waveRegistersMessage').textContent=s.rows.length
+        ?'Raw values received from the device that matched the one-off read request. The interpretation of the register map is open.'
+        :'No values tied to an address. The origin of a passive frame value is unknown.';
+    function makeRow(cells) {
+        const tr=document.createElement('tr');
+        tr.append(...cells.map(value=>text('td',value??'—')));
+        return tr;
+    }
+    $('waveRegisters').replaceChildren(...s.rows.map(r=>makeRow([r.key,r.value,'Device response · matched the request'])));
+    const matches={unpaired:'Unknown · unpaired',foreign:'Unknown · foreign',request:'Own request',matched_header:'Header matched'};
+    $('waveFrames').replaceChildren(...[...wave.frames].reverse().map(f=>makeRow([
+        new Date(f.time*1000).toLocaleTimeString('en-GB'),f.connection,f.direction?.toUpperCase(),f.tid,f.unit,
+        f.fc==null?null:'0x'+f.fc.toString(16).padStart(2,'0'),matches[f.match]||'Unknown · malformed frame',f.raw])));
+}
+function text(el,txt,cls){let n=document.createElement(el);n.textContent=txt;if(cls)n.className=cls;return n}function regs(){let filter=val('filter').toLowerCase();$('regs').replaceChildren(...(state.rows||[]).filter(r=>JSON.stringify(r).toLowerCase().includes(filter)).map(r=>{let tr=document.createElement('tr');[r.label,fmt(r.value,r.unit),r.address,r.raw??'—',r.quality].forEach(v=>tr.append(text('td',v)));return tr}))}$('filter').oninput=regs;function chart(select='trend', plot='chart', info='chartinfo'){let key=val(select), p=(state.history||[]).map(h=>[h.time,typeof h.values[key]==='boolean'?Number(h.values[key]):h.values[key]]), good=p.filter(v=>Number.isFinite(v[1])),svg=$(plot);svg.replaceChildren();if(!good.length){$(info).textContent='No samples';return}const ns='http://www.w3.org/2000/svg', add=(tag,attrs,t)=>{let n=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>n.setAttribute(k,v));if(t!==undefined)n.textContent=t;svg.append(n);return n};let min=Math.min(...good.map(x=>x[1])),max=Math.max(...good.map(x=>x[1])),lo=min===max?min-1:min,hi=min===max?max+1:max,t0=p[0][0],t1=p.at(-1)[0];const X=t=>65+(t-t0)/(t1-t0||1)*810,Y=v=>160-(v-lo)/(hi-lo)*140;for(let i=0;i<5;i++){let y=20+i*35;add('line',{x1:65,x2:875,y1:y,y2:y,stroke:'#26374a'});add('text',{x:55,y:y+4,'text-anchor':'end',fill:'#9cacc1','font-size':11},fmt(hi-(hi-lo)*i/4))}let path='',move=true;let previousTime=null;for(let [t,v] of p){if(!Number.isFinite(v)){move=true;continue}if(select==='mangoTrend'&&previousTime!==null&&t-previousTime>7.5)move=true;previousTime=t;path+=(move?'M':'L')+X(t)+' '+Y(v)+' ';move=false}add('path',{d:path,stroke:'#59d9d4','stroke-width':2.5,fill:'none'});if(select==='mangoTrend'){for(const t of new Set([t0,t1]))add('text',{x:X(t),y:181,'text-anchor':t===t0?'start':'end',fill:'#9cacc1','font-size':11},new Date(t*1000).toLocaleTimeString('en-GB'))}let last=good.at(-1);add('circle',{cx:X(last[0]),cy:Y(last[1]),r:4,fill:'#59d9d4'});$(info).textContent=good.length+' samples · min '+fmt(min)+' · max '+fmt(max)+' · latest '+fmt(last[1])} $('trend').onchange=()=>chart();
+function settings() {
+    const m=val('mode');
+    return {mode:m,...(m==='nibe_tcp'?{model:val('nibeModel')}:{}),...(m==='mango'?{transport:val('mangoTransport'),ha_url:val('haURL'),grid_power_entity:val('gridPower'),liquid_temperature_entity:val('liquidTemp'),mirror_url:val('mirrorURL')}:{}),host:val('host'),port:num('port'),unit:m==='rtu'?num('rtuunit'):num('unit'),serial:val('serial'),baud:num('baud'),parity:val('parity'),stopbits:num('stopbits'),interval:num('interval'),fc:num('fc'),address:num('address'),count:num('count'),authorized:$('authorized').checked};
+}
+function resetAuthorization() {
+    $('authorized').checked=false;
+    clearPlan();
+}
+const profileFields=['mode','host','port','serial','baud','parity','stopbits','interval','fc','address','count'];
+for(const field of [...profileFields,'unit','rtuunit'])
+    $(field).addEventListener('change',resetAuthorization);
+let savedProfiles=[];
+function updateProfiles(data, selected=val('profiles')) {
+    savedProfiles=data.profiles;
+    $('profiles').replaceChildren(new Option('Choose a profile',''),
+        ...savedProfiles.map(p=>new Option(p.name,p.name)));
+    $('profiles').value=savedProfiles.some(p=>p.name===selected)?selected:'';
+}
+$('saveprofile').onclick=()=>action(async()=>{
+    const name=val('profilename').trim();
+    if(savedProfiles.some(p=>p.name===name) && !window.confirm('Replace profile '+name+'?'))return;
+    updateProfiles(await api('/api/profiles/save',{name,config:settings()}),name);
+    $('msg').textContent='Profile saved.';
+});
+$('loadprofile').onclick=()=>action(()=>{
+    const p=savedProfiles.find(p=>p.name===val('profiles'));
+    if(!p)throw Error('Choose a profile');
+    for(const field of profileFields)$(field).value=p.config[field];
+    $(p.config.mode==='rtu'?'rtuunit':'unit').value=p.config.unit;
+    if(p.config.mode==='nibe_tcp')$('nibeModel').value=p.config.model;
+    if(p.config.mode==='mango'){
+        $('mangoTransport').value=p.config.transport||'ha';
+        if(p.config.ha_url)$('haURL').value=p.config.ha_url;
+        $('gridPower').value=p.config.grid_power_entity||'';
+        $('liquidTemp').value=p.config.liquid_temperature_entity||'';
+        if(p.config.mirror_url)$('mirrorURL').value=p.config.mirror_url;
+        $('haToken').value='';
+    }
+    $('profilename').value=p.name;
+    mode();
+    resetAuthorization();
+    $('msg').textContent='Profile loaded.';
+});
+$('deleteprofile').onclick=()=>action(async()=>{
+    const name=val('profiles');
+    if(!name)throw Error('Choose a profile');
+    if(!window.confirm('Delete profile '+name+'?'))return;
+    updateProfiles(await api('/api/profiles/delete',{name}));
+    if(val('profilename')===name)$('profilename').value='';
+    $('msg').textContent='Profile deleted.';
+});
+$('tcpcheck').onclick=()=>action(async()=>{
+    const d=await api('/api/tcp-check',{host:val('host'),port:num('port'),authorized:$('authorized').checked});
+    $('msg').textContent=[d.stage,d.code,d.message].filter(Boolean).join(' · ');
+});
+$('checkconnection').onclick=()=>action(async()=>{
+    const d=await api('/api/connection-check',settings());
+    $('msg').textContent=[d.stage,d.code,d.message].filter(Boolean).join(' · ');
+});
+function inventoryRow(label, choose) {
+    const item=document.createElement('li'), button=text('button',label);
+    button.onclick=choose;
+    item.append(button);
+    return item;
+}
+$('findlan').onclick=()=>action(async()=>{
+    const d=await api('/api/lan');
+    $('lanresults').replaceChildren(...d.devices.map(p=>inventoryRow(
+        p.host+' · '+p.interface+' · '+p.mac,()=>{
+            if(!['tcp','thermia','waveshare'].includes(val('mode')))$('mode').value='tcp';
+            $('host').value=p.host;
+            mode();
+            resetAuthorization();
+            $('msg').textContent='Address chosen. Confirm permission before the connection test.';
+        })));
+    $('msg').textContent=d.devices.length+' network neighbors in the ARP cache.';
+});
+$('refreshports').onclick=()=>action(async()=>{
+    const d=await api('/api/ports');
+    const label=p=>[p.kind==='emmy'?'NIBE EMMY COM · Research':p.product||p.description,p.vid_pid,p.device].filter(Boolean).join(' · ');
+    $('ports').replaceChildren(...d.ports.map(p=>{const o=new Option(p.device,p.device);o.label=label(p);return o}));
+    $('usbresults').replaceChildren(...d.ports.map(p=>inventoryRow(label(p),()=>{
+        $('serial').value=p.device;
+        resetAuthorization();
+        $('msg').textContent='Port chosen. Confirm permission before the connection test.';
+    })));
+    $('msg').textContent=d.message||d.ports.length+' serial ports found.';
+});
+api('/api/profiles').then(data=>updateProfiles(data)).catch(e=>$('msg').textContent=e.message);
+function render(s){if(state.session!==s.session)clearPlan();state=s;let r=s.rows||[], m=Object.fromEntries(r.map(x=>[x.key,x]));let keys=s.mode==='nibe'?['outdoor','supply','return','target_supply','brine_in','brine_out','degree_minutes','curve']:['rpm','discharge','supply','dhw','brine_in','brine_out','superheat','subcool'];if(['tcp','rtu','ouman'].includes(s.mode))keys=r.slice(0,8).map(x=>x.key);$('metrics').replaceChildren(...keys.map(k=>{let x=m[k],n=text('div','','metric');n.append(text('small',x?.label||({rpm:'Compressor',discharge:'Hot gas',supply:'Supply water',dhw:'Hot water',brine_in:'Brine in',brine_out:'Brine out',superheat:'Superheat',subcool:'Subcooling'}[k]||k)),text('div',fmt(x?.value,x?.unit),'value'),text('small',x?.quality||'No value'));return n}));let age=s.time?(Date.now()/1000-s.time):0;$('status').textContent=({live:s.mode==='demo'?'SIMULATION':'LIVE / EXPERIMENTAL',snapshot:'USB MEASUREMENT SAMPLE',connecting:'CONNECTING',error:s.code||'Error',stopped:'STOPPED'})[s.status]||'NOT CONNECTED';$('source').textContent=s.mode==='demo'?'Synthetic values':s.mode==='nibe'?'USB-otos · Research':s.status==='live'?(s.mode==='thermia'?'Verified · documented register map, interpretation to be confirmed':'Modbus · raw device values'):'No live data';$('identity').textContent=s.identity||s.error||'No device';$('stamp').textContent=s.time?'Otos '+new Date(s.time*1000).toLocaleTimeString('en-GB')+' · '+Math.round(age)+' s sitten':'No sample';for(let k of ['rpm','evap','bubble','eev','low_pressure','high_pressure'])$('s_'+k).textContent=(k==='eev'?'EEV ':'')+fmt(m[k]?.value,m[k]?.unit);$('flow').setAttribute('opacity',m.rpm?.value>0?'1':'0');let findings=s.findings||[];$('findings').replaceChildren(...(findings.length?findings:[{level:'info',text:s.error||'No measurements'}]).map(f=>text('div',f.text,'notice '+f.level)));$('derived').replaceChildren(...Object.entries(s.derived||{}).map(([k,v])=>text('div',k+': '+fmt(v,'K'),'notice')));let k=val('trend');$('trend').replaceChildren(...r.filter(x=>!x.key.startsWith('alarm_')).map(x=>{let o=text('option',x.label);o.value=x.key;return o}));if([...$('trend').options].some(o=>o.value===k))$('trend').value=k;regs();chart();$('connect').disabled=!!s.connected;if(s.write_blocked||s.status==='error'||s.status==='stopped')clearPlan();renderWaveshare(s);renderMango(s)}
+let mangoProfile={rows:[],notes:[]};
+function mangoVisible(s) {
+    return (s.connected?s.mode:val('mode'))==='mango';
+}
+function mangoValue(row) {
+    if(row?.value===null||row?.value===undefined)return '—';
+    if(row.data_type==='bool')return row.value?'Active':'Pois';
+    return row.value.toLocaleString('en-GB',{maximumFractionDigits:Math.max(3,row.precision||0)})+
+        (row.unit?' '+row.unit:'');
+}
+function mangoTable(id, rows) {
+    $(id).replaceChildren(...rows.map(fields=>{
+        const row=document.createElement('tr');
+        row.append(...fields.map(value=>text('td',value)));
+        return row;
+    }));
+}
+const mangoQuality={fresh:'Fresh', unchanged:'Unchanged', stale:'Stale', invalid:'Invalid'};
+function mangoRegisters() {
+    const filter=val('mangoFilter').trim().toLowerCase();
+    const rows=state.mode==='mango' && state.rows?.length ? state.rows : mangoProfile.rows;
+    mangoTable('mangoRegs',rows.filter(r=>[r.label,r.key,r.address,r.entity_id].join(' ').toLowerCase().includes(filter))
+        .map(r=>[r.label,mangoValue(r),r.address,r.data_type+' × '+r.scale,r.raw==null?(r.sentinel==null?'—':'≈ 0x'+r.sentinel.toString(16).toUpperCase()):r.raw+' / 0x'+r.raw.toString(16).toUpperCase().padStart(4,'0'),
+            r.updated?new Date(r.updated).toLocaleString('en-GB'):'—',
+            mangoQuality[r.quality] ? mangoQuality[r.quality]+' · '+r.reason : 'Unverified',
+            r.source_quality??'—',r.observed==null?'—':r.observed+(r.observed_unit?' '+r.observed_unit:'')]));
+}
+function renderMango(s) {
+    const visible=mangoVisible(s);
+    show('mangoPanel',visible);
+    if(!visible)return;
+    const rows=s.mode==='mango' && s.rows?.length ? s.rows : mangoProfile.rows;
+    const byId=new Map(rows.map(row=>[row.key,row]));
+    const transport=s.mode==='mango'?s.transport:val('mangoTransport');
+    const mirror=transport==='mirror';
+    const derived=s.mode==='mango' ? s.mango_diagnostics||[] : [];
+    derived.forEach(row=>byId.set(row.key,row));
+    const putCards=(id,keys)=>$(id).replaceChildren(...keys.map(k=>byId.get(k)).filter(Boolean).map(r=>{
+        const card=text('div','','metric');
+        card.append(text('small',r.label),text('div',mangoValue(r),'value'));
+        if(r.reason)card.append(text('small',mangoQuality[r.quality]||r.reason));
+        return card;
+    }));
+    $('mangoSource').textContent={mirror:'Modbus Mirror HTTP · HAOS',ha:'Home Assistant WebSocket',
+        modbus:'Modbus TCP · FC04 / FC02'}[transport]||'';
+    const counts=Object.entries(mangoQuality).map(([key,label])=>label+' '+rows.filter(r=>r.quality===key).length);
+    const available=rows.filter(r=>r.value!==null).length;
+    const sampled=mirror ? s.snapshot_timestamp : s.time ? new Date(s.time*1000) : null;
+    $('mangoStatus').textContent=(s.mode==='mango'&&s.error?s.error+' · ':'')+
+        available+' / '+rows.length+' available'+(mirror?' · '+counts.join(' · '):'')+
+        (s.mode==='mango'&&sampled?' · Source sample '+new Date(sampled).toLocaleString('en-GB'):'');
+    if(s.mode==='mango'&&s.status==='live')$('status').textContent=mirror ?
+        (available?'PEILI · TUORE OTOS':'MIRROR · NO APPROVED MEASUREMENTS'):'LIVE · MANGO R290';
+    if(s.mode==='mango'&&s.status==='stale')$('status').textContent='PEILIN OTOS VANHENTUNUT';
+    const oldSelection=val('mangoTrend');
+    $('mangoTrend').replaceChildren(...[...rows,...derived].map(r=>{
+        const option=text('option',r.label+(r.unit?' · '+r.unit:'')+(r.address?' · '+r.address:''));
+        option.value=r.key;
+        return option;
+    }));
+    if(byId.has(oldSelection))$('mangoTrend').value=oldSelection;
+    if(s.mode==='mango')chart('mangoTrend','mangoChart','mangoChartInfo');
+    else $('mangoChartInfo').textContent='No samples';
+    putCards('mangoOverview',['hp_running_speed','hp_menovesi','hp_paluuvesi','hp_water_pump_flow','invt_pout_power_kw']);
+    putCards('mangoCircuit',['hp_discharge_temperature','hp_suction_temperature','hp_fin_temperature',
+        'hp_valve_rear_temperature','hp_eev_aux_opening','hp_main_eev_superheat_actual',
+        'calculated_superheat','subcool_estimate','superheat_difference','pressure_delta','saturation_delta','hp_subcool_superheat_controller','hp_evi_superheat_actual','hp_evi_superheat_target','hp_system_efficiency_pct']);
+    const diagram={rpm:'hp_running_speed',evap:'hp_evap_sat_temperature',bubble:'hp_cond_sat_temperature',
+        eev:'hp_eev_main_opening',low_pressure:'hp_low_pressure',high_pressure:'hp_high_pressure'};
+    for(const [part,key] of Object.entries(diagram))
+        $('mango_'+part).textContent=(part==='eev'?'EEV ':'')+mangoValue(byId.get(key));
+    $('mango_flow').setAttribute('opacity',byId.get('hp_running_speed')?.value>0?'1':'0');
+    putCards('mangoDrive',['hp_running_speed','hp_compressor_target_speed','compressor_error',
+        'hp_compressor_power_modbus','hp_output_current','hp_output_voltage','hp_inverter_temperature',
+        'hp_bus_voltage','hp_inverter_input_current','hp_pfc_temperature','hp_compressor_runtime_hours',
+        'hp_module_current','hp_module_temperature','hp_compressor_load_pct','hp_inverter_status_bits',
+        'hp_fault_code_2_inverter','hp_module_inverter_frequency_limit_info','hp_speed_1045']);
+    putCards('mangoFans',['hp_fan_1_rpm_target','hp_fan_1_rpm_actual','fan_1_error',
+        'hp_fan_2_rpm_target','hp_fan_2_rpm_actual','fan_2_error','hp_fan_1_speed_actual',
+        'hp_fan_1_speed_set','hp_ec_fan_1','hp_ec_fan_2']);
+    putCards('mangoWater',['water_power','mango_cop','mango_grid_input_kw','water_delta','hp_menovesi','hp_paluuvesi','hp_module_outlet_water_temp','hp_module_water_temp',
+        'hp_system_total_outlet_temp','hp_pyyntilampotila_modbus','hp_ohjauslampotila_modbus',
+        'hp_varaaja_lampotila','hp_puskuri_lampotila','hp_water_pump_flow','hp_pump_speed_rps',
+        'hp_water_pump_pwm','hp_pump_pwm_output','hp_system_power_kw','hp_water_pump_current']);
+    const alarms=rows.filter(r=>/fault|warning/i.test(r.label)||r.key==='hp_kylmaine_vuoto');
+    const active=alarms.filter(r=>r.value!==null&&r.value!==0);
+    const missing=alarms.filter(r=>r.value===null).length;
+    $('mangoAlarmSummary').textContent=active.length+' active states or non-zero codes · '+missing+' values missing';
+    mangoTable('mangoAlarms',[...active,...alarms.filter(r=>!active.includes(r))].map(r=>[r.label,mangoValue(r)]));
+    mangoRegisters();
+}
+$('mangoTransport').onchange=()=>{resetAuthorization();mode()};
+$('haURL').onchange=resetAuthorization;
+$('mirrorURL').onchange=resetAuthorization;
+$('mangoTrend').onchange=()=>chart('mangoTrend','mangoChart','mangoChartInfo');
+$('mangoFilter').oninput=mangoRegisters;
+api('/api/mango/profile').then(profile=>{
+    mangoProfile=profile;
+    $('mangoNotes').replaceChildren(...profile.notes.map(n=>text('li',
+        'FC'+String(n.function).padStart(2,'0')+'/'+n.address+' · '+n.note)));
+}).catch(error=>$('msg').textContent=error.message);
+async function tick(){try{render(await api('/api/state'))}catch(e){
+    if(state.transport==='mirror'&&state.rows){
+        render({...state,status:'error',snapshot_fresh:false,mango_diagnostics:[],
+            rows:state.rows.map(row=>row.value==null?row:{...row,value:null,quality:'stale',reason:'local_service_unavailable'})});
+    }
+    $('status').textContent='PAIKALLINEN PALVELU EI VASTAA';
+}finally{setTimeout(tick,1200)}}tick();
+</script><script src="/engineering.js"></script><script src="/echarts.min.js"></script><script src="/process.js"></script><script src="/trend.js"></script><script src="/scada.js"></script><script src="/ouflex.js"></script><script src="/ouflex-simple.js"></script><script src="/ouflex-more.js"></script><script src="/ouflex-project.js"></script><script src="/raksense.js"></script><script src="/ouman-image.js"></script><script src="/eh800.js"></script><script src="/ouflexc.js"></script><script src="/eh203-lcd.js"></script><script src="/eh203.js"></script><script src="/mango-control.js"></script></body></html>

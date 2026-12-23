@@ -7,11 +7,20 @@ Local, source-available tools for reading and controlling Ouman heating controll
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
 
+## Install Open-HVAC
+
+**New to Open-HVAC? [Start here: step-by-step installation guide](docs/GETTING_STARTED.md).**
+If you are unsure what to do, use an AI assistant to guide you through installation; the guide includes a ready-to-copy prompt with your own controller and computer details.
+
+- [Download Home Assistant integration (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip)
+- [Download EH-203 browser display with demo (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip)
+- [Choose another controller or find newer releases](https://github.com/artepe/Open-HVAC/releases)
+
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. Monitoring is the default. Six Modbus TCP profiles offer optional setpoint controls. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch, known setpoint controls are selected by default for six Modbus TCP profiles, subject to controller and panel verification. Monitoring-only profiles stay read-only. Existing EH-800 and Ouflex installations can keep using their separate integrations.
 
-After installing the development requirements, run `python tools/release/build_releases.py home-assistant`. The ZIP in `dist/` contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
+Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
 ## Supported controllers
 
@@ -23,15 +32,15 @@ After installing the development requirements, run `python tools/release/build_r
 | [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
-| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Reads only |
+| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 
-Start with monitoring and compare the readings with the controller panel. For Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device, including when upgrading from 1.0.0. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
+Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
 ## Downloads
 
-Build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
+[Download ready-made packages](https://github.com/artepe/Open-HVAC/releases). Developers can build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
 
 | Package | Contents |
 | --- | --- |
@@ -46,7 +55,7 @@ Build all current packages with `python tools/release/build_releases.py`. Each a
 | `eh203-panel` | [EH-203 virtual display](tools/eh203_panel/README.md) with an offline demo |
 | `nibe-f1355` | Experimental NibeGW reader, settings tool, register tables and offline tests |
 
-## Quick start
+## Developer quick start
 
 Python 3.10 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
 
@@ -62,8 +71,8 @@ The two standalone Ouman integrations below can also be installed directly from 
 
 ## EH-203 virtual display
 
-Use the [read-only browser panel](tools/eh203_panel/README.md) to view
-heating and hot water readings, inspect settings and export trends.
+Use the [browser panel](tools/eh203_panel/README.md) to view
+heating and hot water readings, inspect and change supported settings, and export trends.
 Try it without hardware from the repository root.
 
 ```sh
@@ -72,9 +81,9 @@ python -m tools.eh203_panel --demo --open
 ```
 
 For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
-RS-232 port. The controller must respond to read requests.
+RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
-protocol details, bench results and limits.
+protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
 
 ![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
 
@@ -88,7 +97,11 @@ The `ouman_eh800` integration polls the controller's measurements every 15 secon
 
 Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PID_KNOWN_ISSUES.md) before changing settings. The full USB command reference is in [EH800B_USB_PROTOCOL.md](docs/EH800B_USB_PROTOCOL.md).
 
+> **Security:** a networked (Ethernet) EH-800 speaks unencrypted HTTP with weak authentication, so its credentials travel in cleartext and can also be read over USB. Never expose it to the internet; use a VPN or Home Assistant's secured remote access, a separate VLAN and non-default credentials. See [networked EH-800 security](docs/EH800B_USB.md#security--networked-eh-800). This USB integration does not put the controller on the network.
+
 ## Ouflex
+
+[Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 
@@ -96,7 +109,7 @@ The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus
 2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
-Monitoring is the default. Verify the map and enable **Ouflex write access** in the integration options to expose settings as numbers and selections as select entities. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
+New installations from the current source select mapped controls by default. Verify the map, or clear the write access checkbox to monitor only. Existing installations retain their permissions; use **Ouflex write access** in the integration options to change them. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 
