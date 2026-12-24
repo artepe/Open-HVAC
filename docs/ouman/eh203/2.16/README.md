@@ -1,6 +1,6 @@
 # Ouman EH-203 2.16 bench report
 
-[EH-203 index](../README.md) · [21 December transport follow-up](transport-20261221.md) · [Calculation details](../calculation-216.md) · [Tables](#data-dictionary)
+[EH-203 index](../README.md) · [21 December transport follow-up](transport-20261221.md) · [22 December board test points](test-points-20261222.md) · [Calculation details](../calculation-216.md) · [Tables](#data-dictionary)
 
 On 18 December 2026 a single EH-203 identified itself as version **2.16**,
 build **Sep 16 10**. The controller was on a bench with its outputs disconnected.

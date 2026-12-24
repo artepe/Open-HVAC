@@ -85,6 +85,7 @@ For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
 RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
 protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
+The [22 December board measurements](docs/ouman/eh203/2.16/test-points-20261222.md) cover TTL and passive I²C observations.
 
 ![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
 
