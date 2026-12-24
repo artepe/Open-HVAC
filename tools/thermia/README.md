@@ -2,7 +2,7 @@
 
 Records a Thermia Mega heat pump over Modbus TCP and makes a page about each alarm: what the pump was doing for 30 minutes before it and 15 minutes after it. It can also change a few settings, which is experimental.
 
-**Status.** These tools have been run only against the simulated pump below, not a real one. The register map of Genesis 12 was compared row by row with Thermia's manual, and a separate program has read all of its 445 addresses from a Mega M with Genesis 12.1.
+**Status.** Reading has been tested on two real pumps. A Mega M with Genesis 12.1 answered at all 445 addresses of the Genesis 12 map, and a Mega S with Genesis 9.01 gave readings too. Those tests were made with earlier programs, and this newer recorder has so far been run against the simulated pump below. The Genesis 12 map matches Thermia's manual row by row. Changing settings has not been tried on a real pump.
 
 ![Report of a simulated alarm: compressor speed, inverter temperature and alarms before and after it](report.png)
 
@@ -63,7 +63,7 @@ A reading is what the pump reports. It does not prove that the sensor is install
 | `settings HOST` | Shows the settings below and what they can be set to |
 | `set HOST SETTING VALUE --expect NOW` | Changes one setting |
 
-The register map (Genesis 10, 12, 14 or 17.1) is chosen by the pump's software version. For another version, choose one with `--map`.
+The register map (Genesis 10, 12, 14 or 17.1) is chosen by the pump's software version. For another version, such as Genesis 9, choose one with `--map`.
 
 ## Change a setting (experimental)
 

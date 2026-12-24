@@ -7,7 +7,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - New Open HVAC TCP setups select supported setpoint controls by default, after panel and device verification. New standalone Ouflex entries select mapped controls by default. Existing configurations retain their write permissions; map replacement still disables Ouflex writes.
 - The EH-203 panel enables guarded writes by default on startup, with `--read-only` as an explicit opt-out. Service Pro honors that opt-out. Read-only transports and laboratory safeguards are unchanged.
 
-- Added an experimental [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm, a simulated pump and guarded changes to 11 settings on Genesis 12. It has not been run against a real pump yet.
+- Added a [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm and a simulated pump. Reading has been tested on two real pumps, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01. It can also change 11 settings on Genesis 12, which is experimental and has not been tried on a real pump yet.
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
 
 ## [1.0.1] - 2026-12-20
