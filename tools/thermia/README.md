@@ -2,7 +2,7 @@
 
 Records a Thermia Mega heat pump over Modbus TCP and makes a page about each alarm: what the pump was doing for 30 minutes before it and 15 minutes after it. It can also change a few settings, which is experimental.
 
-**Status.** These tools have been run only against the simulated pump below, not a real one. The register map of Genesis 12 was compared row by row with Thermia's manual, and a separate program has read all of its 445 addresses from a Mega M with Genesis 12.1.
+**Status.** A real Mega M with Genesis 12.1 has answered at all 445 addresses of the Genesis 12 map, and the map matches Thermia's manual row by row. Those addresses were read with a separate program. This recorder is newer and has so far been run only against the simulated pump below. Changing settings has not been tried on a real pump.
 
 ![Report of a simulated alarm: compressor speed, inverter temperature and alarms before and after it](report.png)
 
