@@ -286,7 +286,7 @@ class ServiceTest(Base):
         self.server = threading.Thread(target=self.serve, daemon=True)
         self.server.start()
         for _ in range(100):
-            if self.svc.sock.exists():
+            if self.svc.session():  # The socket file exists before the server listens.
                 break
             time.sleep(0.02)
         self.saved_find = es.find_device

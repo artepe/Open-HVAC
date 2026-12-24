@@ -296,7 +296,7 @@ class OuflexC:
         original = base64.b64decode(str(d.get("original") or "").split(",")[-1], validate=True)
         grey = base64.b64decode(str(d.get("grey") or ""), validate=True)
         data = ouman_image.encode_like(original, grey)
-        folder = self.dir / "muokatut"
+        folder = self.dir / "edited"
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / name
         if target.exists():

@@ -84,7 +84,7 @@
                 const row = el('div', 'eh-row');
                 const left = el('div');
                 left.append(el('div', 'eh-name', r.name));
-                left.append(el('div', 'eh-sub', `${r.kind} · olio ${r.object}/${r.property}`));
+                left.append(el('div', 'eh-sub', `${r.kind} · object ${r.object}/${r.property}`));
                 row.append(left, el('div', 'eh-val' + (r.error ? ' ox-err' : ''), r.text));
                 det.append(row);
             }
@@ -116,7 +116,7 @@
         const shownName = r.custom || r.default;
         const title = el('div', 'eh-name' + (r.custom ? ' eh-custom' : ''), shownName);
         left.append(title);
-        left.append(el('div', 'eh-sub', `${r.kind} · olio ${r.object}` +
+        left.append(el('div', 'eh-sub', `${r.kind} · object ${r.object}` +
             (r.custom ? ` · factory name: ${r.default}` : ' · factory name in use') +
             (r.readable ? '' : ' · the name could not be read')));
         const box = el('div');
@@ -171,9 +171,9 @@
             const fig = el('figure');
             const img = el('img');
             img.alt = f.name;
-            fig.append(img, el('figcaption', null, `${f.name} · ${f.size} t`));
+            fig.append(img, el('figcaption', null, `${f.name} · ${f.size} bytes`));
             const load = el('button', null, 'Read image');
-            const edit = el('button', null, 'Muokkaa…');
+            const edit = el('button', null, 'Edit…');
             edit.disabled = true;
             let got = null;
             load.onclick = () => run(async () => {
@@ -210,8 +210,8 @@
             const r = el('div', 'eh-row');
             const left = el('div');
             left.append(el('div', 'eh-name', `${c.label} · “${c.previous}” → “${c.readback ?? c.written}”`));
-            left.append(el('div', 'eh-sub', `${c.at} · ${c.model} ${c.app} · olio ${c.object} · ` +
-                ({ ok: 'tarkistettu', mismatch: 'does not match', error: 'rejected', unchanged: 'no change' }[c.result] || c.result) +
+            left.append(el('div', 'eh-sub', `${c.at} · ${c.model} ${c.app} · object ${c.object} · ` +
+                ({ ok: 'verified', mismatch: 'does not match', error: 'rejected', unchanged: 'no change' }[c.result] || c.result) +
                 (c.undo_of ? ' · undo' : '')));
             r.append(left);
             if (!c.undo_of && (c.result === 'ok' || c.result === 'mismatch')) {

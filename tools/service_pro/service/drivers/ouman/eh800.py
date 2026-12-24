@@ -311,7 +311,7 @@ class OumanUSB:
                     if b0 == EOT:
                         s.write(bytes([ACK])); break
                     if b0 == CAN:
-                        raise RuntimeError("Siirto peruttu (CAN)")
+                        raise RuntimeError("Transfer cancelled (CAN)")
                     if b0 in (SOH, STX):
                         n = 128 if b0 == SOH else 1024
                         rest = s.read(2 + n + 2)
@@ -358,7 +358,7 @@ class OumanUSB:
                         if r and r[0] == ACK:
                             break
                         if r and r[0] == CAN:
-                            raise RuntimeError("Vastaanotto peruttu (CAN)")
+                            raise RuntimeError("Reception cancelled (CAN)")
                     else:
                         raise RuntimeError(f"Block {i} not acknowledged (ACK)")
                 s.write(bytes([EOT]))

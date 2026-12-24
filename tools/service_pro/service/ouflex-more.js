@@ -144,7 +144,7 @@
         const add=(k,v)=>{kv.append(el('dt','',k),el('dd','',v??'—'));};
         add('Name',d.name);add('Device version',d.device_version);add('Platform',d.sw_version);add('Application',d.application);
         add('Platform build time',d.build_time);add('Serial number',d.serial);
-        add('RPC-portit',`device ${d.ports.device} · platform ${d.ports.platform}`);
+        add('RPC ports',`device ${d.ports.device} · platform ${d.ports.platform}`);
         add('Modbus TCP',d.modbus.ok?`port ${d.modbus.port}, unit ${d.modbus.unit} · ${d.modbus_rows??'?'} rows`:'not connected: '+d.modbus.error);
         add('Controller clock',d.clock?`${d.clock}`+(Math.abs(d.clock_offset_min)>2?` · differs from the Mac by ${d.clock_offset_min} min`:' · matches the Mac'):'—');
         const al=$('oxmAlarms');al.replaceChildren();
@@ -181,7 +181,7 @@
         $('oxmSnapNote').value='';msg(`✓ Snapshot saved: ${r.count} values.`,'ox-ok');await loadSnaps();
     }
     async function diff(a,b){
-        msg(b==='live'?'Comparing with the current state (about 15 s)…':'Verrataan…');
+        msg(b==='live'?'Comparing with the current state (about 15 s)…':'Comparing…');
         const r=await call('snapshot-diff',{a,b});
         $('oxmDiffInfo').textContent=`${r.count} changed values · ${a} → ${b==='live'?'current state':b}`;
         const body=$('oxmDiff');body.replaceChildren();
@@ -272,7 +272,7 @@ get('ekCheck').onclick=()=>run(async()=>{
  if(!image)throw Error('Choose a BMP image.');
  const r=await call('display-check',{image,package_sha256:pkgSha||undefined});show(r);
  const ok=r.only_image_changed&&r.version_marker&&r.prepared_package_match!==false;
- get('ekPrepare').disabled=!ok;log(...report(r,ok?'Yhteensopiva.':'NOT compatible.'));
+ get('ekPrepare').disabled=!ok;log(...report(r,ok?'Compatible.':'NOT compatible.'));
 });
 function setStep(step){
  get('ekStop').hidden=step!=='prepared';

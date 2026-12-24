@@ -97,7 +97,7 @@ class RTU:
         self.s=serial.Serial(self.c['serial'],baudrate=self.c['baud'],parity=self.c['parity'],stopbits=self.c['stopbits'],timeout=1.5,write_timeout=1,exclusive=True); return self
     def __exit__(self,*a): self.s.close()
     def request(self,p):
-        if p[0] not in (1,2,3,4): raise ValueError('RTU vain luku')
+        if p[0] not in (1,2,3,4): raise ValueError('RTU is read-only')
         time.sleep(max(.02,4*11/self.c['baud'])); self.s.reset_input_buffer(); q=bytes([self.c['unit']])+p; q+=struct.pack('<H',crc16(q)); self.s.write(q); self.s.flush()
         h=self.s.read(3)
         if len(h)!=3 or h[0]!=self.c['unit']: raise ConnectionError('No RTU response or wrong address')
