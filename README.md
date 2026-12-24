@@ -3,9 +3,9 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: Open-HVAC Noncommercial 1.0](https://img.shields.io/badge/license-Open--HVAC%20Noncommercial%201.0-blue.svg)](LICENSE)
 
-Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345/F1355 heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, source-available tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
 
 ## Install Open-HVAC
 
@@ -35,6 +35,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
+| [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump | Experimental: 11 settings on Genesis 12, not yet tried on a pump |
 
 Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
@@ -152,6 +153,17 @@ write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 
 [ouman_native](ouman_native) reads an EH-201/V over its RS-232 port at 4800 baud, 8N1: identity, status and selected measurements, as captured in the [test frames](tests/fixtures/ouman_eh201v/frames.json). The native write frame is not known yet, so change EH-201 settings over MODBUS-200 as shown above.
 
+## Thermia Mega
+
+[tools/thermia](tools/thermia/README.md) records a Thermia Mega heat pump over Modbus TCP and makes a page about each alarm, with the readings before and after it. It knows the registers of Genesis 10, 12, 14 and 17.1. Try it with the simulated pump, using two terminals:
+
+```sh
+python -m tools.thermia.simulator --alarm-after 60
+python -m tools.thermia record 127.0.0.1 demo.sqlite --port 15020
+```
+
+The recorder and the setting changes are experimental. They have not been run against a real pump yet.
+
 ## Repository layout
 
 ```
@@ -160,6 +172,7 @@ ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 fa
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
+tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status
 docs/                Protocol references and bench results
@@ -186,4 +199,4 @@ Reports from other controllers, firmware versions and connection types are welco
 
 The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use, modification and free sharing under its conditions. **You may not sell Open-HVAC or charge for access.** This includes modified versions, paid installations and copies bundled with a paid device or service. The same conditions apply to every recipient, including contributors.
 
-Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site.
+Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB.
