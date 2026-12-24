@@ -1,7 +1,7 @@
 """Open HVAC controller integration."""
 
 DOMAIN = "open_hvac"
-PLATFORMS = ["sensor", "binary_sensor", "number"]
+PLATFORMS = ["sensor", "binary_sensor", "number", "select"]
 
 
 async def async_setup_entry(hass, entry):

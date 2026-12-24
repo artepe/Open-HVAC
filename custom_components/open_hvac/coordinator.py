@@ -12,6 +12,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from . import ouman
+from .drivers import ctc_bms
 from .nibe import Receiver
 from .profiles import UDP_PORTS
 
@@ -65,17 +66,20 @@ class ControllerCoordinator(DataUpdateCoordinator):
                 raise UpdateFailed("Controller read failed") from err
 
     async def async_write(self, key, value):
-        point = self.data[key]
-        if not self.last_update_success or point.setting is None or point.value is None:
+        point = self.data.get(key)
+        if (not self.last_update_success or point is None or point.setting is None
+                or point.value is None):
             raise HomeAssistantError("A fresh setpoint reading is required")
         async with self.lock:
             if self.config_entry.options.get("allow_writes") is not True:
                 raise HomeAssistantError("Changes have been disabled")
-            if not self.last_update_success or self.data[key] != point:
+            if not self.last_update_success or self.data.get(key) != point:
                 raise HomeAssistantError("Setpoint changed, check the panel")
             try:
                 confirmed = await self.hass.async_add_executor_job(
                     ouman.write, self.connection, key, value, point.value)
+            except ctc_bms.Refused as err:  # Nothing was sent, so the reading still holds
+                raise HomeAssistantError(str(err)) from err
             except IO_ERRORS as err:
                 self.async_set_updated_data({**self.data, key: replace(point, value=None)})
                 raise HomeAssistantError("Change unconfirmed. Check the panel before retrying") from err

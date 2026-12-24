@@ -5,6 +5,7 @@ import importlib
 import json
 from pathlib import Path
 import sys
+import threading
 import time
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -12,6 +13,7 @@ from zipfile import ZipFile
 
 import pytest
 
+from tools.ctc.simulator import ALARM, Simulator
 from tools.release.build_releases import build, tracked
 from tools.release.check_ha import frame
 from test_c203_usb import FakePort, VALUES
@@ -39,11 +41,11 @@ def bundle(tmp_path_factory):
 
 def test_package(bundle):
     component = bundle.root / "custom_components/open_hvac"
-    assert len(bundle.profiles.PROFILES) == 15
+    assert len(bundle.profiles.PROFILES) == 16
     assert json.loads((component / "manifest.json").read_text())["domain"] == "open_hvac"
     assert (component / "translations/en.json").read_bytes() == (component / "strings.json").read_bytes()
     guides = list((bundle.root / "guides").glob("*.pdf"))
-    assert len(guides) == 18 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
+    assert len(guides) == 19 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
     assert (component / "drivers/registers.json").is_file()
     assert not list(bundle.root.rglob("*.bin"))
 
@@ -277,3 +279,78 @@ def test_eh203_native_monitoring_only(bundle):
     assert not any(p.setting for p in points.values())
     with pytest.raises(ValueError, match="disabled"):
         driver.write(data, "l1_room_target", 21.6, 21.5)
+
+
+@pytest.fixture
+def ctc(bundle):
+    """A simulated CTC pump and the connection that Home Assistant would have to it."""
+    with Simulator() as pump, patch.object(bundle.ouman.ctc.ctc_bms.time, "sleep"):
+        thread = threading.Thread(target=pump.serve_forever, args=(.01,), daemon=True)
+        thread.start()
+        host, port = pump.server_address
+        yield pump, {"profile": "ctc", "host": host, "port": port, "unit_id": 1}
+        pump.shutdown()
+        thread.join()
+
+
+def test_ctc_is_for_monitoring_by_default(bundle, ctc):
+    pump, data = ctc
+    points = bundle.ouman.poll(data)
+    assert bundle.profiles.endpoint(data) == f"tcp:127.0.0.1:{data['port']}:1"
+    assert points["outdoor"].value == -8.3 and points["hp1_status"].value == "Heating"
+    assert points["alarm"].value is False and points["alarms"].value == "Nothing active"
+    assert points["hs1_inclination"].value == 45 and points["hot_water_mode"].value == "Normal"
+    assert {key: (points[key].device_class, points[key].state_class)
+            for key in ("outdoor", "hp1_energy", "hs1_inclination", "hs1_adjustment", "status")} == {
+        "outdoor": ("temperature", "measurement"), "hp1_energy": ("energy", "total_increasing"),
+        "hs1_inclination": ("temperature", None), "hs1_adjustment": ("temperature_delta", None),
+        "status": (None, None)}
+    assert not any(point.setting or point.options for point in points.values())
+    assert "hp2_status" not in points and "hs1_max_flow" not in points
+    pump.alarms, pump.infos = ALARM[0] * 12, ALARM[1]
+    points = bundle.ouman.poll(data)
+    assert points["alarm"].value is True and len(points["alarms"].value) == 255
+    assert points["information"].value == "I002 Heating system 1 off, I003 Cooling active"
+    with pytest.raises(ValueError, match="disabled"):
+        bundle.ouman.write(data, "hs1_inclination", 46, 45)
+    pump.words = dict.fromkeys(pump.words, 0)  # Another device that answers
+    with pytest.raises(OSError, match="in use"):
+        bundle.ouman.poll(data)
+
+
+def test_ctc_changes(bundle, ctc):
+    pump, data = ctc
+    driver, refused = bundle.ouman, bundle.ouman.ctc.ctc_bms.Refused
+    data["allow_writes"] = True
+    points = driver.poll(data)
+    assert points["hs1_inclination"].setting == (25, 85, 1) and not points["hs1_inclination"].options
+    assert points["extra_hot_water"].setting == (0, 10, .5)
+    assert points["extra_hot_water"].device_class == "duration"
+    assert points["hs1_night_room"].setting == (-10, 0, 1)
+    assert points["hs1_night_room"].device_class == "temperature_delta"
+    assert points["hot_water_mode"].options == ("Economy", "Normal", "Comfort")
+    assert {key for key, point in points.items() if point.setting} == {
+        key for key in driver.ctc.ctc_bms.LIMITS if key in points}
+    assert driver.write(data, "hs1_inclination", 46.0, 45.0) == 46
+    assert driver.write(data, "hot_water_mode", "Comfort", "Normal") == "Comfort"
+    with pytest.raises(refused, match="Nothing was written"):
+        driver.write(data, "hs1_inclination", 47, 45)
+    with patch.object(pump, "reply", side_effect=lambda function, body: (
+            bytes((144, 4)) if function == 16 else type(pump).reply(pump, function, body))):
+        with pytest.raises(OSError, match="not confirmed .refused, exception 4"):
+            driver.write(data, "hs1_inclination", 47, 46)
+
+
+def test_ctc_changes_are_limited(bundle, ctc):
+    pump, data = ctc
+    driver, refused = bundle.ouman, bundle.ouman.ctc.ctc_bms.Refused
+    data["allow_writes"] = True
+    with patch.object(driver.ctc.time, "monotonic", return_value=1000) as clock:
+        for number in range(driver.ctc.CHANGES_A_DAY):
+            driver.write(data, "hs1_inclination", 46 + number, 45 + number)
+        with pytest.raises(refused, match="24 hours"):
+            driver.write(data, "hs1_inclination", 56, 55)
+        assert driver.write(data, "hs1_inclination", 55, 55) == 55  # Nothing to change
+        assert driver.poll(data)["hs1_inclination"].value == 55
+        clock.return_value += 24 * 3600
+        assert driver.write(data, "hs1_inclination", 56, 55) == 56

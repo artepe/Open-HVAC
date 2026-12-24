@@ -1,7 +1,7 @@
 [project]
 name = "open-hvac"
 version = "1.0.1"
-description = "Local tools and Home Assistant integrations for Ouman heating controllers and NIBE heat pumps"
+description = "Local tools and Home Assistant integrations for Ouman heating controllers and NIBE, Thermia and CTC heat pumps"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"

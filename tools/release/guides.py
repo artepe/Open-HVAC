@@ -122,7 +122,7 @@ class Page:
             "rtu": ("adapter", "RS-485 adapter", "Modbus RTU", "USB"),
         }.get(d, ("gateway", "TCP gateway", "Modbus RTU", "TCP 502"))
         y = 178 if bus else 205
-        for x, kind, title in ((115, "pump" if sheet.model.startswith("NIBE") else "control", sheet.model),
+        for x, kind, title in ((115, "pump" if sheet.model.startswith(("NIBE", "CTC")) else "control", sheet.model),
                                (298, middle, label), (481, "ha", "Home Assistant")):
             self.symbol(x, y, kind)
             self.label(x, y+34, title, 9.2, INK, True, "center")
@@ -142,7 +142,8 @@ class Page:
                 "usb": ("USB serial device", "Example path inside Home Assistant", "/dev/ttyACM0"),
                 "serial": ("Native NET interface", "Use an approved EIA-232 cable", "4800  /  8N1"),
                 "mac": ("Example network", "Mac sender  192.0.2.10", "HA  192.0.2.20"),
-                "lan": ("Example network", "Controller  192.0.2.10", "HA  192.0.2.20"),
+                "lan": ("Example network", ("Heat pump" if sheet.slug == "ctc" else "Controller")
+                        + "  192.0.2.10", "HA  192.0.2.20"),
             }
             title, first, last = notes[mode]
             self.box(57, 264, 481, 49, WHITE, 5)
@@ -219,13 +220,14 @@ class Page:
         for x, title in ((40, "SHEET"), (94, "CONTROLLER"), (255, "CONNECTION"), (436, "APPLICATION")):
             self.label(x, 279, title, 8.6, SLATE, True)
         for n, s in enumerate(SHEETS, 1):
-            y = 303 + 23*(n-1)
+            y = 303 + 22*(n-1)
             self.line(39, y-16, 556, y-16)
             self.label(43, y, f"{n:02}", 10, TEAL, True)
             self.label(94, y, s.model, 10, INK, True)
             self.label(255, y, s.route, 9.2)
             version = s.version.split("  /")[0]
-            text = version.split(" ")[1] if version.startswith("Application ") else {
+            text = version.split(" ")[1] if version.startswith("Application ") else version if (
+                s.slug == "ctc") else {
                 "legacy": "MODBUS-200", "nibe": "LOG.SET", "mac": "EMMY COM",
                 "serial": "EIA-232", "lan": "Site map", "usb": "USB CDC",
             }[s.diagram]

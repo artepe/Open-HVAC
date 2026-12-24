@@ -74,6 +74,7 @@ HA_DRIVERS = (
     "tools/service_pro/c203/c203_usb.py", "tools/service_pro/s203/s203_usb.py",
     "tools/service_pro/nibe/f1345_points.py",
     "modules/nibe-f1355/nibe_live.py", "modules/nibe-f1355/registers.json",
+    "tools/ctc/ctc_bms.py", "tools/ctc/ctc_bms.csv",
 )
 
 

@@ -93,6 +93,7 @@ For Home Assistant, use the integration ZIP in step 2. These separate packages a
 | NIBE F1355 with NibeGW (experimental) | [NIBE F1355](https://github.com/artepe/Open-HVAC/releases/tag/nibe-f1355-v0.1.0-alpha.2) |
 | NIBE F1345 | [macOS Service Pro setup](../tools/service_pro/nibe/README.md) |
 | Thermia Mega | [Recorder and simulated pump](../tools/thermia/README.md) |
+| CTC heat pumps (experimental) | [Command line and simulated pump](../tools/ctc/README.md) |
 
 On the release page, expand **Assets** and select the named `open-hvac-...zip` package for your controller. Open the instructions inside it. If you cannot identify the correct package, ask AI for help using the prompt at the beginning of this guide.
 

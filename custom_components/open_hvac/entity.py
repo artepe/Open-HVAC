@@ -3,11 +3,12 @@ from homeassistant.core import callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
+from .profiles import PROFILES
 
 
 def platform(point):
     if point.setting:
-        return "number"
+        return "select" if point.options else "number"
     return "binary_sensor" if point.binary else "sensor"
 
 
@@ -42,7 +43,7 @@ class OpenHVACEntity(CoordinatorEntity):
         firmware = coordinator.data.get("firmware") if entry.data["profile"] == "eh203_native" else None
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "manufacturer": "NIBE" if coordinator.push else "Ouman",
+            "manufacturer": PROFILES[entry.data["profile"]].split()[0],
             "model": entry.title.split(" · ")[0],
             "name": entry.title,
             "sw_version": firmware.value if firmware else entry.data.get("firmware"),

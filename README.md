@@ -3,9 +3,9 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: Open-HVAC Noncommercial 1.0](https://img.shields.io/badge/license-Open--HVAC%20Noncommercial%201.0-blue.svg)](LICENSE)
 
-Local, source-available tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345/F1355, Thermia Mega and CTC heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia or CTC.
 
 ## Install Open-HVAC
 
@@ -36,6 +36,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 | [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12. Heating curve changed on two real pumps |
+| [CTC heat pumps](#ctc-heat-pumps) | Modbus TCP | Home Assistant integration, command line, simulated pump. Follows CTC's document, not tested on a real pump yet | Experimental: hot water, heating curve, room temperature, vacation. Off by default |
 
 Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
@@ -164,6 +165,17 @@ python -m tools.thermia record 127.0.0.1 demo.sqlite --port 15020
 
 Reading has been tested on two real pumps: a Mega M with Genesis 12.1, which answered at all 445 addresses, and a Mega S with Genesis 9.01. Changing settings is experimental. So far the heating curve has been changed on both pumps.
 
+## CTC heat pumps
+
+[tools/ctc](tools/ctc/README.md) reads a CTC heat pump over Modbus TCP, for example EcoZenith, EcoPart, EcoLogic or GSi. The display of the heat pump needs three ports. The Open HVAC integration has the same readings, alarms and settings under **CTC heat pump**. It is newer than the 1.0.1 ZIP, so [build the ZIP](docs/HOME_ASSISTANT.md#install) until the next release. Try the readings with the simulated pump, using two terminals:
+
+```sh
+python -m tools.ctc.simulator
+python -m tools.ctc snapshot 127.0.0.1 --port 15021
+```
+
+It follows CTC's own document but has not been tested on a real heat pump yet, so [reports](tools/ctc/README.md#report-your-heat-pump) are welcome. Changing settings is experimental and off by default. CTC warns that frequent changes wear out the memory of the controller.
+
 ## Repository layout
 
 ```
@@ -173,6 +185,7 @@ ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
 tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
+tools/ctc/           CTC heat pump readings, alarms and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status
 docs/                Protocol references and bench results
@@ -199,4 +212,4 @@ Reports from other controllers, firmware versions and connection types are welco
 
 The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use, modification and free sharing under its conditions. **You may not sell Open-HVAC or charge for access.** This includes modified versions, paid installations and copies bundled with a paid device or service. The same conditions apply to every recipient, including contributors.
 
-Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB.
+Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB, and the CTC register list on a document owned by CTC.

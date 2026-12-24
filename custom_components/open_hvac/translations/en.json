@@ -11,7 +11,7 @@
       },
       "connection": {
         "title": "Connect {model}",
-        "description": "For Ouman, close other serial tools before setup. For NIBE, enter the sender’s IPv4 address and the local UDP port. The telemetry sensor turns on when valid measurements arrive.",
+        "description": "For Ouman, close other serial tools before setup. For NIBE, enter the sender’s IPv4 address and the local UDP port. The telemetry sensor turns on when valid measurements arrive. For CTC, first choose Modbus TCP on the display in Installer / Define / Remote Control.",
         "data": {
           "device": "Serial device path",
           "unit_id": "Modbus unit ID",
@@ -55,9 +55,19 @@
           "confirmed": "I verified the model, version and unit ID on the controller",
           "panel_value": "Current panel setpoint (°C)"
         }
+      },
+      "heat_pump": {
+        "title": "Heat pump settings (experimental)",
+        "description": "Changes have not been tested on a real CTC heat pump yet. CTC warns that very frequent changes can break the pump’s controller, so at most {limit} are made in 24 hours. To enable changes, enter the current curve inclination of heating system 1 from the pump’s display.",
+        "data": {
+          "allow_writes": "Enable changes",
+          "confirmed": "I accept the risk and checked the value on the display",
+          "panel_value": "Curve inclination of heating system 1 (°C)"
+        }
       }
     },
     "error": {
+      "cannot_connect": "The heat pump did not answer. Check the connection.",
       "confirm_panel": "Verify the controller and enter its current setpoint.",
       "identity_failed": "Could not verify the controller. Check the connection, model, firmware and gateway support for EH identification.",
       "panel_mismatch": "The controller does not report that setpoint. Check the selected unit and setting."

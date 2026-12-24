@@ -14,11 +14,12 @@ objects.dat
 *.tgz
 *.tar.gz
 
-# Recordings and changes of one site from tools/thermia
+# Recordings and changes of one site from tools/thermia and tools/ctc
 *.sqlite
 *.sqlite-*
 *-reports/
 thermia-writes.jsonl
+ctc-writes.jsonl
 
 # Secrets and local credentials: never commit
 .env

@@ -1,15 +1,16 @@
-"""Blocking Ouman operations. Each poll owns and closes its transport."""
+"""Blocking controller operations. Each poll owns and closes its transport."""
 from __future__ import annotations
 
 import math
 
+from . import ctc
 from .drivers import c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
 from .drivers.ouman import OumanUSB
 from .drivers.eh800_names import NAMES as EH800_NAMES
 from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
-from .profiles import Point, TCP_MODELS, ouflex_points, registers
+from .profiles import Point, TCP_MODELS, WRITABLE, ouflex_points, registers
 
 # C203 application 1.5.4 and S203 16M 3.0.10, property 85. The C203
 # document addresses below are one-based. Its temperatures occupy two words.
@@ -167,10 +168,14 @@ def ouflex(data):
         yield Point(p.key, p.name, value, p.unit, binary=binary)
 
 
+def heat_pump(data):
+    return ctc.points(tcp_client(data), data)
+
+
 def poll(data):
     readers = {"eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
                "c203_usb": usb, "s203_usb": usb,
-               "c203_rtu": rtu, "ouflex": ouflex}
+               "c203_rtu": rtu, "ouflex": ouflex, "ctc": heat_pump}
     profile = data["profile"]
     reader = tcp if profile in TCP_MODELS else readers[profile]
     points = {p.key: p for p in reader(data)}
@@ -180,7 +185,9 @@ def poll(data):
 
 
 def write(data, key, value, expected):
-    if data["profile"] not in TCP_MODELS or data.get("allow_writes") is not True:
+    if data["profile"] not in WRITABLE or data.get("allow_writes") is not True:
         raise ValueError("Writes are disabled")
+    if data["profile"] == "ctc":
+        return ctc.write(tcp_client(data), data, key, value, expected)
     return ouman_203.write_setting(tcp_client(data), data["profile"], data["firmware"],
                                     key, value, expected=expected)

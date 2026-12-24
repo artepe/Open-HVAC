@@ -172,3 +172,16 @@ SHEETS.append(Sheet(
     "AA101-X10 terminal 7 carries 12 V. Leave it unused for this separately powered gateway. "
     "Do not use the pump cascade terminals 1-6. A missing MODBUS 40 responder can trigger an alarm.",
     (F1355, ("Open-HVAC gateway guide", ROOT + "modules/nibe-f1355/README.md"))))
+
+SHEETS.append(Sheet(
+    "ctc", "CTC heat pump", "Modbus TCP", "Three-port display  /  Ethernet  /  Experimental", "lan",
+    "Connect Ethernet port 2 of the display to the trusted LAN. On the display, set Web to Yes in "
+    "Installer / Define / Communication, and Ethernet to Modbus TCP in Installer / Define / Remote Control.",
+    "Select CTC heat pump · Modbus TCP (experimental). Enter the pump's IP address, TCP port (default 502) "
+    "and unit ID (default 1). The display tells which readings are in use, and only they appear.",
+    "Compare the outdoor and flow temperatures with the display. Configure can enable a few settings. "
+    "At most 10 changes are made in 24 hours, since CTC warns against frequent changes.",
+    "This profile follows CTC's document and has not been tested on a real heat pump yet. Only displays with "
+    "three ports have Modbus TCP. It has no password, so never open the port to the internet.",
+    (("CTC BMS document, p. 12", "https://ctc.se/file-download/8d8da8b1da79dae7a2f41a08c712f910.pdf#page=12"),
+     ("Open-HVAC CTC guide", ROOT + "tools/ctc/README.md"))))

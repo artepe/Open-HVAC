@@ -1,8 +1,8 @@
 # Open HVAC for Home Assistant
 
-One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. Known TCP setpoint controls are selected by default in current source, subject to verification. No setting writes are made during setup. Existing release ZIPs are unchanged.
+One local integration with 16 connection profiles for Ouman controllers and NIBE and CTC heat pumps. Known Ouman TCP setpoint controls are selected by default in current source, subject to verification. No setting writes are made during setup. Existing release ZIPs are unchanged.
 
-In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 17 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
+In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 18 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 ## Install
 
@@ -29,6 +29,7 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 | EH-201/V, EH-201/L, EH-203 | MODBUS-200 plus TCP-to-RTU gateway | Hot water target (V), H1 target (L), or EH-203 measurements, raw status and three targets |
 | NIBE F1345 | EMMY COM → Mac → UDP 10134 | Up to 32 measurements and settings from the Service Pro session |
 | NIBE F1355 | NibeGW → UDP 9999 | Recognized LOG.SET values from a 47-point profile |
+| CTC heat pump (display with three ports) | Modbus TCP (experimental) | The readings that the display uses, alarms and information texts, and up to 32 settings |
 
 ## Ouman
 
@@ -60,10 +61,25 @@ Set the sender in HA to the Mac's IPv4 address. Keep the relay running. It reads
 
 **F1355.** Configure an existing NibeGW to send LOG.SET frames to HA's IPv4 address and UDP port. Set the sender in HA to the gateway address. Wait for product information. Only enable the model override after checking F1355 on the display. A different product identity invalidates the readings. The supplied LOG.SET under `modules/nibe-f1355` is an optional example. See the [gateway guide](https://github.com/artepe/Open-HVAC/tree/main/modules/nibe-f1355). This path is experimental.
 
+## CTC
+
+This profile is newer than the 1.0.1 ZIP. Until the next release, build the ZIP from a Git checkout as described under [Install](#install). The profile follows CTC's own document but has not been tested on a real heat pump yet. Please [report](https://github.com/artepe/Open-HVAC/blob/main/tools/ctc/README.md#report-your-heat-pump) how it works on yours.
+
+1. Connect the Ethernet port (port 2) of the display to your local network. Only displays with three ports have Modbus TCP.
+2. On the display, set **Web** to **Yes** in **Installer → Define → Communication**, and **Ethernet** to **Modbus TCP** in **Installer → Define → Remote Control**.
+3. Select **CTC heat pump · Modbus TCP (experimental)** and enter the IP address. The port is 502 and the unit ID is 1 by default. **Installer → Settings → Communication → BMS** shows them.
+
+Only the readings that your installation uses appear. Names that begin with **Heating 1** belong to heating system 1. **Alarm** turns on with any active alarm, and **Alarms** and **Information** list the codes with their names. Readings refresh every 30 seconds.
+
+**Changing settings** is experimental and off at first. To turn it on, open **Configure**, choose **Enable changes** and enter the curve inclination of heating system 1 from the display. The settings then become number and select entities: hot water mode and temperature, extra hot water, vacation, and for each heating system the program, room temperature, heating curve, heating limit and night reductions. Each change is checked against the limits of the heat pump, sent once and read back.
+
+CTC warns that frequent changes can break the controller, since its memory lasts a limited number of writes. The integration makes at most 10 changes in 24 hours, counted since Home Assistant started. Do not let an automation change these settings all the time.
+
 ## Troubleshooting
 
 - Missing integration in the picker: verify the folder contains `manifest.json` and `drivers/ouman_203.py`. Check for an extra directory level, then restart.
 - Failed Ouman setup: check the application version, serial permissions, unit ID and the selected transport. An RTU adapter is different from a protocol-converting TCP gateway.
+- Failed CTC setup: check the IP address, and that **Web** and **Ethernet** are set on the display as described above.
 - Telemetry off: verify the destination port, sender address and host networking. Stop other listeners on the same UDP port. After restarting HA the listener waits for fresh packets.
 
 The integration has been exercised with simulated controllers. Commission each physical installation against its own manual and panel.

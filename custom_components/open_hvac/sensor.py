@@ -14,7 +14,7 @@ class HVACSensor(OpenHVACEntity, SensorEntity):
         self._attr_native_unit_of_measurement = point.unit
         self._attr_device_class = point.device_class
         self._attr_state_class = point.state_class
-        if point.unit == "°C":
+        if point.unit == "°C" and point.device_class is None:
             self._attr_device_class = "temperature"
             self._attr_state_class = "measurement"
 

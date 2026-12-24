@@ -5,10 +5,11 @@ from dataclasses import dataclass
 from ipaddress import IPv4Address
 from os.path import realpath
 
-from .drivers import ouman_203
+from .drivers import ctc_bms, ouman_203
 from .drivers.pointmap import load_map
 
 TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
+WRITABLE = (*TCP_MODELS, "ctc")
 UDP_PORTS = {"f1345": 10134, "f1355": 9999}
 PROFILES = {
     "eh800": "Ouman EH-800 / EH-800B · USB",
@@ -23,6 +24,7 @@ PROFILES = {
        for model, version in ouman_203.VERSIONS.items()},
     "f1345": "NIBE F1345 · Service Pro (macOS)",
     "f1355": "NIBE F1355 · NibeGW",
+    "ctc": "CTC heat pump · Modbus TCP (experimental)",
 }
 
 
@@ -35,7 +37,8 @@ class Point:
     binary: bool = False
     device_class: str | None = None
     state_class: str | None = None
-    setting: ouman_203.Register | None = None
+    setting: ouman_203.Register | ctc_bms.Span | None = None
+    options: tuple[str, ...] = ()
 
 
 def registers(model, firmware):
@@ -67,13 +70,13 @@ def endpoint(data):
         if ip.is_unspecified or ip.is_multicast or int(ip) == 0xffffffff:
             raise ValueError("A single source address is required")
         return f"udp:{data['port']}"
-    if profile in TCP_MODELS or profile == "ouflex":
+    if profile in TCP_MODELS or profile in ("ouflex", "ctc"):
         host = data["host"]
         if not host or any(c.isspace() or c in "/@" for c in host):
             raise ValueError("Expected a hostname or IP address")
         if profile == "ouflex":
             ouflex_points(data["map_json"])
-        else:
+        elif profile != "ctc":
             registers(profile, data["firmware"])
         return f"tcp:{host.lower()}:{data['port']}:{data['unit_id']}"
     path = realpath(data["device"])

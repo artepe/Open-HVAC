@@ -19,6 +19,71 @@ def frame(command, payload):
     return b"\x5c" + body + bytes([0xc5 if checksum == 0x5c else checksum])
 
 
+async def check_ctc(hass, add):
+    """Read and change the simulated CTC pump over a real connection."""
+    from homeassistant.exceptions import HomeAssistantError
+
+    def states(kind):
+        return {s.name.split(") ")[-1]: s for s in hass.states.async_all(kind)
+                if s.state != "unavailable"}
+
+    async def call(kind, service, name, **values):
+        await hass.services.async_call(kind, service, {
+            "entity_id": states(kind)[name].entity_id, **values}, blocking=True)
+
+    pump = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "tools.ctc.simulator", "--port", "0", stdout=asyncio.subprocess.PIPE,
+        cwd=Path(__file__).resolve().parents[2])
+    try:
+        port = int((await pump.stdout.readline()).split(b"port ")[1].split(b".")[0])
+        entry = await add("ctc", {"host": "127.0.0.1", "port": port})
+        assert states("sensor")["Outdoor temperature"].state == "-8.3"
+        assert states("sensor")["Heat pump 1 status"].state == "Heating"
+        assert "state_class" not in states("sensor")["Heating 1 curve inclination"].attributes
+        assert states("binary_sensor")["Alarm"].state == "off"
+        assert not states("number") and not states("select")
+        options = hass.config_entries.options
+        setup = await options.async_init(entry.entry_id)
+        assert setup["step_id"] == "heat_pump", setup
+        assert next(k for k in setup["data_schema"].schema if k.schema == "allow_writes").default() is False
+        confirm = {"allow_writes": True, "confirmed": True, "panel_value": 45}
+        for bad, reason in (({"confirmed": False}, "confirm_panel"), ({"panel_value": 44}, "panel_mismatch"),
+                            ({}, None)):
+            result = await options.async_configure(setup["flow_id"], {**confirm, **bad})
+            assert (result.get("errors") or {}).get("base") == reason, result
+            if reason:  # The form keeps what was typed
+                assert {k.schema: k.description["suggested_value"] for k in
+                        result["data_schema"].schema} == {**confirm, **bad}, result
+        assert result["type"] == "create_entry", result
+        await hass.async_block_till_done()
+        name = "Heating 1 curve inclination"
+        number = states("number")[name]
+        assert [number.attributes[key] for key in ("min", "max", "step")] == [25, 85, 1], number
+        assert states("number")["Vacation"].attributes["unit_of_measurement"] == "d"
+        assert states("number")["Heating 1 curve adjustment"].attributes[
+            "device_class"] == "temperature_delta"
+        await call("number", "set_value", name, value=46)
+        await call("select", "select_option", "Hot water mode", option="Comfort")
+        assert float(states("number")[name].state) == 46
+        assert states("select")["Hot water mode"].state == "Comfort"
+        try:
+            await call("number", "set_value", name, value=46.5)
+        except HomeAssistantError as error:
+            assert "Nothing was written" in str(error), error
+        else:
+            raise AssertionError("A value between the steps was accepted")
+        assert float(states("number")[name].state) == 46  # The reading is still good
+        setup = await options.async_init(entry.entry_id)
+        await options.async_configure(setup["flow_id"], {"allow_writes": False})
+        await hass.async_block_till_done()
+        assert not states("number") and not states("select")
+        assert states("sensor")[name].state == "46.0"
+        assert await hass.config_entries.async_unload(entry.entry_id)
+    finally:
+        pump.terminate()
+        await pump.wait()
+
+
 async def check(root):
     from homeassistant import bootstrap, config_entries, core, loader
     from homeassistant.const import __version__
@@ -209,6 +274,7 @@ async def check(root):
                 raise AssertionError("Write accepted after disabling controls")
             assert bus.write.call_count == 1
             assert await hass.config_entries.async_unload(entry.entry_id)
+        await check_ctc(hass, add)
         assert covered == set(PROFILES), set(PROFILES) - covered
         print(f"Home Assistant {__version__}: all {len(covered)} profiles, UDP, duplicate, options, write and unload passed")
     finally:

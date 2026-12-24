@@ -9,7 +9,7 @@ from homeassistant.helpers import selector
 import voluptuous as vol
 
 from . import DOMAIN, ouman
-from .profiles import PROFILES, TCP_MODELS, UDP_PORTS, endpoint
+from .profiles import PROFILES, TCP_MODELS, UDP_PORTS, WRITABLE, endpoint
 
 
 def integer(low, high):
@@ -23,14 +23,14 @@ def schema(profile):
         fields[vol.Required("port", default=UDP_PORTS[profile])] = integer(1024, 65535)
         if profile == "f1355":
             fields[vol.Required("assume_f1355", default=False)] = bool
-    elif profile in TCP_MODELS or profile == "ouflex":
+    elif profile in TCP_MODELS or profile in ("ouflex", "ctc"):
         fields[vol.Required("host")] = str
         fields[vol.Required("port", default=502)] = integer(1, 65535)
         fields[vol.Required("unit_id", default=1)] = integer(1, 247)
         if profile == "ouflex":
             fields[vol.Required("map_json")] = selector.TextSelector(
                 selector.TextSelectorConfig(multiline=True))
-        else:
+        elif profile != "ctc":
             fields[vol.Required("firmware")] = str
     else:
         fields[vol.Required("device")] = str
@@ -54,7 +54,7 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_supports_options_flow(cls, config_entry):
-        return config_entry.data["profile"] in TCP_MODELS
+        return config_entry.data["profile"] in WRITABLE
 
     @staticmethod
     @callback
@@ -140,12 +140,23 @@ class SetpointOptions(config_entries.OptionsFlowWithReload):
     """Compare a panel reading before changing a monitoring entry into controls."""
 
     async def async_step_init(self, user_input=None):
-        entry = self.config_entry
-        data = entry.data
+        data = self.config_entry.data
         profile = data["profile"]
+        if profile == "ctc":
+            return await self.async_step_heat_pump()
         if profile not in TCP_MODELS:
             return self.async_abort(reason="read_only")
         point = ouman.ouman_203.settings(profile, data["firmware"])[0]
+        return await self.compare("init", point.key, user_input, "identity_failed", True, {
+            "model": profile, "firmware": data["firmware"], "setting": point.name})
+
+    async def async_step_heat_pump(self, user_input=None):
+        """Changes to a heat pump stay off until the user turns them on here."""
+        return await self.compare("heat_pump", "hs1_inclination", user_input, "cannot_connect",
+                                  False, {"limit": str(ouman.ctc.CHANGES_A_DAY)})
+
+    async def compare(self, step, key, user_input, failure, default, placeholders):
+        entry = self.config_entry
         errors = {}
         if user_input is not None:
             if not user_input["allow_writes"]:
@@ -153,25 +164,24 @@ class SetpointOptions(config_entries.OptionsFlowWithReload):
             if not user_input.get("confirmed") or "panel_value" not in user_input:
                 errors["base"] = "confirm_panel"
             elif entry.state != config_entries.ConfigEntryState.LOADED:
-                errors["base"] = "identity_failed"
+                errors["base"] = failure
             else:
                 try:
                     async with entry.runtime_data.lock:
                         readings = await self.hass.async_add_executor_job(
-                            ouman.poll, {**data, "allow_writes": True})
+                            ouman.poll, {**entry.data, "allow_writes": True})
                 except (OSError, RuntimeError, ValueError, ouman.modbus.ModbusError):
-                    errors["base"] = "identity_failed"
+                    errors["base"] = failure
                 else:
-                    if readings[point.key].value == user_input["panel_value"]:
+                    if key in readings and readings[key].value == user_input["panel_value"]:
                         return self.async_create_entry(data={"allow_writes": True})
                     errors["base"] = "panel_mismatch"
-        return self.async_show_form(
-            step_id="init", errors=errors,
-            description_placeholders={"model": profile, "firmware": data["firmware"],
-                                      "setting": point.name},
-            data_schema=vol.Schema({
-                vol.Required("allow_writes", default=entry.options.get("allow_writes", True)): bool,
-                vol.Optional("confirmed", default=False): bool,
-                vol.Optional("panel_value"): vol.Coerce(float),
-            }),
-        )
+        form = vol.Schema({
+            vol.Required("allow_writes", default=entry.options.get("allow_writes", default)): bool,
+            vol.Optional("confirmed", default=False): bool,
+            vol.Optional("panel_value"): vol.Coerce(float),
+        })
+        if user_input is not None:
+            form = self.add_suggested_values_to_schema(form, user_input)
+        return self.async_show_form(step_id=step, errors=errors, data_schema=form,
+                                    description_placeholders=placeholders)
