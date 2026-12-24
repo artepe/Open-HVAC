@@ -4,11 +4,11 @@
 
 ## Source and evidence
 
-- [USB driver v2 development](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/feature/nibe-emmy-usb-v2/tools/nibe_usb_v2)
-- [Latest archive research and tools](https://github.com/artepe/Open-HVACBridge-homeassistant/tree/research/nibe-f1355-emmy-archive-20261208)
-- [USB discovery PR #43](https://github.com/artepe/Open-HVACBridge-homeassistant/pull/43)
-- [Passive RS485 research PR #42](https://github.com/artepe/Open-HVACBridge-homeassistant/pull/42)
-- [Panel curve correlation](https://github.com/artepe/Open-HVACBridge-homeassistant/commit/9210f83ce383a8758f3389d5988a8523a6f0c1af)
+- [USB driver v2 development](https://github.com/artepe/Open-HVAC/tree/archive/feature/nibe-emmy-usb-v2/tools/nibe_usb_v2)
+- [Latest archive research and tools](https://github.com/artepe/Open-HVAC/tree/archive/research/nibe-f1355-emmy-archive-20261208)
+- [USB discovery PR #43](https://github.com/artepe/Open-HVAC/pull/43)
+- [Passive RS485 research PR #42](https://github.com/artepe/Open-HVAC/pull/42)
+- [Panel curve correlation](https://github.com/artepe/Open-HVAC/commit/9210f83ce383a8758f3389d5988a8523a6f0c1af)
 
 Verified scope: CDC ACM identity, selected RI reads, register 47007 corresponding to S1 curve (6 and 7), WI acknowledgement and RI restoration in the supplied Terminal trace. No general register write or flash export support is claimed. RS485 remains an independent research transport.
 
