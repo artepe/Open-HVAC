@@ -35,7 +35,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
-| [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12, not yet tried on a pump |
+| [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Tried 2 with 2pumps
 
 Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
