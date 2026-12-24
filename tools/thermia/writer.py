@@ -13,7 +13,7 @@ from typing import NamedTuple
 from .modbus import ModbusError, exchange
 from .points import Point
 
-GENESIS = 12  # Nobody has written to a real pump yet, and only this version has been read from one
+GENESIS = 12  # No change has been tried on a real pump, and only this map has been read from one
 STEP = 500  # Largest change at a time, in hundredths of a degree
 HYSTERESIS = 500  # Smallest gap between the start and stop of hot water
 
