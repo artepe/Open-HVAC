@@ -273,9 +273,9 @@
             const img = el('img');
             img.alt = f.name;
             fig.append(img);
-            fig.append(el('figcaption', null, `${f.name} · ${f.size} t`));
+            fig.append(el('figcaption', null, `${f.name} · ${f.size} bytes`));
             const load = el('button', null, 'Show');
-            const repl = el('button', null, 'Muokkaa…');
+            const repl = el('button', null, 'Edit…');
             let got = null;
             load.onclick = () => run(async () => {
                 got = await call('download', { name: f.name });
@@ -304,7 +304,7 @@
                     let confirmStart = false;
                     if (/^start\.bmp$/i.test(name)) {
                         confirmStart = confirm('The start-up image is shown only when the controller starts. Write the new start-up image?');
-                        if (!confirmStart) throw new Error('Peruttu.');
+                        if (!confirmStart) throw new Error('Cancelled.');
                     }
                     msg(`Writing ${name}… (a backup is taken first)`);
                     const out = await call('image_write', { name, grey, authorized: true, confirm_start: confirmStart });
@@ -342,7 +342,7 @@
                 btn.onclick = () => run(async () => {
                     if (!auth()) { msg('Tick “Allow changes” first.'); return; }
                     const out = await call('undo', { undo: c.id, authorized: true });
-                    msg(out.note || 'Palautettu.', out.result === 'ok');
+                    msg(out.note || 'Restored.', out.result === 'ok');
                     if (c.kind === 'property') await catalog();
                     await changes();
                 });
