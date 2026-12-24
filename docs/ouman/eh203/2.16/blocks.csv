@@ -15,7 +15,7 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 14,31,L2 settings,1,154,22,0,0
 15,31,Supply calculation,0,1771,0,0,0
 16,31,DHW settings,1,45,8,0,0
-17,31,Input routing (partial),0,28,0,0,0
+17,31,Sensor routing (candidate),0,28,0,0,0
 18,2,Outside temperature,0,50,0,0,0
 19,2,Unknown,0,10,0,0,0
 20,2,L1 supply,0,36,0,0,0
@@ -33,12 +33,12 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 32,2,Unknown,0,10,0,0,0
 33,2,T9,0,10,0,0,0
 34,2,T10,0,10,0,0,0
-35,6,Unknown,0,10,0,0,0
-36,13,Time-like suffix,0,10,0,0,1
-37,6,Unknown,0,10,0,0,0
-38,13,Time-like suffix,0,10,0,0,1
-39,6,Unknown,0,10,0,0,0
-40,1,Unknown,0,10,0,0,0
+35,6,Energy counter with unit code (candidate),0,10,0,0,0
+36,13,Value with unit code and current clock,0,10,0,0,1
+37,6,Water volume counter with unit code (candidate),0,10,0,0,0
+38,13,Value with unit code and current clock,0,10,0,0,1
+39,6,Consumption water counter with unit code (candidate),0,10,0,0,0
+40,1,Weekday (candidate),0,10,0,0,0
 41,2,T11,0,10,0,0,0
 42,2,Operating modes,0,109,16,0,0
 43,2,Digital input roles,0,10,0,0,0
@@ -48,11 +48,11 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 49,1,L1 drive,0,20,0,0,0
 50,1,L2 drive,0,24,0,0,0
 51,1,DHW drive,0,63,0,1,0
-52,1,Unknown,0,10,0,0,0
-53,2,Unknown,0,10,0,0,0
+52,1,Weekday (candidate),0,10,0,0,0
+53,2,Unknown constant 00 FF,0,10,0,0,0
 54,2,Possible pressure,0,14,0,0,0
 55,1,Unknown,0,10,0,0,0
-56,2,Unknown,0,10,0,0,0
+56,2,Average outdoor temperature (candidate),0,10,0,0,0
 57,2,Unknown,0,10,0,0,0
 58,4,Relay 1 override,0,23,0,0,0
 59,4,Relay 2 override,0,39,4,0,0
@@ -63,10 +63,10 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 64,13,District water volume candidate,0,10,0,0,0
 65,31,L1 curve and shift,1,191,27,0,0
 66,31,L2 curve and shift,1,298,42,0,0
-95,31,Private block of unknown purpose,0,10,0,0,0
-96,1,Unknown,0,10,0,0,0
-97,1,Unknown,0,10,0,0,0
-98,182,Unknown,0,10,0,0,0
-99,182,Unknown,0,10,0,0,0
+95,31,Device identifier (private),0,10,0,0,0
+96,1,Text message buffer state (candidate),0,10,0,0,0
+97,1,Text message buffer state (candidate),0,10,0,0,0
+98,182,Text message buffer (candidate),0,10,0,0,0
+99,182,Text message buffer (candidate),0,10,0,0,0
 100,31,Unknown,0,10,0,0,0
 101,31,Unknown,0,10,0,0,0

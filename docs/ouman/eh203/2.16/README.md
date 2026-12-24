@@ -257,9 +257,9 @@ The recorded host times were used for elapsed intervals. The controller
 clock was left unchanged and the battery was not tested.
 
 IDs 4–11 were zero-filled at baseline. The time and weekday/function
-pairings in the block list remain candidates. An actual schedule trigger,
-the controller's calendar date and the cause of the clock anomaly remain
-unverified.
+pairings in the block list remain candidates. An actual schedule trigger
+remains unverified. The [22 December follow-up](followup-20261222.md#clock)
+explains the clock anomaly.
 
 ## Firmware comparison and open questions
 
@@ -275,7 +275,9 @@ processor and runtime. Healthy sensor inputs and independent output
 measurements would be needed to evaluate return compensation, PID
 dynamics, actual valve position, feedback, schedule execution and alarm
 behavior under normal operating conditions. Neither the physical LCD nor
-other units were compared with the calculated target bytes.
+other units were compared with the calculated target bytes in this run. The
+[22 December follow-up](followup-20261222.md#display-comparison) adds an LCD
+comparison for this unit.
 
 ## Data dictionary
 
@@ -288,7 +290,7 @@ reference means the corresponding test or mapping was unavailable.
 | File | How to use it |
 | --- | --- |
 | [sessions.csv](sessions.csv) | 25 logged runs. Counts, byte totals, status distribution, fragmentation and response times. Write attempts include restoration. |
-| [blocks.csv](blocks.csv) | 71 regular IDs, payload lengths, candidate roles and traffic counts across all runs. Add the three exceptional reads of ID 46 to reconcile the read total. ID 48 was outside the profile. |
+| [blocks.csv](blocks.csv) | 71 regular IDs, payload lengths, candidate roles and traffic counts across all runs. Roles include the 22 December follow-up. Add the three exceptional reads of ID 46 to reconcile the read total. ID 48 was outside the profile. |
 | [fields-observed.csv](fields-observed.csv) | 88 initial values in engineering units plus the trial names where the field changed and matched two reads. Join to [fields.csv](../fields.csv) by key for type, scale and source. An enum value is a raw code. |
 | [trend-comparison.csv](trend-comparison.csv) | 26 English labels aligned with the Trend definitions. The end offset is inclusive. A zero mask denotes a scalar. The Modbus reference belongs to a separate interface. |
 | [trials.csv](trials.csv) | 47 individual changes. Old and new are decimal bytes, including for changes to one byte of a wider field. L1_extra is the observed return term. The restore-window flag concerns ID 15. The final column concerns the changed block. |

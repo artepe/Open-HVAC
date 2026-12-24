@@ -25,8 +25,9 @@ or a physical output measurement.
 * **Allow time for the calculation to settle.** A single response can contain
   a new L1 term alongside an old L2 term. Repeated reads can still show the
   previous pair.
-* **Keep ID 46 out of routine monitoring.** Its effect on the event queue is
-  unresolved. A sensor fault, a calculated target, a drive command and a
+* **Keep ID 46 out of routine monitoring.** Reading it clears the unread flag,
+  as described in the [22 December follow-up](2.16/followup-20261222.md#event-in-id-46).
+  A sensor fault, a calculated target, a drive command and a
   measured temperature are different quantities.
 * **Support is build-specific.** The 2.16 experiments add offline research tools.
   Live profile support and the panel's write permissions are unchanged.
