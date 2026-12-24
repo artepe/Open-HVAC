@@ -60,6 +60,16 @@ Set the sender in HA to the Mac's IPv4 address. Keep the relay running. It reads
 
 **F1355.** Configure an existing NibeGW to send LOG.SET frames to HA's IPv4 address and UDP port. Set the sender in HA to the gateway address. Wait for product information. Only enable the model override after checking F1355 on the display. A different product identity invalidates the readings. The supplied LOG.SET under `modules/nibe-f1355` is an optional example. See the [gateway guide](https://github.com/artepe/Open-HVAC/tree/main/modules/nibe-f1355). This path is experimental.
 
+### EH-203 experimental diagnostics
+
+The native profile exposes individual sensor fault markers on the five monitored
+temperatures. **Trend message hint in sample (experimental)** is a binary
+diagnostic. On means a successful reply matched the PC application's status
+test during this sample. Off means no match, even if a sensor is faulty.
+It cannot establish alarm state, silence, acknowledgement or queue depth.
+Do not use it as an alarm notification or safety interlock. No extra reads
+are made. See the [evidence](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/alarms.md).
+
 ## Troubleshooting
 
 - Missing integration in the picker: verify the folder contains `manifest.json` and `drivers/ouman_203.py`. Check for an extra directory level, then restart.

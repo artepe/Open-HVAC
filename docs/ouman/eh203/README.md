@@ -6,6 +6,7 @@ or a physical output measurement.
 
 | Start here | What you will find |
 | --- | --- |
+| [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 transport follow-up](2.16/transport-20261221.md) | Address aliasing, frame boundaries, USB timing, startup and hardware investigation |
 | [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation and update delays |

@@ -106,10 +106,20 @@ async def check(root):
             await monitor("eh201v", {"device": "/dev/fake-eh201v"}, "dhw_valve_position", 30)
         path = path.parents[1] / "ouman_eh203/physical_218.json"
         fixture = await hass.async_add_executor_job(path.read_text)
-        blocks = {r["id"]: ouman.eh203.response(bytes.fromhex(r["rx"]), r["id"])
-                  for r in json.loads(fixture)["frames"]}
-        with patch.object(ouman.SerialClient, "read", side_effect=blocks.__getitem__):
-            await monitor("eh203_native", {"device": "/dev/fake-eh203"}, "outdoor", 2.6)
+
+        def replay_eh203(client, address):
+            return client.response_decoder(replies[address], address)
+
+        replies = {r["id"]: bytes.fromhex(r["rx"]) for r in json.loads(fixture)["frames"]}
+        with patch.object(ouman.SerialClient, "read", replay_eh203):
+            entry = await add("eh203_native", {"device": "/dev/fake-eh203"})
+            points = entry.runtime_data.data
+            assert points["outdoor"].value == 2.6
+            assert points["message_hint"].binary and points["message_hint"].value is True
+            assert any("message_hint" in s.entity_id and s.state == "on"
+                       for s in hass.states.async_all("binary_sensor"))
+            assert not hass.states.async_all("number")
+            assert await hass.config_entries.async_unload(entry.entry_id)
         with patch.object(ouman.c203_rtu, "Reader") as reader:
             bus = reader.return_value.__enter__.return_value
             bus.read.side_effect = lambda offset, n: [1] if n == 1 else [0, 210]
