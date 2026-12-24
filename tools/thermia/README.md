@@ -2,7 +2,7 @@
 
 Records a Thermia Mega heat pump over Modbus TCP and makes a page about each alarm: what the pump was doing for 30 minutes before it and 15 minutes after it. It can also change a few settings, which is experimental.
 
-**Status.** Reading has been tested on two real pumps. A Mega M with Genesis 12.1 answered at all 445 addresses of the Genesis 12 map, and a Mega S with Genesis 9.01 gave readings too. Those tests were made with earlier programs, and this newer recorder has so far been run against the simulated pump below. The Genesis 12 map matches Thermia's manual row by row. Changing settings has not been tried on a real pump.
+**Status.** Tested on two real pumps, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01. Both have been read, and the heating curve has been changed on both. The Mega M answered at all 445 addresses of the Genesis 12 map, which also matches Thermia's manual row by row. The readings were made with earlier programs, and this newer recorder has so far been run against the simulated pump below.
 
 ![Report of a simulated alarm: compressor speed, inverter temperature and alarms before and after it](report.png)
 
@@ -67,7 +67,7 @@ The register map (Genesis 10, 12, 14 or 17.1) is chosen by the pump's software v
 
 ## Change a setting (experimental)
 
-No setting of a real pump has been changed with this tool yet. Thermia's manual says that whoever controls the pump takes full responsibility for the consequences. Start with one small change and check it on the pump's display.
+The heating curve has been changed on two real pumps. This command is new, so start with one small change and check it on the pump's display. Thermia's manual says that whoever controls the pump takes full responsibility for the consequences.
 
 ```sh
 python -m tools.thermia settings 192.168.1.50
