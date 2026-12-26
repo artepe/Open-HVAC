@@ -70,3 +70,12 @@ class OumanMeasurement(CoordinatorEntity, SensorEntity):
             return None
         unit = vals[self.index - 1][1]
         return "°C" if unit.lower() == "c" else unit
+
+    @property
+    def device_class(self):
+        return "temperature" if self.native_unit_of_measurement == "°C" else None
+
+    @property
+    def state_class(self):
+        """Long-term statistics for temperatures and percentages, not for the digital input."""
+        return "measurement" if self.native_unit_of_measurement in ("°C", "%") else None

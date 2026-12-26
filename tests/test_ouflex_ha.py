@@ -213,6 +213,15 @@ class AdapterTests(unittest.TestCase):
         c.points = c.points[:10] + [good]
         self.assertEqual(set(asyncio.run(c._async_update_data())), {'good'})
 
+    def test_sensor_statistics(self):
+        c = self.coordinator()
+        cases = {'°C': ('temperature', 'measurement'), 'bar': (None, 'measurement'),
+                 'MWh': (None, None), 'h': (None, None), None: (None, None)}
+        for unit, expected in cases.items():
+            entity = self.entities['sensor'].OuflexSensor(c, replace(self.points[1], unit=unit))
+            self.assertEqual((getattr(entity, '_attr_device_class', None),
+                              getattr(entity, '_attr_state_class', None)), expected)
+
     def test_select_and_alarm_semantics(self):
         c=self.coordinator(True)
         c.data={'flag':1}
