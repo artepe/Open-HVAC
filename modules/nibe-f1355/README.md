@@ -19,7 +19,7 @@ A local reader and an experimental settings tool for ESP32 + RS485 + NibeGW. Req
 
 ## Usage
 
-Replace the example gateway address. `--bind` can limit listening to one address of the receiver.
+Run the commands in `modules/nibe-f1355` and replace the example gateway address. `--bind` can limit listening to one address of the receiver.
 
 ```bash
 python3 nibe_live.py --gateway 192.0.2.10 --once

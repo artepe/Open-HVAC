@@ -26,7 +26,7 @@ The document uses one-based addresses. The transport subtracts one exactly once.
 
 ## Get the version-specific map
 
-Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
+Use Python 3.9 or later and pyserial 3.5. Run the following in `tools/service_pro/c203`. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
 
 ```sh
 python3 -m venv .venv
