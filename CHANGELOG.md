@@ -12,6 +12,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 - Added a [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm and a simulated pump. It can also change 11 settings on Genesis 12, which is experimental. Two real pumps have been read, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01, and the heating curve has been changed on both.
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
+- The EH-203 panel no longer refuses changes to a three-point heating curve because of the two points that curve does not use.
 
 ## [1.0.1] - 2026-12-20
 
