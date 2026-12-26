@@ -10,14 +10,14 @@ change journal with undo. The EH-800 is reached over its USB CDC service port
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import re
 import threading
-import time
 from datetime import datetime
 from pathlib import Path
 
-from drivers.ouman.eh800 import OumanUSB, TEXT_OK
+from drivers.ouman.eh800 import OumanUSB, TEXT_OK, Unconfirmed, signed_range
 import ouman_image
 
 # Measurement row labels (order as the device prints them).
@@ -317,6 +317,7 @@ class EH800:
             mx = int(m.group("max")) if m.group("max") is not None else None
             is_text = vtxt == "" and mn is None
             value = None if vtxt == "" else int(vtxt)
+            mn, mx, value = signed_range(mn, mx, value)
             scale, unit, dec = scale_hint(raw, mn, mx)
             writable = (not is_text) and mn is not None and mx is not None and mx > mn
             o = ov.get(str(pid), {})
@@ -392,34 +393,63 @@ class EH800:
         return self._dev(d).get_property(int(d["id"]))
 
     # ---- writes --------------------------------------------------------------
+    # Every write goes to the change log twice: before it is sent, with the result "unknown", and
+    # again under the same ID when the readback has settled it. A lost connection therefore
+    # leaves an entry, and nothing is written if the log cannot be.
     def _record(self, entry):
-        entry = dict(entry, id=entry.get("entry_id") or uuid_hex(),
-                     at=datetime.now().isoformat(timespec="seconds"))
-        with open(self.journal, "a") as f:
+        entry = dict(entry, id=entry.get("id") or uuid_hex(),
+                     at=entry.get("at") or datetime.now().isoformat(timespec="seconds"))
+        with open(self.journal, "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         return entry
+
+    @staticmethod
+    def _whole(value):
+        try:
+            number = float(str(value).replace(",", "."))
+        except ValueError:
+            number = None
+        if number is None or not number.is_integer():
+            raise ValueError("Enter a whole number.")
+        return int(number)
+
+    def _write_property(self, dev, entry):
+        """Send entry["written"] once and log it. The readback is the result."""
+        entry = self._record(dict(entry, readback=None, result="unknown"))
+        try:
+            after = dev.set_property(entry["id_prop"], entry["written"])
+        except Unconfirmed as exc:
+            self._record(dict(entry, error=str(exc)))
+            raise
+        return self._record(dict(
+            entry, name=after["name"], readback=after["value"], min=after["min"], max=after["max"],
+            result="ok" if after["value"] == entry["written"] else "mismatch"))
 
     def do_set(self, d):
         if d.get("authorized") is not True:
             raise ValueError("Allow changes first (test device).")
+        value = self._whole(d.get("value"))
+        if d.get("expected") is None:
+            raise ValueError("Read the current value before changing it.")
+        expected = self._whole(d["expected"])
         dev = self._dev(d)
         pid = int(d["id"])
         cur = dev.get_property(pid)
         if cur["min"] is None or cur["max"] is None or cur["max"] <= cur["min"]:
             raise ValueError("This value cannot be changed (no adjustment range).")
-        try:
-            value = int(round(float(str(d.get("value")).replace(",", "."))))
-        except (TypeError, ValueError):
-            raise ValueError("Enter a whole number.")
+        if cur["value"] != expected:
+            raise ValueError(f"The value changed on the device (now {cur['value']}, not {expected}). "
+                             "Nothing was written.")
         if value < cur["min"] or value > cur["max"]:
             raise ValueError(f"The allowed range is {cur['min']}–{cur['max']}.")
-        after = dev.set_property(pid, value)
-        result = "ok" if after["value"] == value else "mismatch"
-        return self._record(dict(
-            kind="property", id_prop=pid, name=after["name"],
-            label=humanize(after["name"]), previous=cur["value"],
-            written=value, readback=after["value"], result=result,
-            min=after["min"], max=after["max"], entry_id=d.get("entry_id")))
+        if value == cur["value"]:
+            return dict(kind="property", id_prop=pid, name=cur["name"], label=humanize(cur["name"]),
+                        previous=value, written=value, readback=value, result="unchanged")
+        entry = dict(kind="property", id_prop=pid, name=cur["name"], label=humanize(cur["name"]),
+                     previous=cur["value"], written=value)
+        if not cur["min"] <= cur["value"] <= cur["max"]:
+            entry["note"] = "The old value was outside the controller's range, so it cannot be restored."
+        return self._write_property(dev, entry)
 
     def do_undo(self, d):
         if d.get("authorized") is not True:
@@ -434,30 +464,46 @@ class EH800:
         if target.get("previous") is None:
             raise ValueError("The previous value was not saved, so it cannot be restored.")
         dev = self._dev(d)
-        pid = int(target["id_prop"])
-        after = dev.set_property(pid, int(target["previous"]))
-        return self._record(dict(
-            kind="property", id_prop=pid, name=after["name"],
-            label=target.get("label"), previous=target.get("readback"),
-            written=target["previous"], readback=after["value"],
-            result="ok" if after["value"] == target["previous"] else "mismatch",
-            undo_of=target["id"]))
+        pid, previous = int(target["id_prop"]), int(target["previous"])
+        cur = dev.get_property(pid)
+        self._undoable(target, cur["value"], previous)
+        # The controller clamps a SET to its range, so an original outside it cannot come back.
+        if cur["min"] is not None and cur["min"] < cur["max"] and not cur["min"] <= previous <= cur["max"]:
+            raise ValueError(f"The previous value {previous} is outside the range the controller accepts "
+                             f"({cur['min']}–{cur['max']}), so it cannot be restored.")
+        return self._write_property(dev, dict(
+            kind="property", id_prop=pid, name=cur["name"], label=target.get("label"),
+            previous=cur["value"], written=previous, undo_of=target["id"]))
+
+    @staticmethod
+    def _undoable(target, current, previous):
+        """Undo only what this change left on the device, never a newer change."""
+        if current == previous:
+            raise ValueError("The device already has the previous value.")
+        left = target.get("readback")
+        if current != (target.get("written") if left is None else left):
+            raise ValueError(f"The value changed after this write (now {current}). Nothing was restored.")
 
     def changes(self):
         if not self.journal.exists():
             return []
-        out = []
-        for line in self.journal.read_text().splitlines():
-            line = line.strip()
-            if line:
-                try:
-                    out.append(json.loads(line))
-                except json.JSONDecodeError:
-                    pass
-        return out
+        out = {}
+        for number, line in enumerate(self.journal.read_text("utf-8").splitlines()):
+            try:
+                entry = json.loads(line)
+                out[entry.get("id", number)] = entry  # the settled entry replaces the first one
+            except (AttributeError, ValueError):  # a line cut short by a crash
+                pass
+        return list(out.values())
 
     def do_changes(self, d):
-        return dict(changes=list(reversed(self.changes())))
+        rows = []
+        for entry in reversed(self.changes()):
+            if entry.get("kind") == "property":
+                scale, unit, decimals = scale_hint(entry.get("name", ""), entry.get("min"), entry.get("max"))
+                entry = dict(entry, scale=scale, unit=unit, decimals=decimals)
+            rows.append(entry)
+        return dict(changes=rows)
 
     # ---- files / backgrounds / texts ----------------------------------------
     def do_files(self, d):
@@ -490,11 +536,25 @@ class EH800:
     def do_upload(self, d):
         raise ValueError("Writing raw files has been removed. Change images in the Background images section.")
 
-    def _write_image(self, dev, name, new_bytes):
-        res = dev.upload_to_device(name, new_bytes)
-        back = dev.download_from_device(name)
+    def _write_image(self, dev, entry, new_bytes):
+        """Send the image once and read it back. The pixels read back are the result."""
+        name = entry["name"]
+        entry = self._record(dict(
+            entry, kind="image", id_prop=name, label=f"Image {name}", readback=None, result="unknown",
+            sha256=hashlib.sha256(new_bytes).hexdigest(), size=len(new_bytes)))
+        try:
+            entry["blocks"] = dev.upload_to_device(name, new_bytes).get("blocks")
+        except (OSError, RuntimeError) as exc:  # a broken transfer can leave part of the file
+            entry["error"] = str(exc)
+        try:
+            back = dev.download_from_device(name)
+        except (OSError, RuntimeError) as exc:
+            self._record(dict(entry, error=entry.get("error") or str(exc)))
+            raise ValueError(f"{name} was sent, but it could not be read back. Check the display. "
+                             "The backup is in the change log.") from exc
         ok = len(back) >= len(new_bytes) and ouman_image.same_pixels(new_bytes, back[:len(new_bytes)])
-        return res, ok
+        return self._record(dict(entry, readback="same" if ok else "different",
+                                 result="ok" if ok else "mismatch"))
 
     def do_image_write(self, d):
         """Replace the pixels of one display image. Header, size and palette stay as they are."""
@@ -517,11 +577,9 @@ class EH800:
         new_bytes = ouman_image.encode_like(original, grey)  # refuses a wrong size
         if new_bytes == original:
             return dict(kind="image", name=name, result="unchanged", backup=str(backup))
-        res, ok = self._write_image(dev, name, new_bytes)
-        return self._record(dict(kind="image", name=name, label=f"Image {name}", id_prop=name,
-                                 previous=f"{len(original)} B", written=f"{len(new_bytes)} B",
-                                 readback="same" if ok else "different", result="ok" if ok else "mismatch",
-                                 backup=str(backup), blocks=res.get("blocks")))
+        return self._write_image(dev, dict(
+            name=name, previous=f"{len(original)} B", written=f"{len(new_bytes)} B",
+            backup=str(backup)), new_bytes)
 
     def _undo_image(self, d, target):
         backup = Path(target.get("backup") or "")
@@ -530,11 +588,13 @@ class EH800:
         original = backup.read_bytes()
         ouman_image.info(original)
         dev = self._dev(d)
-        res, ok = self._write_image(dev, target["name"], original)
-        return self._record(dict(kind="image", name=target["name"], label=f"Image {target['name']}",
-                                 id_prop=target["name"], previous="changed", written="backup",
-                                 readback="same" if ok else "different", result="ok" if ok else "mismatch",
-                                 backup=str(backup), undo_of=target["id"]))
+        if target.get("result") == "ok" and target.get("sha256"):
+            now = dev.download_from_device(target["name"])[:target["size"]]
+            if hashlib.sha256(now).hexdigest() != target["sha256"]:
+                raise ValueError("The image changed after this write. Nothing was restored.")
+        return self._write_image(dev, dict(
+            name=target["name"], previous="changed", written="backup", backup=str(backup),
+            undo_of=target["id"]), original)
 
     @staticmethod
     def _utf8(text):
@@ -584,18 +644,31 @@ class EH800:
         text = str(d.get("text") or "")
         if not TEXT_OK.match(text):
             raise ValueError("The name must be one word (1–20 characters, no spaces or |).")
+        if d.get("expected") is None:
+            raise ValueError("Read the current name before changing it.")
         dev = self._dev(d)
         before = dev.get_text(pid)
-        if d.get("expected") is not None and d["expected"] != before["text"]:
+        if d["expected"] != before["text"]:
             raise ValueError(f"The name changed on the device (now “{before['text']}”). Read the names again.")
+        return self._write_name(dev, dict(id_prop=pid, name=before["name"], label=TEXT_PROPS[pid],
+                                          previous=before["text"], written=text))
+
+    def _write_name(self, dev, entry, accept=("ok", None)):
+        """Send the name once. `accept` is the result and note when the readback equals it."""
+        entry = self._record(dict(entry, kind="name", readback=None, result="unknown"))
         try:
-            dev.set_text(pid, text)
-        except RuntimeError:
-            pass  # reply not understood; the readback below decides and the entry stays undoable
-        after = dev.get_text(pid)
-        return self._record(dict(kind="name", id_prop=pid, name=after["name"], label=TEXT_PROPS[pid],
-                                 previous=before["text"], written=text, readback=after["text"],
-                                 result="ok" if after["text"] == text else "mismatch"))
+            dev.set_text(entry["id_prop"], entry["written"])
+        except (OSError, RuntimeError):
+            pass  # reply not understood; the readback decides and the entry stays undoable
+        try:
+            after = dev.get_text(entry["id_prop"])
+        except (OSError, RuntimeError) as exc:
+            self._record(dict(entry, error=str(exc)))
+            raise ValueError("The name was sent once and could not be read back. Check the display.") from exc
+        result, note = accept if after["text"] == entry["written"] else ("mismatch", None)
+        if note:
+            entry["note"] = note
+        return self._record(dict(entry, readback=after["text"], result=result))
 
     def _undo_name(self, d, target):
         pid = int(target["id_prop"])
@@ -604,18 +677,13 @@ class EH800:
         if not TEXT_OK.match(word):
             raise ValueError("The previous name cannot be written back through this interface.")
         dev = self._dev(d)
-        try:
-            dev.set_text(pid, word)
-        except RuntimeError:
-            pass  # settled by the readback
-        after = dev.get_text(pid)
-        entry = dict(kind="name", id_prop=pid, name=after["name"], label=target.get("label"),
-                     previous=target.get("readback"), written=word, readback=after["text"],
-                     result="ok" if after["text"] == previous else ("partial" if after["text"] == word else "mismatch"),
-                     undo_of=target["id"])
-        if word != previous:
-            entry["note"] = "The original name had several words; the USB interface stores only the first."
-        return self._record(entry)
+        before = dev.get_text(pid)
+        self._undoable(target, before["text"], previous)
+        whole = word == previous
+        return self._write_name(dev, dict(
+            id_prop=pid, name=before["name"], label=target.get("label"), previous=before["text"],
+            written=word, undo_of=target["id"]), accept=("ok", None) if whole else (
+                "partial", "The original name had several words; the USB interface stores only the first."))
 
 
 def uuid_hex():

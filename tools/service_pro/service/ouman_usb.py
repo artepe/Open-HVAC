@@ -268,9 +268,13 @@ class OuflexConsole:
         return data
 
 
-def xmodem_receive(port, timeout=60.0):
-    """XModem-CRC receiver with a checksum fallback. Returns the payload with padding kept."""
+def xmodem_receive(port, timeout=60.0, idle=10.0):
+    """XModem-CRC receiver with a checksum fallback. Returns the payload with padding kept.
+
+    Gives up when no block arrives for `idle` seconds, or after `timeout` seconds in total.
+    """
     deadline = time.monotonic() + timeout
+    heard = time.monotonic()
     crc_mode, out, expect = True, bytearray(), 1
     first = time.monotonic() + 0.75
     asked = 0
@@ -287,6 +291,8 @@ def xmodem_receive(port, timeout=60.0):
                     raise ConsoleError("The XModem transfer did not start")
         head = port.read(1)
         if not head:
+            if started and time.monotonic() - heard > idle:
+                break
             continue
         h = head[0]
         if h == EOT:
@@ -323,9 +329,10 @@ def xmodem_receive(port, timeout=60.0):
             raise ConsoleError("The XModem blocks arrived out of order")
         out += payload
         expect += 1
+        heard = time.monotonic()
         port.write(bytes([ACK]))
         if len(out) > 4 * 1024 * 1024:
             port.write(bytes([CAN, CAN]))
             raise ConsoleError("The file is too large")
     port.write(bytes([CAN, CAN]))
-    raise ConsoleError("The XModem transfer timed out")
+    raise ConsoleError("The XModem transfer stopped")
