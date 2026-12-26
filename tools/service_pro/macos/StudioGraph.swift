@@ -189,7 +189,7 @@ struct StudioGraph: View {
         .contentShape(Rectangle()).onTapGesture { studio.selected = b.id }
         .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .global).onChanged { gesture in
             guard studio.mode == .idle, let i = studio.diagram.blocks.firstIndex(where: { $0.id == b.id }) else { return }
-            if drag == nil { dragKey = UUID(); drag = (b.id, b.x, b.y); studio.selected = b.id }
+            if drag == nil { dragKey = UUID(); drag = (b.id, CGFloat(b.x), CGFloat(b.y)); studio.selected = b.id }
             guard let start = drag, start.0 == b.id else { return }
             var moved = studio.diagram.blocks[i]
             moved.x = min(100000, max(24, start.1 + gesture.translation.width/scale))
