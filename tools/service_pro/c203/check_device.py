@@ -1,5 +1,5 @@
 """Read C203 once through the same Service Pro interface. No write operation."""
-import argparse,json,time
+import argparse,time
 from pathlib import Path
 from c203_rtu import Service
 

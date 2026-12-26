@@ -27,6 +27,10 @@ import time
 
 import serial
 from serial.tools import list_ports
+if __package__:
+    from .c203_rtu import journaled
+else:
+    from c203_rtu import journaled
 
 VID, PID = 0x2764, 0x1770
 BAUD = 115200
@@ -184,10 +188,15 @@ def format_value(p, value):
     return "%.*f" % (dec, value) if dec else str(int(round(value)))
 
 
-def set_point(session, p, value, expected):
-    """Write one setting. `expected` must equal the current value, or nothing is written."""
+def set_point(session, p, value, expected, sending=None):
+    """Write one setting. `expected` must equal the current value, or nothing is written.
+
+    `sending(before)` is called just before the write. SETVALUE is sent once, and the readback
+    decides the result, also when its reply was lost or unclear.
+    """
     arg = format_value(p, value)
     obj, prop = p["objectid"], p["propertyid"]
+
     def read_setting():
         reading = session.struct(obj, prop)
         if reading["flags"] != 0 or type(reading["value"]) not in (int, float):
@@ -197,14 +206,31 @@ def set_point(session, p, value, expected):
     before = read_setting()
     if type(expected) not in (int, float) or before != expected:
         raise ValueError("Current value is %s, not %s. Nothing was written." % (before, expected))
-    if before != value:
+    result = dict(address=p["address"], name=p["name"], before=before, value=before, time=now())
+    if before == value:
+        return result
+    if sending:
+        sending(before)
+    after, problem = None, ""
+    try:
         reply = session.command("SETVALUE %d %d %s" % (obj, prop, arg))[0]
         if reply != "OK":
-            raise DeviceError("Controller answered %r" % reply[:80])
-    after = read_setting()
+            problem = " (controller answered %r)" % reply[:80]
+    except OSError as exc:
+        problem = " (%s)" % exc
+    for _ in range(3):  # A late reply to SETVALUE can come in place of the first answer.
+        try:
+            after = read_setting()
+            break
+        except (OSError, ValueError) as exc:
+            problem = problem or " (%s)" % exc
+    if after is None:
+        raise IOError("%s was sent, but it could not be read back%s. Read the setting before trying again."
+                      % (p["name"], problem))
     if after != value:
-        raise IOError("Readback %s differs from the written value %s. Check the controller." % (after, value))
-    return dict(address=p["address"], name=p["name"], before=before, value=after, time=now())
+        raise IOError("Readback %s differs from the written value %s%s. Check the controller."
+                      % (after, value, problem))
+    return dict(result, value=after, time=now())
 
 
 def identity(session):
@@ -375,15 +401,14 @@ class Service:
                 raise RuntimeError("A C203 read is running. Wait for it to finish.")
             self.state["running"] = True
         try:
-            log = []
+            log = []  # Every command and reply. The entry keeps those seen when it is written.
+            entry = dict(address=p["address"], name=p["name"], written=d.get("value"), port=port, log=log)
             with Session(port, log.append, write=True) as s:
                 info = identity(s)
                 if info.get("description") != "C203" or info.get("application") != MAP_VERSION:
                     raise ValueError("The device is not a C203 %s" % MAP_VERSION)
-                result = set_point(s, p, d.get("value"), d.get("expected"))
-            with (self.home / "writes.jsonl").open("a", encoding="utf-8") as f:
-                f.write(json.dumps(dict(result, port=port, log=log), ensure_ascii=False) + "\n")
-            return result
+                return journaled(self.home / "writes.jsonl", entry, lambda sending: set_point(
+                    s, p, d.get("value"), d.get("expected"), sending))
         finally:
             with self.lock:
                 self.state["running"] = False

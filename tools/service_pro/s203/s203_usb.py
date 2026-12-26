@@ -73,8 +73,8 @@ class Console:
         if not allowed(c, self.write_enabled):
             raise PermissionError("refused: %r" % c)
         self.port.reset_input_buffer()
+        self._emit(event="tx", cmd=c)  # First, so a write that loses the connection is in the log.
         self.port.write((c + "\r").encode("ascii"))
-        self._emit(event="tx", cmd=c)
         t, got = time.monotonic(), b""
         while time.monotonic() - t < timeout and not got.endswith(b"\n"):
             got += self.port.read(4096)
@@ -180,7 +180,10 @@ def check_value(p, value):
 
 
 def set_value(con, p, value, expect):
-    """Persistent change of one setting with a current-value check and readback."""
+    """Persistent change of one setting with a current-value check and readback.
+
+    SETVALUE is sent once. The readback decides the result, also when its reply was lost.
+    """
     arg = check_value(p, value)
     obj, prop = p["object"], p["property"]
     before = con.get(obj, prop)
@@ -191,13 +194,19 @@ def set_value(con, p, value, expect):
     if float(before["value"]) == float(arg):
         return {"object": obj, "property": prop, "before": before["value"],
                 "after": before["value"], "ok": True}
-    reply = con.cmd("SETVALUE %d %d %s" % (obj, prop, arg))
-    if reply != "OK":
-        raise SystemExit("controller answered %r" % reply)
-    after = con.get(obj, prop)
-    ok = after is not None and float(after["value"]) == float(arg)
-    return {"object": obj, "property": prop, "before": before["value"],
-            "after": after and after["value"], "ok": ok}
+    after = None
+    try:
+        reply = con.cmd("SETVALUE %d %d %s" % (obj, prop, arg))
+        for _ in range(3):  # A late reply to SETVALUE can come in place of the first answer.
+            after = after or con.get(obj, prop)
+    except OSError as exc:  # Unplugged after the write was sent.
+        reply = str(exc)
+    result = {"object": obj, "property": prop, "before": before["value"], "reply": reply,
+              "after": after and after["value"],
+              "ok": after is not None and float(after["value"]) == float(arg)}
+    if after is None:
+        result["warning"] = "The write is unconfirmed. Read the setting before trying again."
+    return result
 
 
 def snapshot(con, points):

@@ -11,6 +11,7 @@ from pathlib import Path
 import struct
 import threading
 import time
+import uuid
 
 import serial
 from serial.tools import list_ports
@@ -196,22 +197,26 @@ class Reader:
                     return bytes(data)
         raise TimeoutError("RTU response timeout")
 
-    def read(self,offset,count):
-        tx=request(self.unit,offset,count)
+    def exchange(self,tx,offset,count,command=None):
         self.quiet(max(0,self.last+.65-time.monotonic()))
-        data=self.via_bridge(tx,offset,count) if self.bridge else self.direct(tx)
-        self.last=time.monotonic()
-        return parse(data,self.unit,count)
+        try:
+            return self.via_bridge(tx,offset,count,command) if self.bridge else self.direct(tx)
+        except (OSError,ValueError):
+            # A late reply would look like other traffic before the next request.
+            until=time.monotonic()+1
+            while time.monotonic()<until:
+                self.usb.read(256)
+            raise
+        finally:
+            self.last=time.monotonic()
+
+    def read(self,offset,count):
+        return parse(self.exchange(request(self.unit,offset,count),offset,count),self.unit,count)
 
     def write(self,offset,words):
         tx=write_request(self.unit,offset,list(words))
-        self.quiet(max(0,self.last+.65-time.monotonic()))
-        if self.bridge:
-            data=self.via_bridge(tx,offset,len(words),
-                                 f"WRITE {self.unit} {offset} "+"".join(f"{w:04X}" for w in words))
-        else:
-            data=self.direct(tx)
-        self.last=time.monotonic()
+        data=self.exchange(tx,offset,len(words),
+                           f"WRITE {self.unit} {offset} "+"".join(f"{w:04X}" for w in words))
         parse_write(data,self.unit,offset,len(words))
 
 
@@ -235,18 +240,75 @@ def encode(p,value):
     return list(struct.unpack(f">{p['count']}H",data))
 
 
-def set_point(bus,p,value,expected):
-    """Write one setting. `expected` must equal the current value, or nothing is written."""
+def set_point(bus,p,value,expected,sending=None):
+    """Write one setting. `expected` must equal the current value, or nothing is written.
+
+    `sending(before)` is called just before the write. The write is sent once, and the readback
+    decides the result, also when the acknowledgement was lost.
+    """
     words=encode(p,value)
-    before,_=decode(p,bus.read(p["offset"],p["count"]))
+    before,text=decode(p,bus.read(p["offset"],p["count"]))
     if type(expected) not in (int, float) or before != expected:
         raise ValueError(f"Current value is {before}, not {expected}. Nothing was written.")
-    if before!=value:
+    result=dict(address=p["address"],name=p["name"],before=before,value=before,text=text,time=now())
+    if before==value:
+        return result
+    if sending:
+        sending(before)
+    failed=(OSError,ValueError,DeviceException)
+    after,problem=None,""
+    try:
         bus.write(p["offset"],words)
-    after,text=decode(p,bus.read(p["offset"],p["count"]))
+    except failed as exc:
+        problem=f" ({exc})"
+    for _ in range(3):
+        try:
+            after,text=decode(p,bus.read(p["offset"],p["count"]))
+            break
+        except failed as exc:
+            problem=problem or f" ({exc})"
+    if after is None:
+        raise IOError(f"{p['name']} was sent, but it could not be read back{problem}. "
+                      "Read the setting before trying again.")
     if after!=value:
-        raise IOError(f"Readback {after} differs from the written value {value}. Check the controller.")
-    return dict(address=p["address"],name=p["name"],before=before,value=after,text=text,time=now())
+        raise IOError(f"Readback {after} differs from the written value {value}{problem}. Check the controller.")
+    return dict(result,value=after,text=text,time=now())
+
+
+def journaled(path,entry,write):
+    """Run write(sending) and keep the change in the log at `path`.
+
+    The entry is added before anything is sent, with the result "unknown", and again under the
+    same ID when the readback has settled it. A lost connection therefore leaves an entry, and
+    nothing is sent if the log cannot be written.
+    """
+    entry=dict(entry,id=uuid.uuid4().hex[:12],value=None,result="unknown")
+    sent=False
+
+    def add(**settled):
+        with path.open("a",encoding="utf-8") as f:
+            f.write(json.dumps(dict(entry,time=now(),**settled),ensure_ascii=False)+"\n")
+
+    def sending(before):
+        nonlocal sent
+        entry["before"]=before
+        add()
+        sent=True
+
+    def settle(**settled):
+        try:
+            if sent:
+                add(**settled)
+        except OSError:  # The first entry stays. The caller still gets the result of the write.
+            pass
+
+    try:
+        result=write(sending)
+    except Exception as exc:
+        settle(error=str(exc) or type(exc).__name__)
+        raise
+    settle(value=result["value"],result="ok")
+    return result
 
 
 def decode(p,words):
@@ -424,11 +486,11 @@ class Service:
                 raise RuntimeError("A C203 read is running. Wait for it to finish.")
             self.state["running"]=True
         try:
+            entry=dict(address=p["address"],name=p["name"],written=d.get("value"),
+                       unit=unit,port=device["port"])
             with Reader(device,unit) as bus:
-                result=set_point(bus,p,d.get("value"),d.get("expected"))
-            with (self.home/"writes.jsonl").open("a",encoding="utf-8") as f:
-                f.write(json.dumps(dict(result,unit=unit,port=device["port"]),ensure_ascii=False)+"\n")
-            return result
+                return journaled(self.home/"writes.jsonl",entry,lambda sending: set_point(
+                    bus,p,d.get("value"),d.get("expected"),sending))
         finally:
             with self.lock:
                 self.state["running"]=False
