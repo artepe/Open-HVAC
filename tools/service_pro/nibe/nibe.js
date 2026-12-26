@@ -232,6 +232,7 @@
                 const res = await call('write', {reg: r.reg, value, expect: cur.raw});
                 r.raw = res.readback;
                 note(res.ok ? `Wrote ${r.reg}: ${settingText(r, res.before)} → ${settingText(r, res.readback)}. EEPROM stores ${eeprom(res)}.`
+                    : res.readback == null ? `The write to ${r.reg} could not be confirmed (${res.error}). Read the settings before trying again.`
                     : `Readback ${res.readback} differs from the written value ${res.value}. Check the write log.`, res.ok ? '' : 'bad');
                 renderSettings();
                 guard(loadLog);
@@ -351,15 +352,17 @@
             const tr = node('tr'), f = w.factor || 1, d = decimals(f);
             const reg = node('td', `${w.reg} · ${w.title}`);
             if (w.undo_of) reg.append(node('small', 'undo of ' + w.undo_of));
-            const back = node('td', num(w.readback / f, d), w.ok ? 'nval' : 'nbad');
+            const lost = w.readback == null;
+            const back = node('td', lost ? 'not confirmed' : num(w.readback / f, d), w.ok ? 'nval' : 'nbad');
             const act = node('td');
-            if (w.ok) {
+            if (w.ok || lost) {
                 const b = node('button', 'Undo');
                 b.onclick = () => guard(async () => {
                     if (!writable()) throw Error('Allow writes first on the Settings tab.');
                     if (!confirm(`Restore register ${w.reg} to ${num(w.before / f, d)}?`)) return;
                     const res = await call('undo', {id: w.id});
-                    note(res.ok ? `Restored ${w.reg} → ${num(res.readback / f, d)}.` : 'The readback differs. Check the write log.', res.ok ? '' : 'bad');
+                    note(res.ok ? `Restored ${w.reg} → ${num(res.readback / f, d)}.`
+                        : 'Undo was sent, but the register was not confirmed. Check the write log.', res.ok ? '' : 'bad');
                     await loadLog();
                 });
                 act.append(b);

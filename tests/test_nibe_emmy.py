@@ -1,7 +1,6 @@
 """NIBE EMMY COM session and Service Pro backend against a fake console on a pty."""
 import json
 import os
-import socket
 import sys
 import tempfile
 import threading
@@ -54,6 +53,7 @@ class FakePump:
         self.exists = set(self.regs) | set(range(40000, 40100)) | {40500, 40501, 41000}
         self.typed = {48257: "TYPE-ERR"}
         self.drop = set()
+        self.mute = set()  # Commands that are carried out but not answered.
         self.stop = threading.Event()
         threading.Thread(target=self.run, daemon=True).start()
 
@@ -102,6 +102,8 @@ class FakePump:
                     self.drop.discard(text)
                     continue
                 out = (self.answer(text.split()) + "\r\n").encode()
+                if text in self.mute:
+                    continue
                 self.replies.append(out)
                 time.sleep(0.001)
                 os.write(self.master, out)
@@ -210,6 +212,39 @@ class SessionTest(Base):
         with self.assertRaises(es.ConsoleError):
             self.holder.handle({"op": "write", "reg": 47206, "value": -60, "expect": -61})
         self.check_wire()
+
+    def test_lost_write_reply_is_settled_by_the_readback(self):
+        es.WRITE_GAP, es.TIMEOUT = 0, 0.1
+        self.pump.mute.add("WI 47206 -61")
+        res = self.holder.handle({"op": "write", "reg": 47206, "value": -61, "expect": -60})
+        self.assertEqual((res["ok"], res["readback"]), (True, -61))
+        self.assertIn("No reply", res["error"])
+        self.pump.drop.add("WI 47206 -62")
+        res = self.holder.handle({"op": "write", "reg": 47206, "value": -62, "expect": -61})
+        self.assertEqual((res["ok"], res["readback"]), (False, -61))
+        self.assertEqual(sum(x.startswith("WI") for x in self.pump.lines), 2)
+        self.assertFalse(self.console.failed)
+        self.check_wire()
+
+    def test_write_without_a_readback_is_unconfirmed_not_refused(self):
+        es.TIMEOUT = 0.05
+        real, saved = self.console.cmd, []
+
+        def silent(line, lines=1, write=False):
+            if saved:
+                self.pump.mute.add(line)
+            if line.startswith("WI"):
+                saved.append(line)
+                self.pump.mute.add(line)
+            return real(line, lines, write)
+        self.console.cmd = silent
+        res = self.holder.handle({"op": "write", "reg": 47206, "value": -61, "expect": -60})
+        self.assertEqual((res["ok"], res["readback"]), (False, None))
+        self.assertTrue(self.holder.sent)
+        self.assertTrue(self.console.failed)
+        kind, _, logged = [x for x in self.log if x[0] == "write"][-1]
+        self.assertEqual((logged["value"], logged["readback"]), (-61, None))
+        self.assertEqual(len(saved), 1)
 
     def test_timeout_then_resync(self):
         self.pump.drop.add("RI 40004")
@@ -369,6 +404,47 @@ class ServiceTest(Base):
         with self.assertRaises(RuntimeError):
             self.svc.handle("undo", {"id": dm["id"]})
         self.check_wire()
+
+    def test_refused_write_leaves_the_log_as_it_was(self):
+        self.svc.handle("allow", {"on": True})
+        first = self.svc.handle("write", {"reg": 47206, "value": -61, "expect": -60})
+        es.WRITE_GAP = 60
+        with self.assertRaisesRegex(nibe_emmy.NotSent, "Wait"):
+            self.svc.handle("write", {"reg": 47206, "value": -62, "expect": -61})
+        es.WRITE_GAP = 0
+        with self.assertRaisesRegex(nibe_emmy.NotSent, "has changed"):
+            self.svc.handle("write", {"reg": 47206, "value": -62, "expect": -60})
+        self.assertEqual([w["id"] for w in self.svc.handle("writes", {})["rows"]], [first["id"]])
+
+    def test_lost_session_keeps_the_write_in_the_log(self):
+        self.svc.handle("allow", {"on": True})
+        self.svc.handle("settings", {"fresh": True})
+        real = self.svc.call
+
+        def lost(req, timeout=60.0):
+            real(req, timeout)  # The session writes the value, but its answer never arrives.
+            raise RuntimeError("The session did not answer")
+        self.svc.call = lost
+        with self.assertRaisesRegex(RuntimeError, "could not be confirmed"):
+            self.svc.handle("write", {"reg": 47206, "value": -61, "expect": -60})
+        self.svc.call = real
+        entry, = self.svc.handle("writes", {})["rows"]
+        self.assertEqual((entry["before"], entry["value"], entry["readback"], entry["ok"]), (-60, -61, None, False))
+        rows = {r["reg"]: r for r in self.svc.handle("settings", {})["rows"]}
+        self.assertIsNone(rows[47206]["raw"])  # The page asks for a fresh reading.
+        undo = self.svc.handle("undo", {"id": entry["id"]})
+        self.assertEqual((undo["ok"], self.pump.regs[47206]), (True, -60))
+        with (self.tmp / "data" / "NIBE" / "writes.jsonl").open("a") as f:
+            f.write('{"id": "cut')
+        self.assertEqual(len(self.svc.handle("writes", {})["rows"]), 2)
+        self.check_wire()
+
+    def test_nothing_is_sent_without_a_log(self):
+        self.svc.handle("allow", {"on": True})
+        (self.tmp / "data" / "NIBE" / "writes.jsonl").mkdir()
+        with self.assertRaises(OSError):
+            self.svc.handle("write", {"reg": 47206, "value": -61, "expect": -60})
+        self.assertFalse(any(line.startswith("WI") for line in self.pump.lines))
 
     def test_snapshots_diff_discovery(self):
         st = self.svc.handle("snapshot", {"wide": False, "label": "before"})

@@ -413,6 +413,7 @@ class Holder:
         self.age = None
         self.writes = 0
         self.last_write = 0.0
+        self.sent = False  # Has the current request sent WI?
         self.requests = 0
         self.stop = False
 
@@ -452,6 +453,7 @@ class Holder:
     def handle(self, req: dict):
         op = req.get("op")
         self.requests += 1
+        self.sent = False
         if op == "status":
             return self.status()
         if op == "resync":
@@ -506,13 +508,28 @@ class Holder:
             res["before"] = before[reg]
             if req["expect"] != before[reg]:
                 raise ConsoleError(f"The value has changed: {before[reg]}, the view showed {req['expect']}")
+            res.update(readback=None, ok=False)
             self.last_write = time.monotonic()
             self.writes += 1
-            self.c.wi(reg, value)
-            res["readback"] = self.c.registers("RI", [reg])[reg]
-            res["eeprom_after"] = {str(k): v for k, v in self.c.registers("RL", list(EEPROM)).items()}
-        res["ok"] = res["readback"] == value
-        self.log("write", **res)
+            self.sent = True
+            try:
+                try:
+                    self.c.wi(reg, value)
+                except DeviceGone:
+                    raise
+                except ConsoleError as e:
+                    # WI is never repeated. Resync only reads, and the readback decides the result.
+                    res["error"] = str(e)
+                    self.c.resync()
+                res["readback"] = self.c.registers("RI", [reg])[reg]
+                res["ok"] = res["readback"] == value
+                res["eeprom_after"] = {str(k): v for k, v in self.c.registers("RL", list(EEPROM)).items()}
+            except DeviceGone:
+                raise
+            except ConsoleError as e:
+                res.setdefault("error", str(e))
+            finally:
+                self.log("write", **res)
         return res
 
 
@@ -583,7 +600,8 @@ def serve(holder: Holder, sock_path: Path) -> None:
                             raise
                         except Exception as d:  # noqa: BLE001
                             holder.error = f"Disarm uncertain: {d}"
-                    res = {"ok": False, "error": str(e) or type(e).__name__, "failed": holder.c.failed}
+                    res = {"ok": False, "error": str(e) or type(e).__name__, "failed": holder.c.failed,
+                           "sent": holder.sent}
                 try:
                     conn.sendall((json.dumps(res, ensure_ascii=False) + "\n").encode())
                 except OSError:
