@@ -187,8 +187,9 @@ struct Tests {
         try check(try files.load(session.revisions[0].id) == session.project, "Program persistence")
         let catalog = try CatalogPoint.load(resources)
         try check(catalog.count >= 42 && Set(catalog.map(\.id)).count == catalog.count, "Valid offline point library")
-        if catalog.count > 42 {
-            let row = catalog.first { $0.profile == "C203 · 1.5.4" && $0.mapping.address == 202 }
+        let c203 = catalog.filter { $0.profile == "C203 · 1.5.4" } // only in builds made with the C203 map
+        if !c203.isEmpty {
+            let row = c203.first { $0.mapping.address == 202 }
             try check(row?.mapping.format == "i32" && row?.mapping.divisor == 10, "C203 version 1.5.4 point")
             session.appendBlock(row!.block())
             try check(session.block?.profile == row?.profile, "Profile identity")

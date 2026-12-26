@@ -31,7 +31,7 @@ struct StudioCatalog: View {
         DeviceProfile(name: "A203", transport: "Modbus TCP / RTU", availability: ""),
         DeviceProfile(name: "S203", transport: "Modbus TCP / RTU · USB", availability: ""),
         DeviceProfile(name: "C203", transport: "Modbus TCP / RTU · USB", availability: ""),
-        DeviceProfile(name: "Ouflex", transport: "Modbus TCP 502 · ID 9 / RPC", availability: "")
+        DeviceProfile(name: "Ouflex", transport: "Modbus TCP 502 / RPC", availability: "")
     ]
 
     @ObservedObject var studio: StudioSession
@@ -105,9 +105,9 @@ struct StudioCatalog: View {
                 }
                 Button("Add measurement to diagram") {
                     guard let point else { return }
-                    if point.profile.hasPrefix("Ouflex") && point.mapping.source == nil && studio.unit == 1 {
+                    if point.profile.hasPrefix("Ouflex · EK1") && point.mapping.source == nil && studio.unit == 1 {
                         studio.port = 502
-                        studio.unit = 9 // Ouflex answers Modbus TCP only as unit 9
+                        studio.unit = 9 // The unit ID belongs to the application: 9 with EK1, 1 from the factory.
                     }
                     studio.appendBlock(point.block())
                 }

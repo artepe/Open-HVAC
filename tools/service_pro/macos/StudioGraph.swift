@@ -331,7 +331,7 @@ struct StudioGraph: View {
             }
             switch m.transport {
             case "ouflex", "ouflexc":
-                LabeledContent(m.transport == "ouflex" ? "Object" : "Object") {
+                LabeledContent("Object") {
                     TextField("Object", value: number(\.object, 0), format: .number.grouping(.never))
                 }
                 LabeledContent("Property") {
@@ -393,7 +393,7 @@ struct StudioGraph: View {
                         LabeledContent("Divisor") { TextField("Divisor", value: map.divisor, format: .number) }
                     }
                 }
-                Text("Check the address in the site's point map. Ouflex: port 502, ID 9. The connection starts only from the I/O tab.")
+                Text("Check the address in the site's point map. Ouflex: port 502, ID 9 with EK1 or 1 with the factory application. The connection starts only from the I/O tab.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if !m.valid {
