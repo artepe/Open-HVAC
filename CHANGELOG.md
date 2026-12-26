@@ -9,10 +9,35 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - Adding an Ouflex controller that is already configured says so instead of reporting a failed connection.
 - The C203 view highlights values at the lower limit again.
 - The NIBE F1355 guide, the Ouflex project reader's errors and the remaining Finnish labels and messages in the service window are now in English.
-
 - Added a [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm and a simulated pump. It can also change 11 settings on Genesis 12, which is experimental. Two real pumps have been read, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01, and the heating curve has been changed on both.
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
 - The EH-203 panel no longer refuses changes to a three-point heating curve because of the two points that curve does not use.
+
+Home Assistant:
+
+- EH-800: one damaged line in the measurement reply no longer moves the following values to the wrong names. An incomplete reply is asked again and never shown.
+- EH-800: an unplugged controller is logged once. The entities no longer name a device, which Home Assistant would reject from 2027.8.
+- Ouflex: when the controller stops answering, the poll ends after three points. An unplugged controller held a map of 100 points, and every write, for five minutes.
+- Measurements of all three integrations have long-term statistics. Running totals and durations do not.
+
+Changing settings:
+
+- Service Pro sent an EH-800 change up to three times when the reply was late. Every change is now sent once and checked with a separate read.
+- C203, S203, NIBE F1345 and Mango: a lost acknowledgement no longer ends a change as an error. The readback decides, and a change that cannot be read back is reported as unconfirmed.
+- EH-800, C203, NIBE F1345 and Mango settings, controller names and Ouflex display images are logged before they are sent, so a lost connection leaves an entry. Undo stops if the setting has changed since.
+- An emptied field was written as 0 in the C203 and EH-800 views. It is now refused. C203 settings are edited in the table, which also works in the macOS app.
+- EH-203: undo restores the exact value the controller held, also outside the limits for new values. The settings page of Service Pro no longer clears a value while it is being typed.
+
+Service Pro Studio:
+
+- The installers of the C203 and NIBE F1345 views work with the current Studio again.
+- A broken Ouflex reply no longer stops live monitoring. The app shows error details, questions from its pages and its real version.
+- `test_studio.sh` works again and can test the sources without a built app. `build_studio.sh --eh203` accepts a relative path for the new app.
+
+Packages and tests:
+
+- Links in the guides of the release packages work.
+- CI sets up all three integrations in Home Assistant and runs the service tests, the Swift tests, lint and a syntax check of the pages.
 
 ## [1.0.1] - 2026-12-20
 
