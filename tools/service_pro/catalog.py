@@ -4,7 +4,7 @@ python catalog.py [c203.json] [--c203 FILE] [--s203 FILE] [--ouflex mbslave.json
 
 Modbus profiles come from ouman_203 and the C203 map. USB profiles read the controller's
 own objects: C203 / S203 with GETVALUESTRUCT (object/property, engineering units) and
-EH-800 / EH-800B with MEASUREMENTS. The Ouflex map gives both Modbus TCP (502, ID 9)
+EH-800 / EH-800B with MEASUREMENTS. The Ouflex map gives both Modbus TCP
 and RPC addresses for the same points.
 """
 import argparse

@@ -861,7 +861,7 @@ reset()
 </div>
 <div class="ox-card ox-section" data-section="modbus" id="oxsModbusCard" hidden>
 <div class="ox-cardhead"><h3 style="margin-top:0">Modbus TCP · the controller's own map</h3></div>
-<p class="ox-guide">The controller's Modbus server (port 502, unit 9). The rows come from the controller's own mbs_tcp.txt file: register, object, scaling and write access. With the same map, Home Assistant or other automation can read the controller without RPC.</p>
+<p class="ox-guide">The controller's Modbus server (port 502). The unit ID belongs to the loaded application: 9 with EK1, 1 with the factory application. The rows come from the controller's own mbs_tcp.txt file: register, object, scaling and write access. With the same map, Home Assistant or other automation can read the controller without RPC.</p>
 <div class="oxm-bar"><label>Port <input id="oxmPort" class="oxm-num" value="502"></label><label>Unit <input id="oxmUnit" class="oxm-num" value="9"></label>
 <button id="oxmLoad">Read map and values</button><button id="oxmSched">Also read time programs (~20 s)</button>
 <button id="oxmHa">Export Home Assistant YAML</button><button id="oxmCsv">Export CSV</button></div>

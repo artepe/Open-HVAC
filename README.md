@@ -107,7 +107,7 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 
 1. Copy [custom_components/ouman_ouflex](custom_components/ouman_ouflex) to `/config/custom_components/` and restart Home Assistant.
-2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
+2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID. It belongs to the application loaded on the controller: 9 with EK1, 1 with the factory application.
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
 New installations from the current source select mapped controls by default. Verify the map, or clear the write access checkbox to monitor only. Existing installations retain their permissions; use **Ouflex write access** in the integration options to change them. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
