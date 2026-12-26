@@ -57,14 +57,13 @@ The test extraction is not equivalent to a successful Windows installation. The 
 
 ## Reproducible checks
 
-Run the commands from the repository root using a local app built as described above.
+Run the script from the repository root using a local app built as described above.
 
 ```sh
 tools/service_pro/test_studio.sh "dist/Studio.app"
-runtime="dist/Studio.app/Contents/Resources/Python/bin/python3.12"
-"$runtime" -B -m unittest discover -s tests
-"$runtime" -B -m unittest discover -s docs/ouman/bench
 ```
+
+The results below are from 14 December 2026.
 
 - The 49 tests of the Ouflex part passed. They are included in the 63 passing tests of the whole `tests` folder. Four separate bench tests passed.
 - The Swift tests verified the graph, cycle rejection, missing inputs, simulation, version comparison, backup, restore, Wine calls with a test program and event recording.

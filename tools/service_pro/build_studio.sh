@@ -40,7 +40,8 @@ if [[ -n "$(find "$template/Resources/Service" \( -iname '*.exe' -o -iname '*.dl
     exit 2
 fi
 mkdir -p "$(dirname "$output")"
-stage="$(mktemp -d "$(dirname "$output")/.studio.XXXXXXXX")"
+folder="$(cd "$(dirname "$output")" && pwd)"  # Full path: the EH-203 check below changes folder.
+stage="$(mktemp -d "$folder/.studio.XXXXXXXX")"
 trap 'rm -rf "$stage"' EXIT
 contents="$stage/Studio.app/Contents"
 res="$contents/Resources"

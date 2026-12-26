@@ -116,7 +116,9 @@ tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app
 tools/service_pro/test_studio.sh "dist/Studio.app"
 ```
 
-Everything after the target path is optional:
+`test_studio.sh` tests the built app with its own Python. Without an argument it tests the sources of the checkout with `python3` and needs only Swift and `pyserial`.
+
+Everything after the target path of the build is optional:
 
 | Argument | Adds |
 | --- | --- |
