@@ -29,7 +29,7 @@ python3 nibe_map.py nibe-2.25.0-py3-none-any.whl nibe_f1345.json
 
 ## Add to Service Pro Studio on macOS
 
-The add-on expects a local Studio build with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app with its own Application Support directory and leaves the original bundle intact. In the copy, the older `NIBE F1355-28 · EMMY USB` connection is disabled because it opens and closes the port for every read. Append `--swift /path/to/tools/service_pro/macos` when building with matching Studio Swift sources to open the Service Pro window first.
+The add-on expects a local Studio build (0.8 or later) with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app with its own Application Support directory and leaves the original bundle intact. In the copy, the older `NIBE F1355-28 · EMMY USB` connection is disabled because it opens and closes the port for every read. Append `--swift /path/to/tools/service_pro/macos` when building with matching Studio Swift sources to open the Service Pro window first.
 
 ```sh
 python3 build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro NIBE.app" nibe-2.25.0-py3-none-any.whl
