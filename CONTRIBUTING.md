@@ -41,8 +41,11 @@ a recorded acceptance for the revision included in the release.
 
    ```sh
    python -m pip install -r requirements-dev.txt
+   python -m ruff check .
    python -m pytest
    ```
+
+   The syntax of the browser pages is checked when [Node.js](https://nodejs.org/) is installed. After changing Studio, also run `tools/service_pro/test_studio.sh` on a Mac.
 
 5. Describe what was tested on real hardware, with model and firmware, in the pull request.
 
