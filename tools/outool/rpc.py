@@ -66,7 +66,7 @@ def record(sock, deadline):
             sock.settimeout(left)
             chunk = sock.recv(n - len(buf))
             if not chunk:
-                raise EOFError("short RPC record")
+                raise ConnectionError("short RPC record")
             buf.extend(chunk)
         return buf
 
@@ -156,7 +156,7 @@ class Client:
         if program != PLATFORM:
             raise ValueError("unsupported service")
         data = self._call(PMAP, 3, words(program, 1, socket.IPPROTO_TCP, 0))
-        port, = struct.unpack("!I", data)
+        port = XDR(data).uint()
         if not 0 < port <= 65535:
             raise ValueError("service unavailable")
         self.ports[program] = port
