@@ -5,7 +5,8 @@ import voluptuous as vol
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
 from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, CoordinatorEntity
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity, DataUpdateCoordinator, UpdateFailed)
 from .const import DEFAULT_PORT, DOMAIN
 from .eh800_names import NAMES
 from .ouman import OumanUSB
@@ -21,7 +22,11 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     hub = OumanUSB(config[CONF_PORT])
 
     async def _update():
-        return await hass.async_add_executor_job(hub.measurements)
+        try:
+            return await hass.async_add_executor_job(hub.measurements)
+        except (OSError, RuntimeError) as err:
+            # Home Assistant logs this once, not on every poll of an unplugged controller.
+            raise UpdateFailed(f"EH-800 read failed: {err}") from err
 
     coordinator = DataUpdateCoordinator(
         hass,
