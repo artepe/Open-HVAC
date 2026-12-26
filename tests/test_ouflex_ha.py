@@ -189,6 +189,30 @@ class AdapterTests(unittest.TestCase):
         self.model.reject_reads=True
         with self.assertRaises(RuntimeError):asyncio.run(c._async_update_data())
 
+    def test_silent_controller_ends_the_round(self):
+        c = self.coordinator()
+        c.points = [replace(self.points[0], key=f'p{i}') for i in range(100)]
+        with patch('socket.create_connection', side_effect=TimeoutError('timed out')) as connect:
+            with self.assertRaisesRegex(RuntimeError, 'timed out'):
+                asyncio.run(c._async_update_data())
+        self.assertEqual(connect.call_count, 3)
+        self.assertEqual(len(c.point_errors), 100)
+
+        # One lost reply costs one point. Exceptions are replies and never end the round.
+        answers = iter([TimeoutError('lost')] + [None] * 2 + [TimeoutError('lost')] * 2 + [None] * 95)
+        def connection(*args, **kwargs):
+            error = next(answers)
+            if error:
+                raise error
+            return WireSocket(self.model)
+        with patch('socket.create_connection', side_effect=connection):
+            values = asyncio.run(c._async_update_data())
+        self.assertEqual((len(values), set(c.point_errors)), (97, {'p0', 'p3', 'p4'}))
+        self.model.holding.pop(0)
+        good = replace(self.points[1], key='good')
+        c.points = c.points[:10] + [good]
+        self.assertEqual(set(asyncio.run(c._async_update_data())), {'good'})
+
     def test_select_and_alarm_semantics(self):
         c=self.coordinator(True)
         c.data={'flag':1}

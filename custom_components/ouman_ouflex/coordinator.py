@@ -14,6 +14,7 @@ from .pointmap import load_map, decode
 from .session import Session
 
 _LOGGER = logging.getLogger(__name__)
+MAX_SILENT = 3  # Points in a row without any reply. Each costs a full timeout (3 s).
 
 
 def entity_platform(point, allowed):
@@ -61,14 +62,14 @@ class OuflexCoordinator(DataUpdateCoordinator):
             return False
 
     def _poll(self):
-        values, errors = {}, {}
+        values, errors, silent = {}, {}, 0
         self.client.events.clear()
         # Only write transactions go to the persistent journal. Polling every
         # point would otherwise grow the file without limit. Writes hold the
         # same lock, so the callback cannot be missing during a write.
         audit, self.client.audit = self.client.audit, None
         try:
-            for point in self.points:
+            for number, point in enumerate(self.points):
                 try:
                     raw = self.client.read(point.offset, point.count, point.function,
                                            name=point.name, datatype=point.kind,
@@ -76,6 +77,13 @@ class OuflexCoordinator(DataUpdateCoordinator):
                     values[point.key] = decode(raw, point)
                 except Exception as err:
                     errors[point.key] = str(err)
+                # A Modbus exception is a reply: only that point is missing. When the controller
+                # stays silent, waiting for every point would take minutes and block writes.
+                silent = 0 if self.client.events[-1]['modbus_response'] else silent + 1
+                if silent == MAX_SILENT:
+                    errors.update({p.key: 'Not read: the controller stopped answering'
+                                   for p in self.points[number + 1:]})
+                    break
         finally:
             self.client.audit = audit
         self.point_errors = errors
@@ -86,7 +94,8 @@ class OuflexCoordinator(DataUpdateCoordinator):
         async with self.lock:
             values = await self.hass.async_add_executor_job(self._poll)
         if not values:
-            raise UpdateFailed('No Ouflex Modbus points responded; inspect diagnostics')
+            reason = next(iter(self.point_errors.values()), 'no points')
+            raise UpdateFailed(f'No Ouflex Modbus point could be read ({reason}); see diagnostics')
         return values
 
     async def async_write(self, point, value):
