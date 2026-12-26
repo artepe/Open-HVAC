@@ -8,7 +8,7 @@
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
     const msg=(text,cls='')=>{const m=$('oxsMsg');m.textContent=text;m.className='ox-hint '+cls;};
     let busy=false;
-    async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){msg(e.message,'ox-err');}finally{busy=false;}}
+    async function run(fn){if(busy){msg('The previous action is still running.','ox-err');return;}busy=true;try{await fn();}catch(e){msg(e.message,'ox-err');}finally{busy=false;}}
     const fmtv=v=>v===undefined||v===null?'—':typeof v==='number'?v.toLocaleString('en-GB',{maximumFractionDigits:3}):String(v);
     function download(name,text,type='text/plain'){
         const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
@@ -206,7 +206,7 @@
     $('oxmSnap').onclick=()=>run(snapshot);
     $('oxsHost').addEventListener('input',()=>{stop();map=null;picks=[];series=[];for(const k in loaded)delete loaded[k];});
     window.OuflexMore={open(id,connected){
-        if(loaded[id]===connected)return;loaded[id]=connected;
+        if(busy||loaded[id]===connected)return;loaded[id]=connected;
         if(id==='modbus')run(()=>loadMap(false));
         else if(id==='live'){drawChart();if(!map)run(()=>loadMap(false));}
         else if(id==='device')run(loadDevice);

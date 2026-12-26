@@ -446,7 +446,7 @@ class EH800:
             return dict(kind="property", id_prop=pid, name=cur["name"], label=humanize(cur["name"]),
                         previous=value, written=value, readback=value, result="unchanged")
         entry = dict(kind="property", id_prop=pid, name=cur["name"], label=humanize(cur["name"]),
-                     previous=cur["value"], written=value)
+                     min=cur["min"], max=cur["max"], previous=cur["value"], written=value)
         if not cur["min"] <= cur["value"] <= cur["max"]:
             entry["note"] = "The old value was outside the controller's range, so it cannot be restored."
         return self._write_property(dev, entry)
@@ -473,7 +473,7 @@ class EH800:
                              f"({cur['min']}–{cur['max']}), so it cannot be restored.")
         return self._write_property(dev, dict(
             kind="property", id_prop=pid, name=cur["name"], label=target.get("label"),
-            previous=cur["value"], written=previous, undo_of=target["id"]))
+            min=cur["min"], max=cur["max"], previous=cur["value"], written=previous, undo_of=target["id"]))
 
     @staticmethod
     def _undoable(target, current, previous):

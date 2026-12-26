@@ -13,7 +13,7 @@
     const msg = (t, bad) => { $('mcMsg').textContent = t; $('mcMsg').classList.toggle('mc-bad', !!bad); };
 
     async function run(fn) {
-        if (busy) return;
+        if (busy) { msg('The previous action is still running.', true); return; }
         busy = true;
         try { await fn(); } catch (e) { msg(e.message, true); } finally { busy = false; }
     }
@@ -30,10 +30,12 @@
 
     // ---- controller ----------------------------------------------------------------------
     async function refresh(force = true) {
-        const r = await call('status');
+        ents = (await call('status')).entities;
+        drawController(force);
+    }
+    function drawController(force) {
         // The timer must not replace a field or a list that is being used.
         const free = id => force || !$(id).contains(document.activeElement);
-        ents = r.entities;
         const s = 'sensor.mango_adaptive_status';
         $('mcState').textContent = `${st(s) ?? '—'} · ${st('select.mango_adaptive_mode') ?? '—'}`;
         $('mcWrites').textContent = at(s, 'writes_approved') ? 'Writes approved' : 'Writes not approved (simulating)';
@@ -121,9 +123,17 @@
     document.addEventListener('change', ev => {
         const t = ev.target;
         if (!t.closest('[data-workspace=mango]')) return;
-        if (t.id === 'mcMode') run(async () => { msg((await call('control', { entity: 'select.mango_adaptive_mode', option: t.value })).message); await refresh(); });
-        else if (t.dataset.sw) run(async () => { msg((await call('control', { entity: t.dataset.sw, on: t.checked })).message); await refresh(); });
-        else if (t.dataset.num) run(async () => { msg((await call('control', { entity: t.dataset.num, value: t.value })).message); await refresh(); });
+        // The control already shows the new choice. Draw the real state again if it was not sent or failed.
+        const control = async body => {
+            const waiting = busy;
+            await run(async () => {
+                try { msg((await call('control', body)).message); } finally { await refresh().catch(() => drawController(true)); }
+            });
+            if (waiting) drawController(true);
+        };
+        if (t.id === 'mcMode') control({ entity: 'select.mango_adaptive_mode', option: t.value });
+        else if (t.dataset.sw) control({ entity: t.dataset.sw, on: t.checked });
+        else if (t.dataset.num) control({ entity: t.dataset.num, value: t.value });
         else if (t.id === 'mcSection') drawParams();
     });
     document.addEventListener('input', ev => { if (ev.target.id === 'mcSearch') drawParams(); });

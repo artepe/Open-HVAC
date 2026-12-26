@@ -340,6 +340,8 @@ class ToolWrites(DriverCase):
         entry, = self.tool.changes()
         self.assertEqual((entry["previous"], entry["written"], entry["readback"], entry["result"]),
                          (200, 300, None, "unknown"))
+        shown, = self.tool.handle("changes", {})["changes"]
+        self.assertEqual((shown["scale"], shown["unit"]), (0.1, "°C"))
         self.assertEqual(self.undo(entry)["readback"], 200)
 
     def test_nothing_is_sent_when_the_change_log_cannot_be_written(self):
