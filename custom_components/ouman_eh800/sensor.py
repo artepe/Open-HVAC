@@ -3,11 +3,10 @@ from datetime import timedelta
 import logging
 import voluptuous as vol
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
-from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity, DataUpdateCoordinator, UpdateFailed)
-from .const import DEFAULT_PORT, DOMAIN
+from .const import DEFAULT_PORT
 from .eh800_names import NAMES
 from .ouman import OumanUSB
 
@@ -48,15 +47,6 @@ class OumanMeasurement(CoordinatorEntity, SensorEntity):
         self.index = index
         self._attr_name = f"Ouman {name}"
         self._attr_unique_id = f"ouman_eh800_measurement_{index}"
-
-    @property
-    def device_info(self):
-        return DeviceInfo(
-            identifiers={(DOMAIN, "eh800_usb")},
-            name="Ouman EH-800B",
-            manufacturer="Ouman",
-            model="EH-800 / EH-800B",
-        )
 
     @property
     def native_value(self):
