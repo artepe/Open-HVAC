@@ -83,10 +83,11 @@ curve supply points. Each has a fixed range and step. Every write:
    **Readback differs** or **Unknown**. A lost acknowledgement is settled by
    the readback.
 
-Each change is listed under **Changes** with **Undo**, which writes the old value
-back with the same checks. Live writes are also logged to
+Each change is listed under **Changes** with **Undo**. Undo makes the same checks
+and puts back the exact bytes the controller held before the change, also when
+that value is outside the ranges above. Live writes are also logged to
 `~/.openhvac/eh203-writes.jsonl` (change with `--journal`), including the
-block before and after.
+block before and after. If the log cannot be written, nothing is sent.
 
 Every writable setting was written, read back twice, undone and read back again
 on a real EH-203 with firmware 2.16, through the panel's own code and its web

@@ -74,7 +74,9 @@ with Reader(device, 10) as bus:
     set_point(bus, points[720], 1.5, expected=0.0)   # L2 parallel shift 0.0 -> 1.5 °C
 ```
 
-`set_point` checks the value against the map limits or enumeration, reads the register and stops if it differs from `expected`, writes with FC16 (both words of an S32 in one request) and reads the register back. Service Pro appends every write to `C203/writes.jsonl`. There is no automatic rollback; if a write times out, read the point before trying again.
+`set_point` checks the value against the map limits or enumeration, reads the register and stops if it differs from `expected`, writes once with FC16 (both words of an S32 in one request) and reads the register back. The readback decides the result, also when the acknowledgement was lost. If the readback fails too, the function raises an error: read the point before trying again. There is no automatic rollback.
+
+Service Pro adds every write to `C203/writes.jsonl` before it is sent, with the result `unknown`, and again under the same `id` when the readback has settled it. If the log cannot be written, nothing is sent.
 
 ## Validation
 

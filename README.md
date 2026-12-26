@@ -184,7 +184,7 @@ tests/               Unit tests with fixtures and simulators; no hardware needed
 
 These tools change settings on controllers that run real heating systems.
 
-- Write down the current value before you change it. Most controllers store a write in flash at once, and there is no undo.
+- Write down the current value before you change it. Most controllers store a write in flash at once. The Home Assistant integrations and the command-line tools have no undo.
 - Use one program at a time on a serial or USB port, and one Modbus master on an RS-485 segment.
 - Change PID values and valve settings in small steps and watch the supply temperature.
 - If a write times out or the readback differs, read the value again before you retry.

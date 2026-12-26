@@ -16,7 +16,7 @@ These rules come from the macOS kernel USB log of the tested unit. The session p
 | A 65-byte reply stayed in the device until the next command. | One request line carries at most five registers, which keeps register replies below 64 bytes. A timeout stops reads until **Resync console** (RV) succeeds. |
 | A USB reset while the console is armed leaves it deaf until the pump restarts. | RTS is raised only for a request and lowered afterwards (RTS low, then CRLF). |
 
-Commands sent: `b`, `RV`, `QR`, `AI`, `RI`, `RL` and `WI`. `WI` goes only to a register that the table marks writable, within its raw minimum and maximum, after the current value is read and checked against the value shown when the write was confirmed. Each write is read back, logged with the EEPROM store counter (40969) and limited to one per 2 s and 200 per session. Writes need **Allow writes for 10 min**. `RM`, `WM` and registers outside 30000–49999 are never requested.
+Commands sent: `b`, `RV`, `QR`, `AI`, `RI`, `RL` and `WI`. `WI` goes only to a register that the table marks writable, within its raw minimum and maximum, after the current value is read and checked against the value shown when the write was confirmed. Each write is read back, logged with the EEPROM store counter (40969) and limited to one per 2 s and 200 per session. The log entry is made before `WI` is sent. If the connection is lost before the readback, the entry stays as **not confirmed**: resync the console, read the setting and use **Undo** if it changed. Writes need **Allow writes for 10 min**. `RM`, `WM` and registers outside 30000–49999 are never requested.
 
 ## Register table
 
