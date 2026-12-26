@@ -51,7 +51,7 @@ The output folder contains C203/quick.json, C203/all.json and the latest attempt
 
 ## Add to Service Pro Studio on macOS
 
-This add-on expects an existing local 0.8 Studio build with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app and uses its own Application Support directory. The original bundle is left intact. When building with the matching Studio Swift sources, append `--swift /path/to/tools/service_pro/macos` to open the Service Pro window first. Otherwise open the Service Pro window from Studio.
+This add-on expects a local Studio build (0.8 or later) with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app and uses its own Application Support directory. The original bundle is left intact. When building with the matching Studio Swift sources, append `--swift /path/to/tools/service_pro/macos` to open the Service Pro window first. Otherwise open the Service Pro window from Studio.
 
 ```sh
 .venv/bin/python build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro C203.app" .
@@ -63,7 +63,7 @@ Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Read m
 
 The map marks 360 points as writable: 297 numeric settings (Ounet point type 13, with the vendor's minimum and maximum) and 63 selections (point type 12, enumerated, for example control modes). Measurements, outputs, alarms, the clock and schedules are not writable here.
 
-In Service Pro, writable rows show a **Change** button after a read. From Python:
+In Service Pro, writable rows show a **Change** button after a read. It opens a field in the row. Enter the new value, choose **Write** and confirm. From Python:
 
 ```python
 from c203_rtu import Reader, ports, set_point
