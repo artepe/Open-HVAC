@@ -27,7 +27,7 @@
             const value=cell(''), bad=r.status!=='ok';
             const text=bad?r.status:r.text||(number(r)+(r.unit?' '+r.unit:''));
             const v=node('strong',text);
-            if(bad||r.text==='Active'||r.text==='Alarajalla') v.className='cwarn';
+            if(bad||r.text==='Active'||r.text==='At lower limit') v.className='cwarn';
             if(r.text==='Not in use') v.className='cminor';
             value.append(v,node('small',r.kind==='BLOCK'?'120 × U16':r.kind+(r.decimals?' / '+10**r.decimals:'')));
             if(r.writable&&!bad&&r.value!=null){

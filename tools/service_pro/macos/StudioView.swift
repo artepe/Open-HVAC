@@ -91,7 +91,7 @@ struct StudioView: View {
         .alert(newProject ? "New project" : "New application", isPresented: $naming) {
             TextField("Name", text: $appName)
             Button("Cancel", role: .cancel) {}
-            Button("Luo") {
+            Button("Create") {
                 let name = appName.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { return }
                 if newProject {

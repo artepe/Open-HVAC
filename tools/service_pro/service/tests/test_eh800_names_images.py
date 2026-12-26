@@ -48,7 +48,7 @@ class FakeEH800:
         return dict(name=name, bytes=len(data), blocks=(len(data) + 127) // 128)
 
 
-@unittest.skipIf(serial is None, "pyserial puuttuu")
+@unittest.skipIf(serial is None, "pyserial is missing")
 class EH800Names(unittest.TestCase):
     def setUp(self):
         from eh800_tool import EH800
@@ -107,7 +107,7 @@ class EH800Names(unittest.TestCase):
                 self.tool.handle(action, {"name": "suomi.edt", "authorized": True, "data": ""})
 
 
-@unittest.skipIf(serial is None, "pyserial puuttuu")
+@unittest.skipIf(serial is None, "pyserial is missing")
 class EH800Images(unittest.TestCase):
     def setUp(self):
         from eh800_tool import EH800

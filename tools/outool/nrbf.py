@@ -41,11 +41,11 @@ class _B:
 
 def read_7z(data):
     if data[:6] != b"7z\xbc\xaf\x27\x1c":
-        raise ValueError("ei 7z-arkisto")
+        raise ValueError("not a 7z archive")
     off, size, _ = struct.unpack_from("<QQI", data, 12)
     b = _B(data[32 + off:32 + off + size])
     if b.byte() != 0x01:
-        raise ValueError("pakattu 7z-otsake ei ole tuettu")
+        raise ValueError("compressed 7z headers are not supported")
     pack_pos = pack_size = coder = props = unpack = None
     names = []
     while True:
@@ -60,7 +60,7 @@ def read_7z(data):
                 if s == 0x06:  # PackInfo
                     pack_pos, n = b.num(), b.num()
                     if n != 1:
-                        raise ValueError("useita pakattuja virtoja")
+                        raise ValueError("more than one packed stream")
                     while True:
                         k = b.byte()
                         if k == 0x00:
@@ -72,7 +72,7 @@ def read_7z(data):
                 elif s == 0x07:  # UnpackInfo
                     assert b.byte() == 0x0B and b.num() == 1 and b.byte() == 0
                     if b.num() != 1:
-                        raise ValueError("useita kooderia")
+                        raise ValueError("more than one coder")
                     flags = b.byte()
                     coder = b.take(flags & 0x0F)
                     props = b.take(b.num()) if flags & 0x20 else b""
@@ -91,7 +91,7 @@ def read_7z(data):
                             b.take(4)
                         k = b.byte()
                     if k != 0x00:
-                        raise ValueError("7z: useita alivirtoja")
+                        raise ValueError("7z: more than one substream")
         elif t == 0x05:  # FilesInfo
             n = b.num()
             while True:
@@ -103,7 +103,7 @@ def read_7z(data):
                 if k == 0x11:
                     names = chunk[1:].decode("utf-16le").split("\0")[:n]
         else:
-            raise ValueError(f"tuntematon 7z-tunniste {t}")
+            raise ValueError(f"unknown 7z property ID {t}")
     raw = data[32 + pack_pos:32 + pack_pos + pack_size]
     if coder == b"\x21":
         p = props[0]
@@ -114,10 +114,10 @@ def read_7z(data):
         filt = [{"id": lzma.FILTER_LZMA1, "lc": d % 9, "lp": (d // 9) % 5, "pb": d // 45,
                  "dict_size": int.from_bytes(props[1:5], "little")}]
     else:
-        raise ValueError("tuntematon 7z-kooderi " + coder.hex())
+        raise ValueError("unknown 7z coder " + coder.hex())
     out = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filt).decompress(raw, unpack)
     if len(out) != unpack or len(names) != 1:
-        raise ValueError("odotettiin yksi tiedosto")
+        raise ValueError("expected exactly one file")
     return {names[0]: out}
 
 
@@ -317,7 +317,7 @@ class _End:
 def load(data):
     r = _R(data)
     if r.u8() != 0:
-        raise ValueError("ei BinaryFormatter-virta")
+        raise ValueError("not a BinaryFormatter stream")
     root_id = r.i32()
     r.p = 17
     while True:

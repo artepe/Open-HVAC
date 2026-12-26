@@ -171,7 +171,7 @@ class OuflexConsole:
     # ---- commands ------------------------------------------------------------
     def _send(self, line):
         if not allowed(line, self.write_enabled):
-            raise PermissionError("Komento estetty: %r" % line)
+            raise PermissionError("Command blocked: %r" % line)
         data = line.encode("cp1252")
         if len(data) > MAX_LINE:
             raise ValueError("The command is too long for the controller (%d characters)" % len(data))
@@ -328,4 +328,4 @@ def xmodem_receive(port, timeout=60.0):
             port.write(bytes([CAN, CAN]))
             raise ConsoleError("The file is too large")
     port.write(bytes([CAN, CAN]))
-    raise ConsoleError("XModem-siirto aikakatkaistiin")
+    raise ConsoleError("The XModem transfer timed out")

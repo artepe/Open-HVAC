@@ -174,8 +174,8 @@ class OuflexDisplay:
         bdir = self._ddir() / "backups" / f"{c.host}-{stamp}"
         bdir.mkdir()
         ref, info = self._reference()
-        (bdir / "UI-2.3.2-valmistaja.bin").write_bytes(ref)
-        (bdir / "kaynnistyskuva-alkuperainen.bmp").write_bytes(ref[info["slot"]:info["slot"] + BMP_SIZE])
+        (bdir / "UI-2.3.2-manufacturer.bin").write_bytes(ref)
+        (bdir / "startup-image-original.bmp").write_bytes(ref[info["slot"]:info["slot"] + BMP_SIZE])
         (bdir / "manifest.json").write_text(json.dumps(dict(
             host=c.host, device=state, reference=info, staged=report["package_sha256"],
             mode=d.get("mode") or "image",

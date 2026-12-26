@@ -39,7 +39,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <label for="haToken">Long-lived access token</label>
 <input id="haToken" type="password" autocomplete="off"><label for="gridPower">Measured electrical power of the whole heat pump (optional)</label><input id="gridPower" autocomplete="off" placeholder="sensor.heat_pump_power"><label for="liquidTemp">Liquid line after the condenser (optional)</label><input id="liquidTemp" autocomplete="off" placeholder="sensor.refrigerant_liquid_temperature"></div>
 <p id="mangoTCP" class="muted hidden">FC04 and FC02 · 5 s · 3 retries · 1 ms message gap. Use a direct read when this session has the bus to itself.</p>
-</div><div id="nibeModelBox" class="hidden"><label for="nibeModel">NIBE S-malli</label><select id="nibeModel"><option>S1155</option><option>S1255</option><option>S1156</option><option>S1256</option></select></div><div id="network"><label>IP / host</label><input id="host" placeholder="Device IP"><div class="row"><div><label>Port</label><input id="port" type="number" value="502"></div><div><label>Unit ID</label><input id="unit" type="number" value="1"></div></div></div><div id="serialbox"><label>USB port (NIBE: empty = detect)</label><input id="serial" list="ports" placeholder="/dev/cu.usbmodem…"><datalist id="ports"></datalist><button id="refreshports">Detect USB and serial ports</button><ul id="usbresults" class="inventory"></ul><div id="rtuopts" class="row"><div><label>Baud</label><input id="baud" type="number" value="9600"></div><div><label>Parity</label><select id="parity"><option>N</option><option>E</option><option>O</option></select></div><div><label>Stop</label><select id="stopbits"><option>1</option><option>2</option></select></div></div><label id="rtuunitlabel">RTU Unit ID</label><input id="rtuunit" type="number" value="1"></div><div id="rawopts"><label>Read function</label><select id="fc"><option value="4">FC04 Input registers</option><option value="3">FC03 Holding registers</option><option value="2">FC02 Discrete inputs</option><option value="1">FC01 Coils</option></select><div class="row"><div><label>0-based address</label><input id="address" type="number" value="0"></div><div><label>Count (1–16)</label><input id="count" type="number" value="1"></div></div></div><label id="intervalLabel" for="interval">Pause between rounds (s)</label><input id="interval" type="number" value="10" min="5" max="120"><label><input type="checkbox" id="authorized">I am allowed to connect to this device. I understand the risks of the USB service mode.</label><button class="primary" id="connect">Connect / start</button><button id="disconnect">Stop connection</button><div id="msg" role="status"></div>
+</div><div id="nibeModelBox" class="hidden"><label for="nibeModel">NIBE S model</label><select id="nibeModel"><option>S1155</option><option>S1255</option><option>S1156</option><option>S1256</option></select></div><div id="network"><label>IP / host</label><input id="host" placeholder="Device IP"><div class="row"><div><label>Port</label><input id="port" type="number" value="502"></div><div><label>Unit ID</label><input id="unit" type="number" value="1"></div></div></div><div id="serialbox"><label>USB port (NIBE: empty = detect)</label><input id="serial" list="ports" placeholder="/dev/cu.usbmodem…"><datalist id="ports"></datalist><button id="refreshports">Detect USB and serial ports</button><ul id="usbresults" class="inventory"></ul><div id="rtuopts" class="row"><div><label>Baud</label><input id="baud" type="number" value="9600"></div><div><label>Parity</label><select id="parity"><option>N</option><option>E</option><option>O</option></select></div><div><label>Stop</label><select id="stopbits"><option>1</option><option>2</option></select></div></div><label id="rtuunitlabel">RTU Unit ID</label><input id="rtuunit" type="number" value="1"></div><div id="rawopts"><label>Read function</label><select id="fc"><option value="4">FC04 Input registers</option><option value="3">FC03 Holding registers</option><option value="2">FC02 Discrete inputs</option><option value="1">FC01 Coils</option></select><div class="row"><div><label>0-based address</label><input id="address" type="number" value="0"></div><div><label>Count (1–16)</label><input id="count" type="number" value="1"></div></div></div><label id="intervalLabel" for="interval">Pause between rounds (s)</label><input id="interval" type="number" value="10" min="5" max="120"><label><input type="checkbox" id="authorized">I am allowed to connect to this device. I understand the risks of the USB service mode.</label><button class="primary" id="connect">Connect / start</button><button id="disconnect">Stop connection</button><div id="msg" role="status"></div>
 <details><summary>Connection profiles</summary>
 <label for="profiles">Saved profiles</label><select id="profiles"><option value="">Choose a profile</option></select>
 <div class="row"><button id="loadprofile">Load</button><button id="deleteprofile">Delete</button></div>
@@ -52,7 +52,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <button id="checkconnection">Test the selected connection</button>
 <button id="findlan">Find devices on the local network</button>
 <p class="muted">Passive IPv4 search of the macOS ARP cache. Finding a network neighbor does not confirm Modbus support.</p>
-<ul id="lanresults" class="inventory"></ul></details><p class="muted" style="font-size:12px;line-height:1.5">Local use only. Thermia and Modbus update in rounds. NIBE USB is a single measurement sample; continuous polling is not verified.</p><hr style="border:0;border-top:1px solid var(--line)"><h2>Session details</h2><p id="identity" class="muted">No device</p><p id="stamp" class="muted">No sample</p><button id="export">Export session CSV</button><button id="waveRead" class="hidden">Read once</button><div id="waveExports" class="hidden"><button id="waveCSV">Vie Waveshare CSV</button><button id="waveJSON">Vie Waveshare JSON</button></div><button id="audit">Export write log</button></aside><div class="content"><section id="engineering">
+<ul id="lanresults" class="inventory"></ul></details><p class="muted" style="font-size:12px;line-height:1.5">Local use only. Thermia and Modbus update in rounds. NIBE USB is a single measurement sample; continuous polling is not verified.</p><hr style="border:0;border-top:1px solid var(--line)"><h2>Session details</h2><p id="identity" class="muted">No device</p><p id="stamp" class="muted">No sample</p><button id="export">Export session CSV</button><button id="waveRead" class="hidden">Read once</button><div id="waveExports" class="hidden"><button id="waveCSV">Export Waveshare CSV</button><button id="waveJSON">Export Waveshare JSON</button></div><button id="audit">Export write log</button></aside><div class="content"><section id="engineering">
 <details id="engineeringDetails">
 <summary>Parameter Engineering</summary>
 <div class="pe-controls">
@@ -65,7 +65,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 </select></label>
 <label id="peFirmwareLabel" hidden>Map<select id="peFirmware"></select></label>
 <label>Category<select id="peCategory"></select></label>
-<label>Haku<input id="peFilter" type="search" placeholder="Name, description or address"></label>
+<label>Search<input id="peFilter" type="search" placeholder="Name, description or address"></label>
 </div>
 <div class="pe-actions">
 <label><input id="peFavorites" type="checkbox"> Favorites</label>
@@ -108,7 +108,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <summary>Genesis 12 · heating curve simulation</summary>
 <p>Simulated curve 24 / 28 / 32 / 36 / 40 / 44 / 48 °C. Physical Modbus TCP is read only.</p>
 <div class="pe-controls">
-<label>Piste<input id="simPoint" type="number" value="4" min="1" max="7"></label>
+<label>Point<input id="simPoint" type="number" value="4" min="1" max="7"></label>
 <label>Expected °C<input id="simExpected" type="number" value="36" step="0.01"></label>
 <label>Proposed °C<input id="simTarget" type="number" value="36.5" step="0.01"></label>
 <label>Target min °C<input id="simMin" type="number" value="20"></label>
@@ -132,7 +132,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 </div>
 <div class="pe-actions">
 <button id="saveService">Log session</button><button id="reloadService">Refresh history</button>
-<button id="exportJson">Vie JSON</button><button id="printService">Print / PDF</button>
+<button id="exportJson">Export JSON</button><button id="printService">Print / PDF</button>
 </div>
 <p id="serviceStatus" class="muted" role="status"></p><ul id="serviceEvents"></ul><ul id="serviceLog"></ul>
 </details>
@@ -175,7 +175,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <details class="nav-exp"><summary>Experimental tools</summary>
 <button data-page="overview">Overview</button><button data-page="process">Process view</button>
 <button data-page="devices">Devices</button><button data-page="parameters">Parameters</button>
-<button data-page="trend">Trendi</button><button data-page="refrigeration">Refrigeration calculations</button>
+<button data-page="trend">Trend</button><button data-page="refrigeration">Refrigeration calculations</button>
 <button data-page="electrical">Electrical measurements</button><button data-page="ai">AI analysis</button>
 <button data-page="alarms">Alarm rules</button><button data-page="protocol">Protocol analysis</button>
 <button data-page="recorder">Recorder</button><button data-page="reports">Service report</button>
@@ -199,7 +199,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <div id="componentDetails" aria-live="polite"></div></section><div id="legacyProcessMount"></div></div>
 
 <div data-workspace="devices" hidden>
-<section><div class="scada-toolbar"><label>Haku<input id="entitySearch" type="search" placeholder="Name, address or entity"></label>
+<section><div class="scada-toolbar"><label>Search<input id="entitySearch" type="search" placeholder="Name, address or entity"></label>
 <label>Manufacturer<select id="entityManufacturer"></select></label><label>Integration<select id="entityIntegration"></select></label>
 <label>Device<select id="entityDevice"></select></label><label>Measurement type<select id="entityType"></select></label>
 <label><input id="entityFavorites" type="checkbox"> Favorites</label></div>
@@ -252,7 +252,7 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 <p id="aiStatus" role="status"></p><pre id="aiOutput"></pre><button id="aiHistory">Earlier analyses</button><div id="aiPast"></div></section></div>
 
 <div data-workspace="alarms" hidden><section><h3>Local alarm rules</h3><div class="scada-toolbar">
-<label>Nimi<input id="alarmName" maxlength="100"></label><label>Delay (s)<input id="alarmDelay" type="number" value="0" min="0"></label>
+<label>Name<input id="alarmName" maxlength="100"></label><label>Delay (s)<input id="alarmDelay" type="number" value="0" min="0"></label>
 <label><input id="alarmNotifications" type="checkbox"> macOS notifications</label><button id="addAlarmCondition">Add condition</button><button id="saveAlarmRule">Save rule</button></div>
 <div id="alarmConditions"></div><p id="alarmStatus" role="status"></p><ul id="alarmRules"></ul><div id="alarmEvents"></div></section></div>
 
@@ -738,13 +738,13 @@ reset()
 <h3>Menu references · EK1 · 12.12.2026</h3>
 <p class="ox-hint">Local recording. The sequence number gives the position in the recording. An empty name means the item's name was not found.</p>
 <div class="rs-line"><input id="rsQuery" type="search" placeholder="Search by name or number" aria-label="Search references"><span id="rsCount"></span><button id="rsDownload">Export the search result as JSON</button></div>
-<div class="tablewrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th>Menu</th><th>No.</th><th>Nimi</th><th>Target</th><th>Object</th><th>Property</th><th>Index</th></tr></thead><tbody id="rsRows"></tbody></table></div></section>
+<div class="tablewrap" style="max-height:52vh;overflow:auto"><table><thead><tr><th>Menu</th><th>No.</th><th>Name</th><th>Target</th><th>Object</th><th>Property</th><th>Index</th></tr></thead><tbody id="rsRows"></tbody></table></div></section>
 <div class="ox-card" id="rsStudio" hidden>
 <div class="rs-line"><h3>Start-up image</h3><span><span id="rsSize">240 × 64 px · BMP 4 bit</span></span></div>
 <div class="rs-editor"><div><canvas id="rsLcd" width="240" height="64"></canvas>
 <p class="ox-hint" id="rsProgHint">When the controller is stopped, hold the display's <b>OK</b> and <b>ESC</b> buttons until programming mode starts.</p>
 <p class="ox-hint" id="rsTemplateHint" hidden>132 × 64 is a template. You can export the image to the Mac as a PNG or BMP file.</p>
-<div class="rs-line"><button id="rsSaveDisplay" class="rs-primary" aria-describedby="rsProgHint">Save to display</button><button id="rsPng">Vie PNG</button><button id="rsBmp">Vie BMP</button></div>
+<div class="rs-line"><button id="rsSaveDisplay" class="rs-primary" aria-describedby="rsProgHint">Save to display</button><button id="rsPng">Export PNG</button><button id="rsBmp">Export BMP</button></div>
 <label>Cropping<select id="rsFit"><option value="fit">Show the whole image</option><option value="fill">Fill the display</option></select></label>
 <label>Zoom<input type="range" id="rsZoom" min="25" max="300" value="100"></label>
 <label>Horizontal shift<input type="range" id="rsX" min="-100" max="100" value="0"></label>
@@ -854,8 +854,8 @@ reset()
 <p class="ox-guide">The Ouflex Tool project stored in the controller (<code>/root/tool_data.zip</code> → device.dev), read on the Mac without Windows. The project is fetched read-only. Passwords and credentials are left out. You see the applications, block diagrams and connections, the I/O, the display menu tree and the time programs, and you can read object values from the controller into the same view.</p>
 <div class="oxm-bar"><button id="oxpFetch">Fetch the project from the controller</button><button id="oxpOpen">Open the last fetched</button>
 <select id="oxpView" aria-label="View"><option value="apps">Applications and blocks</option><option value="io">Physical I/O</option><option value="menus">Display menus</option><option value="sched">Time programs</option><option value="find">Search all objects</option></select>
-<select id="oxpLang" aria-label="Kieli"><option>fi-FI</option><option>en-GB</option><option>sv-SE</option></select>
-<button id="oxpLive">Read values from the controller</button><button id="oxpJson">Vie JSON</button></div>
+<select id="oxpLang" aria-label="Language"><option>fi-FI</option><option>en-GB</option><option>sv-SE</option></select>
+<button id="oxpLive">Read values from the controller</button><button id="oxpJson">Export JSON</button></div>
 <p id="oxpInfo" class="ox-hint" role="status">Fetch the project from the controller.</p>
 <div class="oxp-grid"><div id="oxpTree" class="oxp-tree"></div><div id="oxpMain" class="oxp-main"></div></div>
 </div>
@@ -864,12 +864,12 @@ reset()
 <p class="ox-guide">The controller's Modbus server (port 502, unit 9). The rows come from the controller's own mbs_tcp.txt file: register, object, scaling and write access. With the same map, Home Assistant or other automation can read the controller without RPC.</p>
 <div class="oxm-bar"><label>Port <input id="oxmPort" class="oxm-num" value="502"></label><label>Unit <input id="oxmUnit" class="oxm-num" value="9"></label>
 <button id="oxmLoad">Read map and values</button><button id="oxmSched">Also read time programs (~20 s)</button>
-<button id="oxmHa">Vie Home Assistant YAML</button><button id="oxmCsv">Vie CSV</button></div>
+<button id="oxmHa">Export Home Assistant YAML</button><button id="oxmCsv">Export CSV</button></div>
 <div class="oxm-bar"><select id="oxmGroup" aria-label="Group"><option value="">All groups</option></select>
-<input id="oxmSearch" class="ox-search" placeholder="Search by name, register or object" aria-label="Haku">
+<input id="oxmSearch" class="ox-search" placeholder="Search by name, register or object" aria-label="Search">
 <label><input type="checkbox" id="oxmOnlyRw"> Writable only</label></div>
 <p id="oxmInfo" class="ox-hint" role="status">Read the map from the controller.</p>
-<div class="tablewrap" style="max-height:60vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Nimi</th><th>Reg.</th><th>Value</th><th>Change</th></tr></thead><tbody id="oxmRows"></tbody></table></div>
+<div class="tablewrap" style="max-height:60vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Name</th><th>Reg.</th><th>Value</th><th>Change</th></tr></thead><tbody id="oxmRows"></tbody></table></div>
 <p class="ox-hint">Writes use FC16 only for rows the controller's map marks as writable. The value is read before writing and read back afterwards over Modbus and RPC. The change appears in the Writes section, from which it can be undone. The meaning of the alarm state bits was inferred from a test device.</p>
 </div>
 <div class="ox-card ox-section" data-section="live" id="oxsLiveCard" hidden>
@@ -878,7 +878,7 @@ reset()
 <div class="oxm-bar"><input id="oxmLiveSearch" class="ox-search" list="oxmLiveList" placeholder="Search for a point (e.g. UI 3, supply water, SupplyWaterSet)" aria-label="Add point"><datalist id="oxmLiveList"></datalist><button id="oxmLiveAdd">Add</button></div>
 <div id="oxmLiveChips"></div>
 <div class="oxm-bar"><label>Interval <select id="oxmLiveEvery"><option value="2">2 s</option><option value="5" selected>5 s</option><option value="15">15 s</option><option value="60">60 s</option></select></label>
-<button id="oxmLiveStart">Start</button><button id="oxmLiveStop">Stop</button><button id="oxmLiveCsv">Vie CSV</button><button id="oxmLiveClear">Clear</button><span id="oxmLiveInfo" class="ox-hint"></span></div>
+<button id="oxmLiveStart">Start</button><button id="oxmLiveStop">Stop</button><button id="oxmLiveCsv">Export CSV</button><button id="oxmLiveClear">Clear</button><span id="oxmLiveInfo" class="ox-hint"></span></div>
 <canvas id="oxmChart" width="1200" height="280"></canvas>
 </div>
 <div class="ox-card ox-section" data-section="device" id="oxsDeviceCard" hidden>
@@ -902,7 +902,7 @@ reset()
 <div class="oxm-bar"><input id="oxmSnapNote" placeholder="Note (optional)" style="min-width:240px"><button id="oxmSnap">Take a snapshot</button></div>
 <div class="tablewrap"><table class="oxm-table"><thead><tr><th>Time</th><th>Note</th><th>Values</th><th>Compare</th></tr></thead><tbody id="oxmSnaps"></tbody></table></div>
 <p id="oxmDiffInfo" class="ox-hint" role="status"></p>
-<div class="tablewrap" style="max-height:45vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Nimi</th><th>Before</th><th>After</th></tr></thead><tbody id="oxmDiff"></tbody></table></div>
+<div class="tablewrap" style="max-height:45vh;overflow:auto"><table class="oxm-table"><thead><tr><th>Group</th><th>Name</th><th>Before</th><th>After</th></tr></thead><tbody id="oxmDiff"></tbody></table></div>
 </div>
 <div class="ox-card ox-section" data-section="changes" id="oxsChangesCard" hidden><h3 style="margin-top:0">Latest changes</h3>
 <p class="ox-guide">Check whether earlier changes match the controller's current values.</p><button id="oxRecheck">Check against the device</button>
@@ -910,18 +910,18 @@ reset()
 <div id="oxChecked" role="status"></div><div id="oxsChanges"></div></div>
 <details class="ox-card ox-section" data-section="system" id="oxsSystemCard" hidden><summary>Expert mode (files, raw RPC, backup)</summary>
 <p class="ox-guide">Technical view for files, backups and single properties. Use it only when you know what the object and property mean.</p><section><div class="workspace-bar"><h3>Ouflex · ONC RPC</h3><span class="muted">Legacy Ouflex 2.3.x · portmapper 111</span></div>
-<div class="scada-toolbar"><label>Ouflexin IP<input id="oxHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
+<div class="scada-toolbar"><label>Ouflex IP<input id="oxHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
 <button id="oxDiscover">Find services</button><button id="oxBackup">Back up the application</button>
 <label><input type="checkbox" id="oxAuth"> Test device: allow writes</label></div>
 <p id="oxStatus" role="status" class="muted">Not connected</p></section>
 <div class="split"><section><h3>File browser</h3>
 <div class="scada-toolbar"><label>Path<input id="oxPath" value="/root/Device/objects"></label><button id="oxLs">List</button><button id="oxUp">Up</button></div>
-<div class="tablewrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Nimi</th><th>Type</th></tr></thead><tbody id="oxFiles"></tbody></table></div></section>
+<div class="tablewrap" style="max-height:360px;overflow:auto"><table><thead><tr><th>Name</th><th>Type</th></tr></thead><tbody id="oxFiles"></tbody></table></div></section>
 <section><h3>File contents</h3><p id="oxFileInfo" class="muted">Choose a file</p>
 <pre id="oxFileText" style="max-height:360px;overflow:auto;font-size:12px;white-space:pre-wrap"></pre></section></div>
 <section><h3>Properties</h3>
 <div class="scada-toolbar"><label>Object<input id="oxObj" value="851968"></label><label>Properties<input id="oxProps" value="77 28 31 85 665"></label>
-<label>Index<input id="oxIndex" placeholder="empty = whole value"></label><button id="oxRead">Lue</button></div>
+<label>Index<input id="oxIndex" placeholder="empty = whole value"></label><button id="oxRead">Read</button></div>
 <div class="scada-toolbar"><label>Property range from<input id="oxRangeStart" value="0" inputmode="numeric"></label><label>to<input id="oxRangeEnd" value="31" inputmode="numeric"></label><button id="oxReadRange">Read range</button><span class="muted">At most 64 properties at a time; structured types are shown as raw XDR.</span></div>
 <div class="tablewrap"><table><thead><tr><th>Property</th><th>Type</th><th>Value</th><th></th></tr></thead><tbody id="oxValues"></tbody></table></div></section>
 <section><h3>Advanced property editor</h3>
@@ -942,8 +942,8 @@ reset()
 
 <div data-workspace="settings" hidden><div id="connectionMount"></div><section><h3>AI model service</h3>
 <div class="scada-toolbar"><label>Service<select id="aiProvider"><option value="ollama">Ollama</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="compatible">OpenAI-compatible</option></select></label>
-<label>Malli<input id="aiModel" placeholder="Model identifier"></label><label>URL of the compatible service<input id="aiEndpoint" type="url"></label>
-<label>API-avain<input id="aiKey" type="password" autocomplete="off"></label><button id="saveAI">Save settings</button></div><p id="aiSettingsStatus" role="status"></p></section></div>
+<label>Model<input id="aiModel" placeholder="Model identifier"></label><label>URL of the compatible service<input id="aiEndpoint" type="url"></label>
+<label>API key<input id="aiKey" type="password" autocomplete="off"></label><button id="saveAI">Save settings</button></div><p id="aiSettingsStatus" role="status"></p></section></div>
 </div></div>
 <script>
 const token='__TOKEN__', $=id=>document.getElementById(id);let state={},pending=null, busy=false;const fmt=(v,u='')=>v===null||v===undefined?'—':Number(v).toLocaleString('en-GB',{maximumFractionDigits:2})+(u?' '+u:'');const val=id=>$(id).value;const num=id=>{if(val(id).trim()==='')throw Error('Fill in '+id);return Number(val(id))};const show=(id,b)=>$(id).classList.toggle('hidden',!b);function clearPlan(){if(typeof window.resetParameterPlan==='function')window.resetParameterPlan()}async function api(path,body){let opt={headers:{'X-OpenHVAC-Token':token}};if(body!==undefined){opt.method='POST';opt.headers['Content-Type']='application/json';opt.body=JSON.stringify(body)}const r=await fetch(path,opt), d=await r.json();if(!r.ok)throw Error(d.error||r.status);return d}async function action(fn){if(busy)return;busy=true;try{await fn()}catch(e){$('msg').textContent=e.message}finally{busy=false}}function mode(){let m=val('mode');const mango=m==='mango', transport=val('mangoTransport'), mirror=mango&&transport==='mirror';const network=['tcp','thermia','nibe_tcp','waveshare'].includes(m)||(mango&&transport==='modbus');
@@ -1076,14 +1076,14 @@ $('refreshports').onclick=()=>action(async()=>{
     $('msg').textContent=d.message||d.ports.length+' serial ports found.';
 });
 api('/api/profiles').then(data=>updateProfiles(data)).catch(e=>$('msg').textContent=e.message);
-function render(s){if(state.session!==s.session)clearPlan();state=s;let r=s.rows||[], m=Object.fromEntries(r.map(x=>[x.key,x]));let keys=s.mode==='nibe'?['outdoor','supply','return','target_supply','brine_in','brine_out','degree_minutes','curve']:['rpm','discharge','supply','dhw','brine_in','brine_out','superheat','subcool'];if(['tcp','rtu','ouman'].includes(s.mode))keys=r.slice(0,8).map(x=>x.key);$('metrics').replaceChildren(...keys.map(k=>{let x=m[k],n=text('div','','metric');n.append(text('small',x?.label||({rpm:'Compressor',discharge:'Hot gas',supply:'Supply water',dhw:'Hot water',brine_in:'Brine in',brine_out:'Brine out',superheat:'Superheat',subcool:'Subcooling'}[k]||k)),text('div',fmt(x?.value,x?.unit),'value'),text('small',x?.quality||'No value'));return n}));let age=s.time?(Date.now()/1000-s.time):0;$('status').textContent=({live:s.mode==='demo'?'SIMULATION':'LIVE / EXPERIMENTAL',snapshot:'USB MEASUREMENT SAMPLE',connecting:'CONNECTING',error:s.code||'Error',stopped:'STOPPED'})[s.status]||'NOT CONNECTED';$('source').textContent=s.mode==='demo'?'Synthetic values':s.mode==='nibe'?'USB-otos · Research':s.status==='live'?(s.mode==='thermia'?'Verified · documented register map, interpretation to be confirmed':'Modbus · raw device values'):'No live data';$('identity').textContent=s.identity||s.error||'No device';$('stamp').textContent=s.time?'Otos '+new Date(s.time*1000).toLocaleTimeString('en-GB')+' · '+Math.round(age)+' s sitten':'No sample';for(let k of ['rpm','evap','bubble','eev','low_pressure','high_pressure'])$('s_'+k).textContent=(k==='eev'?'EEV ':'')+fmt(m[k]?.value,m[k]?.unit);$('flow').setAttribute('opacity',m.rpm?.value>0?'1':'0');let findings=s.findings||[];$('findings').replaceChildren(...(findings.length?findings:[{level:'info',text:s.error||'No measurements'}]).map(f=>text('div',f.text,'notice '+f.level)));$('derived').replaceChildren(...Object.entries(s.derived||{}).map(([k,v])=>text('div',k+': '+fmt(v,'K'),'notice')));let k=val('trend');$('trend').replaceChildren(...r.filter(x=>!x.key.startsWith('alarm_')).map(x=>{let o=text('option',x.label);o.value=x.key;return o}));if([...$('trend').options].some(o=>o.value===k))$('trend').value=k;regs();chart();$('connect').disabled=!!s.connected;if(s.write_blocked||s.status==='error'||s.status==='stopped')clearPlan();renderWaveshare(s);renderMango(s)}
+function render(s){if(state.session!==s.session)clearPlan();state=s;let r=s.rows||[], m=Object.fromEntries(r.map(x=>[x.key,x]));let keys=s.mode==='nibe'?['outdoor','supply','return','target_supply','brine_in','brine_out','degree_minutes','curve']:['rpm','discharge','supply','dhw','brine_in','brine_out','superheat','subcool'];if(['tcp','rtu','ouman'].includes(s.mode))keys=r.slice(0,8).map(x=>x.key);$('metrics').replaceChildren(...keys.map(k=>{let x=m[k],n=text('div','','metric');n.append(text('small',x?.label||({rpm:'Compressor',discharge:'Hot gas',supply:'Supply water',dhw:'Hot water',brine_in:'Brine in',brine_out:'Brine out',superheat:'Superheat',subcool:'Subcooling'}[k]||k)),text('div',fmt(x?.value,x?.unit),'value'),text('small',x?.quality||'No value'));return n}));let age=s.time?(Date.now()/1000-s.time):0;$('status').textContent=({live:s.mode==='demo'?'SIMULATION':'LIVE / EXPERIMENTAL',snapshot:'USB MEASUREMENT SAMPLE',connecting:'CONNECTING',error:s.code||'Error',stopped:'STOPPED'})[s.status]||'NOT CONNECTED';$('source').textContent=s.mode==='demo'?'Synthetic values':s.mode==='nibe'?'USB sample · Research':s.status==='live'?(s.mode==='thermia'?'Verified · documented register map, interpretation to be confirmed':'Modbus · raw device values'):'No live data';$('identity').textContent=s.identity||s.error||'No device';$('stamp').textContent=s.time?'Sample '+new Date(s.time*1000).toLocaleTimeString('en-GB')+' · '+Math.round(age)+' s ago':'No sample';for(let k of ['rpm','evap','bubble','eev','low_pressure','high_pressure'])$('s_'+k).textContent=(k==='eev'?'EEV ':'')+fmt(m[k]?.value,m[k]?.unit);$('flow').setAttribute('opacity',m.rpm?.value>0?'1':'0');let findings=s.findings||[];$('findings').replaceChildren(...(findings.length?findings:[{level:'info',text:s.error||'No measurements'}]).map(f=>text('div',f.text,'notice '+f.level)));$('derived').replaceChildren(...Object.entries(s.derived||{}).map(([k,v])=>text('div',k+': '+fmt(v,'K'),'notice')));let k=val('trend');$('trend').replaceChildren(...r.filter(x=>!x.key.startsWith('alarm_')).map(x=>{let o=text('option',x.label);o.value=x.key;return o}));if([...$('trend').options].some(o=>o.value===k))$('trend').value=k;regs();chart();$('connect').disabled=!!s.connected;if(s.write_blocked||s.status==='error'||s.status==='stopped')clearPlan();renderWaveshare(s);renderMango(s)}
 let mangoProfile={rows:[],notes:[]};
 function mangoVisible(s) {
     return (s.connected?s.mode:val('mode'))==='mango';
 }
 function mangoValue(row) {
     if(row?.value===null||row?.value===undefined)return '—';
-    if(row.data_type==='bool')return row.value?'Active':'Pois';
+    if(row.data_type==='bool')return row.value?'Active':'Off';
     return row.value.toLocaleString('en-GB',{maximumFractionDigits:Math.max(3,row.precision||0)})+
         (row.unit?' '+row.unit:'');
 }
@@ -1129,8 +1129,8 @@ function renderMango(s) {
         available+' / '+rows.length+' available'+(mirror?' · '+counts.join(' · '):'')+
         (s.mode==='mango'&&sampled?' · Source sample '+new Date(sampled).toLocaleString('en-GB'):'');
     if(s.mode==='mango'&&s.status==='live')$('status').textContent=mirror ?
-        (available?'PEILI · TUORE OTOS':'MIRROR · NO APPROVED MEASUREMENTS'):'LIVE · MANGO R290';
-    if(s.mode==='mango'&&s.status==='stale')$('status').textContent='PEILIN OTOS VANHENTUNUT';
+        (available?'MIRROR · FRESH SAMPLE':'MIRROR · NO APPROVED MEASUREMENTS'):'LIVE · MANGO R290';
+    if(s.mode==='mango'&&s.status==='stale')$('status').textContent='MIRROR SAMPLE IS STALE';
     const oldSelection=val('mangoTrend');
     $('mangoTrend').replaceChildren(...[...rows,...derived].map(r=>{
         const option=text('option',r.label+(r.unit?' · '+r.unit:'')+(r.address?' · '+r.address:''));
@@ -1183,6 +1183,6 @@ async function tick(){try{render(await api('/api/state'))}catch(e){
         render({...state,status:'error',snapshot_fresh:false,mango_diagnostics:[],
             rows:state.rows.map(row=>row.value==null?row:{...row,value:null,quality:'stale',reason:'local_service_unavailable'})});
     }
-    $('status').textContent='PAIKALLINEN PALVELU EI VASTAA';
+    $('status').textContent='LOCAL SERVICE IS NOT RESPONDING';
 }finally{setTimeout(tick,1200)}}tick();
 </script><script src="/engineering.js"></script><script src="/echarts.min.js"></script><script src="/process.js"></script><script src="/trend.js"></script><script src="/scada.js"></script><script src="/ouflex.js"></script><script src="/ouflex-simple.js"></script><script src="/ouflex-more.js"></script><script src="/ouflex-project.js"></script><script src="/raksense.js"></script><script src="/ouman-image.js"></script><script src="/eh800.js"></script><script src="/ouflexc.js"></script><script src="/eh203-lcd.js"></script><script src="/eh203.js"></script><script src="/mango-control.js"></script></body></html>

@@ -1,12 +1,12 @@
 # OpenHVAC NIBE F1355
 
-Paikallinen lukija ja kokeellinen asetustyökalu ESP32 + RS485 + NibeGW -yhdistelmälle. Vaatii Python 3.9:n tai uudemman. Ajuri käyttää vakiokirjastoa. Rekisteriprofiili sisältää F1355:n yhteisen lähdetaulukon valikoidut 47 pistettä. Ajuri ja mukana oleva 20 paikan LOG.SET on testattava fyysisellä F1355:llä ennen tuotantokäyttöä.
+A local reader and an experimental settings tool for ESP32 + RS485 + NibeGW. Requires Python 3.9 or later. The driver uses the standard library. The register profile contains 47 points selected from the shared F1355 source table. Test the driver and the included 20-slot LOG.SET on a physical F1355 before production use.
 
-## Asennus
+## Installation
 
-1. Käytä F1355:n lisävarusteväylään soveltuvaa, erikseen syötettyä ESP32-RS485-yhdyskäytävää. Lähtökohdaksi käy [Waveshare ESP32-S3-RS485-CAN -esimerkki](https://github.com/beolink/Nibe-F-series-ModbusAdapter/tree/01f8f22314367ec8005ea21d12f5b5075e6cbbf0). Pumppukohtainen kaavio on [NIBE MODBUS 40 -asentajan käsikirjan F1355-osuudessa](https://www.nibe.eu/assets/documents/21149/031725-9.pdf). Se osoittaa liittimen AA101-X10:7–10. Esimerkkiprojektin F1145/F1255-liitinnumerot koskevat toisia malleja. Asentaja kytkee virrattoman laitteen ja varmistaa oikean A/B-parin, erotuksen ja väylän päättämisen kaaviosta.
-2. Ota käyttöönotolle sovittuna aikana MODBUS 40 käyttöön valikossa 5.2.4 ja varmista, että yhdyskäytävä kuittaa sen sanomat. Toimimaton lisävaruste voi aiheuttaa viestintähälytyksen. Käytä väylällä yhtä MODBUS 40 -vastaajaa.
-3. Aseta yhdyskäytävälle staattinen UDP-kohde. Lisää alla oleva `target` olemassa olevan `nibegw.udp`-osion alle. Korvaa vastaanottimen esimerkkiosoite. Rajaa verkkotasolla yhteydet ESP:n UDP-portteihin 9999 ja 10000, myös samassa L2-verkossa. Säilytä ESP:n liikenne vastaanottimen UDP-porttiin 9999. ESPHome-komponentti käyttää lukuportin socketia myös lähetysten lähdeporttina. [Yhdyskäytävän lähdekoodi](https://github.com/elupus/esphome-nibe/blob/7743f16123e92aaf0723b845fb8293146e596680/components/nibegw/NibeGwComponent.cpp)
+1. Use a separately powered ESP32–RS485 gateway that suits the F1355 accessory bus. The [Waveshare ESP32-S3-RS485-CAN example](https://github.com/beolink/Nibe-F-series-ModbusAdapter/tree/01f8f22314367ec8005ea21d12f5b5075e6cbbf0) is a starting point. The wiring diagram for this pump is in [the F1355 section of the NIBE MODBUS 40 installer manual](https://www.nibe.eu/assets/documents/21149/031725-9.pdf). It shows terminal AA101-X10:7–10. The F1145/F1255 terminal numbers in the example project apply to other models. An installer connects the unit with the power off and checks the A/B pair, isolation and bus termination against the diagram.
+2. At a time agreed for commissioning, enable MODBUS 40 in menu 5.2.4 and check that the gateway acknowledges its messages. An accessory that does not work can cause a communication alarm. Use one MODBUS 40 responder on the bus.
+3. Set a static UDP target on the gateway. Add the `target` below under your existing `nibegw.udp` section and replace the example receiver address. Restrict network access to the ESP's UDP ports 9999 and 10000, also within the same L2 network. Keep the ESP's traffic to the receiver's UDP port 9999 open. The ESPHome component also uses the socket of the read port as the source port of its transmissions. [Gateway source code](https://github.com/elupus/esphome-nibe/blob/7743f16123e92aaf0723b845fb8293146e596680/components/nibegw/NibeGwComponent.cpp)
 
    ```yaml
    nibegw:
@@ -15,11 +15,11 @@ Paikallinen lukija ja kokeellinen asetustyökalu ESP32 + RS485 + NibeGW -yhdiste
          - ip: 192.0.2.20
            port: 9999
    ```
-4. Käytä olemassa olevaa LOG.SET-valintaa tai lataa moduulin `LOG.SET` USB-muistilta hyväksytyssä käyttöönotossa. Kirjaa vanha valinta ennen vaihtoa. NIBEn käsikirja kuvaa USB-valikon 7.2 ja 20 paikan rajan. Mukana oleva valinta painottaa lämpötiloja, molempien kompressorien tiloja, asteminuutteja ja vakavinta hälytystä. Käyntitunnit, käynnistykset, toiset pumppunopeudet, asetukset ja energiamittarit vaativat toisen LOG.SET-valinnan. Yksi 32-bittinen arvo tarvitsee kaksi paikkaa. [LOG.SET-tiedoston formaatti ja käyttöönotto](https://github.com/beolink/Nibe-F-series-ModbusAdapter/blob/01f8f22314367ec8005ea21d12f5b5075e6cbbf0/docs/logset.md)
+4. Use an existing LOG.SET selection, or load the module's `LOG.SET` from a USB stick during an approved commissioning. Record the old selection before you replace it. The NIBE manual describes USB menu 7.2 and the 20-slot limit. The included selection favours temperatures, the states of both compressors, degree minutes and the most severe alarm. Operating hours, starts, the other pump speeds, settings and energy meters need a different LOG.SET selection. A 32-bit value takes two slots. [LOG.SET file format and commissioning](https://github.com/beolink/Nibe-F-series-ModbusAdapter/blob/01f8f22314367ec8005ea21d12f5b5075e6cbbf0/docs/logset.md)
 
-## Käyttö
+## Usage
 
-Korvaa yhdyskäytävän esimerkkiosoite. `--bind` voi rajata kuuntelun vastaanottimen tiettyyn osoitteeseen.
+Replace the example gateway address. `--bind` can limit listening to one address of the receiver.
 
 ```bash
 python3 nibe_live.py --gateway 192.0.2.10 --once
@@ -28,38 +28,38 @@ python3 nibe_live.py --gateway 192.0.2.10 > samples.jsonl
 python3 -m unittest -v
 ```
 
-Malli tunnistetaan määritetystä yhdyskäytävästä tulevasta tuotetietosanomasta. Jos sanoma puuttuu, käytä `--assume-f1355` vasta tarkistettuasi mallin näytöltä. Oletusaikakatkaisu on 30 sekuntia. Se mittaa aikaa viimeisimmästä käyttökelpoisesta otoksesta. Toisen mallin tuotetieto pysäyttää ohjelman. CRC:n sijaan sanoma käyttää XOR-tarkistussummaa. Ajuri tarkastaa kehyksen ennen pisteiden dekoodausta ja vaatii 32-bittisen arvon molemmat sanat samassa sanomassa.
+The model is identified from the product information message sent by the configured gateway. If that message is missing, use `--assume-f1355` only after you have checked the model on the display. The default timeout is 30 seconds, measured from the latest usable sample. Product information from another model stops the program. The message uses an XOR checksum instead of a CRC. The driver checks the frame before it decodes the points and requires both words of a 32-bit value in the same message.
 
-Ajuri vastaanottaa UDP-paketteja yhdeltä konfiguroidulta lähdeosoitteelta. JSONL-rivi kuvaa yhden vastaanotetun otoksen ja sisältää mallin, tunnistuslähteen, firmware-kentän, aikaleiman ja pisteet. CSV kirjoittaa yhden rivin per piste. Pisteiden `key`, `entity_type`, `device_class`, `state_class`, `unit` ja `status` voi yhdistää Home Assistantin sensorientiteetteihin. Koosta pysyvä `unique_id` asennuskohtaisesta laitetunnisteesta ja pisteen avaimesta. Muunna binääriarvot tiloiksi `on` ja `off` ja aseta `null`-arvot tai vanhentuneet pisteet tilaan `unavailable`. JSON sisältää vastaanottoajan, jota voi käyttää vanhenemisen arviointiin. Tämä moduuli tarjoaa entiteettien metatiedot ja JSONL-lähteen. Home Assistantin sensorien luonti ja kuljetus (esimerkiksi MQTT) kuuluvat sitä käyttävälle sovellukselle.
+The driver receives UDP packets from one configured source address. A JSONL line describes one received sample and contains the model, the source of the identification, the firmware field, the timestamp and the points. The CSV gets one row per point. The points' `key`, `entity_type`, `device_class`, `state_class`, `unit` and `status` can be mapped to Home Assistant sensor entities. Build a permanent `unique_id` from an installation-specific device ID and the point key. Convert binary values to the states `on` and `off`, and set `null` values and expired points to `unavailable`. The JSON contains the time of reception, which can be used to judge expiry. This module provides the entity metadata and a JSONL source. Creating the Home Assistant sensors and the transport (for example MQTT) belong to the application that uses it.
 
-## Python-SCADA
+## Python SCADA
 
 ```bash
 python3 nibe_live.py --gateway 192.0.2.10 --scada --timeout 15 --csv nibe-readings.csv
 ```
 
-Reaaliaikainen valvomo toimii interaktiivisessa terminaalissa. Siinä näkyvät viimeksi vastaanotetut pisteet, arvojen ikä, tietolaatu, mallin tunnistuslähde ja firmware-kenttä. `--timeout` on valvomossa tuoreusraja sekunteina. Katkoksen aikana näkymä merkitsee pisteet vanhentuneiksi ja jää kuuntelemaan UDP:tä. CSV-tallennus on valinnainen. Valvomo tarvitsee jo käyttöönotetun NibeGW:n, joka lähettää F1355:n LOG.SET-taulukot vastaanottimeen.
+The live monitor runs in an interactive terminal. It shows the latest received points, the age of the values, the data quality, the source of the model identification and the firmware field. In the monitor, `--timeout` is the freshness limit in seconds. During an outage the view marks the points as stale and keeps listening to UDP. CSV recording is optional. The monitor needs a NibeGW that is already in use and sends the F1355 LOG.SET tables to the receiver.
 
-Valitut 47 pistettä tarkistettiin valmistajan F1355-tietokannan 8238 tunnuksia, tyyppejä, kertoimia ja yksiköitä vasten. Julkinen valmistajan taulukko sisältää 1 556 tunnusta. Ajotesti osoitti valvomon toiminnan synteettisillä UDP-kehyksillä, mukaan lukien katkos ja palautuminen. Fyysisen F1355:n mittaukset odottavat yhdyskäytävää. [NIBEn F1355-tietokanta 8238](https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf)
+The 47 selected points were checked against the IDs, types, factors and units of the manufacturer's F1355 database 8238. The manufacturer's public table contains 1,556 IDs. A test run showed the monitor working with synthetic UDP frames, including an outage and a recovery. Measurements from a physical F1355 are waiting for a gateway. [NIBE F1355 database 8238](https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf)
 
-## Asetusten muuttaminen (kokeellinen)
+## Changing settings (experimental)
 
-`nibe_write.py` muuttaa yhden sallitun asetuksen NibeGW-yhdyskäytävän kautta. Sallitut rekisterit, raja-arvot ja enum-arvot ovat tiedostossa `writable.json`. Ne on poimittu NIBEn F1355-tietokannan 8238 rekisterivienistä. Enum-arvot on otettu rekisterien kuvauksista silloin, kun viennin min/max puuttuu (esimerkiksi Temporary Lux 48132). Lista sisältää vain 8- ja 16-bittisiä asetuksia. 32-bittisten arvojen sanajärjestys vaihtelee malleittain, joten niitä ei kirjoiteta.
+`nibe_write.py` changes one allowed setting through the NibeGW gateway. The allowed registers, limits and enum values are in `writable.json`. They were taken from the register export of NIBE's F1355 database 8238. The enum values come from the register descriptions when the export has no min/max (for example Temporary Lux 48132). The list contains only 8-bit and 16-bit settings. The word order of 32-bit values varies between models, so they are not written.
 
-| Rekisteri | Asetus | Sallitut arvot |
+| Register | Setting | Allowed values |
 |---|---|---|
-| 47007 | Lämpökäyrä S1 | 0–15, muutos enintään 1 |
-| 47011 / 47010 | Käyrän siirto S1 / S2 | −10…10, muutos enintään 2 |
-| 47015 / 47019 | Menoveden min / max S1 | 5–70 / 5–80 °C, muutos enintään 5 °C |
-| 47020–47026 | Oma käyrä P7–P1 | 5–80 °C, muutos enintään 3 °C |
-| 47398 / 47394 | Huoneen asetusarvo S1 / huoneanturi käytössä | 5–30 °C (muutos enintään 2 °C) / 0–1 |
-| 47041 | Käyttövesitila | 0 säästö, 1 normaali, 2 luksus, 4 Smart Control |
-| 48132 | Tilapäinen luksus | 0 pois, 1 = 3 h, 2 = 6 h, 3 = 12 h, 4 kertalisäys |
-| 47137 | Käyttötila | 0 auto, 1 manuaali, 2 vain lisälämpö |
-| 48043 | Lomatila | 0 pois, 10 päällä |
-| 47050 / 47051 | Jaksoittainen käyttövesi / väli | 0–1 / 1–90 vrk |
+| 47007 | Heat curve S1 | 0–15, change of at most 1 |
+| 47011 / 47010 | Heat offset S1 / S2 | −10…10, change of at most 2 |
+| 47015 / 47019 | Min / max supply S1 | 5–70 / 5–80 °C, change of at most 5 °C |
+| 47020–47026 | Own heating curve P7–P1 | 5–80 °C, change of at most 3 °C |
+| 47398 / 47394 | Room setpoint S1 / use room sensor | 5–30 °C (change of at most 2 °C) / 0–1 |
+| 47041 | Hot water comfort mode | 0 economy, 1 normal, 2 luxury, 4 Smart Control |
+| 48132 | Temporary lux | 0 off, 1 = 3 h, 2 = 6 h, 3 = 12 h, 4 one-time increase |
+| 47137 | Operational mode | 0 auto, 1 manual, 2 additional heat only |
+| 48043 | Holiday | 0 off, 10 on |
+| 47050 / 47051 | Periodic hot water / interval | 0–1 / 1–90 days |
 
-Lämmityksen ja lisälämmön salliminen (47370/47371) sekä viilennys- ja allasasetukset on jätetty pois tarkoituksella.
+Allowing heating and additional heat (47370/47371) and the cooling and pool settings are left out on purpose.
 
 ```bash
 python3 nibe_write.py --gateway 192.0.2.10 --list
@@ -67,28 +67,28 @@ python3 nibe_write.py --gateway 192.0.2.10 --register 47011 --expect 0 --value -
 python3 nibe_write.py --gateway 192.0.2.10 --register 47011 --expect 0 --value -1 --apply --audit nibe-write.jsonl
 ```
 
-Työkalun toiminta:
-- Oletuksena se vain lukee nykyisen arvon ja näyttää suunnitellun muutoksen.
-- `--expect` on näytöltä tarkistettu nykyinen arvo. Jos pumpun arvo poikkeaa siitä, kirjoitusta ei tehdä.
-- `--apply` vaatii lisäksi sanan `APPLY` kirjoittamisen. Arvo luetaan uudelleen juuri ennen kirjoitusta.
-- Kirjoituksen jälkeen arvo luetaan takaisin, ja työkalu tulostaa palautuskomennon.
-- Ristiintarkistukset: menoveden minimin (47015) on oltava maksimia (47019) pienempi, ja oman käyrän pisteet eivät saa nousta järjestyksessä P1 → P7. Työkalu lukee vertailuarvot pumpulta ennen kirjoitusta.
-- `--site-min` ja `--site-max` rajaavat numeeriset arvot kohteen hyväksymiin rajoihin.
-- Ennen jokaista pyyntöä työkalu hylkää jonossa odottavat vanhat vastaukset. Kirjoituksen kuittauksessa ei ole rekisterinumeroa, joten myöhässä saapunut kuittaus voisi muuten sekoittua uuteen kirjoitukseen.
-- Audit-lokiin (`--audit`) kirjataan luku, kirjoitus, takaisinluku ja lopputulos, myös epäonnistumiset.
+How the tool works:
+- By default it only reads the current value and shows the planned change.
+- `--expect` is the current value, checked on the display. If the pump's value differs from it, nothing is written.
+- `--apply` also requires typing the word `APPLY`. The value is read again just before the write.
+- After the write the value is read back, and the tool prints the restore command.
+- Cross-checks: the minimum supply (47015) must be lower than the maximum (47019), and the points of the own curve must not rise from P1 to P7. The tool reads the values to compare from the pump before the write.
+- `--site-min` and `--site-max` limit numeric values to the range approved for the site.
+- Before each request the tool discards old replies waiting in the queue. A write acknowledgement has no register number, so a late acknowledgement could otherwise be mistaken for the reply to a new write.
+- The audit log (`--audit`) records the read, the write, the readback and the outcome, including failures.
 
-| Paluukoodi | Merkitys |
+| Exit code | Meaning |
 |---|---|
-| 0 | Esikatselu tai kirjoitus onnistui ja arvo luettiin takaisin oikein |
-| 2 | Tarkistus esti kirjoituksen. Mitään ei kirjoitettu. |
-| 3 | Kirjoituspyynnön jälkeen ei tullut vastausta. Kirjoitus on voinut tapahtua. Tarkista arvo näytöltä ennen uutta yritystä, sillä työkalu ei yritä uudelleen automaattisesti. |
-| 4 | Pumppu hylkäsi kirjoituksen |
-| 5 | Takaisinluettu arvo poikkeaa kirjoitetusta |
-| 6 | Pumppu ei vastannut lukuun ennen kirjoitusta. Mitään ei kirjoitettu. |
-| 7 | Paikallinen UDP-portti on varattu |
+| 0 | The preview or the write succeeded and the value read back correctly |
+| 2 | A check prevented the write. Nothing was written. |
+| 3 | No answer came after the write request. The write may have happened. Check the value on the display before you try again, because the tool does not retry automatically. |
+| 4 | The pump rejected the write |
+| 5 | The value read back differs from the value written |
+| 6 | The pump did not answer the read before the write. Nothing was written. |
+| 7 | The local UDP port is in use |
 
-Yhdyskäytävä lähettää vastaukset vastaanottimen porttiin 9999, jota myös `nibe_live.py` käyttää. Pysäytä lukija kirjoituksen ajaksi, tai käytä `--listen-port`-valintaa, jos yhdyskäytävä on määritetty vastaamaan toiseen porttiin.
+The gateway sends the replies to port 9999 of the receiver, which `nibe_live.py` also uses. Stop the reader for the duration of the write, or use `--listen-port` if the gateway is configured to reply to another port.
 
-Protokolla toteutettiin julkisen NibeGW-kuvauksen pohjalta: luku `C0 69`, kirjoitus `C0 6B`, vastaukset `0x6A` ja `0x6C`. Pyynnön XOR-tarkistussummaan lasketaan aloitustavu C0, vastauksen tarkistussummaan aloitustavua 5C ei lasketa. Testit (`test_nibe_control.py`) käyttävät julkaistuja tavuvektoreita ja simuloitua pumppua. Fyysisellä F1355:llä on aiemmin vaihdettu lämpökäyrä (47007) 6 → 7 ja palautettu USB-reitin kautta ([NIBE Direct USB](../development/nibe-direct-usb/README.md)). **Tämän NibeGW-työkalun kirjoitusta ei ole kirjattu testatuksi fyysisellä pumpulla.** Pumppu vastaa vasta, kun se pollaa MODBUS 40 -lisävarustetta, joten vastaus voi viipyä sekunteja (oletusaikakatkaisu 10 s). Kun yhdyskäytävä poistetaan, kytke MODBUS 40 pois pumpun valikosta 5.2.4, jotta pumppu ei hälytä puuttuvasta lisävarusteesta.
+The protocol was implemented from the public NibeGW description: read `C0 69`, write `C0 6B`, replies `0x6A` and `0x6C`. The XOR checksum of a request includes the start byte C0. The checksum of a reply does not include the start byte 5C. The tests (`test_nibe_control.py`) use published byte vectors and a simulated pump. On a physical F1355, the heat curve (47007) has earlier been changed from 6 to 7 and restored over the USB route ([NIBE Direct USB](../development/nibe-direct-usb/README.md)). **Writing with this NibeGW tool has not been recorded as tested on a physical pump.** The pump answers only when it polls the MODBUS 40 accessory, so an answer can take seconds (the default timeout is 10 s). When the gateway is removed, turn MODBUS 40 off in menu 5.2.4 of the pump so that it does not raise an alarm about the missing accessory.
 
-[NibeGW-protokollan kuvaus](https://github.com/elupus/esphome-nibe) · [Home Assistantin NIBE-integraatio](https://www.home-assistant.io/integrations/nibe_heatpump/) · [NIBE F1355-tietokanta 8238](https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf)
+[NibeGW protocol description](https://github.com/elupus/esphome-nibe) · [Home Assistant NIBE integration](https://www.home-assistant.io/integrations/nibe_heatpump/) · [NIBE F1355 database 8238](https://headless.nibe.eu/download/18.9a97aba184a9b5f272c80/1669796538703/F1355.pdf)
