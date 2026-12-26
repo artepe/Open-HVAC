@@ -296,7 +296,7 @@ const el=id=&gt;document.getElementById(id)
 const excluded=new Set(&#x27;stale invalid sentinel zero_ambiguous unknown unavailable missing error bad&#x27;.split(&#x27; &#x27;))
 function parse(source){
   const s=source.replace(/^\uFEFF/,&#x27;&#x27;).trimEnd()
-  const wide=s.startsWith(&#x27;aika;&#x27;), sep=wide?&#x27;;&#x27;:&#x27;,&#x27;
+  const wide=/^(time|aika);/.test(s), sep=wide?&#x27;;&#x27;:&#x27;,&#x27;
   const groups=new Map()
   let row=[],field=&#x27;&#x27;,quoted=false,header,count=0,first=Infinity
   function add(name,unit,t,v,q){
@@ -370,7 +370,7 @@ function draw(){
     cards.append(card)
     if(!n)return
     const avg=document.createElement(&#x27;strong&#x27;)
-    avg.textContent=&#x27;Ka. &#x27;+fmt(sum/n)+&#x27; &#x27;+unit
+    avg.textContent=&#x27;Mean &#x27;+fmt(sum/n)+&#x27; &#x27;+unit
     card.append(avg,&#x27;Min &#x27;+fmt(min)+&#x27; · Max &#x27;+fmt(max))
     return sum/n
   })
