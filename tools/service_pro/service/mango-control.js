@@ -26,11 +26,13 @@
         if (c.connected) { await refresh(); await loadParams(); start(); }
     }
     function chip(on) { $('mcChip').textContent = on ? 'Home Assistant' : 'Not connected'; $('mcBody').hidden = !on; }
-    function start() { clearInterval(timer); timer = setInterval(() => { if (!document.querySelector('[data-workspace=mango]')?.hidden) refresh().catch(() => {}); }, 15000); }
+    function start() { clearInterval(timer); timer = setInterval(() => { if (!document.querySelector('[data-workspace=mango]')?.hidden) refresh(false).catch(() => {}); }, 15000); }
 
     // ---- controller ----------------------------------------------------------------------
-    async function refresh() {
+    async function refresh(force = true) {
         const r = await call('status');
+        // The timer must not replace a field or a list that is being used.
+        const free = id => force || !$(id).contains(document.activeElement);
         ents = r.entities;
         const s = 'sensor.mango_adaptive_status';
         $('mcState').textContent = `${st(s) ?? '—'} · ${st('select.mango_adaptive_mode') ?? '—'}`;
@@ -49,11 +51,11 @@
         $('mcCards').innerHTML = cards.map(([k, v]) => `<div class="mc-card"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
         // controls
         const mode = 'select.mango_adaptive_mode';
-        $('mcMode').innerHTML = (at(mode, 'options') || []).map(o => `<option ${o === st(mode) ? 'selected' : ''}>${esc(o)}</option>`).join('');
+        if (free('mcMode')) $('mcMode').innerHTML = (at(mode, 'options') || []).map(o => `<option ${o === st(mode) ? 'selected' : ''}>${esc(o)}</option>`).join('');
         const sw = Object.keys(ents).filter(k => k.startsWith('switch.mango_adaptive_')).sort();
-        $('mcSwitches').innerHTML = sw.map(k => `<label class="mc-sw"><input type="checkbox" data-sw="${esc(k)}" ${st(k) === 'on' ? 'checked' : ''}>${esc((at(k, 'friendly_name') || k).replace('Mango Adaptive ', ''))}</label>`).join('');
+        if (free('mcSwitches')) $('mcSwitches').innerHTML = sw.map(k => `<label class="mc-sw"><input type="checkbox" data-sw="${esc(k)}" ${st(k) === 'on' ? 'checked' : ''}>${esc((at(k, 'friendly_name') || k).replace('Mango Adaptive ', ''))}</label>`).join('');
         const nums = Object.keys(ents).filter(k => k.startsWith('number.mango_adaptive_')).sort();
-        $('mcNumbers').innerHTML = nums.map(k => `<label class="mc-num">${esc((at(k, 'friendly_name') || k).replace('Mango Adaptive ', ''))}<span><input data-num="${esc(k)}" value="${esc(st(k))}" inputmode="decimal"> ${esc(at(k, 'unit_of_measurement') || '')}</span></label>`).join('');
+        if (free('mcNumbers')) $('mcNumbers').innerHTML = nums.map(k => `<label class="mc-num">${esc((at(k, 'friendly_name') || k).replace('Mango Adaptive ', ''))}<span><input data-num="${esc(k)}" value="${esc(st(k))}" inputmode="decimal"> ${esc(at(k, 'unit_of_measurement') || '')}</span></label>`).join('');
         const log = at('sensor.mango_adaptive_write_history', 'entries') || [];
         $('mcLog').innerHTML = log.slice(0, 12).map(e => `<div class="mc-row"><span>${esc(e.time)} · ${esc(e.kind)}</span><span>${esc(e.cell || JSON.stringify(e.cells || ''))} ${e.old !== undefined ? esc(e.old) + ' → ' + esc(e.new) : ''}</span></div>`).join('') || '<p class="mc-help">No writes yet.</p>';
     }
@@ -80,8 +82,9 @@
     }
     async function journal() {
         const r = await call('journal');
-        const done = r.journal.filter(e => e.kind === 'write' && e.result !== 'pending');
-        $('mcJournal').innerHTML = done.slice(0, 40).map(e => `<div class="mc-row"><span>${new Date(e.t * 1000).toLocaleString('en-GB')} · <b>${esc(e.name)}</b> ${esc(e.old)} → ${esc(e.new)} · ${esc(e.result)}${e.undo_of ? ' (undo)' : ''}</span>${e.result === 'verified' && !e.undo_of ? `<button data-undo="${esc(e.id)}" data-prot="${e.protected ? 1 : ''}" style="width:auto;margin:0">Undo</button>` : ''}</div>`).join('') || '<p class="mc-help">No parameter changes from Studio yet.</p>';
+        const done = r.journal.filter(e => e.kind === 'write');
+        const label = { pending: 'not confirmed', unconfirmed: 'not confirmed' };
+        $('mcJournal').innerHTML = done.slice(0, 40).map(e => `<div class="mc-row"><span>${new Date(e.t * 1000).toLocaleString('en-GB')} · <b>${esc(e.name)}</b> ${esc(e.old)} → ${esc(e.new)} · ${esc(label[e.result] || e.result)}${e.undo_of ? ' (undo)' : ''}</span>${e.result !== 'failed' && !e.undo_of ? `<button data-undo="${esc(e.id)}" data-prot="${e.protected ? 1 : ''}" style="width:auto;margin:0">Undo</button>` : ''}</div>`).join('') || '<p class="mc-help">No parameter changes from Studio yet.</p>';
     }
 
     // ---- events --------------------------------------------------------------------------
@@ -103,7 +106,8 @@
         else if (t.dataset.cancel !== undefined) { editing = null; drawParams(); }
         else if (t.dataset.save) run(async () => {
             msg('Writing… waiting for the pump to report the new value (up to 45 s)');
-            const r = await call('write', { entity: t.dataset.save, value: $('mcEditVal').value, confirm: $('mcEditConfirm')?.value });
+            const seen = params.find(p => p.entity === t.dataset.save)?.value;
+            const r = await call('write', { entity: t.dataset.save, value: $('mcEditVal').value, expected: seen, confirm: $('mcEditConfirm')?.value });
             msg(r.message, r.result !== 'verified' && r.result !== 'unchanged'); editing = null; await loadParams();
         });
         else if (t.dataset.undo) run(async () => {
@@ -111,7 +115,7 @@
             if (t.dataset.prot) { c = prompt(`Protection-related parameter: type ${confirmWord} to undo`); if (c === null) return; }
             msg('Undoing…');
             const r = await call('undo', { id: t.dataset.undo, confirm: c });
-            msg(r.message, r.result !== 'verified'); await loadParams();
+            msg(r.message, r.result !== 'verified' && r.result !== 'unchanged'); await loadParams();
         });
     });
     document.addEventListener('change', ev => {

@@ -72,7 +72,7 @@
     let picks=[],series=[],timer=null;
     function candidates(){
         const out=[];
-        if(map)for(const r of map.rows){if(r.property===85&&r.count<=2)out.push({label:`${r.name} · rek. ${r.register}`,name:r.name,object:r.object,property:85,scale:1});}
+        if(map)for(const r of map.rows){if(r.property===85&&r.count<=2)out.push({label:`${r.name} · reg. ${r.register}`,name:r.name,object:r.object,property:85,scale:1});}
         return out;
     }
     function fillLiveList(){
@@ -131,7 +131,7 @@
     }
     function liveCsv(){
         if(!series.length)throw Error('No samples to save');
-        const head=['aika',...picks.map(p=>p.name)].join(';');
+        const head=['time',...picks.map(p=>'"'+p.name.replaceAll('"','""')+'"')].join(';');
         const lines=series.map(s=>[new Date(s.t*1000).toISOString(),...s.v.map(v=>v===null?'':String(v).replace('.',','))].join(';'));
         download(`ouflex-monitoring-${host()}-${new Date().toISOString().slice(0,19).replace(/:/g,'')}.csv`,[head,...lines].join('\n')+'\n','text/csv');
     }

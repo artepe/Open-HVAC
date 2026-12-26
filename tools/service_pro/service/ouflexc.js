@@ -140,7 +140,9 @@
             msg(`Writing the name to object ${r.object}…`);
             const out = await call('rename', { object: r.object, text, expected: r.custom ?? '',
                 label: r.default, authorized: true, port: port() });
+            await changes();
             if (out.result === 'error') throw new Error('The controller rejected the name: ' + (out.error || ''));
+            if (out.result === 'unknown') throw new Error('The name was sent, but it could not be read back. Read the names again. ' + (out.error || ''));
             r.custom = out.readback;
             title.textContent = r.custom || r.default;
             title.classList.toggle('eh-custom', !!r.custom);
@@ -150,8 +152,9 @@
             res.textContent = out.result === 'unchanged' ? 'The name was already this.'
                 : `Read back: “${out.readback || r.default}”` + (out.result === 'ok' ? '' : ' – does not match what was written!');
             res.className = 'eh-res ' + (out.result === 'mismatch' ? 'ox-err' : 'ox-ok');
-            msg('Name saved to the controller and verified by reading it back.', true);
-            await changes();
+            if (out.result === 'mismatch') msg('The name read back from the controller does not match what was written.');
+            else msg(out.result === 'unchanged' ? 'The name was already this. Nothing was written.'
+                : 'Name saved to the controller and verified by reading it back.', true);
         });
         save.onclick = () => write(inp.value.trim());
         reset.onclick = () => write('');
@@ -211,18 +214,20 @@
             const left = el('div');
             left.append(el('div', 'eh-name', `${c.label} · “${c.previous}” → “${c.readback ?? c.written}”`));
             left.append(el('div', 'eh-sub', `${c.at} · ${c.model} ${c.app} · object ${c.object} · ` +
-                ({ ok: 'verified', mismatch: 'does not match', error: 'rejected', unchanged: 'no change' }[c.result] || c.result) +
+                ({ ok: 'verified', mismatch: 'does not match', error: 'rejected', unknown: 'not confirmed' }[c.result] || c.result) +
                 (c.undo_of ? ' · undo' : '')));
             r.append(left);
-            if (!c.undo_of && (c.result === 'ok' || c.result === 'mismatch')) {
+            if (!c.undo_of && ['ok', 'mismatch', 'unknown'].includes(c.result)) {
                 const b = el('button', null, 'Undo');
                 b.style.width = 'auto';
                 b.onclick = () => run(async () => {
                     if (!auth()) { msg('Tick “Allow name changes” first.'); return; }
                     const out = await call('undo', { id: c.id, authorized: true, port: port() });
-                    msg(`Restored: “${out.readback || 'factory name'}”.`, out.result === 'ok');
                     if (names.length) await loadNames();
                     await changes();
+                    const done = out.result === 'ok' || out.result === 'unchanged';
+                    msg(done ? `Restored: “${out.readback || 'factory name'}”.`
+                        : 'The old name was not confirmed. Check the change log.' + (out.error ? ' ' + out.error : ''), done);
                 });
                 r.append(b);
             }

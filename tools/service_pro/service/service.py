@@ -832,7 +832,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200,records,download='openhvac-session.json')
         if self.path=='/api/export':
             out=io.StringIO(); w=csv.writer(out);w.writerow(['session','timestamp','mode','key','value','unit','raw','quality','address'])
-            with database() as db:
+            with closing(database()) as db:
                 for session,t,data in db.execute('SELECT session,time,data FROM samples WHERE session=? ORDER BY time',(E.session,)):
                     s=json.loads(data)
                     for r in s['rows']:w.writerow([session,datetime.fromtimestamp(t).isoformat(),s['mode'],r['key'],r['value'],r['unit'],r['raw'],r['quality'],r['address']])
