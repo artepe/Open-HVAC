@@ -129,6 +129,14 @@ that the controller reported an active alarm. Reading ID 46 may consume or
 acknowledge a pending message, so this was a one-off read, not added to normal
 polling.
 
+The Finnish [EH-203 user manual, p. 18](https://ouman.fi/documentbank/EH-203__manual__fi.pdf#page=18)
+documents sensor faults, flow-temperature deviation, domestic-hot-water
+overtemperature, network pressure, consumption and freeze-risk alarms. It
+describes human-readable display messages and the alarm relay, but gives no
+numeric mapping for the serial event code observed above. The `66 64` value
+therefore cannot be matched to one of these alarm types from the available
+evidence.
+
 The same run attempted to write the sensor-fault marker `86 5a` to ID 28.
 The controller acknowledged the write but read back `86 5c`, so the test
 stopped at that point. Other changed blocks were restored and compared, but
