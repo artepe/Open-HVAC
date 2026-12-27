@@ -98,7 +98,9 @@ Writes over RS-232 were tested in December 2026 on one isolated EH-203, 2.16, bu
 | Settings | All 88 fields of the [field map](docs/ouman/eh203/fields.csv) have been changed, read back twice and restored |
 | Linked settings | 11 settings are stored in two blocks, and writing one copy changes the other ([list](docs/ouman/eh203/2.16/linked-bytes.csv)) |
 | Modes, relay overrides, digital input roles, input routing | The tested codes were accepted and restored. Physical effects were not measured |
-| Relay schedules | **Do not write them.** One write was acknowledged, but three of its 14 times were stored differently and three other blocks changed |
+| Clock and weekday | Both can be set. The weekday is a separate counter, and the weekly schedules [follow it, not the date](docs/ouman/eh203/2.16/clock-schedules-20261227.md) |
+| Weekly schedules | Heating and relay events written over RS-232 were carried out |
+| Relay schedule blocks | **Do not write them in normal use.** They kept 16 events apart, not 28. One write of 14 times was acknowledged, but stored differently, and it changed three other blocks |
 
 The tests add no new controls. The browser panel changes 21 setpoints, and the Home Assistant RS-232 profile only reads. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
 
