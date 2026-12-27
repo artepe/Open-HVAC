@@ -121,7 +121,7 @@ function trend(){
   }
   return `<article class="card"><div class="between"><h2>Trend · ${trendKey==="dhw_valve_command"?"%":"°C"}</h2>
     <select aria-label="Chart signal" id="trend">${options}</select></div>${body}
-    <div class="between"><p class="small">${vals.length} readings · ${live.demo?"Demo":recordingActive()?"Recording":"This session"}</p><button data-cmd="export">Export CSV</button></div></article>`;
+    <div class="between"><p class="small">${vals.length} readings · ${live.demo?"Demo":recordingActive()?"Recording":"This session"}</p><button data-cmd="export" ${historyRows.length?"":"disabled"}>Export CSV</button></div></article>`;
 }
 
 function measurements(){
@@ -293,6 +293,7 @@ async function change(url,body){
     const ok=e.result==="verified";
     notice={ok,text:ok?`${nice(e.key)}: ${e.old} → ${e.new}, read back and verified.`
       :e.result==="not_applied"?`${nice(e.key)}: the controller kept ${e.old}. Nothing changed.`
+      :e.result==="unknown"?`${nice(e.key)}: the write was sent, but it could not be read back. Check the controller display.`
       :`${nice(e.key)}: the readback did not match. Check the controller display.`};
     editing=null;confirming=false;
   }catch(err){

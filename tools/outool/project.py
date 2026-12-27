@@ -178,7 +178,7 @@ def parse(blob):
         name, dev = "device.dev", blob
     root, objs = nrbf.load(dev)
     if _cls(root) != "COuFlexDevice":
-        raise ValueError("Tiedosto ei ole Ouflex Tool -laiteprojekti")
+        raise ValueError("The file is not an Ouflex Tool device project")
     m = _Model(root)
     tree = m.build()
     apps = _g(root, "m_Applications")

@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import plistlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -21,11 +22,58 @@ def edit(path, old, new, count=1):
     path.write_text(s.replace(old, new), encoding="utf-8")
 
 
+def patch(root):
+    """Add the NIBE view to a copy of the app's Service folder. Stops at the first missing marker."""
+    page = root / "index.html"
+    marker = '<button data-page="eh800"'
+    edit(page, marker, '<button data-page="nibe" class="nav-primary">NIBE · USB</button>\n' + marker)
+    marker = '<div data-workspace="eh800" hidden>'
+    edit(page, marker, (HERE / "nibe.html").read_text(encoding="utf-8") + marker)
+    edit(page, '<script src="/eh800.js"></script>', '<script src="/eh800.js"></script><script src="/nibe.js"></script>')
+    # The older EMMY mode opens and closes the port for every read, which wedges the console on macOS.
+    edit(page, '<option value="nibe">NIBE F1355-28 · EMMY USB</option>',
+         '<option value="nibe" disabled>NIBE EMMY USB · use the NIBE · USB view</option>', count=2)
+    edit(root / "scada.js", "eh800:'Ouman EH-800", "nibe:'NIBE F1345 · USB',eh800:'Ouman EH-800")
+    edit(root / "scada.js", "location.hash.slice(1):'eh800'", "location.hash.slice(1):'nibe'")
+    svc = root / "service.py"
+    if "NIBE_USB" in svc.read_text(encoding="utf-8"):
+        raise ValueError("service.py already defines NIBE_USB")
+    edit(svc, "from eh800_tool import EH800", "from eh800_tool import EH800\nfrom nibe_emmy import Service as NibeService")
+    edit(svc, "/'Application Support'/'OpenHVAC Service Pro'", f"/'Application Support'/'{NAME}'")
+    edit(svc, "EH800TOOL=EH800(DATA)", "EH800TOOL=EH800(DATA)\nNIBE_USB=NibeService(ROOT,DATA)")
+    edit(svc, "'/eh800.js'", "'/eh800.js','/nibe.js'")
+    edit(svc, "            elif self.path.startswith('/api/eh800/'):",
+         "            elif self.path.startswith('/api/nibe/'):r=NIBE_USB.handle(self.path[len('/api/nibe/'):],d)\n"
+         "            elif self.path.startswith('/api/eh800/'):")
+    edit(svc, "            server.server_close()", "            server.server_close()\n            NIBE_USB.close()")
+    # The wording of this check differs between Studio versions.
+    text, found = re.subn(r"^        if sys\.platform!='darwin': raise RuntimeError\('[^'\n]*EMMY USB[^'\n]*'\)$",
+                          "        raise RuntimeError('Use the NIBE · USB view. "
+                          "This connection closes the port, which wedges the EMMY console.')",
+                          svc.read_text(encoding="utf-8"), flags=re.M)
+    if found != 1:
+        raise ValueError("Unsupported Service Pro version at service.py, EMMY USB connection")
+    svc.write_text(text, encoding="utf-8")
+
+
+def service_first(text):
+    """Declare the service window first, because SwiftUI launches the first declared window.
+
+    The engineering workspace stays available from its toolbar."""
+    studio = text.index('        Window("OpenHVAC Service Pro · Ouflex Engineering Studio"')
+    service = text.index('        Window("OpenHVAC Service Pro", id: "service")', studio)
+    end = text.index("\n    }", service)
+    secondary = text[studio:service].rstrip() + "\n        .defaultLaunchBehavior(.suppressed)"
+    primary = text[service:end].replace(".defaultLaunchBehavior(.suppressed)", ".defaultLaunchBehavior(.presented)")
+    primary = primary.replace('Window("OpenHVAC Service Pro",', 'Window("OpenHVAC Service Pro · NIBE",')
+    return text[:studio] + primary + "\n" + secondary + text[end:]
+
+
 def install(source, output, wheel, swift=None):
     if output.suffix != ".app" or output.exists() or output.is_symlink():
         raise ValueError("Choose a new, unused output ending in .app")
     if not (source / "Contents/Resources/Service/eh800.js").is_file():
-        raise ValueError("Service Pro Studio 0.8 with EH-800 view required")
+        raise ValueError("Service Pro Studio with the EH-800 view required")
     doc, license_text = convert(wheel)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         app = Path(tmp) / "NIBE.app"
@@ -40,16 +88,7 @@ def install(source, output, wheel, swift=None):
             work = Path(tmp) / "swift"
             shutil.copytree(swift, work)
             main = work / "OpenHVACApp.swift"
-            # SwiftUI launches the first declared window. Put Service Pro first
-            # and leave the engineering workspace available from its toolbar.
-            text = main.read_text(encoding="utf-8")
-            studio = text.index('        Window("OpenHVAC Service Pro · Ouflex Engineering Studio"')
-            service = text.index('        Window("OpenHVAC Service Pro", id: "service")', studio)
-            end = text.index("\n    }", service)
-            secondary = text[studio:service].rstrip() + "\n        .defaultLaunchBehavior(.suppressed)"
-            primary = text[service:end].replace(".defaultLaunchBehavior(.suppressed)", ".defaultLaunchBehavior(.presented)")
-            primary = primary.replace('Window("OpenHVAC Service Pro",', 'Window("OpenHVAC Service Pro · NIBE",')
-            main.write_text(text[:studio] + primary + "\n" + secondary + text[end:], encoding="utf-8")
+            main.write_text(service_first(main.read_text(encoding="utf-8")), encoding="utf-8")
             subprocess.run(["swiftc", "-parse-as-library", *sorted(work.glob("*.swift")),
                             "-o", contents / "MacOS" / plist["CFBundleExecutable"]], check=True)
         for name in FILES:
@@ -58,32 +97,7 @@ def install(source, output, wheel, swift=None):
                                              encoding="utf-8")
         if license_text:
             (root / "nibe_map_LICENSE.txt").write_text(license_text, encoding="utf-8")
-        page = root / "index.html"
-        marker = '<button data-page="eh800"'
-        edit(page, marker, '<button data-page="nibe" class="nav-primary">NIBE · USB</button>\n' + marker)
-        marker = '<div data-workspace="eh800" hidden>'
-        edit(page, marker, (HERE / "nibe.html").read_text(encoding="utf-8") + marker)
-        edit(page, '<script src="/eh800.js"></script>', '<script src="/eh800.js"></script><script src="/nibe.js"></script>')
-        # The older EMMY mode opens and closes the port for every read, which wedges the console on macOS.
-        edit(page, '<option value="nibe">NIBE F1355-28 · EMMY USB</option>',
-             '<option value="nibe" disabled>NIBE EMMY USB · use the NIBE · USB view</option>', count=2)
-        edit(root / "scada.js", "eh800:'Ouman EH-800", "nibe:'NIBE F1345 · USB',eh800:'Ouman EH-800")
-        edit(root / "scada.js", "location.hash.slice(1):'eh800'", "location.hash.slice(1):'nibe'")
-        svc = root / "service.py"
-        if "NIBE_USB" in svc.read_text(encoding="utf-8"):
-            raise ValueError("service.py already defines NIBE_USB")
-        edit(svc, "from eh800_tool import EH800", "from eh800_tool import EH800\nfrom nibe_emmy import Service as NibeService")
-        edit(svc, "/'Application Support'/'OpenHVAC Service Pro'", f"/'Application Support'/'{NAME}'")
-        edit(svc, "EH800TOOL=EH800(DATA)", "EH800TOOL=EH800(DATA)\nNIBE_USB=NibeService(ROOT,DATA)")
-        edit(svc, "'/eh800.js'):", "'/eh800.js','/nibe.js'):")
-        edit(svc, "            elif self.path.startswith('/api/eh800/'):",
-             "            elif self.path.startswith('/api/nibe/'):r=NIBE_USB.handle(self.path[len('/api/nibe/'):],d)\n"
-             "            elif self.path.startswith('/api/eh800/'):")
-        edit(svc, "            server.server_close()", "            server.server_close()\n            NIBE_USB.close()")
-        # The first argument matches the Studio app's own text, so it stays as Studio writes it.
-        edit(svc, "        if sys.platform!='darwin': raise RuntimeError('Fyysinen EMMY USB on vain macOS:lle')",
-             "        raise RuntimeError('Use the NIBE · USB view. "
-             "This connection closes the port, which wedges the EMMY console.')")
+        patch(root)
         for path in root.rglob("__pycache__"):
             shutil.rmtree(path)
         subprocess.run(["codesign", "--force", "--deep", "--sign", "-", app], check=True)

@@ -2,6 +2,8 @@
 
 `custom_components/ouman_eh800` talks to an EH-800B over its service Mini-USB port (USB CDC ACM). It is a YAML platform without a config flow and needs `pyserial==3.5`.
 
+**This integration gets fixes but no new features.** The combined [Open HVAC integration](HOME_ASSISTANT.md) has the same measurements and settings after release 1.0.1. See [how to move](MOVE_TO_OPEN_HVAC.md).
+
 ## Status
 
 **Version 1.0.1** (part of Open-HVAC 1.0.1).
@@ -13,14 +15,14 @@
 
 ## What it provides
 
-- One `MEASUREMENTS` request every 15 seconds and 28 indexed measurement sensors. Some channels are identified; the rest keep generic names. Measurements have not been calibrated independently.
+- One `MEASUREMENTS` request every 15 seconds and 28 indexed measurement sensors. The reply has no names, so an incomplete reply is asked again and never shown. Temperatures and percentages have long-term statistics. Some channels are identified; the rest keep generic names. Measurements have not been calibrated independently.
 - Fifteen L1 number entities. Values are read with `GET PROPERTY` every five minutes and written with `SET PROPERTY`. The sensor and number platforms share one lock on the serial port.
 - The five curve entities are the points of the 5-point heating curve at its default outdoor temperatures (−20, −10, 0, +10 and +20 °C). They only take effect when the controller uses the 5-point curve.
 - An example dashboard in [lovelace-ouman-l1-dashboard.yaml](../examples/lovelace-ouman-l1-dashboard.yaml).
 
 ## Safety
 
-- Every write is saved to the controller's flash straight away, and there is no undo. Write down the current value before you change it.
+- Every write is saved to the controller's flash straight away, and the integration has no undo. Write down the current value before you change it.
 - A change requires a matching current reading and a value within the documented and controller limits. The driver sends at most one `SET PROPERTY` and verifies the result with a separate read. If confirmation fails, the entity becomes unavailable until the next successful read. Check the panel before attempting another change.
 - Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Property 92 (manual valve position) moves the real valve when the controller is in manual mode; don't drive it from an automation. See the [PID and valve notes](PID_KNOWN_ISSUES.md).
 - Use one program at a time on the USB port. Stop Home Assistant's polling before you use another tool on the shell, and don't send `KEYECHO`: it restarts the controller.

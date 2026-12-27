@@ -8,7 +8,7 @@
     const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;};
     const msg=(text,cls='')=>{const m=$('oxsMsg');m.textContent=text;m.className='ox-hint '+cls;};
     let busy=false;
-    async function run(fn){if(busy)return;busy=true;try{await fn();}catch(e){msg(e.message,'ox-err');}finally{busy=false;}}
+    async function run(fn){if(busy){msg('The previous action is still running.','ox-err');return;}busy=true;try{await fn();}catch(e){msg(e.message,'ox-err');}finally{busy=false;}}
     const fmtv=v=>v===undefined||v===null?'—':typeof v==='number'?v.toLocaleString('en-GB',{maximumFractionDigits:3}):String(v);
     function download(name,text,type='text/plain'){
         const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
@@ -72,7 +72,7 @@
     let picks=[],series=[],timer=null;
     function candidates(){
         const out=[];
-        if(map)for(const r of map.rows){if(r.property===85&&r.count<=2)out.push({label:`${r.name} · rek. ${r.register}`,name:r.name,object:r.object,property:85,scale:1});}
+        if(map)for(const r of map.rows){if(r.property===85&&r.count<=2)out.push({label:`${r.name} · reg. ${r.register}`,name:r.name,object:r.object,property:85,scale:1});}
         return out;
     }
     function fillLiveList(){
@@ -131,7 +131,7 @@
     }
     function liveCsv(){
         if(!series.length)throw Error('No samples to save');
-        const head=['aika',...picks.map(p=>p.name)].join(';');
+        const head=['time',...picks.map(p=>'"'+p.name.replaceAll('"','""')+'"')].join(';');
         const lines=series.map(s=>[new Date(s.t*1000).toISOString(),...s.v.map(v=>v===null?'':String(v).replace('.',','))].join(';'));
         download(`ouflex-monitoring-${host()}-${new Date().toISOString().slice(0,19).replace(/:/g,'')}.csv`,[head,...lines].join('\n')+'\n','text/csv');
     }
@@ -144,7 +144,7 @@
         const add=(k,v)=>{kv.append(el('dt','',k),el('dd','',v??'—'));};
         add('Name',d.name);add('Device version',d.device_version);add('Platform',d.sw_version);add('Application',d.application);
         add('Platform build time',d.build_time);add('Serial number',d.serial);
-        add('RPC-portit',`device ${d.ports.device} · platform ${d.ports.platform}`);
+        add('RPC ports',`device ${d.ports.device} · platform ${d.ports.platform}`);
         add('Modbus TCP',d.modbus.ok?`port ${d.modbus.port}, unit ${d.modbus.unit} · ${d.modbus_rows??'?'} rows`:'not connected: '+d.modbus.error);
         add('Controller clock',d.clock?`${d.clock}`+(Math.abs(d.clock_offset_min)>2?` · differs from the Mac by ${d.clock_offset_min} min`:' · matches the Mac'):'—');
         const al=$('oxmAlarms');al.replaceChildren();
@@ -181,7 +181,7 @@
         $('oxmSnapNote').value='';msg(`✓ Snapshot saved: ${r.count} values.`,'ox-ok');await loadSnaps();
     }
     async function diff(a,b){
-        msg(b==='live'?'Comparing with the current state (about 15 s)…':'Verrataan…');
+        msg(b==='live'?'Comparing with the current state (about 15 s)…':'Comparing…');
         const r=await call('snapshot-diff',{a,b});
         $('oxmDiffInfo').textContent=`${r.count} changed values · ${a} → ${b==='live'?'current state':b}`;
         const body=$('oxmDiff');body.replaceChildren();
@@ -206,7 +206,7 @@
     $('oxmSnap').onclick=()=>run(snapshot);
     $('oxsHost').addEventListener('input',()=>{stop();map=null;picks=[];series=[];for(const k in loaded)delete loaded[k];});
     window.OuflexMore={open(id,connected){
-        if(loaded[id]===connected)return;loaded[id]=connected;
+        if(busy||loaded[id]===connected)return;loaded[id]=connected;
         if(id==='modbus')run(()=>loadMap(false));
         else if(id==='live'){drawChart();if(!map)run(()=>loadMap(false));}
         else if(id==='device')run(loadDevice);
@@ -272,7 +272,7 @@ get('ekCheck').onclick=()=>run(async()=>{
  if(!image)throw Error('Choose a BMP image.');
  const r=await call('display-check',{image,package_sha256:pkgSha||undefined});show(r);
  const ok=r.only_image_changed&&r.version_marker&&r.prepared_package_match!==false;
- get('ekPrepare').disabled=!ok;log(...report(r,ok?'Yhteensopiva.':'NOT compatible.'));
+ get('ekPrepare').disabled=!ok;log(...report(r,ok?'Compatible.':'NOT compatible.'));
 });
 function setStep(step){
  get('ekStop').hidden=step!=='prepared';

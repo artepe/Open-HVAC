@@ -7,12 +7,16 @@ The release notes for GitHub are in docs/releases/<component>.md.
 """
 import argparse
 import fnmatch
+import posixpath
+import re
 import subprocess
 import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+GITHUB = "https://github.com/artepe/Open-HVAC/blob/main/"
+RELATIVE_LINK = re.compile(r"(?<=\]\()(?![a-z]+:|#)([^)#\s]+)")
 
 RELEASE_TERMS = (
     "\n\n## License and contributions\n\n"
@@ -25,7 +29,7 @@ RELEASE_TERMS = (
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
     "home-assistant": ("1.0.1", "docs/HOME_ASSISTANT.md", [
-        "custom_components/open_hvac/*", "tools/service_pro/nibe/ha_relay.py",
+        "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
     "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
@@ -44,11 +48,11 @@ COMPONENTS = {
         "ouman_native/serial_client.py", "ouman_native/health.py"]),
     "eh203-native": ("0.1.0", "docs/ouman/EH203_RS232.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
-        "ouman_native/serial_client.py", "ouman_native/eh203.py",
-        "docs/ouman/eh203/NOTICE.txt"]),
+        "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
+        "docs/ouman/eh203/NOTICE.txt", "docs/ouman/eh203/alarms.md"]),
     "eh203-panel": ("0.2.0", "tools/eh203_panel/README.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
-        "ouman_native/serial_client.py", "ouman_native/eh203.py",
+        "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
         "docs/ouman/eh203/fields.csv", "docs/ouman/eh203/NOTICE.txt",
         "tools/eh203_capture.py", "tools/eh203_analyze.py",
         "tools/eh203_panel/*.py", "tools/eh203_panel/simulated.json",
@@ -63,11 +67,14 @@ EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 # Ship the same drivers as the command line tools. Never bundle local maps,
 # captures, settings, firmware or additional files from the build machine.
 HA_DRIVERS = (
-    "ouman_203.py", "ouman_native/eh203.py",
+    "ouman_203.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
     "ouman_native/__init__.py", "ouman_native/profile.py",
     "ouman_native/serial_client.py", "ouman_native/protocol.py",
     "custom_components/ouman_ouflex/modbus.py",
     "custom_components/ouman_ouflex/pointmap.py",
+    "custom_components/ouman_ouflex/session.py",
+    "custom_components/ouman_ouflex/ounet.py",
+    "custom_components/ouman_ouflex/ftp_map.py",
     "custom_components/ouman_eh800/eh800_names.py",
     "custom_components/ouman_eh800/ouman.py",
     "tools/service_pro/c203/c203_map.py", "tools/service_pro/c203/c203_rtu.py",
@@ -98,15 +105,33 @@ def files_for(patterns, files):
     return sorted(picked)
 
 
+def relink(data, source, target, packed):
+    """Keep the relative links of a packaged Markdown file working.
+
+    A guide that becomes the README.md of the archive has moved. Its links point to the packed
+    files, and to GitHub when a file is not in the package.
+    """
+    def link(match):
+        path = posixpath.normpath(posixpath.join(posixpath.dirname(source), match[1]))
+        if any(f == path or f.startswith(path + "/") for f in packed):
+            return posixpath.relpath(path, posixpath.dirname(target) or ".")
+        return GITHUB + path
+    return RELATIVE_LINK.sub(link, data.decode("utf-8")).encode("utf-8")
+
+
 def build(name, out, files):
     version, readme, patterns = COMPONENTS[name]
     stem = "open-hvac-%s-%s" % (name, version)
     target = out / (stem + ".zip")
+    chosen = files_for(patterns, files)
+    packed = [*chosen, "LICENSE", "CLA.md"]
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in files_for(patterns, files):
+        for f in chosen:
             info = zipfile.ZipInfo("%s/%s" % (stem, f), date_time=(2026, 12, 15, 0, 0, 0))
             info.external_attr = 0o644 << 16
-            z.writestr(info, (ROOT / f).read_bytes(), zipfile.ZIP_DEFLATED)
+            data = (ROOT / f).read_bytes()
+            z.writestr(info, relink(data, f, f, packed) if f.endswith(".md") else data,
+                       zipfile.ZIP_DEFLATED)
         extra = [("LICENSE", "LICENSE"), ("CLA.md", "CLA.md"), (readme, "README.md")]
         if name == "home-assistant":
             if __package__:
@@ -123,9 +148,7 @@ def build(name, out, files):
             info.external_attr = 0o644 << 16
             data = (ROOT / src).read_bytes()
             if dst == "README.md":
-                # The package README is at the archive root, unlike the guide in docs/.
-                text = data.decode("utf-8").replace("(../LICENSE)", "(LICENSE)")
-                data = (text.rstrip() + RELEASE_TERMS).encode("utf-8")
+                data = relink(data, src, dst, packed).rstrip() + RELEASE_TERMS.encode("utf-8")
             z.writestr(info, data, zipfile.ZIP_DEFLATED)
     return target
 

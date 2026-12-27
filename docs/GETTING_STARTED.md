@@ -79,7 +79,7 @@ For a real EH-203, use a correctly wired native RS-232 adapter and the [panel co
 
 ## Controller-specific downloads
 
-For Home Assistant, use the integration ZIP in step 2. These separate packages are intended for their specific controller tools, or for existing standalone integrations. Choose based on your model, its firmware and your hardware connection, then read the README inside the downloaded archive.
+For Home Assistant, use the integration ZIP in step 2. These separate packages are intended for their specific controller tools, or for existing standalone integrations, which have a [guide for moving to Open HVAC](MOVE_TO_OPEN_HVAC.md). Choose based on your model, its firmware and your hardware connection, then read the README inside the downloaded archive.
 
 | Controller or purpose | Release |
 | --- | --- |
@@ -92,6 +92,7 @@ For Home Assistant, use the integration ZIP in step 2. These separate packages a
 | EH-20x and 203 family Modbus setpoints | [Modbus 203](https://github.com/artepe/Open-HVAC/releases/tag/modbus-203-v1.0.1) |
 | NIBE F1355 with NibeGW (experimental) | [NIBE F1355](https://github.com/artepe/Open-HVAC/releases/tag/nibe-f1355-v0.1.0-alpha.2) |
 | NIBE F1345 | [macOS Service Pro setup](../tools/service_pro/nibe/README.md) |
+| Thermia Mega | [Recorder and simulated pump](../tools/thermia/README.md) |
 
 On the release page, expand **Assets** and select the named `open-hvac-...zip` package for your controller. Open the instructions inside it. If you cannot identify the correct package, ask AI for help using the prompt at the beginning of this guide.
 

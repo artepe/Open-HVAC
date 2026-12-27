@@ -9,7 +9,6 @@ sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))
 
 import ouman_image  # noqa: E402
-import ouman_usb  # noqa: E402
 from fake_ouflexc import FakeOuflexC, tokens  # noqa: E402
 from ouflexc_tool import OuflexC, normalize  # noqa: E402
 from ouman_usb import OuflexConsole, allowed, check_name, parse_struct  # noqa: E402
@@ -193,9 +192,42 @@ class Tool(unittest.TestCase):
 
     def test_refused_write_is_journaled(self):
         self.dev.reject_text = True
-        out = self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True})
+        out = self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True, "expected": ""})
         self.assertEqual(out["result"], "error")
         self.assertEqual(self.dev.values[(21, 28)], (10, ""))
+        entry, = self.tool.handle("changes", {})["changes"]
+        self.assertEqual((entry["id"], entry["result"]), (out["id"], "error"))
+        with self.assertRaisesRegex(ValueError, "not written"):
+            self.tool.handle("undo", {"id": out["id"], "authorized": True})
+
+    def test_rename_needs_the_name_the_user_saw(self):
+        with self.assertRaisesRegex(ValueError, "Read the names"):
+            self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True})
+        self.assertFalse(any(line.startswith("SETVALUE") for line in self.dev.sent))
+
+    def test_unplugged_during_a_rename_stays_in_the_log(self):
+        write, seen = self.dev.write, []
+
+        def unplugged(data):
+            if data.startswith(b"SETVALUE"):
+                seen.extend(self.tool.changes())
+                write(data)  # The controller got the name before the cable came out.
+                self.dev.write = gone
+                raise OSError("Device not configured")
+            return write(data)
+
+        def gone(data):
+            raise OSError("Device not configured")
+        self.dev.write = unplugged
+        out = self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True, "expected": ""})
+        self.assertEqual((out["result"], out["readback"], out["error"]),
+                         ("unknown", None, "Device not configured"))
+        self.assertEqual([(e["id"], e["result"]) for e in seen], [(out["id"], "unknown")])
+        self.dev.write = write
+        entry, = self.tool.handle("changes", {})["changes"]
+        self.assertEqual((entry["previous"], entry["written"]), ("", "Ulkoilma"))
+        back = self.tool.handle("undo", {"id": out["id"], "authorized": True})
+        self.assertEqual((back["result"], self.dev.values[(21, 28)]), ("ok", (10, "")))
 
     def test_unclear_answer_still_undoable(self):
         real = self.dev._command
@@ -206,7 +238,7 @@ class Tool(unittest.TestCase):
                 self.dev.out.clear()
                 self.dev._say("???")
         self.dev._command = odd
-        out = self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True})
+        out = self.tool.handle("rename", {"object": 21, "text": "Ulkoilma", "authorized": True, "expected": ""})
         self.assertEqual((out["result"], out["readback"]), ("ok", "Ulkoilma"))
         self.dev._command = real
         back = self.tool.handle("undo", {"id": out["id"], "authorized": True})

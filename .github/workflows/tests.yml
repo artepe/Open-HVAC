@@ -12,17 +12,26 @@ jobs:
   home-assistant:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"
       - run: pip install -r requirements-dev.txt homeassistant==2026.12.2
-      - run: python tools/release/build_releases.py home-assistant
-      - run: python tools/release/check_ha.py dist/open-hvac-home-assistant-1.0.1.zip
-      - uses: actions/upload-artifact@v4
+      - run: python tools/release/build_releases.py home-assistant ouflex eh800b
+      - run: python tools/release/check_ha.py dist/*.zip
+      - uses: actions/upload-artifact@v7
         with:
           name: open-hvac-home-assistant
           path: dist/open-hvac-home-assistant-*.zip
+
+  hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Home Assistant has pyserial of its own from 2026.11 on, so hassfest rejects listing it.
+      # Versions 2026.3 to 2026.10 still need the line. Everything else is checked as it is.
+      - run: sed -i -E 's/"pyserial[^"]*"//' custom_components/*/manifest.json
+      - uses: home-assistant/actions/hassfest@master
 
   test:
     runs-on: ${{ matrix.os }}
@@ -31,19 +40,15 @@ jobs:
       matrix:
         os: [ubuntu-latest]
         python: ["3.10", "3.12", "3.13"]
-        include:
-          # F1345 EMMY session tests use macOS pseudo-terminals.
-          - os: macos-latest
-            python: "3.12"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: pip install -r requirements-dev.txt
       - run: python -m compileall -q custom_components ouman_native ouman_203.py tools
+      - run: python -m ruff check .
       - run: python -m pytest -q
       - name: Validate JSON files
         run: |
           for f in $(git ls-files '*.json'); do python -m json.tool "$f" > /dev/null || exit 1; done
-

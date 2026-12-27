@@ -3,8 +3,10 @@ import hashlib
 import json
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -12,7 +14,6 @@ sys.path.insert(0, str(HERE.parent))
 try:  # the app's own read-only outool; the editor functions never open a connection
     from outool.rpc import DEVICE  # noqa: F401
 except ImportError:
-    import types
     rpc = types.ModuleType("outool.rpc")
     rpc.Client = type("Client", (), {})
     rpc.DEVICE = 0x20000004
@@ -101,6 +102,36 @@ class StartImageEditor(unittest.TestCase):
         with open(self.tool._ddir() / "journal.jsonl", "a") as f:
             f.write(json.dumps(dict(action="write", package="f" * 64, status=0)) + "\n")
         self.assertTrue(self.tool.do_display_image({})["current_is_vendor"])  # missing package: vendor
+
+    def write(self, upload):
+        """Send a staged package with `upload` as the controller's answer."""
+        digest = hashlib.sha256(self.ref).hexdigest()
+        (self.tool._ddir() / "staged" / f"{digest}.bin").write_bytes(self.ref)
+        self.tool.client = lambda d: types.SimpleNamespace(host="192.0.2.10")
+        client = types.SimpleNamespace(host="192.0.2.10", upload_ui=upload, runcommand=lambda script: True)
+        with mock.patch.object(ouflex_display, "DisplayClient", lambda host, timeout: client):
+            return self.tool.do_display_write(dict(package_sha256=digest, authorized=True, programming_mode=True))
+
+    def test_lost_display_transfer_stays_in_the_journal(self):
+        before = []
+
+        def lost(data):
+            before.extend(self.tool.do_display_journal({})["rows"])
+            raise TimeoutError("timed out")
+        with self.assertRaisesRegex(ValueError, "may or may not be on the display.*restarted: True"):
+            self.write(lost)
+        self.assertEqual([(r["action"], r["status"]) for r in before], [("write", None)])
+        last = self.tool.do_display_journal({})["rows"][-1]
+        self.assertEqual((last["status"], last["error"], last["platform_started"]), (None, "timed out", True))
+        self.assertTrue(self.tool.do_display_image({})["current_is_vendor"])
+
+    def test_display_transfer_result(self):
+        self.assertEqual(self.write(lambda data: 0)["status"], 0)
+        with self.assertRaisesRegex(ValueError, "status -1"):
+            self.write(lambda data: -1)
+        with open(self.tool._ddir() / "journal.jsonl", "a") as f:
+            f.write('{"action": "wri')  # cut short by a crash
+        self.assertEqual([r["status"] for r in self.tool.do_display_journal({})["rows"]], [None, 0, None, -1])
 
 
 if __name__ == "__main__":

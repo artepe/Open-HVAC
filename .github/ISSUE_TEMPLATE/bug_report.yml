@@ -14,12 +14,17 @@ body:
     attributes:
       label: Component
       options:
+        - Home Assistant · open_hvac
         - Home Assistant · ouman_eh800
         - Home Assistant · ouman_ouflex
+        - Service Pro Studio (macOS)
+        - EH-203 virtual display
+        - EH-201/V and EH-203 native readers
         - C203 / S203 tools
         - ouman_203.py (Modbus setpoints)
         - Ouflex RPC client (outool)
-        - EH-201/V native reader
+        - NIBE tools
+        - Thermia Mega recorder
         - Documentation
     validations:
       required: true

@@ -1,8 +1,10 @@
 """Offline checks for C203 (Modbus RTU and COM5 USB) and S203 setting writes."""
 import json
-import struct
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from custom_components.ouman_ouflex.ounet import import_ounet
 from tools.service_pro.c203 import c203_rtu as rtu
@@ -80,6 +82,81 @@ class RtuWrites(unittest.TestCase):
         with self.assertRaises(IOError):
             rtu.set_point(bus, SHIFT, 1.5, expected=0.0)
 
+    def test_lost_acknowledgement_is_settled_by_the_readback(self):
+        for applied in (True, False):
+            with self.subTest(applied=applied):
+                bus, sent = FakeBus({719: 0, 720: 0}), []
+                write = bus.write
+
+                def lost(offset, words):
+                    sent.append(words)
+                    if applied:
+                        write(offset, words)
+                    raise TimeoutError("RTU response timeout")
+                bus.write = lost
+                if applied:
+                    self.assertEqual(rtu.set_point(bus, SHIFT, 1.5, expected=0.0)["value"], 1.5)
+                else:
+                    with self.assertRaisesRegex(IOError, "Readback 0.0 differs.*RTU response timeout"):
+                        rtu.set_point(bus, SHIFT, 1.5, expected=0.0)
+                self.assertEqual(sent, [[0, 15]])
+
+    def test_a_write_without_a_readback_is_reported_as_unconfirmed(self):
+        bus = FakeBus({719: 0, 720: 0})
+        read, reads = bus.read, []
+
+        def once(offset, count):
+            reads.append(offset)
+            if len(reads) > 1:
+                raise rtu.BadCRC("CRC error")
+            return read(offset, count)
+        bus.read = once
+        with self.assertRaisesRegex(IOError, "could not be read back.*CRC error"):
+            rtu.set_point(bus, SHIFT, 1.5, expected=0.0)
+        self.assertEqual((len(bus.writes), len(reads)), (1, 4))
+
+    def test_late_reply_is_dropped_before_the_next_request(self):
+        ack = bytes.fromhex("0a1002cf0002")
+        ack += rtu.crc(ack).to_bytes(2, "little")
+        reply = bytes.fromhex("0a03040000000f")
+        reply += rtu.crc(reply).to_bytes(2, "little")
+
+        class Adapter:
+            """The acknowledgement comes 0.5 s after the 2 s limit."""
+            now, late, data = 0.0, None, b""
+
+            @property
+            def in_waiting(self):
+                self.arrive()
+                return len(self.data)
+
+            def arrive(self):
+                if self.late is not None and self.now >= self.late:
+                    self.data, self.late = self.data + ack, None
+
+            def write(self, tx):
+                if tx[1] == 16:
+                    self.late = self.now + 2.5
+                else:
+                    self.data += reply
+
+            def flush(self):
+                pass
+
+            def read(self, size):
+                self.arrive()
+                self.now += 0.06
+                out, self.data = self.data[:size], self.data[size:]
+                return out
+
+        usb_port = Adapter()
+        reader = rtu.Reader(dict(port="test", bridge=False), 10)
+        reader.usb = usb_port
+        with patch.object(rtu, "time", SimpleNamespace(monotonic=lambda: usb_port.now)):
+            with self.assertRaises(TimeoutError):
+                reader.write(719, [0, 15])
+            self.assertEqual(reader.read(719, 2), [0, 15])
+
     def test_unchanged_value_is_not_written(self):
         bus = FakeBus({719: 0, 720: 15})
         rtu.set_point(bus, SHIFT, 1.5, expected=1.5)
@@ -139,6 +216,29 @@ class UsbWrites(unittest.TestCase):
         self.assertEqual((r["before"], r["value"]), (0.0, 1.5))
         self.assertIn(b"SETVALUE 254 85 1.5\r", s.usb.sent)
 
+    def test_unclear_reply_is_settled_by_the_readback(self):
+        for reply, applied in (("???", True), ("", True), ("ERROR", False)):
+            with self.subTest(reply=reply):
+                s = self.session()
+                s.timeout = 0.05
+                port, write = s.usb, s.usb.write
+
+                def odd(data):
+                    if not data.startswith(b"SETVALUE"):
+                        return write(data)
+                    if applied:
+                        write(data)
+                    else:
+                        port.sent.append(data)
+                    port.out = bytearray(reply.encode() + b"\r\n") if reply else bytearray()
+                port.write = odd
+                if applied:
+                    self.assertEqual(usb.set_point(s, SHIFT, 1.5, expected=0.0)["value"], 1.5)
+                else:
+                    with self.assertRaisesRegex(IOError, "Readback 0.0 differs.*ERROR"):
+                        usb.set_point(s, SHIFT, 1.5, expected=0.0)
+                self.assertEqual(sum(c.startswith(b"SET") for c in port.sent), 1)
+
     def test_read_session_cannot_write(self):
         s = self.session(write=False)
         with self.assertRaises(usb.Refused):
@@ -157,6 +257,61 @@ class UsbWrites(unittest.TestCase):
         with self.assertRaises(ValueError):
             usb.set_point(s, SHIFT, 1.5, expected=2.0)
         self.assertFalse(any(c.startswith(b"SET") for c in s.usb.sent))
+
+
+class ChangeLog(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.path = Path(self.temp.name, "writes.jsonl")
+
+    def entries(self):
+        return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()]
+
+    def test_entry_is_written_before_the_command(self):
+        bus, seen = FakeBus({719: 0, 720: 0}), []
+        write = bus.write
+
+        def spy(offset, words):
+            seen.extend(self.entries())
+            write(offset, words)
+        bus.write = spy
+        rtu.journaled(self.path, dict(address=720, written=1.5),
+                      lambda sending: rtu.set_point(bus, SHIFT, 1.5, 0.0, sending))
+        first, settled = self.entries()
+        self.assertEqual(seen, [first])
+        self.assertEqual((first["before"], first["value"], first["result"]), (0.0, None, "unknown"))
+        self.assertEqual((settled["id"], settled["value"], settled["result"]), (first["id"], 1.5, "ok"))
+
+    def test_lost_connection_stays_in_the_log(self):
+        bus = FakeBus({719: 0, 720: 0})
+        read = bus.read
+
+        def unplugged(offset, words):
+            bus.read = bus.write
+            raise OSError("Device not configured")
+        bus.write = unplugged
+        with self.assertRaisesRegex(OSError, "could not be read back"):
+            rtu.journaled(self.path, dict(address=720), lambda sending: rtu.set_point(
+                bus, SHIFT, 1.5, 0.0, sending))
+        bus.read = read
+        settled = self.entries()[-1]
+        self.assertEqual((settled["before"], settled["result"]), (0.0, "unknown"))
+        self.assertIn("Device not configured", settled["error"])
+
+    def test_refused_and_unchanged_values_are_not_logged(self):
+        bus = FakeBus({719: 0, 720: 0})
+        with self.assertRaises(ValueError):
+            rtu.journaled(self.path, {}, lambda sending: rtu.set_point(bus, SHIFT, 1.5, 9.0, sending))
+        rtu.journaled(self.path, {}, lambda sending: rtu.set_point(bus, SHIFT, 0.0, 0.0, sending))
+        self.assertFalse(self.path.exists())
+
+    def test_nothing_is_sent_without_a_log(self):
+        bus = FakeBus({719: 0, 720: 0})
+        with self.assertRaises(OSError):
+            rtu.journaled(Path(self.temp.name), {}, lambda sending: rtu.set_point(
+                bus, SHIFT, 1.5, 0.0, sending))
+        self.assertEqual(bus.writes, [])
 
 
 class S203Set(unittest.TestCase):
@@ -178,6 +333,39 @@ class S203Set(unittest.TestCase):
         r = s203.set_value(self.con, p, "3.5", "4.0")
         self.assertTrue(r["ok"])
         self.assertEqual(self.port.values[(459, 85)], 3.5)
+
+    def test_lost_or_refused_reply_is_settled_by_the_readback(self):
+        p, cmd = self.points[(459, 85)], self.con.cmd
+
+        def lost(command, timeout=3.0):
+            reply = cmd(command, timeout)
+            return "" if command.startswith("SETVALUE") else reply
+        self.con.cmd = lost
+        result = s203.set_value(self.con, p, "3.5", "4.0")
+        self.assertEqual((result["ok"], result["reply"], result["after"]), (True, "", "3.500"))
+        self.port.limits[(459, 85)] = (3, 5)  # The controller can be stricter than the map.
+        self.con.cmd = cmd
+        result = s203.set_value(self.con, p, "1", "3.5")
+        self.assertEqual((result["ok"], result["reply"], result["after"]), (False, "ERROR", "3.500"))
+        self.assertEqual(sum(c.startswith(b"SET") for c in self.port.sent), 2)
+
+    def test_unplugged_during_the_write_is_reported_and_logged(self):
+        p, write, log = self.points[(459, 85)], self.port.write, []
+
+        def unplugged(data):
+            if data.startswith(b"SETVALUE"):
+                self.port.write = unplugged_for_good
+                raise OSError("Device not configured")
+            write(data)
+
+        def unplugged_for_good(data):
+            raise OSError("Device not configured")
+        self.port.write = unplugged
+        self.con.log = SimpleNamespace(write=log.append, flush=lambda: None)
+        result = s203.set_value(self.con, p, "3.5", "4.0")
+        self.assertEqual((result["ok"], result["after"]), (False, None))
+        self.assertIn("unconfirmed", result["warning"])
+        self.assertIn("SETVALUE 459 85 3.5", log[-1])
 
     def test_set_refuses_out_of_map_range_before_sending(self):
         p = self.points[(459, 85)]

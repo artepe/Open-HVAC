@@ -189,7 +189,7 @@ struct StudioGraph: View {
         .contentShape(Rectangle()).onTapGesture { studio.selected = b.id }
         .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .global).onChanged { gesture in
             guard studio.mode == .idle, let i = studio.diagram.blocks.firstIndex(where: { $0.id == b.id }) else { return }
-            if drag == nil { dragKey = UUID(); drag = (b.id, b.x, b.y); studio.selected = b.id }
+            if drag == nil { dragKey = UUID(); drag = (b.id, CGFloat(b.x), CGFloat(b.y)); studio.selected = b.id }
             guard let start = drag, start.0 == b.id else { return }
             var moved = studio.diagram.blocks[i]
             moved.x = min(100000, max(24, start.1 + gesture.translation.width/scale))
@@ -331,7 +331,7 @@ struct StudioGraph: View {
             }
             switch m.transport {
             case "ouflex", "ouflexc":
-                LabeledContent(m.transport == "ouflex" ? "Object" : "Object") {
+                LabeledContent("Object") {
                     TextField("Object", value: number(\.object, 0), format: .number.grouping(.never))
                 }
                 LabeledContent("Property") {
@@ -393,7 +393,7 @@ struct StudioGraph: View {
                         LabeledContent("Divisor") { TextField("Divisor", value: map.divisor, format: .number) }
                     }
                 }
-                Text("Check the address in the site's point map. Ouflex: port 502, ID 9. The connection starts only from the I/O tab.")
+                Text("Check the address in the site's point map. Ouflex: port 502, ID 9 with EK1 or 1 with the factory application. The connection starts only from the I/O tab.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if !m.valid {

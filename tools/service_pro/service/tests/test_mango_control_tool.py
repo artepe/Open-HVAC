@@ -20,11 +20,16 @@ def param(eid, value, group, lo, hi, name):
                            "description": "test", "friendly_name": f"Mango Tuya Local {name} (raw)"}}
 
 
-class FakeHA:
-    """Just enough of the HA REST API. confirm=False simulates a pump that never reports back."""
+PROPORTIONAL = "number.mango_tuya_local_comp_set_proportional_raw"
+SUPERHEAT = "number.mango_tuya_local_eev_set_superheat_raw"
 
-    def __init__(self, confirm=True, token="good"):
-        self.confirm, self.token, self.calls = confirm, token, []
+
+class FakeHA:
+    """Just enough of the HA REST API. confirm=False simulates a pump that never reports back,
+    fail=(code, applied) a service call that ends in an HTTP error."""
+
+    def __init__(self, confirm=True, token="good", fail=None):
+        self.confirm, self.token, self.fail, self.calls = confirm, token, fail, []
         self.states = {s["entity_id"]: s for s in [
             param("number.mango_tuya_local_comp_set_proportional_raw", 15, 2, 1, 9000, "Comp Set Proportional"),
             param("number.mango_tuya_local_eev_set_superheat_raw", 50, 5, 0, 100, "EEV Set Superheat"),
@@ -49,9 +54,11 @@ class FakeHA:
             out = self.states[path[len("api/states/"):]]
         elif path == "api/services/number/set_value":
             s = self.states[body["entity_id"]]
-            if self.confirm:
+            if self.confirm and (not self.fail or self.fail[1]):
                 s["state"] = str(float(body["value"]))
                 s["attributes"]["data_received_at"] = time.time()
+            if self.fail:
+                raise urllib.error.HTTPError(req.full_url, self.fail[0], "no", {}, None)
             out = []
         elif path.startswith("api/services/"):
             out = []
@@ -86,7 +93,7 @@ class MangoControlTests(unittest.TestCase):
 
     def test_write_verified_journaled_and_undone(self):
         t = self.tool()
-        r = t.write({"entity": "number.mango_tuya_local_comp_set_proportional_raw", "value": 18})
+        r = t.write({"entity": PROPORTIONAL, "value": 18, "expected": "15.0"})
         self.assertEqual(r["result"], "verified")
         j = t.handle("journal", {})["journal"]
         self.assertEqual((j[0]["old"], j[0]["new"], j[0]["result"]), (15.0, 18.0, "verified"))
@@ -107,13 +114,47 @@ class MangoControlTests(unittest.TestCase):
         t = self.tool()
         with self.assertRaises(ValueError):
             t.write({"entity": "number.mango_tuya_local_eev_set_superheat_raw", "value": 55})
-        r = t.write({"entity": "number.mango_tuya_local_eev_set_superheat_raw", "value": 55, "confirm": "PROTECTION"})
+        r = t.write({"entity": SUPERHEAT, "value": 55, "expected": 50, "confirm": "PROTECTION"})
         self.assertEqual(r["result"], "verified")
 
     def test_unconfirmed_write_reported(self):
         t = self.tool(confirm=False)
-        r = t.write({"entity": "number.mango_tuya_local_comp_set_proportional_raw", "value": 18})
+        r = t.write({"entity": PROPORTIONAL, "value": 18, "expected": "15.0"})
         self.assertEqual(r["result"], "unconfirmed")
+
+    def test_value_that_changed_after_it_was_shown_is_not_overwritten(self):
+        t = self.tool()
+        for expected in (14, None, "", "unknown"):
+            with self.subTest(expected=expected), self.assertRaises(ValueError):
+                t.write({"entity": PROPORTIONAL, "value": 18, "expected": expected})
+        r = t.write({"entity": PROPORTIONAL, "value": 18, "expected": 15})
+        self.ha.states[PROPORTIONAL]["state"] = "20.0"  # the adaptive controller writes it too
+        with self.assertRaisesRegex(ValueError, "has changed to 20"):
+            t.undo({"id": r["entry"]["id"]})
+        self.assertEqual(sum(c[1].endswith("set_value") for c in self.ha.calls), 1)
+
+    def test_parameter_without_limits_is_refused(self):
+        t = self.tool()
+        del self.ha.states[PROPORTIONAL]["attributes"]["max"]
+        with self.assertRaisesRegex(ValueError, "no limits"):
+            t.write({"entity": PROPORTIONAL, "value": 18, "expected": 15})
+
+    def test_failed_reply_is_settled_by_the_readback(self):
+        for fail, result in (((500, True), "verified"), ((500, False), "unconfirmed"), ((400, False), "failed")):
+            with self.subTest(fail=fail):
+                r = self.tool(fail=fail).write({"entity": PROPORTIONAL, "value": 18, "expected": 15})
+                self.assertEqual(r["result"], result)
+                self.assertIn({"verified": "read back", "unconfirmed": "answered 500", "failed": "answered 400"}[result],
+                              r["message"])
+
+    def test_journal_survives_a_crash_in_the_middle_of_a_write(self):
+        t = self.tool()
+        t.write({"entity": PROPORTIONAL, "value": 18, "expected": 15})
+        pending = t.journal_file.read_text(encoding="utf-8").splitlines()[0]
+        t.journal_file.write_text(pending + '\n{"id": "17', encoding="utf-8")
+        entry, = t.handle("journal", {})["journal"]
+        self.assertEqual((entry["result"], entry["old"], entry["new"]), ("pending", 15.0, 18.0))
+        self.assertEqual(t.undo({"id": entry["id"]})["result"], "verified")
 
     def test_control_limited_to_adaptive_entities(self):
         t = self.tool()
@@ -121,6 +162,8 @@ class MangoControlTests(unittest.TestCase):
             t.control({"entity": "number.mango_tuya_local_comp_set_proportional_raw", "value": 3})
         t.control({"entity": "select.mango_adaptive_mode", "option": "OFF"})
         self.assertEqual(self.ha.calls[-1][1], "/api/services/select/select_option")
+        entry, = t.handle("journal", {})["journal"]
+        self.assertEqual((entry["kind"], entry["result"]), ("control", "sent"))
 
     def test_backup_writes_all_parameters(self):
         t = self.tool()

@@ -7,7 +7,7 @@ from ouman_native.protocol import ProtocolError, checksum, write_ack, write_requ
 from ouman_native.serial_client import Client
 from tools.eh203_panel import display
 from tools.eh203_panel.__main__ import Monitor
-from tools.eh203_panel.writer import FIELDS, Simulated, WriteRefused, write_field
+from tools.eh203_panel.writer import FIELDS, Journal, Simulated, WriteRefused, write_field
 from test_ouman_native import Port
 
 
@@ -58,6 +58,25 @@ def test_refused_before_sending(key, value, message):
     with pytest.raises(WriteRefused, match=message):
         write_field(client, blocks[1], key, value, expected)
     assert sim.blocks == before
+
+
+def test_three_point_curve_ignores_the_unused_points():
+    sim, client, blocks = setup()
+
+    def write(key, value):
+        return write_field(client, blocks[1], key, value, raw(sim.blocks, key))["result"]
+
+    # As read from a 2.16 unit: three-point (byte 0 = 1), points 2 and 4 left over from five-point mode.
+    sim.blocks[65] = bytes([1, 120, 50, 120, 28, 120]) + blocks[65][6:]
+    assert [write(f"l1_curve_y{i}", v) for i, v in ((5, "18"), (3, "41"), (1, "45"))] == ["verified"] * 3
+    assert sim.blocks[65][:6] == bytes([1, 45, 50, 41, 28, 18])
+    with pytest.raises(WriteRefused, match="rise"):  # The points in use are still checked.
+        write("l1_curve_y5", "42")
+    with pytest.raises(WriteRefused, match="rise"):  # So is a change to an unused point.
+        write("l1_curve_y2", "49")
+    sim.blocks[65] = bytes([0]) + sim.blocks[65][1:]
+    with pytest.raises(WriteRefused, match="rise"):  # A five-point curve uses all five.
+        write("l1_curve_y1", "46")
 
 
 def test_stale_value_and_other_device_refused():
@@ -123,6 +142,60 @@ def test_monitor_demo_write_and_undo():
         monitor.undo(entry["n"])
     assert monitor.snapshot()["writes"]["journal"][0]["n"] == 2
     assert monitor.revision == 2
+
+
+@pytest.mark.parametrize("key,original,value", [
+    ("l1_supply_max", "64", "90"),       # 100 °C, above the limit for new values
+    ("l1_room_setpoint", "00 d5", "22"),  # 21.3 °C, between the steps
+    ("l1_curve_y5", "78", "18"),          # 120 °C, a rising curve point as read from a 2.16 unit
+])
+def test_undo_restores_what_the_controller_held(key, original, value):
+    preview, blocks, stamp = display.demo_blocks()
+    f, old = FIELDS[key], bytes.fromhex(original)
+    blocks[f.id] = blocks[f.id][:f.offset] + old + blocks[f.id][f.offset + f.width:]
+    sim = Simulated(blocks)
+    monitor = Monitor(None, preview, True, writes=True, sim=(sim, stamp))
+    entry = monitor.write(key, value, original)
+    assert entry["result"] == "verified" and raw(sim.blocks, key) != original
+    assert monitor.undo(entry["n"])["result"] == "verified"
+    assert sim.blocks[f.id] == blocks[f.id]
+
+
+def test_undo_checks_a_block_that_has_changed_since():
+    preview, blocks, stamp = display.demo_blocks()
+    sim = Simulated(blocks)
+    monitor = Monitor(None, preview, True, writes=True, sim=(sim, stamp))
+    low, high = FIELDS["l1_supply_min"], FIELDS["l1_supply_max"]
+    for key, value in (("l1_supply_max", "40"), ("l1_supply_min", "20")):
+        if raw(sim.blocks, key) != FIELDS[key].encode(value).hex(" "):
+            monitor.write(key, value, raw(sim.blocks, key))
+    entry = monitor.write("l1_supply_max", "70", raw(sim.blocks, "l1_supply_max"))
+    monitor.write("l1_supply_min", "50", raw(sim.blocks, "l1_supply_min"))
+    with pytest.raises(WriteRefused, match="below maximum"):
+        monitor.undo(entry["n"])
+    assert low.decode(bytes.fromhex(raw(sim.blocks, low.key))) == 50
+    assert high.decode(bytes.fromhex(raw(sim.blocks, high.key))) == 70
+
+
+def test_change_log_numbers_continue_and_a_missing_log_stops_the_write(tmp_path):
+    path = tmp_path / "eh203-writes.jsonl"
+    path.write_text('{"n": 6}\n{"n": 7, "key": "dhw')
+    journal = Journal(path)
+    assert journal.add(dict(key="dhw_setpoint"))["n"] == 7
+    assert journal.get(7)["key"] == "dhw_setpoint"
+    for unknown in (1, 6, 8, True, "7", None):
+        with pytest.raises(WriteRefused, match="Unknown change"):
+            journal.get(unknown)
+
+    blocked = Journal(tmp_path)  # a folder cannot be opened as the log
+    preview, blocks, stamp = display.demo_blocks()
+    sim = Simulated(blocks)
+    monitor = Monitor(None, preview, True, writes=True, sim=(sim, stamp))
+    monitor.journal = blocked
+    with pytest.raises(WriteRefused, match="change log cannot be written"):
+        monitor.write("dhw_setpoint", "50", raw(blocks, "dhw_setpoint"))
+    assert sim.blocks == blocks
+    assert "log_error" in blocked.add(dict(key="dhw_setpoint"))  # never hides a finished write
 
 
 def test_live_monitor_read_only_opt_out():

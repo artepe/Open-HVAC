@@ -7,6 +7,8 @@ import serial
 
 _LOGGER = logging.getLogger(__name__)
 
+MEASUREMENT_COUNT = 28  # MEASUREMENTS prints 28 values in a fixed order and without names.
+
 # property id, label, min raw, max raw, step raw, scale
 PROPS = [
     (54, "L1 Supply minimum", 50, 950, 10, 10),
@@ -30,6 +32,7 @@ PROPS = [
 def signed(raw: int) -> int:
     return raw - 65536 if raw >= 32768 else raw
 
+
 _LIMITS = {pid: (lo, hi, step) for pid, _, lo, hi, step, _ in PROPS}
 
 _PORT_LOCKS: dict[str, threading.RLock] = {}
@@ -40,9 +43,11 @@ PROP_RE = re.compile(
     re.I,
 )
 
+
 def _port_lock(port: str) -> threading.RLock:
     with _PORT_LOCKS_GUARD:
         return _PORT_LOCKS.setdefault(port, threading.RLock())
+
 
 class OumanUSB:
     def __init__(self, port: str):
@@ -93,15 +98,19 @@ class OumanUSB:
         return last
 
     def measurements(self) -> list[tuple[float, str]]:
-        text = self._command("MEASUREMENTS", 0.22)
-        result = []
-        for line in text.replace("\r", "").split("\n"):
-            m = re.search(r"(-?\d+(?:\.\d+)?)\s*(C|%|dig)\s*$", line.strip(), re.I)
-            if m:
-                result.append((float(m.group(1)), m.group(2)))
-        if not result:
-            raise RuntimeError(f"Unexpected EH-800 MEASUREMENTS response: {text!r}")
-        return result
+        """All 28 values. The reply has no names, so a list with a lost line is never returned."""
+        for _ in range(3):
+            text = self._command("MEASUREMENTS", 0.22, retries=1)
+            result = []
+            for line in text.replace("\r", "").split("\n"):
+                m = re.search(r"(-?\d+(?:\.\d+)?)\s*(C|%|dig)\s*$", line.strip(), re.I)
+                if m:
+                    result.append((float(m.group(1)), m.group(2)))
+            if len(result) == MEASUREMENT_COUNT:
+                return result
+            _LOGGER.debug("EH-800 sent %s of %s measurements", len(result), MEASUREMENT_COUNT)
+        raise RuntimeError(
+            f"Incomplete EH-800 MEASUREMENTS reply ({len(result)} of {MEASUREMENT_COUNT} values)")
 
     def _property_command(self, command: str, prop_id: int) -> tuple[int, str, int, int, int]:
         last = ""

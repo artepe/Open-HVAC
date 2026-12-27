@@ -17,7 +17,7 @@ Reference for the text shell on the EH-800B service Mini-USB port. Everything he
 
 | Command | Reply | Notes |
 | --- | --- | --- |
-| `MEASUREMENTS` | 28 lines, one value each with the unit `C`, `%` or `dig` | Lines 15, 16, 25 and 26 are percentages, line 28 is digital, the rest are °C. The sensor names are in `sensor.py`. |
+| `MEASUREMENTS` | 28 lines, one value each with the unit `C`, `%` or `dig` | Lines 15, 16, 25 and 26 are percentages, line 28 is digital, the rest are °C. The sensor names are in `eh800_names.py`. |
 | `DEVINFO` | Model and firmware, serial number, MAC address, actuator type | `MAC Address: 0` on a unit without Ethernet. |
 | `OSINFO` | RTOS version and number of tasks | |
 | `TIME` | `Monday, 2026-12-14 21:8.14` | Minutes and seconds aren't zero-padded. |

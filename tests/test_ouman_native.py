@@ -106,8 +106,12 @@ class NativeTests(unittest.TestCase):
     def test_clock(self):
         self.assertEqual(controller_time(bytes.fromhex("07 E8 02 1D 17 3B 3A")),
                          "2024-02-29T23:59:58")
-        with self.assertRaises(ProtocolError):
-            controller_time(bytes.fromhex("07 E8 02 1E 17 3B 3A"))
+        # An EH-203 2.16 showed the second 60 just before its minute changed.
+        self.assertEqual(controller_time(bytes.fromhex("07 EA 0C 1B 13 2A 3C")),
+                         "2026-12-27T19:43:00")
+        for invalid in ("07 E8 02 1E 17 3B 3A", "07 EA 0C 1B 13 2A 3D", "08 20 50 50 55 56 07"):
+            with self.subTest(invalid), self.assertRaises(ProtocolError):
+                controller_time(bytes.fromhex(invalid))
 
     def test_transport_handles_echo_fragments_and_updates_stats(self):
         client = Client(trace=lambda *args: seen.append(args))

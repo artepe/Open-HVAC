@@ -130,14 +130,15 @@ class Monitor:
             self.next_read = max(start+20, time.monotonic()+3)
         self.last_done = time.monotonic()
 
-    def write(self, key, value, expected, undo_of=None):
+    def write(self, key, value, expected, undo=None):
         if not self.writes:
             raise WriteRefused("Writes are off. Restart the panel without --read-only")
+        self.journal.ready()
         with self.io:
             if self.sim:
                 sim, stamp = self.sim
                 identity = sim.blocks[1]
-                entry = write_field(sim.client(checked), identity, key, value, expected)
+                entry = write_field(sim.client(checked), identity, key, value, expected, undo=undo)
             else:
                 if not self.cache:
                     raise WriteRefused("Read the controller first")
@@ -145,8 +146,8 @@ class Monitor:
                     raise WriteRefused("Serial port unavailable")
                 identity = self.cache[1]
                 with Client(self.port, gap=0.5, strict=True, response_decoder=checked) as client:
-                    entry = write_field(client, identity, key, value, expected)
-        entry = self.journal.add(dict(entry, simulated=bool(self.sim), undo_of=undo_of))
+                    entry = write_field(client, identity, key, value, expected, undo=undo)
+        entry = self.journal.add(dict(entry, simulated=bool(self.sim), undo_of=undo and undo["n"]))
         print(entry["time"], "WRITE", key, entry["old"], "->", entry["new"], entry["result"], flush=True)
         now = datetime.now().astimezone()
         with self.lock:
@@ -169,7 +170,7 @@ class Monitor:
             raise WriteRefused("Only verified changes can be undone")
         if any(e.get("undo_of") == n and e["result"] == "verified" for e in self.journal.recent(10**6)):
             raise WriteRefused("This change was already undone")
-        return self.write(entry["key"], entry["old"], entry["new_raw"], undo_of=n)
+        return self.write(entry["key"], entry["old"], entry["new_raw"], undo=entry)
 
     def loop(self, server, idle):
         while True:

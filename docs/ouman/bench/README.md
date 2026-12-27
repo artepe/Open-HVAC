@@ -38,6 +38,23 @@ S203 16M, application 3.0.10 on Ouflex C 5.1.30, over Mini-USB:
 - All 640 mapped points read without errors.
 - `SETVALUE` and `SETVALUESTRUCT` writes on real and enumerated settings, out-of-range rejection by the controller, readback and restore; 314 settings compared before and after with no differences. Details in [USB.md](../../../tools/service_pro/s203/USB.md).
 
+## EH-203
+
+Native RS-232, December 2026. One unit with firmware 2.16, build `Sep 16 10`, isolated from its loads and without sensors:
+
+- All 88 mapped settings fields changed, read back twice and restored. 49 of them were tested one at a time on 27 December, with 98 writes, 844 reads and no timeouts.
+- 11 settings are stored in two blocks. Writing one copy changes the other.
+- Operating modes, relay 1 and 2 overrides, digital input roles and four routing bytes: the tested codes were accepted and restored.
+- A relay schedule write of 14 events was acknowledged but not stored as sent, and three other blocks changed. Restoring the block cleared all four. With the last four slots empty, the four blocks held 16 events.
+- Heating and DHW schedules: all 14 times and types in each block stored and restored.
+- Direct writes to the L1, L2 and DHW drives were rejected.
+- The clock and the weekday were set. Night reductions and relay events written over RS-232 were carried out at their minute. A DHW boost started, but its "off" event did not end it.
+- Not tested: physical outputs, setting ranges and storage over a power cut.
+
+One unit with firmware 2.18: 71 blocks read in three passes, and the L1 room setting changed and restored.
+
+Details are in the [write status by block](../eh203/README.md#write-status-by-block), the [write report](../eh203/2.16/writes-20261227.md) and the [2.18 report](../EH203_RS232.md).
+
 ## Counting exported records
 
 `ouman_counts.py` counts records in a local export without printing names or values. Useful for checking that an export is complete before you compare it with anything.

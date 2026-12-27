@@ -20,6 +20,10 @@ class OuflexFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input=None):
         errors = {}
         if user_input is not None:
+            # Before the try block, whose handlers would report the abort as a failed connection.
+            await self.async_set_unique_id(
+                '%s:%s:%s' % (user_input['host'], user_input['port'], user_input['unit_id']))
+            self._abort_if_unique_id_configured()
             try:
                 if user_input.get('auto_ftp_map', True):
                     doc = await self.hass.async_add_executor_job(
@@ -35,9 +39,6 @@ class OuflexFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 first = points[0]
                 await self.hass.async_add_executor_job(
                     client.read, first.offset, first.count, first.function)
-                await self.async_set_unique_id(
-                    '%s:%s:%s' % (data['host'], data['port'], data['unit_id']))
-                self._abort_if_unique_id_configured()
                 data = dict(data)
                 enabled = data.pop('allow_writes', True) is True
                 return self.async_create_entry(
@@ -130,5 +131,5 @@ class OuflexOptions(config_entries.OptionsFlow):
             options = {k: v for k, v in self.config_entry.options.items() if k != 'write_policy'}
             return self.async_create_entry(title='', data={**options, **user_input})
         return self.async_show_form(step_id='write_access', data_schema=vol.Schema({
-            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', True)): bool,
+            vol.Required('allow_writes', default=self.config_entry.options.get('allow_writes', False)): bool,
         }))

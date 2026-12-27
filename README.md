@@ -3,9 +3,9 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: Open-HVAC Noncommercial 1.0](https://img.shields.io/badge/license-Open--HVAC%20Noncommercial%201.0-blue.svg)](LICENSE)
 
-Local, source-available tools for reading and controlling Ouman heating controllers and NIBE F1345/F1355 heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, source-available tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
 
 ## Install Open-HVAC
 
@@ -18,7 +18,7 @@ If you are unsure what to do, use an AI assistant to guide you through installat
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch, known setpoint controls are selected by default for six Modbus TCP profiles, subject to controller and panel verification. Monitoring-only profiles stay read-only. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch it can also change settings of six Modbus TCP profiles, the EH-800 and Ouflex, after a value from the controller's own panel has matched a fresh reading. Monitoring-only profiles stay read-only. The separate EH-800 and Ouflex integrations keep working, and there is a guide for [moving to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
 
 Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
@@ -35,6 +35,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
+| [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12. Heating curve changed on two real pumps |
 
 Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
 
@@ -84,10 +85,29 @@ For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
 RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
 protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
+The [22 December board measurements](docs/ouman/eh203/2.16/test-points-20261222.md) cover TTL and passive I²C observations.
 
 ![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
 
+### EH-203 write tests on firmware 2.16
+
+Writes over RS-232 were tested in December 2026 on one isolated EH-203, 2.16, build `Sep 16 10`. The [write report](docs/ouman/eh203/2.16/writes-20261227.md) has the method, every trial and the limits.
+
+| Area | Result on that unit |
+| --- | --- |
+| Settings | All 88 fields of the [field map](docs/ouman/eh203/fields.csv) have been changed, read back twice and restored |
+| Linked settings | 11 settings are stored in two blocks, and writing one copy changes the other ([list](docs/ouman/eh203/2.16/linked-bytes.csv)) |
+| Modes, relay overrides, digital input roles, input routing | The tested codes were accepted and restored. Physical effects were not measured |
+| Clock and weekday | Both can be set. The weekday is a separate counter, and the weekly schedules [follow it, not the date](docs/ouman/eh203/2.16/clock-schedules-20261227.md) |
+| Weekly schedules | Night reductions and relay events written over RS-232 were carried out |
+| DHW boost | **Do not write one.** It started, but [its "off" event did not end it](docs/ouman/eh203/2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). No DHW sensor was in use |
+| Relay schedule blocks | **Do not write them in normal use.** They kept 16 events apart, not 28. One write of 14 times was acknowledged, but stored differently, and it changed three other blocks |
+
+The tests add no new controls. The browser panel changes 21 setpoints, and the Home Assistant RS-232 profile only reads. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
+
 ## EH-800B
+
+**New installation? Use [Open HVAC](#home-assistant).** On the current source branch it has the same measurements and settings and a setup dialog. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).
 
 The `ouman_eh800` integration polls the controller's measurements every 15 seconds and exposes 15 L1 settings (supply limits, PID, 5-point curve, summer shutoff, manual valve position, supply setpoint and fine adjustment) as number entities.
 
@@ -103,10 +123,12 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 
+**New installation? Use [Open HVAC](#home-assistant).** On the current source branch it reads the point map from the controller and has the same controls. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).
+
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 
 1. Copy [custom_components/ouman_ouflex](custom_components/ouman_ouflex) to `/config/custom_components/` and restart Home Assistant.
-2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
+2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID. It belongs to the application loaded on the controller: 9 with EK1, 1 with the factory application.
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
 New installations from the current source select mapped controls by default. Verify the map, or clear the write access checkbox to monitor only. Existing installations retain their permissions; use **Ouflex write access** in the integration options to change them. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
@@ -152,6 +174,17 @@ write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 
 [ouman_native](ouman_native) reads an EH-201/V over its RS-232 port at 4800 baud, 8N1: identity, status and selected measurements, as captured in the [test frames](tests/fixtures/ouman_eh201v/frames.json). The native write frame is not known yet, so change EH-201 settings over MODBUS-200 as shown above.
 
+## Thermia Mega
+
+[tools/thermia](tools/thermia/README.md) records a Thermia Mega heat pump over Modbus TCP and makes a page about each alarm, with the readings before and after it. It knows the registers of Genesis 10, 12, 14 and 17.1. Try it with the simulated pump, using two terminals:
+
+```sh
+python -m tools.thermia.simulator --alarm-after 60
+python -m tools.thermia record 127.0.0.1 demo.sqlite --port 15020
+```
+
+Reading has been tested on two real pumps: a Mega M with Genesis 12.1, which answered at all 445 addresses, and a Mega S with Genesis 9.01. Changing settings is experimental. So far the heating curve has been changed on both pumps.
+
 ## Repository layout
 
 ```
@@ -160,6 +193,7 @@ ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 fa
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
+tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status
 docs/                Protocol references and bench results
@@ -171,7 +205,7 @@ tests/               Unit tests with fixtures and simulators; no hardware needed
 
 These tools change settings on controllers that run real heating systems.
 
-- Write down the current value before you change it. Most controllers store a write in flash at once, and there is no undo.
+- Write down the current value before you change it. Most controllers store a write in flash at once. The Home Assistant integrations and the command-line tools have no undo.
 - Use one program at a time on a serial or USB port, and one Modbus master on an RS-485 segment.
 - Change PID values and valve settings in small steps and watch the supply temperature.
 - If a write times out or the readback differs, read the value again before you retry.
@@ -180,10 +214,10 @@ These tools change settings on controllers that run real heating systems.
 
 Contributors keep their copyright. The [Contributor License Agreement](CLA.md) lets the project include your work in free, noncommercial releases. Follow the [acceptance steps](CONTRIBUTING.md#contributor-agreement) when submitting changes. Users and people reporting issues do not need to sign the CLA.
 
-Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`.
+Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`, and the [repository for HACS](docs/releases/hacs.md) with `build_hacs.py`.
 
 ## License
 
 The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use, modification and free sharing under its conditions. **You may not sell Open-HVAC or charge for access.** This includes modified versions, paid installations and copies bundled with a paid device or service. The same conditions apply to every recipient, including contributors.
 
-Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site.
+Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB.

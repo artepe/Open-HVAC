@@ -66,6 +66,10 @@ COMPRESSOR = [
 OLD_KINDS = {"kartta": "map", "laaja": "wide"}
 
 
+class NotSent(RuntimeError):
+    """The session refused the request before any write command."""
+
+
 def utc() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
@@ -133,7 +137,7 @@ class Service:
                 try:
                     s.connect(str(self.sock))
                 except (FileNotFoundError, ConnectionRefusedError) as e:
-                    raise RuntimeError("No session is open. Choose Open session.") from e
+                    raise NotSent("No session is open. Choose Open session.") from e
                 s.sendall(json.dumps(req).encode() + b"\n")
                 data = b""
                 while not data.endswith(b"\n"):
@@ -147,7 +151,8 @@ class Service:
             raise RuntimeError("The session did not answer")
         res = json.loads(data)
         if not res.get("ok"):
-            raise RuntimeError(res.get("error") or "Session error")
+            # A session started by an earlier version does not say whether it sent the write.
+            raise (NotSent if res.get("sent") is False else RuntimeError)(res.get("error") or "Session error")
         return res["result"]
 
     def session(self):
@@ -419,37 +424,51 @@ class Service:
             raise ValueError(f"Allowed range {meta['min'] / f:g}…{meta['max'] / f:g}")
         if type(d.get("expect")) is not int:
             raise ValueError("Read the current setting before writing")
-        req = {"op": "write", "reg": reg, "value": raw, "expect": d["expect"]}
-        res = self.call(req)
-        entry = {"id": datetime.now().strftime("%Y%m%d-%H%M%S-") + str(reg), "time": res["time"], "reg": reg,
-                 "title": meta["title"], "unit": meta.get("unit", ""), "factor": f, "before": res["before"],
-                 "value": raw, "readback": res["readback"], "ok": res["ok"],
-                 "eeprom_before": res.get("eeprom_before"), "eeprom_after": res.get("eeprom_after"),
-                 "undo_of": undo_of}
-        _append(self.home / "writes.jsonl", entry)
+        # Logged before it is sent, and again under the same ID when the result is known. A lost
+        # session therefore leaves an entry, and nothing is sent if the log cannot be written.
+        path = self.home / "writes.jsonl"
+        entry = {"id": datetime.now().strftime("%Y%m%d-%H%M%S-%f-") + str(reg), "time": utc(), "reg": reg,
+                 "title": meta["title"], "unit": meta.get("unit", ""), "factor": f, "before": d["expect"],
+                 "value": raw, "readback": None, "ok": False, "undo_of": undo_of}
+        _append(path, entry)
+        try:
+            res = self.call({"op": "write", "reg": reg, "value": raw, "expect": d["expect"]})
+        except NotSent as e:
+            _append(path, {**entry, "refused": str(e)})
+            raise
+        except (OSError, RuntimeError, ValueError) as e:
+            _append(path, {**entry, "error": str(e)})
+            self.settings_values.get("values", {}).pop(reg, None)
+            raise RuntimeError(f"The write could not be confirmed ({e}). "
+                               "Read the settings again before trying again.") from e
+        entry.update({k: res[k] for k in ("time", "before", "readback", "ok", "eeprom_before", "eeprom_after",
+                                          "error") if k in res})
+        _append(path, entry)
         if self.settings_values.get("values") is not None:
-            self.settings_values["values"][reg] = res["readback"]
+            self.settings_values["values"][reg] = entry["readback"]
         return entry
 
     def writes(self) -> list[dict]:
         path = self.home / "writes.jsonl"
         if not path.is_file():
             return []
-        out = []
+        out = {}
         for line in path.read_text(encoding="utf-8").splitlines():
             try:
-                out.append(json.loads(line))
-            except ValueError:
+                entry = json.loads(line)
+                out[entry["id"]] = entry  # The settled entry replaces the first one.
+            except (KeyError, TypeError, ValueError):  # A line cut short by a crash.
                 pass
-        return out[::-1][:500]
+        return [e for e in reversed(out.values()) if "refused" not in e][:500]
 
     def undo(self, wid) -> dict:
         entry = next((w for w in self.writes() if w["id"] == wid), None)
         if not entry:
             raise ValueError("Write log entry not found")
         f = entry["factor"]
-        return self.write({"reg": entry["reg"], "value": entry["before"] / f, "expect": entry["readback"]},
-                          undo_of=wid)
+        # Without a readback, undo only if the register now holds the value that was written.
+        left = entry["value"] if entry["readback"] is None else entry["readback"]
+        return self.write({"reg": entry["reg"], "value": entry["before"] / f, "expect": left}, undo_of=wid)
 
     # ------------------------------------------------------------ http
     def handle(self, action: str, d: dict):

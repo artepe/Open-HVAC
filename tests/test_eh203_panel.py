@@ -61,6 +61,17 @@ def test_view_hides_identity_fault_and_invalid_clock():
     assert display.trend_row(view)["dhw_return"] is None
 
 
+def test_schedule_lists_both_relay_blocks():
+    frames = replies()
+    times, events = bytearray(31), bytearray(31)
+    times[1:3] = (600).to_bytes(2, "big")
+    events[0], events[14] = 64, 0x13
+    frames[10], frames[11] = frame(10, bytes(times)), frame(11, bytes(events))
+    data, _ = read(frames)
+    program, = display.describe(data, datetime.now().astimezone())["programs"]
+    assert (program["time"], program["days"], program["name"], program["action"]) == ("10:00", ["Sun"], "Relay 1", "on")
+
+
 def test_rejection_and_framing():
     frames = replies()
     frames[66] = bytes.fromhex("02 05 02 00 ff 06")

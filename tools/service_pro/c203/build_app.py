@@ -19,11 +19,45 @@ def edit(path,old,new):
     path.write_text(s.replace(old,new),encoding="utf-8")
 
 
+def patch(root):
+    """Add the C203 view to a copy of the app's Service folder. Stops at the first missing marker."""
+    page=root/"index.html"
+    marker='<button data-page="eh800"'
+    edit(page,marker,'<button data-page="c203" class="nav-primary">C203 · Modbus RTU</button>\n'+marker)
+    marker='<div data-workspace="eh800" hidden>'
+    edit(page,marker,(HERE/"c203.html").read_text(encoding="utf-8")+marker)
+    edit(page,'<script src="/eh800.js"></script>','<script src="/eh800.js"></script><script src="/c203.js"></script>')
+    edit(root/"scada.js","eh800:'Ouman EH-800","c203:'Ouman C203',eh800:'Ouman EH-800")
+    edit(root/"scada.js","location.hash.slice(1):'eh800'","location.hash.slice(1):'c203'")
+    svc=root/"service.py"
+    edit(svc,"from eh800_tool import EH800","from eh800_tool import EH800\nfrom c203_rtu import Service as C203Service")
+    edit(svc,"/'Application Support'/'OpenHVAC Service Pro'","/'Application Support'/'OpenHVAC Service Pro C203'")
+    edit(svc,'EH800TOOL=EH800(DATA)','EH800TOOL=EH800(DATA)\nC203=C203Service(ROOT,DATA)')
+    edit(svc,"'/eh800.js'","'/eh800.js','/c203.js'")
+    edit(svc,"            elif self.path.startswith('/api/eh800/'):",
+         "            elif self.path.startswith('/api/c203/'):r=C203.handle(self.path[len('/api/c203/'):],d)\n"
+         "            elif self.path.startswith('/api/eh800/'):")
+    edit(svc,"            server.server_close()","            server.server_close()\n            C203.close()")
+
+
+def service_first(text):
+    """Declare the service window first, because SwiftUI launches the first declared window.
+
+    The engineering workspace stays available from its toolbar."""
+    studio=text.index('        Window("OpenHVAC Service Pro · Ouflex Engineering Studio"')
+    service=text.index('        Window("OpenHVAC Service Pro", id: "service")',studio)
+    end=text.index("\n    }",service)
+    secondary=text[studio:service].rstrip()+"\n        .defaultLaunchBehavior(.suppressed)"
+    primary=text[service:end].replace(".defaultLaunchBehavior(.suppressed)",".defaultLaunchBehavior(.presented)")
+    primary=primary.replace('Window("OpenHVAC Service Pro",','Window("OpenHVAC Service Pro · C203",')
+    return text[:studio]+primary+"\n"+secondary+text[end:]
+
+
 def install(source,output,docs,swift=None):
     if output.suffix!=".app" or output.exists() or output.is_symlink():
         raise ValueError("Choose a new, unused output ending in .app")
     if not (source/"Contents/Resources/Service/eh800.js").is_file():
-        raise ValueError("Service Pro Studio 0.8 with EH-800 view required")
+        raise ValueError("Service Pro Studio with the EH-800 view required")
     metadata=convert(docs)
     with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         app=Path(tmp)/"C203.app"
@@ -40,38 +74,13 @@ def install(source,output,docs,swift=None):
             work=Path(tmp)/"swift"
             shutil.copytree(swift,work)
             main=work/"OpenHVACApp.swift"
-            # SwiftUI launches the first declared window. Put Service Pro first
-            # and leave the engineering workspace available from its toolbar.
-            text=main.read_text(encoding="utf-8")
-            studio=text.index('        Window("OpenHVAC Service Pro · Ouflex Engineering Studio"')
-            service=text.index('        Window("OpenHVAC Service Pro", id: "service")',studio)
-            end=text.index("\n    }",service)
-            secondary=text[studio:service].rstrip()+"\n        .defaultLaunchBehavior(.suppressed)"
-            primary=text[service:end].replace(".defaultLaunchBehavior(.suppressed)",".defaultLaunchBehavior(.presented)")
-            primary=primary.replace('Window("OpenHVAC Service Pro",','Window("OpenHVAC Service Pro · C203",')
-            main.write_text(text[:studio]+primary+"\n"+secondary+text[end:],encoding="utf-8")
+            main.write_text(service_first(main.read_text(encoding="utf-8")),encoding="utf-8")
             subprocess.run(["swiftc","-parse-as-library",*sorted(work.glob("*.swift")),
                             "-o",contents/"MacOS"/plist["CFBundleExecutable"]],check=True)
         for name in ("c203_rtu.py","c203_map.py","c203.js"):
             shutil.copy2(HERE/name,root/name)
         (root/"c203.json").write_text(json.dumps(metadata,ensure_ascii=False),encoding="utf-8")
-        page=root/"index.html"
-        marker='<button data-page="eh800"'
-        edit(page,marker,'<button data-page="c203" class="nav-primary">C203 · Modbus RTU</button>\n'+marker)
-        marker='<div data-workspace="eh800" hidden>'
-        edit(page,marker,(HERE/"c203.html").read_text(encoding="utf-8")+marker)
-        edit(page,'<script src="/eh800.js"></script>','<script src="/eh800.js"></script><script src="/c203.js"></script>')
-        edit(root/"scada.js","eh800:'Ouman EH-800","c203:'Ouman C203',eh800:'Ouman EH-800")
-        edit(root/"scada.js","location.hash.slice(1):'eh800'","location.hash.slice(1):'c203'")
-        svc=root/"service.py"
-        edit(svc,"from eh800_tool import EH800","from eh800_tool import EH800\nfrom c203_rtu import Service as C203Service")
-        edit(svc,"/'Application Support'/'OpenHVAC Service Pro'","/'Application Support'/'OpenHVAC Service Pro C203'")
-        edit(svc,'EH800TOOL=EH800(DATA)','EH800TOOL=EH800(DATA)\nC203=C203Service(ROOT,DATA)')
-        edit(svc,"'/eh800.js'):","'/eh800.js','/c203.js'):")
-        edit(svc,"            elif self.path.startswith('/api/eh800/'):",
-             "            elif self.path.startswith('/api/c203/'):r=C203.handle(self.path[len('/api/c203/'):],d)\n"
-             "            elif self.path.startswith('/api/eh800/'):")
-        edit(svc,"            server.server_close()","            server.server_close()\n            C203.close()")
+        patch(root)
         for path in root.rglob("__pycache__"):
             shutil.rmtree(path)
         subprocess.run(["codesign","--force","--deep","--sign","-",app],check=True)

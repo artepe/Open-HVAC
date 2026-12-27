@@ -47,7 +47,7 @@ for name in ("EH-800", "EH-800B"):
     usb(name, "USB CDC ACM  /  28 measurements", name.lower() + "-usb",
         "EH-800 / EH-800B · USB",
         "Compare outdoor temperature and L1 supply with the panel. All 28 channels must "
-        "arrive together. The original EH-800B YAML integration provides separate controls.",
+        "arrive together. Changes to the 15 L1 settings stay off until you allow them.",
         ("Open-HVAC EH-800B USB bench notes", ROOT + "docs/EH800B_USB.md"))
 
 for name, url in (("Ouflex", "https://ouman.fi/documentbank/Ouflex__manual__en.pdf"), ("Ouflex A", "https://ouman.fi/wp-content/uploads/2020/11/YM0008A_OUFLEX-A_User-manual_ENG.pdf")):
@@ -56,9 +56,9 @@ for name, url in (("Ouflex", "https://ouman.fi/documentbank/Ouflex__manual__en.p
         "Use the controller's Ethernet port on the same trusted LAN as Home Assistant. "
         "Check System settings > Network settings > Modbus TCP/IP. Confirm the internal register server is on.",
         "Select Ouman Ouflex · Modbus TCP. Enter the controller IP, internal TCP port (usually 502) "
-        "and actual unit ID. Paste the normalized JSON map for this application, up to 256 points.",
+        "and actual unit ID. Leave the map empty to read it from the controller, or paste one.",
         "Compare a temperature with the panel. Check the map's address base, scaling and application "
-        "if a value looks wrong. The separate Ouman Ouflex integration also offers FTP map import.",
+        "if a value looks wrong. Changes to settings stay off until you allow them.",
         "Use the internal register port. Other ports can lead to external RTU devices. "
         + ("Ouflex A uses a different application interface. This profile needs only Modbus TCP."
            if name.endswith(" A") else "Unit 9 was used on the EK1 bench. Confirm the ID for your own controller."),

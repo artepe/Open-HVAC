@@ -1,6 +1,9 @@
 """Pick a controller first so only relevant connection settings are requested."""
 from __future__ import annotations
 
+from contextlib import nullcontext
+from ftplib import all_errors as FTP_ERRORS
+import json
 import socket
 
 from homeassistant import config_entries
@@ -9,11 +12,24 @@ from homeassistant.helpers import selector
 import voluptuous as vol
 
 from . import DOMAIN, ouman
-from .profiles import PROFILES, TCP_MODELS, UDP_PORTS, endpoint
+from .drivers.ftp_map import fetch_application_map
+from .profiles import (CONTROLLABLE, PROFILES, TCP_MODELS, UDP_PORTS, connection, endpoint, ouflex_map,
+                       pasted_map)
+
+READ_ERRORS = (OSError, ValueError, RuntimeError, ouman.modbus.ModbusError, ouman.c203_rtu.DeviceException)
+MAP_ERRORS = (ValueError, KeyError, TypeError, *FTP_ERRORS)
+MULTILINE = selector.TextSelector(selector.TextSelectorConfig(multiline=True))
 
 
 def integer(low, high):
     return vol.All(vol.Coerce(int), vol.Range(min=low, max=high))
+
+
+def choose(choices, **options):
+    """A list of key -> name."""
+    return selector.SelectSelector(selector.SelectSelectorConfig(
+        options=[{"value": key, "label": name} for key, name in choices.items()],
+        mode=selector.SelectSelectorMode.DROPDOWN, **options))
 
 
 def schema(profile):
@@ -28,8 +44,7 @@ def schema(profile):
         fields[vol.Required("port", default=502)] = integer(1, 65535)
         fields[vol.Required("unit_id", default=1)] = integer(1, 247)
         if profile == "ouflex":
-            fields[vol.Required("map_json")] = selector.TextSelector(
-                selector.TextSelectorConfig(multiline=True))
+            fields[vol.Optional("map_json", default="")] = MULTILINE
         else:
             fields[vol.Required("firmware")] = str
     else:
@@ -40,6 +55,11 @@ def schema(profile):
     return vol.Schema(fields)
 
 
+def controller_map(host):
+    """The point map that an Ouflex controller describes itself, read over FTP."""
+    return pasted_map(json.dumps(fetch_application_map(host), ensure_ascii=False))
+
+
 def check_connection(data):
     if data["profile"] in UDP_PORTS:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
@@ -48,27 +68,68 @@ def check_connection(data):
         ouman.poll(data)
 
 
+async def ask_controls(flow, step, data, user_input, *, default, lock=None):
+    """Ask whether settings may be changed. Returns the answer as a bool, or a form to show.
+
+    Returns None when the controller has nothing to change. Changes are allowed only when a value read from the controller's own panel matches a fresh
+    reading. A wrong model, version, unit ID or point map does not pass that.
+    """
+    profile, errors = data["profile"], {}
+    choices = await flow.hass.async_add_executor_job(ouman.comparable, data)
+    if choices is None:
+        return None
+    if user_input is not None:
+        if user_input["allow_writes"] is not True:
+            return False
+        if user_input.get("confirmed") is not True or choices and "panel_value" not in user_input:
+            errors["base"] = "confirm_panel"
+        elif not choices:
+            return True
+        else:
+            try:
+                async with lock or nullcontext():
+                    value = await flow.hass.async_add_executor_job(
+                        ouman.reading, data, user_input["setting"])
+            except READ_ERRORS:
+                errors["base"] = "identity_failed"
+            else:
+                if value == user_input["panel_value"]:
+                    return True
+                errors["base"] = "panel_mismatch"
+    fields = {vol.Required("allow_writes", default=default): bool,
+              vol.Optional("confirmed", default=False): bool}
+    if choices:  # An Ouflex map can have switches and lists only.
+        fields[vol.Optional("setting", default=next(iter(choices)))] = choose(choices)
+        fields[vol.Optional("panel_value")] = vol.Coerce(float)
+    form = vol.Schema(fields)
+    if user_input is not None:
+        form = flow.add_suggested_values_to_schema(form, user_input)
+    model = PROFILES[profile].split(" · ")[0]
+    if profile in TCP_MODELS:
+        model = f"{model}, version {data['firmware']}"
+    return flow.async_show_form(step_id=step, errors=errors, data_schema=form,
+                                description_placeholders={"model": model})
+
+
 class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     @classmethod
     @callback
     def async_supports_options_flow(cls, config_entry):
-        return config_entry.data["profile"] in TCP_MODELS
+        return config_entry.data["profile"] in CONTROLLABLE
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return SetpointOptions()
+        return OuflexOptions() if config_entry.data["profile"] == "ouflex" else ControlOptions()
 
     async def async_step_user(self, user_input=None):
         if user_input is not None:
             self.profile = user_input["profile"]
             return await self.async_step_connection()
         return self.async_show_form(step_id="user", data_schema=vol.Schema({
-            vol.Required("profile"): selector.SelectSelector(selector.SelectSelectorConfig(
-                options=[{"value": key, "label": title} for key, title in PROFILES.items()],
-                mode=selector.SelectSelectorMode.DROPDOWN)),
+            vol.Required("profile"): choose(PROFILES),
         }))
 
     async def async_step_connection(self, user_input=None):
@@ -84,13 +145,9 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 await self.async_set_unique_id(uid)
                 self._abort_if_unique_id_configured()
-                try:
-                    await self.hass.async_add_executor_job(check_connection, data)
-                except (OSError, ValueError, RuntimeError, ouman.modbus.ModbusError,
-                        ouman.c203_rtu.DeviceException):
-                    errors["base"] = "port_in_use" if self.profile in UDP_PORTS else "cannot_connect"
-                else:
-                    if self.profile in TCP_MODELS:
+                errors = await self._connect(data)
+                if not errors:
+                    if self.profile in CONTROLLABLE:
                         self.connection_data = data
                         return await self.async_step_setpoints()
                     return self.async_create_entry(title=PROFILES[self.profile], data=data)
@@ -98,80 +155,104 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return self.async_show_form(step_id="connection", data_schema=form, errors=errors,
                                     description_placeholders={"model": PROFILES[self.profile]})
 
+    async def _connect(self, data):
+        if self.profile == "ouflex":
+            load, source = (pasted_map, "map_json") if data["map_json"] else (controller_map, "host")
+            try:
+                data["map_json"] = await self.hass.async_add_executor_job(load, data[source])
+            except MAP_ERRORS:
+                return {"base": "map_not_read"}
+        try:
+            await self.hass.async_add_executor_job(check_connection, data)
+        except ouman.MapMismatch:
+            return {"base": "map_mismatch"}
+        except READ_ERRORS:
+            return {"base": "port_in_use" if self.profile in UDP_PORTS else "cannot_connect"}
+        return {}
 
     async def async_step_setpoints(self, user_input=None):
-        """Offer known controls by default, but verify the actual panel before enabling."""
+        """Offer known Modbus setpoints by default, but verify the actual panel before enabling."""
         data = self.connection_data
-        profile = data["profile"]
-        point = ouman.ouman_203.settings(profile, data["firmware"])[0]
-        errors = {}
-        if user_input is not None:
-            enabled = user_input["allow_writes"] is True
-            if enabled:
-                if user_input.get("confirmed") is not True or "panel_value" not in user_input:
-                    errors["base"] = "confirm_panel"
-                else:
-                    try:
-                        readings = await self.hass.async_add_executor_job(
-                            ouman.poll, {**data, "allow_writes": True})
-                    except (OSError, RuntimeError, ValueError, ouman.modbus.ModbusError):
-                        errors["base"] = "identity_failed"
-                    else:
-                        if readings[point.key].value != user_input["panel_value"]:
-                            errors["base"] = "panel_mismatch"
-            if not errors:
-                self._abort_if_unique_id_configured()
-                return self.async_create_entry(title=PROFILES[profile], data=data,
-                                               options={"allow_writes": enabled})
-        form = vol.Schema({
-            vol.Required("allow_writes", default=True): bool,
-            vol.Optional("confirmed", default=False): bool,
-            vol.Optional("panel_value"): vol.Coerce(float),
-        })
-        if user_input is not None:
-            form = self.add_suggested_values_to_schema(form, user_input)
-        return self.async_show_form(
-            step_id="setpoints", errors=errors, data_schema=form,
-            description_placeholders={"model": profile, "firmware": data["firmware"],
-                                      "setting": point.name})
+        answer = await ask_controls(self, "setpoints", data, user_input, default=self.profile in TCP_MODELS)
+        if isinstance(answer, dict):
+            return answer
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(title=PROFILES[self.profile], data=data,
+                                       options={"allow_writes": answer is True})
 
 
-class SetpointOptions(config_entries.OptionsFlowWithReload):
+class ControlOptions(config_entries.OptionsFlowWithReload):
     """Compare a panel reading before changing a monitoring entry into controls."""
 
     async def async_step_init(self, user_input=None):
+        return await self.async_step_controls(user_input)
+
+    async def async_step_controls(self, user_input=None):
         entry = self.config_entry
-        data = entry.data
-        profile = data["profile"]
-        if profile not in TCP_MODELS:
+        if entry.data["profile"] not in CONTROLLABLE:
             return self.async_abort(reason="read_only")
-        point = ouman.ouman_203.settings(profile, data["firmware"])[0]
+        loaded = entry.state == config_entries.ConfigEntryState.LOADED
+        answer = await ask_controls(
+            self, "controls", connection(entry), user_input,
+            lock=entry.runtime_data.lock if loaded else None,
+            default=entry.options.get("allow_writes", entry.data["profile"] in TCP_MODELS))
+        if answer is None:
+            return self.async_abort(reason="nothing_to_change")
+        if isinstance(answer, dict):
+            return answer
+        return self.async_create_entry(data={**entry.options, "allow_writes": answer})
+
+
+class OuflexOptions(ControlOptions):
+    """The point map and the selection can also be changed. A new map turns changes off."""
+
+    async def async_step_init(self, user_input=None):
+        return self.async_show_menu(step_id="init", menu_options=["controls", "points", "read_map", "paste_map"])
+
+    async def _checked_map(self, load, source):
+        """Load a map and see that the controller has its registers. Returns (map, errors)."""
+        entry = self.config_entry
+        loaded = entry.state == config_entries.ConfigEntryState.LOADED
+        try:
+            text = await self.hass.async_add_executor_job(load, source)
+        except MAP_ERRORS:
+            return None, {"base": "map_not_read"}
+        try:
+            async with entry.runtime_data.lock if loaded else nullcontext():
+                await self.hass.async_add_executor_job(ouman.poll, {**entry.data, "map_json": text})
+        except ouman.MapMismatch:
+            return None, {"base": "map_mismatch"}
+        except READ_ERRORS:
+            return None, {"base": "cannot_connect"}
+        return text, {}
+
+    async def _map_step(self, step, fields, load, source):
+        """Ask first. When the user has answered, there is a source to load the map from."""
         errors = {}
+        if source is not None:
+            text, errors = await self._checked_map(load, source)
+            if not errors:
+                # Everything in a new map is shown, and its settings must be verified again.
+                return self.async_create_entry(data={"map_json": text, "allow_writes": False})
+        return self.async_show_form(step_id=step, errors=errors, data_schema=vol.Schema(fields))
+
+    async def async_step_read_map(self, user_input=None):
+        host = None if user_input is None else self.config_entry.data["host"]
+        return await self._map_step("read_map", {}, controller_map, host)
+
+    async def async_step_paste_map(self, user_input=None):
+        text = None if user_input is None else user_input["map_json"]
+        return await self._map_step("paste_map", {vol.Required("map_json"): MULTILINE}, pasted_map, text)
+
+    async def async_step_points(self, user_input=None):
+        entry, errors = self.config_entry, {}
+        data = connection(entry)
+        _, points = await self.hass.async_add_executor_job(ouflex_map, data["map_json"])
+        names = {p.key: f"{p.name} ({p.address})" for p in points}
         if user_input is not None:
-            if not user_input["allow_writes"]:
-                return self.async_create_entry(data={"allow_writes": False})
-            if not user_input.get("confirmed") or "panel_value" not in user_input:
-                errors["base"] = "confirm_panel"
-            elif entry.state != config_entries.ConfigEntryState.LOADED:
-                errors["base"] = "identity_failed"
-            else:
-                try:
-                    async with entry.runtime_data.lock:
-                        readings = await self.hass.async_add_executor_job(
-                            ouman.poll, {**data, "allow_writes": True})
-                except (OSError, RuntimeError, ValueError, ouman.modbus.ModbusError):
-                    errors["base"] = "identity_failed"
-                else:
-                    if readings[point.key].value == user_input["panel_value"]:
-                        return self.async_create_entry(data={"allow_writes": True})
-                    errors["base"] = "panel_mismatch"
-        return self.async_show_form(
-            step_id="init", errors=errors,
-            description_placeholders={"model": profile, "firmware": data["firmware"],
-                                      "setting": point.name},
-            data_schema=vol.Schema({
-                vol.Required("allow_writes", default=entry.options.get("allow_writes", True)): bool,
-                vol.Optional("confirmed", default=False): bool,
-                vol.Optional("panel_value"): vol.Coerce(float),
-            }),
-        )
+            if user_input["selected_points"]:
+                return self.async_create_entry(data={**entry.options, **user_input})
+            errors["base"] = "no_points"
+        return self.async_show_form(step_id="points", errors=errors, data_schema=vol.Schema({
+            vol.Required("selected_points", default=data.get("selected_points", list(names))):
+                choose(names, multiple=True)}))

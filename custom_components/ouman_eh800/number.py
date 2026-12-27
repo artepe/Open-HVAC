@@ -4,9 +4,8 @@ import logging
 import voluptuous as vol
 from homeassistant.components.number import PLATFORM_SCHEMA, NumberEntity
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
-from .const import DEFAULT_PORT, DOMAIN
+from .const import DEFAULT_PORT
 from .ouman import OumanUSB, PROPS, signed
 
 _LOGGER = logging.getLogger(__name__)
@@ -34,18 +33,13 @@ class OumanNumber(NumberEntity):
         self._attr_native_value = None
         if scale == 10:
             self._attr_native_unit_of_measurement = "°C"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, "eh800_usb")},
-            name="Ouman EH-800B",
-            manufacturer="Ouman",
-            model="EH-800 / EH-800B",
-        )
 
     def update(self):
         try:
             _, _, _, _, raw = self.hub.get_property(self.pid)
         except (OSError, RuntimeError) as err:
-            _LOGGER.warning("Could not read EH-800 property %s: %s", self.pid, err)
+            if self.available:  # Not again at every poll of an unplugged controller.
+                _LOGGER.warning("Could not read EH-800 property %s: %s", self.pid, err)
             self._attr_available = False
             return
         self._attr_available = True

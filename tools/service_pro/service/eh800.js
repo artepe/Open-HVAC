@@ -19,7 +19,7 @@
         m.style.color = ok ? 'var(--cyan)' : 'var(--orange)';
     }
     async function run(fn) {
-        if (busy) return;
+        if (busy) { msg('The previous action is still running.'); return; }
         busy = true;
         try { await fn(); } catch (e) { msg(e.message); } finally { busy = false; }
     }
@@ -189,25 +189,46 @@
         const save = el('button', 'eh-save', 'Save');
         save.disabled = true;
         const res = el('div', 'eh-res');
-        const baseline = () => Number((it.value * it.scale).toFixed(it.decimals));
-        inp.oninput = () => { save.disabled = Number(inp.value) === baseline(); };
-        // refresh this row's authoritative value/range from the device on focus
-        inp.onfocus = () => run(async () => {
-            const live = await call('get', { id: it.id });
-            it.value = live.value;
-            if (live.min != null) { it.min = live.min; it.max = live.max; }
-            if (document.activeElement !== inp) inp.value = (it.value * it.scale).toFixed(it.decimals);
-        });
+        const text = () => (it.value * it.scale).toFixed(it.decimals);
+        // An empty or unfinished number reads as '' here. It must never be saved as 0.
+        inp.oninput = () => { save.disabled = inp.value === '' || Number(inp.value) === Number(text()); };
+        // Read the live value and range when the field is opened. Keep what the user has typed.
+        inp.onfocus = async () => {
+            if (busy) return;
+            await run(async () => {
+                const live = await call('get', { id: it.id });
+                if (live.min != null) { it.min = live.min; it.max = live.max; }
+                if (live.value === it.value) return;
+                const untouched = inp.value === text();
+                it.value = live.value;
+                if (untouched) inp.value = text();
+                inp.oninput();
+                msg(`${it.label}: the value on the controller is now ${shown(it)}.`);
+            });
+        };
         save.onclick = () => run(async () => {
             if (!auth()) { msg('Tick “Allow changes” first.'); return; }
+            if (inp.value === '') { msg('Enter a number.'); return; }
             const raw = Math.round(Number(inp.value) / it.scale);
-            const out = await call('set', { id: it.id, value: raw, authorized: true });
+            if (Math.abs(raw * it.scale - Number(inp.value)) > 1e-6) {
+                msg(`Use steps of ${it.scale}${it.unit ? ' ' + it.unit : ''}.`);
+                return;
+            }
+            let out;
+            try {
+                out = await call('set', { id: it.id, value: raw, expected: it.value, authorized: true });
+            } catch (e) {
+                await changes();  // an unconfirmed write is in the change log
+                throw e;
+            }
+            const before = shown(it, out.previous);
             it.value = out.readback;
-            inp.value = (it.value * it.scale).toFixed(it.decimals);
+            inp.value = text();
             save.disabled = true;
-            res.textContent = `Saved: ${out.previous} → ${out.readback}` +
-                (out.result === 'ok' ? '' : ' (' + out.result + ')');
-            res.className = 'eh-res ' + (out.result === 'ok' ? 'ox-ok' : 'ox-err');
+            const ok = out.result === 'ok' || out.result === 'unchanged';
+            res.textContent = (ok ? 'Saved: ' : 'The controller stored another value: ') +
+                `${before} → ${shown(it)}` + (out.note ? ` · ${out.note}` : '');
+            res.className = 'eh-res ' + (ok ? 'ox-ok' : 'ox-err');
             await changes();
         });
         wrap.append(inp, save);
@@ -244,14 +265,21 @@
             };
             save.onclick = () => run(async () => {
                 if (!auth()) { msg('Tick “Allow changes” first.'); return; }
-                const out = await call('rename', { id: t.id, text: inp.value, expected: t.text, authorized: true });
+                let out;
+                try {
+                    out = await call('rename', { id: t.id, text: inp.value, expected: t.text, authorized: true });
+                } catch (e) {
+                    await changes();
+                    throw e;
+                }
                 t.text = out.readback;
                 left.firstChild.textContent = t.text;
                 inp.value = t.text;
                 save.disabled = true;
                 resx.textContent = `Read back: “${out.readback}”` + (out.result === 'ok' ? '' : ' – does not match what was written!');
                 resx.className = 'eh-res ' + (out.result === 'ok' ? 'ox-ok' : 'ox-err');
-                msg('Name saved and verified.', true);
+                if (out.result === 'ok') msg('Name saved and verified.', true);
+                else msg('The controller did not store the name as written. Check the display.');
                 await changes();
             });
             inp.onkeydown = e => { if (e.key === 'Enter' && !save.disabled) save.click(); };
@@ -273,9 +301,9 @@
             const img = el('img');
             img.alt = f.name;
             fig.append(img);
-            fig.append(el('figcaption', null, `${f.name} · ${f.size} t`));
+            fig.append(el('figcaption', null, `${f.name} · ${f.size} bytes`));
             const load = el('button', null, 'Show');
-            const repl = el('button', null, 'Muokkaa…');
+            const repl = el('button', null, 'Edit…');
             let got = null;
             load.onclick = () => run(async () => {
                 got = await call('download', { name: f.name });
@@ -304,10 +332,16 @@
                     let confirmStart = false;
                     if (/^start\.bmp$/i.test(name)) {
                         confirmStart = confirm('The start-up image is shown only when the controller starts. Write the new start-up image?');
-                        if (!confirmStart) throw new Error('Peruttu.');
+                        if (!confirmStart) throw new Error('Cancelled.');
                     }
                     msg(`Writing ${name}… (a backup is taken first)`);
-                    const out = await call('image_write', { name, grey, authorized: true, confirm_start: confirmStart });
+                    let out;
+                    try {
+                        out = await call('image_write', { name, grey, authorized: true, confirm_start: confirmStart });
+                    } catch (e) {
+                        await changes();
+                        throw e;
+                    }
                     if (out.result === 'unchanged') return 'The device already has this image.';
                     const r = await call('download', { name });
                     if (r.image) img.src = r.image;
@@ -332,9 +366,13 @@
         $('ehCh').replaceChildren(...d.changes.map(c => {
             const r = el('div', 'eh-row');
             const left = el('div');
+            const value = v => v == null ? '—' : c.kind === 'property' ? shown(c, v) : v;
             left.append(el('div', 'eh-name',
-                `${c.label || c.name} · ${c.previous ?? '—'} → ${c.readback ?? c.written}`));
-            left.append(el('div', 'eh-sub', `${c.at} · ${c.kind} · ${c.result}`));
+                `${c.label || c.name} · ${value(c.previous)} → ${value(c.readback ?? c.written)}`));
+            const results = { ok: 'verified', partial: 'partly restored', mismatch: 'the controller holds another value',
+                unknown: 'not confirmed: check the controller' };
+            left.append(el('div', 'eh-sub', [c.at, c.kind, results[c.result] || c.result,
+                c.undo_of && 'undo', c.error, c.note].filter(Boolean).join(' · ')));
             r.append(left);
             if (['property', 'name', 'image'].includes(c.kind) && !c.undo_of && c.result !== 'unchanged') {
                 const btn = el('button', null, 'Undo');
@@ -342,7 +380,7 @@
                 btn.onclick = () => run(async () => {
                     if (!auth()) { msg('Tick “Allow changes” first.'); return; }
                     const out = await call('undo', { undo: c.id, authorized: true });
-                    msg(out.note || 'Palautettu.', out.result === 'ok');
+                    msg(out.note || 'Restored.', out.result === 'ok');
                     if (c.kind === 'property') await catalog();
                     await changes();
                 });
