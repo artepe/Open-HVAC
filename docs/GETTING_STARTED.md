@@ -79,7 +79,7 @@ For a real EH-203, use a correctly wired native RS-232 adapter and the [panel co
 
 ## Controller-specific downloads
 
-For Home Assistant, use the integration ZIP in step 2. These separate packages are intended for their specific controller tools, or for existing standalone integrations. Choose based on your model, its firmware and your hardware connection, then read the README inside the downloaded archive.
+For Home Assistant, use the integration ZIP in step 2. These separate packages are intended for their specific controller tools, or for existing standalone integrations, which have a [guide for moving to Open HVAC](MOVE_TO_OPEN_HVAC.md). Choose based on your model, its firmware and your hardware connection, then read the README inside the downloaded archive.
 
 | Controller or purpose | Release |
 | --- | --- |

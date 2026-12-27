@@ -1,6 +1,6 @@
 # Open HVAC for Home Assistant
 
-One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. Known TCP setpoint controls are selected by default in current source, subject to verification. No setting writes are made during setup. Existing release ZIPs are unchanged.
+One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 only reads the EH-800 and Ouflex.
 
 In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 17 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
@@ -19,8 +19,8 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 
 | Controller | Connection | Measurements |
 | --- | --- | --- |
-| EH-800 / EH-800B | Mini USB | 28 indexed measurements including digital input |
-| Ouflex / Ouflex A | Modbus TCP | Up to 256 points in a normalized Open-HVAC JSON map |
+| EH-800 / EH-800B | Mini USB | 28 indexed measurements including digital input, and 15 L1 settings |
+| Ouflex / Ouflex A | Modbus TCP | Up to 256 points: measurements, alarms and settings. The point map is read from the controller, or pasted |
 | EH-201/V | Native RS-232 | Temperatures, valve, digital inputs, relays and sensor faults |
 | EH-203 | Native RS-232 (experimental) | Firmware, temperatures, actuator commands, targets, curves, digital inputs and sensor fault markers. Read only. |
 | C203 1.5.4 | Mini USB or Modbus RTU (9600 8N1) | Temperatures, targets and active circuits |
@@ -40,11 +40,15 @@ For TCP enter the controller or gateway address and port, normally 502. Match th
 
 **MODBUS-200 alarm warning.** The card automatically acknowledges alarms when updating registers 254 and 255. This can silence the controller's local alarm even in monitoring mode. Verify alarm delivery independently before commissioning. See [Ouman's manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 
-**Setpoint controls.** All six TCP setpoint profiles in the current source select known controls by default during setup, but require verification before enabling them. Existing entries retain their current permissions; version 1.0.1 and earlier require enabling controls under **Open HVAC → Configure** after setup. Check the model, version and unit ID on the controller, then enter the requested setpoint in °C from that panel. The value must match a fresh device reading. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear **Enable changes** and save to return to monitoring.
+**Changes to settings.** The six Modbus TCP setpoint profiles, the EH-800 and Ouflex can also change settings. Setup asks for permission, and **Open HVAC → Configure** changes it later. Check the model, version and address on the controller, pick a setting and enter the value that the controller's own panel shows for it. The value must match a fresh reading. The box is ticked in advance for the Modbus TCP profiles and clear for the EH-800 and Ouflex, but nothing is allowed before the value matches. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear the box and save to return to monitoring. Existing entries keep their permissions.
 
-Only documented setpoints become number entities. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. Check your automations after switching between sensor and number entities.
+Only documented settings can be changed. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. When you allow changes, the settings become number, select or switch entities and their sensors are removed. The opposite happens when you turn changes off. Check your automations after that. Ouman readings refresh every 30 seconds. Never run two integrations against the same serial port.
 
-For Ouflex, paste the normalized JSON map with schema_version 1, identity and points. Use a map for your own application. For FTP import or mapped controls use the separate **Ouman Ouflex** integration. For EH-800 property controls keep the separate **ouman_eh800** YAML integration. Never run two integrations against the same serial port. Ouman readings refresh every 30 seconds.
+**EH-800.** The 15 L1 settings are the supply limits, PID, five curve points, summer shutoff, manual valve position, rate limit, supply setpoint and fine adjustment. Each takes about a second to read, so they are read every five minutes and are unavailable for about 15 seconds after a start. **Every change is saved to the controller's flash at once and there is no undo.** Write down the current value first. The manual valve position moves the real valve when the controller is in manual mode, so do not drive it from an automation. See the [PID and valve notes](https://github.com/artepe/Open-HVAC/blob/main/docs/PID_KNOWN_ISSUES.md).
+
+**Ouflex.** Leave the point map empty and the integration reads it from the controller over FTP. That needs the controller's IPv4 address on your own network. You can also paste an Open-HVAC JSON map or the Ounet XML description of your own application. Numeric settings with limits become numbers and selections become lists. Measurements, alarms and points with a manual mode stay read-only. In **Configure** you can choose which points to show, read the map again or paste another one. A new map turns changes off. Each change is logged in `.storage/open_hvac_….jsonl` in the configuration folder before it is sent.
+
+**Do you use the separate `ouman_eh800` or `ouman_ouflex` integration?** See [how to move](MOVE_TO_OPEN_HVAC.md).
 
 ## NIBE
 
@@ -74,6 +78,8 @@ are made. See the [evidence](https://github.com/artepe/Open-HVAC/blob/main/docs/
 
 - Missing integration in the picker: verify the folder contains `manifest.json` and `drivers/ouman_203.py`. Check for an extra directory level, then restart.
 - Failed Ouman setup: check the application version, serial permissions, unit ID and the selected transport. An RTU adapter is different from a protocol-converting TCP gateway.
+- Ouflex point map not read: enter the controller's IPv4 address instead of a name, or paste the map. The map comes from the controller's FTP server.
+- Reporting a problem: open the integration's menu and choose **Download diagnostics**. The file has no addresses, device paths or point names from Open HVAC.
 - Telemetry off: verify the destination port, sender address and host networking. Stop other listeners on the same UDP port. After restarting HA the listener waits for fresh packets.
 
 The integration has been exercised with simulated controllers. Commission each physical installation against its own manual and panel.

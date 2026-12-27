@@ -20,6 +20,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 Home Assistant:
 
+- Open HVAC can change the 15 L1 settings of an EH-800 and the numbers, lists and switches of an Ouflex point map. Changes are off until a value from the controller's own panel matches a fresh reading.
+- Open HVAC reads the Ouflex point map from the controller or from an Ounet XML description, lets you choose the points and shows alarm details and the connection. One missing point no longer hides the others.
+- Turning changes on or off in Open HVAC no longer leaves unavailable entities behind.
+- Open HVAC has diagnostics for problem reports, without addresses, device paths or point names.
+- The separate EH-800 and Ouflex integrations get fixes but no new features. See [how to move to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
 - EH-800: one damaged line in the measurement reply no longer moves the following values to the wrong names. An incomplete reply is asked again and never shown.
 - EH-800: an unplugged controller is logged once. The entities no longer name a device, which Home Assistant would reject from 2027.8.
 - Ouflex: when the controller stops answering, the poll ends after three points. An unplugged controller held a map of 100 points, and every write, for five minutes.

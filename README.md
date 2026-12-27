@@ -18,7 +18,7 @@ If you are unsure what to do, use an AI assistant to guide you through installat
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch, known setpoint controls are selected by default for six Modbus TCP profiles, subject to controller and panel verification. Monitoring-only profiles stay read-only. Existing EH-800 and Ouflex installations can keep using their separate integrations.
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch it can also change settings of six Modbus TCP profiles, the EH-800 and Ouflex, after a value from the controller's own panel has matched a fresh reading. Monitoring-only profiles stay read-only. The separate EH-800 and Ouflex integrations keep working, and there is a guide for [moving to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
 
 Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
 
@@ -107,6 +107,8 @@ The tests add no new controls. The browser panel changes 21 setpoints, and the H
 
 ## EH-800B
 
+**New installation? Use [Open HVAC](#home-assistant).** On the current source branch it has the same measurements and settings and a setup dialog. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).
+
 The `ouman_eh800` integration polls the controller's measurements every 15 seconds and exposes 15 L1 settings (supply limits, PID, 5-point curve, summer shutoff, manual valve position, supply setpoint and fine adjustment) as number entities.
 
 1. Copy [custom_components/ouman_eh800](custom_components/ouman_eh800) to `/config/custom_components/`.
@@ -120,6 +122,8 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 ## Ouflex
 
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
+
+**New installation? Use [Open HVAC](#home-assistant).** On the current source branch it reads the point map from the controller and has the same controls. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).
 
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 
