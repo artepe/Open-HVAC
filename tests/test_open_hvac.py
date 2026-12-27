@@ -12,9 +12,12 @@ from zipfile import ZipFile
 
 import pytest
 
+from tools.ouflex_simulator import Model
 from tools.release.build_releases import build, tracked
 from tools.release.check_ha import frame
 from test_c203_usb import FakePort, VALUES
+from test_c_series_writes import OUNET
+from test_ouflex_lab import WireSocket
 from test_s203_usb import FakePort as S203Port
 
 
@@ -115,7 +118,185 @@ def test_ouflex_uses_documented_active_mask(bundle):
             assert driver.poll({"profile": "ouflex", "map_json": json.dumps(doc)})["alarm"].value is active
         masks["active"] = 0
         with pytest.raises(ValueError, match="alarm masks"):
-            bundle.profiles.ouflex_points(json.dumps(doc))
+            bundle.profiles.ouflex_map(json.dumps(doc))
+
+
+def ouflex_point(address, name, entity, **more):
+    return dict(key=name.lower(), name=name, address_base=0, address=address, kind="u16",
+                entity=entity, source="simulator", **more)
+
+
+@pytest.fixture
+def ouflex(bundle, tmp_path):
+    """An Ouflex behind real Modbus frames, with one control of each kind."""
+    writable = dict(access="RW", minimum=0, maximum=50)
+    data = {"profile": "ouflex", "host": "controller", "port": 502, "unit_id": 1, "allow_writes": True,
+            "journal": str(tmp_path / "journal.jsonl"), "map_json": json.dumps({
+                "schema_version": 1, "identity": {"application": "Test", "firmware": "1", "model": "Ouflex"},
+                "points": [
+                    ouflex_point(0, "Setpoint", "number", unit="°C", **writable),
+                    ouflex_point(3, "Mode", "select", enums={"0": "Off", "1": "Auto"}, **writable),
+                    ouflex_point(3, "Pump", "switch", access="RW", minimum=0, maximum=1),
+                    ouflex_point(9, "Absent", "sensor"),
+                    ouflex_point(0, "Hand", "number", manual_reg=3, **writable),
+                    ouflex_point(4, "Alarm", "alarm")]})}
+    model = Model()
+    with patch("socket.create_connection", side_effect=lambda *a, **k: WireSocket(model)) as connect:
+        yield SimpleNamespace(data=data, model=model, connect=connect, driver=bundle.ouman,
+                              journal=tmp_path / "journal.jsonl")
+
+
+def writes(model):
+    return [pdu for pdu in model.requests if pdu[0] in (5, 6, 15, 16)]
+
+
+def test_ouflex_controls_need_permission_and_a_documented_map(ouflex):
+    points = ouflex.driver.poll(ouflex.data)
+    assert {key: p.setting and p.setting.control for key, p in points.items()} == {
+        "setpoint": "number", "mode": "select", "pump": "switch",
+        "absent": None, "hand": None, "alarm": None}
+    assert points["mode"].setting.choices == {"0": "Off", "1": "Auto"}
+    assert points["setpoint"].setting.step == 1 and points["setpoint"].value == 7
+    monitoring = ouflex.driver.poll({**ouflex.data, "allow_writes": False})
+    assert not any(p.setting for p in monitoring.values())
+    assert monitoring["pump"].binary and monitoring["pump"].value is False
+    for data, key in (({**ouflex.data, "allow_writes": False}, "setpoint"), (ouflex.data, "hand"),
+                      (ouflex.data, "alarm")):
+        with pytest.raises(ValueError):
+            ouflex.driver.write(data, key, 9, 7)
+    assert not writes(ouflex.model) and not ouflex.journal.exists()
+
+
+def test_ouflex_write_is_logged_first_sent_once_and_read_back(ouflex):
+    assert ouflex.driver.write(ouflex.data, "setpoint", 9, 7) == 9
+    assert ouflex.model.holding[0] == 9 and len(writes(ouflex.model)) == 1
+    phases = [event.get("phase") for event in map(json.loads, ouflex.journal.read_text().splitlines())]
+    assert [p for p in phases if p] == ["original", "write", "write_confirmed"]
+    with pytest.raises(ValueError, match="changed since"):
+        ouflex.driver.write(ouflex.data, "setpoint", 10, 7)
+    with pytest.raises(ValueError, match="bounds"):
+        ouflex.driver.write(ouflex.data, "setpoint", 51, 9)
+    with pytest.raises(OSError):  # Nothing is sent when it cannot be logged.
+        ouflex.driver.write({**ouflex.data, "journal": str(ouflex.journal / "missing")}, "setpoint", 10, 9)
+    assert ouflex.model.holding[0] == 9 and len(writes(ouflex.model)) == 1
+    ouflex.model.drop_after_write = True
+    with pytest.raises((OSError, ouflex.driver.modbus.ModbusError)):
+        ouflex.driver.write(ouflex.data, "setpoint", 11, 9)
+    assert len(writes(ouflex.model)) == 2  # A lost reply is not a reason to write again.
+
+
+def test_ouflex_missing_point_and_silent_controller(ouflex):
+    points = ouflex.driver.poll(ouflex.data)
+    assert points["absent"].value is None and points["absent"].attributes == {"error": ouflex.driver.NO_REGISTER}
+    assert points["alarm"].value is True and points["alarm"].attributes["unacknowledged"] is True
+    selected = ouflex.driver.poll({**ouflex.data, "selected_points": ["mode", "alarm"]})
+    assert set(selected) == {"mode", "alarm"}
+    ouflex.connect.reset_mock()
+    ouflex.connect.side_effect = TimeoutError("timed out")
+    with pytest.raises(OSError, match="No usable"):
+        ouflex.driver.poll(ouflex.data)
+    assert ouflex.connect.call_count == ouflex.driver.MAX_SILENT
+    for code, asked in ((11, ouflex.driver.MAX_SILENT), (4, 6)):  # 6 points in the map
+        error = ouflex.driver.modbus.ModbusError(f"Modbus exception {code}", code)
+        with patch.object(ouflex.driver.modbus.Client, "read", side_effect=error) as read:
+            with pytest.raises(OSError, match="No usable"):
+                ouflex.driver.poll(ouflex.data)
+        assert read.call_count == asked
+
+
+def test_ouflex_map_of_another_application(ouflex):
+    """At least five registers and a quarter of the map are gone: stop, do not show or write the rest."""
+    document = json.loads(ouflex.data["map_json"])
+
+    def poll(gone, real=0):  # One of the 6 points in the document is gone already.
+        extra = [ouflex_point(100 + i, f"Gone{i}", "sensor") for i in range(gone)]
+        extra += [ouflex_point(1, f"Real{i}", "sensor") for i in range(real)]
+        return ouflex.driver.poll({**ouflex.data, "map_json": json.dumps(
+            {**document, "points": document["points"] + extra})})
+
+    assert poll(gone=3)["setpoint"].value == 7
+    assert poll(gone=4, real=10)["setpoint"].value == 7
+    with pytest.raises(ouflex.driver.MapMismatch, match="5 of 10 registers do not exist"):
+        poll(gone=4)
+
+
+def test_ouflex_panel_check_and_pasted_description(bundle, ouflex):
+    monitoring = {**ouflex.data, "allow_writes": False}
+    assert bundle.ouman.comparable(monitoring) == {"setpoint": "Setpoint (0)"}
+    assert bundle.ouman.reading(monitoring, "setpoint") == 7
+    for only, choices in (["pump"], {}), (["alarm"], None):
+        assert bundle.ouman.comparable({**monitoring, "selected_points": only}) == choices
+    doc, points = bundle.profiles.ouflex_map(bundle.profiles.pasted_map("\ufeff " + OUNET))
+    assert doc["identity"]["firmware"] == "unknown" and points
+    for text in ("<html/>", "{}", "[]", ""):
+        with pytest.raises(ValueError):
+            bundle.profiles.pasted_map(text)
+
+
+class EH800:
+    """Answers GET PROPERTY and SET PROPERTY as the service port does."""
+
+    def __init__(self, settings):
+        self.limits = {number: (low, high) for number, _, low, high, _, _ in settings}
+        self.values = {number: max(low, 20) for number, (low, _) in self.limits.items()}
+        self.sent, self.silent = [], False
+
+    def __call__(self, command, wait=0, retries=3):
+        self.sent.append(command)
+        action, _, number, *value = command.split()
+        number = int(number)
+        if value:
+            self.values[number] = int(value[0])
+        low, high = (v & 0xFFFF for v in self.limits[number])
+        return "" if self.silent else f"PROPERTY({number}):'NAME'({low}-{high}) = {self.values[number] & 0xFFFF}\r\n"
+
+
+@pytest.fixture
+def eh800(bundle):
+    controller = EH800(bundle.ouman.EH800_SETTINGS)
+    with patch.object(bundle.ouman.OumanUSB, "_command", side_effect=controller), \
+            patch.object(sys.modules[bundle.ouman.OumanUSB.__module__].time, "sleep"):
+        yield SimpleNamespace(controller=controller, driver=bundle.ouman,
+                              data={"profile": "eh800", "device": "/dev/fake", "allow_writes": True})
+
+
+def test_eh800_settings_are_the_same_as_in_the_separate_integration(eh800):
+    points = {p.key: p for p in eh800.driver.eh800_settings(eh800.data)}
+    assert len(points) == 15 and all(p.setting.control == "number" for p in points.values())
+    supply, valve = points["setting_54"], points["setting_92"]
+    assert (supply.name, supply.value, supply.unit) == ("L1 Supply minimum", 5, "°C")
+    assert (supply.setting.minimum, supply.setting.maximum, supply.setting.step) == (5, 95, 1)
+    assert (valve.value, valve.unit, valve.setting.maximum) == (20, None, 100)
+    assert points["setting_134"].setting.minimum == -4
+    monitoring = {**eh800.data, "allow_writes": False}
+    assert not any(p.setting for p in eh800.driver.eh800_settings(monitoring))
+    assert eh800.driver.comparable(monitoring)["setting_54"] == "L1 Supply minimum"
+    assert eh800.driver.reading(monitoring, "setting_54") == 5
+    eh800.controller.sent.clear()
+    assert all(p.value is None for p in eh800.driver.eh800_settings(eh800.data, read=False))
+    assert not eh800.controller.sent
+
+
+def test_eh800_write_and_refusals(eh800):
+    write = eh800.driver.write
+    assert write(eh800.data, "setting_54", 6, 5) == 6
+    assert write(eh800.data, "setting_134", -0.3, 2) == -0.3
+    sets = [c for c in eh800.controller.sent if c.startswith("SET")]
+    assert sets == ["SET PROPERTY 54 60", f"SET PROPERTY 134 {0x10000 - 3}"]
+    for data, key, value, expected in (
+            ({**eh800.data, "allow_writes": False}, "setting_54", 7, 6),
+            (eh800.data, "setting_54", 7, 5), (eh800.data, "setting_54", 96, 6),
+            (eh800.data, "setting_54", 6.55, 6), (eh800.data, "setting_84", 7, 6),
+            (eh800.data, "measurement_1", 7, 6)):
+        with pytest.raises(ValueError):
+            write(data, key, value, expected)
+    assert [c for c in eh800.controller.sent if c.startswith("SET")] == sets
+
+
+def test_eh800_stops_asking_a_silent_controller(eh800):
+    eh800.controller.silent = True
+    assert all(p.value is None for p in eh800.driver.eh800_settings(eh800.data))
+    assert len({c.split()[2] for c in eh800.controller.sent}) == eh800.driver.MAX_SILENT
 
 
 def test_native_fault_and_bits(bundle):

@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from ipaddress import IPv4Address
+import json
 from os.path import realpath
 
 from .drivers import ouman_203
+from .drivers.ounet import import_ounet
 from .drivers.pointmap import load_map
 
 TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
@@ -24,6 +26,17 @@ PROFILES = {
     "f1345": "NIBE F1345 · Service Pro (macOS)",
     "f1355": "NIBE F1355 · NibeGW",
 }
+CONTROLLABLE = (*TCP_MODELS, "eh800", "ouflex")
+
+
+@dataclass(frozen=True)
+class Setting:
+    """A value that can be changed, and the control Home Assistant shows for it."""
+    minimum: float
+    maximum: float
+    step: float
+    control: str = "number"  # number, select or switch
+    choices: dict | None = None  # Raw value as text -> label, for a select
 
 
 @dataclass(frozen=True)
@@ -35,7 +48,8 @@ class Point:
     binary: bool = False
     device_class: str | None = None
     state_class: str | None = None
-    setting: ouman_203.Register | None = None
+    setting: Setting | None = None
+    attributes: dict | None = None
 
 
 def registers(model, firmware):
@@ -47,14 +61,34 @@ def registers(model, firmware):
     return settings
 
 
-def ouflex_points(text):
+def ouflex_map(text):
+    """The checked map document and its points."""
     try:
-        _, points = load_map(text)
+        doc, points = load_map(text)
     except (AttributeError, KeyError, TypeError, RecursionError) as err:
         raise ValueError("Invalid Ouflex map") from err
     if len(points) > 256:
         raise ValueError("At most 256 Ouflex points")
-    return points
+    return doc, points
+
+
+def pasted_map(text):
+    """Accept an Open-HVAC JSON map or the Ounet XML description. Returns a checked JSON map."""
+    text = text.strip("\ufeff \r\n\t")
+    if text.startswith("<"):
+        text = json.dumps(import_ounet(text, firmware="unknown", source="Pasted Ounet XML"),
+                          ensure_ascii=False)
+    ouflex_map(text)
+    return text
+
+
+def connection(entry):
+    """What a driver needs. The options replace the map and the selection given at setup."""
+    data = {**entry.data, "allow_writes": entry.options.get("allow_writes") is True}
+    data.update({key: entry.options[key] for key in ("map_json", "selected_points") if key in entry.options})
+    if data["profile"] == "ouflex":
+        data["firmware"] = json.loads(data["map_json"])["identity"]["firmware"]
+    return data
 
 
 def endpoint(data):
@@ -71,10 +105,10 @@ def endpoint(data):
         host = data["host"]
         if not host or any(c.isspace() or c in "/@" for c in host):
             raise ValueError("Expected a hostname or IP address")
-        if profile == "ouflex":
-            ouflex_points(data["map_json"])
-        else:
+        if profile != "ouflex":
             registers(profile, data["firmware"])
+        elif data["map_json"]:
+            pasted_map(data["map_json"])
         return f"tcp:{host.lower()}:{data['port']}:{data['unit_id']}"
     path = realpath(data["device"])
     if not data["device"].startswith("/dev/") or not path.startswith("/dev/"):

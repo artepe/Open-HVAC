@@ -2,6 +2,8 @@
 
 `custom_components/ouman_eh800` talks to an EH-800B over its service Mini-USB port (USB CDC ACM). It is a YAML platform without a config flow and needs `pyserial==3.5`.
 
+**This integration gets fixes but no new features.** The combined [Open HVAC integration](HOME_ASSISTANT.md) has the same measurements and settings after release 1.0.1. See [how to move](MOVE_TO_OPEN_HVAC.md).
+
 ## Status
 
 **Version 1.0.1** (part of Open-HVAC 1.0.1).
