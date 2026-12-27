@@ -8,6 +8,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - The EH-203 panel enables guarded writes by default on startup, with `--read-only` as an explicit opt-out. Service Pro honors that opt-out. Read-only transports and laboratory safeguards are unchanged.
 
 - Added a [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm and a simulated pump. It can also change 11 settings on Genesis 12, which is experimental. Two real pumps have been read, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01, and the heating curve has been changed on both.
+- Documented EH-203 write tests on one isolated controller with firmware 2.16: all 88 mapped fields, 11 settings that are stored in two blocks, and codes for modes, relay overrides, input roles and routing. The [write status](docs/ouman/eh203/README.md#write-status-by-block) also warns that a relay schedule write was acknowledged but not stored as sent. No new controls.
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
 
 ## [1.0.1] - 2026-12-20
