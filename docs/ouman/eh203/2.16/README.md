@@ -119,6 +119,24 @@ The sequence leaves open whether reading ID 46 advances a queue or marks a
 message received. No explicit alarm acknowledgement was sent. ID 46 was
 excluded from the follow-up tests.
 
+A later controlled fault run read ID 46 once before injecting sensor faults.
+Its 29-byte payload contained `66 64` at offsets 7–8 and the timestamp bytes
+`07 ea 0c 1b 14 32 0e` at offsets 16–22 (controller fields decoded as
+2026-12-27 20:50:14). The request was made at about 22:24 local time and the
+preceding response status was `06`. This is a new nonzero event-code
+observation, but the code table is unknown; neither the code nor status proves
+that the controller reported an active alarm. Reading ID 46 may consume or
+acknowledge a pending message, so this was a one-off read, not added to normal
+polling.
+
+The same run attempted to write the sensor-fault marker `86 5a` to ID 28.
+The controller acknowledged the write but read back `86 5c`, so the test
+stopped at that point. Other changed blocks were restored and compared, but
+ID 28 could not be restored by that test's exact-value guard. Its post-run
+state needs a separate read and restoration check. This result is evidence
+that the controller can normalize a sensor-fault value; it does not identify
+an alarm code.
+
 ### PC-side evidence
 
 The Ouman Trend 2.10 configuration used a 4,800 bit/s direct connection
