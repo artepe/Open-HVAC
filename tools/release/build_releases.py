@@ -44,11 +44,11 @@ COMPONENTS = {
         "ouman_native/serial_client.py", "ouman_native/health.py"]),
     "eh203-native": ("0.1.0", "docs/ouman/EH203_RS232.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
-        "ouman_native/serial_client.py", "ouman_native/eh203.py",
-        "docs/ouman/eh203/NOTICE.txt"]),
+        "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
+        "docs/ouman/eh203/NOTICE.txt", "docs/ouman/eh203/alarms.md"]),
     "eh203-panel": ("0.2.0", "tools/eh203_panel/README.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
-        "ouman_native/serial_client.py", "ouman_native/eh203.py",
+        "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
         "docs/ouman/eh203/fields.csv", "docs/ouman/eh203/NOTICE.txt",
         "tools/eh203_capture.py", "tools/eh203_analyze.py",
         "tools/eh203_panel/*.py", "tools/eh203_panel/simulated.json",
@@ -63,7 +63,7 @@ EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 # Ship the same drivers as the command line tools. Never bundle local maps,
 # captures, settings, firmware or additional files from the build machine.
 HA_DRIVERS = (
-    "ouman_203.py", "ouman_native/eh203.py",
+    "ouman_203.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
     "ouman_native/__init__.py", "ouman_native/profile.py",
     "ouman_native/serial_client.py", "ouman_native/protocol.py",
     "custom_components/ouman_ouflex/modbus.py",

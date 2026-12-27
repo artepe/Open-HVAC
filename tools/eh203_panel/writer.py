@@ -118,7 +118,10 @@ def consistent(field: Field, block: bytes):
         if get(circuit + "_supply_min") >= get(circuit + "_supply_max"):
             raise WriteRefused("Minimum supply must stay below maximum supply")
     if "_curve_y" in field.key:
-        points = [get(f"{circuit}_curve_y{i}") for i in range(1, 6)]
+        # Byte 0 is the curve type. A three-point curve (1) uses points 1, 3 and 5 only.
+        # Points 2 and 4 may then hold old values, so they count only when one of them is changed.
+        three = block[0] == 1 and field.key[-1] in "135"
+        points = [get(f"{circuit}_curve_y{i}") for i in ((1, 3, 5) if three else range(1, 6))]
         if any(a < b for a, b in zip(points, points[1:])):
             raise WriteRefused("Curve points must not rise towards warmer outdoor temperatures")
 

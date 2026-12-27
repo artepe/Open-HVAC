@@ -14,7 +14,7 @@ from ..eh203_analyze import schedule, settings, size, validate
 
 # Limit even internal callers to known measurement / settings reads.
 FAST = (18, 20, 24, 26, 25, 45, 51, 49, 50, 2, 15, 42, 21, 23, 27, 33, 34, 41)
-SLOW = (12, 13, 14, 16, 65, 66, 4, 5, 6, 7, 8, 9, 44, 47)
+SLOW = (12, 13, 14, 16, 65, 66, 4, 5, 6, 7, 8, 9, 10, 11, 44, 47)
 ALLOWED = frozenset((1, *FAST, *SLOW))
 BASIC = (18, 20, 24, 26, 25, 45, 51, 49, 50, 12, 13, 14, 15, 16)
 EXTRA = {21: "l1_room", 23: "l1_return", 27: "t6", 33: "t9", 34: "t10", 41: "t11"}

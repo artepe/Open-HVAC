@@ -45,9 +45,11 @@ Native RS-232, December 2026. One unit with firmware 2.16, build `Sep 16 10`, is
 - All 88 mapped settings fields changed, read back twice and restored. 49 of them were tested one at a time on 27 December, with 98 writes, 844 reads and no timeouts.
 - 11 settings are stored in two blocks. Writing one copy changes the other.
 - Operating modes, relay 1 and 2 overrides, digital input roles and four routing bytes: the tested codes were accepted and restored.
-- A relay schedule write was acknowledged but not stored as sent, and three other blocks changed. Restoring the block cleared all four.
-- A direct write to the DHW drive was rejected.
-- Not tested: physical outputs, setting ranges, storage over a power cut, the clock and the heating schedules.
+- A relay schedule write of 14 events was acknowledged but not stored as sent, and three other blocks changed. Restoring the block cleared all four. With the last four slots empty, the four blocks held 16 events.
+- Heating and DHW schedules: all 14 times and types in each block stored and restored.
+- Direct writes to the L1, L2 and DHW drives were rejected.
+- The clock and the weekday were set, and weekly events written over RS-232 were carried out at their minute.
+- Not tested: physical outputs, setting ranges and storage over a power cut.
 
 One unit with firmware 2.18: 71 blocks read in three passes, and the L1 room setting changed and restored.
 

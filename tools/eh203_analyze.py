@@ -18,7 +18,8 @@ MAP = Path(__file__).parents[1] / "docs/ouman/eh203/fields.csv"
 LABELS = {
     1: "Identity", 2: "Clock", 3: "Clock format", 4: "Heating times A",
     5: "Heating events A", 6: "Heating times B", 7: "Heating events B",
-    8: "Relay times", 9: "Relay events", 12: "L1 settings", 13: "Room targets and tuning",
+    8: "Relay times", 9: "Relay events", 10: "Relay times, second block",
+    11: "Relay events, second block", 12: "L1 settings", 13: "Room targets and tuning",
     14: "L2 settings", 15: "Supply calculation", 16: "DHW settings", 17: "Input routing",
     18: "Outdoor", 20: "L1 supply", 21: "L1 room", 23: "L1 return", 24: "DHW supply",
     25: "DHW circulation", 26: "L2 supply", 27: "T6, route dependent",
@@ -75,17 +76,25 @@ def settings(data, *, skip_missing=False):
 def schedule(data):
     """Decode only established block pairs. Empty masks do not imply deleted times."""
     names = ("L1 reduction", "L2 reduction", "DHW boost", "Relay 1", "Relay 2")
-    for address in (4, 6, 8):
+
+    def event(address, idx):
         times, events = data[address], data[address+1]
-        if len(times) != 31 or len(events) != 31:
+        return int.from_bytes(times[1+2*idx:3+2*idx], "big"), events[idx], events[idx+14]
+
+    for address in (4, 6, 8, 10):
+        if address == 10 and not {10, 11} <= data.keys():
+            continue
+        if len(data[address]) != 31 or len(data[address+1]) != 31:
             raise ProtocolError("Expected a complete schedule pair")
         for idx in range(14):
-            minute = int.from_bytes(times[1+2*idx:3+2*idx], "big")
-            mask, code = events[idx], events[idx+14]
+            minute, mask, code = event(address, idx)
             if not (minute or mask or code):
                 continue
+            # 2.16 returns relay events 1-4 a second time in slots 7-10 of IDs 10 and 11.
+            if address == 10 and 6 <= idx < 10 and event(10, idx) == event(8, idx-6):
+                continue
             action, channel = divmod(code, 16)
-            allowed = (3, 4) if address == 8 else (0, 1, 2)
+            allowed = (3, 4) if address >= 8 else (0, 1, 2)
             valid = minute < 1440 and mask <= 127 and action in (1, 2) and channel in allowed
             yield {"pair": [address, address+1], "slot": idx, "minute": minute,
                    "weekday_mask": mask, "code": code,

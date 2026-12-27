@@ -62,3 +62,37 @@ def test_linked_bytes_216():
     assert Counter(row["field_to_other"] for row in rows) == {
         "2026-12-18": 6, "2026-12-27": 4, "": 1,
     }
+
+
+def test_relay_slots_216():
+    """Sixteen slots and one shared value give every published reading."""
+    def places(block):
+        """Where each field of a block is kept, its first byte and its size."""
+        def cell(column, slot):
+            if slot >= 10:
+                return "shared"
+            if block in (10, 11):
+                slot = slot + 10 if slot < 6 else slot - 6
+            return column, slot
+
+        if block in (8, 10):
+            return [(cell("minute", k), 1 + 2 * k, 2) for k in range(14)]
+        return ([(cell("days", k), k, 1) for k in range(14)]
+                + [(cell("type", k), 14 + k, 1) for k in range(16)])
+
+    with (ROOT / "2.16/relay-slots-20261227.csv").open(encoding="utf-8", newline="") as src:
+        rows = list(csv.DictReader(src))
+    writes = Counter((row["test"], row["written_id"], row["sent_hex"]) for row in rows)
+    assert {test: count for (test, _, _), count in writes.items()} == dict.fromkeys((
+        "fourteen_times", "ten_times", "ten_types", "one_weekday",
+        "second_block_1_6", "second_block_7_10", "second_events_1_6", "second_events_7_10",
+    ), 4)
+    assert [row["read_id"] for row in rows] == ["8", "9", "10", "11"] * 8
+    for row in rows:
+        sent, table = bytes.fromhex(row["sent_hex"]), {}
+        for place, at, size in places(int(row["written_id"])):
+            table[place] = int.from_bytes(sent[at:at + size], "big")
+        block = bytearray(31)
+        for place, at, size in places(int(row["read_id"])):
+            block[at:at + size] = (table.get(place, 0) % 256 ** size).to_bytes(size, "big")
+        assert block.hex() == row["read_hex"], (row["test"], row["read_id"])
