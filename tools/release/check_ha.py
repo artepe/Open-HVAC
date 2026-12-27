@@ -252,6 +252,20 @@ async def check_controls(root):
                 report = json.dumps(await diagnostics.async_get_config_entry_diagnostics(hass, entry))
                 assert not any(private in report for private in ("127.0.0.1", "Setpoint", str(port))), report
 
+                other = json.loads(document)
+                other["points"] += [{**other["points"][-1], "key": f"gone{i}", "address": 500 + i} for i in range(5)]
+                with patch.object(config_flow, "fetch_application_map", return_value=other):
+                    result = await configure(entry, {"next_step_id": "read_map"}, {})
+                assert result["errors"]["base"] == "map_mismatch", result  # Description of another application
+                options.async_abort(result["flow_id"])
+                for pasted, error in ("{}", "map_not_read"), (json.dumps(other), "map_mismatch"):
+                    result = await options.async_init(entry.entry_id)
+                    result = await options.async_configure(result["flow_id"], {"next_step_id": "paste_map"})
+                    result = await options.async_configure(result["flow_id"], {"map_json": pasted})
+                    assert result["errors"]["base"] == error, result
+                    options.async_abort(result["flow_id"])
+                assert states("number") == {"Setpoint": "9.0"} and "map_json" not in entry.options
+
                 result = await configure(entry, {"next_step_id": "points"}, {"selected_points": ["p0_number"]})
                 assert result["type"] == "create_entry", result
                 assert states("number") == {"Setpoint": "9.0"} and not states("select") and not states("sensor")

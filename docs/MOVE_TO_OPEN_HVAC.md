@@ -26,10 +26,11 @@ Moving does not change anything in the controller.
 1. If you pasted your own point map, have it at hand. A map that came from the controller can be read again.
 2. Delete the Ouflex entry in **Settings → Devices & services**. Home Assistant removes its entities and keeps their history.
 3. Add the **Open HVAC** integration and choose **Ouman Ouflex · Modbus TCP**. Enter the same address, port and unit ID. Leave the point map empty to read it from the controller, or paste your own.
-4. Under **Changes to settings**, allow changes if you need them.
-5. If you do not want every point, open **Configure → Choose points**.
-6. Give the new entities the old entity IDs, as above.
-7. Delete the folder `custom_components/ouman_ouflex`.
+4. Compare several values with the panel. The map on the controller can be from an earlier application, if the application has been changed or restored.
+5. Under **Changes to settings**, allow changes if you need them. You can also do this later under **Configure**.
+6. If you do not want every point, open **Configure → Choose points**.
+7. Give the new entities the old entity IDs, as above.
+8. Delete the folder `custom_components/ouman_ouflex`.
 
 ## What is different
 

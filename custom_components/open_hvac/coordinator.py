@@ -81,6 +81,8 @@ class ControllerCoordinator(DataUpdateCoordinator):
         async with self.lock:
             try:
                 return await self.hass.async_add_executor_job(self._read)
+            except ouman.MapMismatch as err:
+                raise UpdateFailed(str(err)) from err
             except IO_ERRORS as err:
                 raise UpdateFailed("Controller read failed") from err
 

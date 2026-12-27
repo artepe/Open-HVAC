@@ -22,6 +22,7 @@ Home Assistant:
 
 - Open HVAC can change the 15 L1 settings of an EH-800 and the numbers, lists and switches of an Ouflex point map. Changes are off until a value from the controller's own panel matches a fresh reading.
 - Open HVAC reads the Ouflex point map from the controller or from an Ounet XML description, lets you choose the points and shows alarm details and the connection. One missing point no longer hides the others.
+- Open HVAC stops when an Ouflex point map is clearly for another application than the one on the controller. The description stored on a controller can be out of date after a restore.
 - Turning changes on or off in Open HVAC no longer leaves unavailable entities behind.
 - Open HVAC has diagnostics for problem reports, without addresses, device paths or point names.
 - The separate EH-800 and Ouflex integrations get fixes but no new features. See [how to move to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).

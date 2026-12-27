@@ -45,7 +45,8 @@
       "map_not_read": "Could not read the point map. Automatic reading needs the controller's private IPv4 address and its FTP server. You can also paste a JSON map or the Ounet XML description.",
       "confirm_panel": "Check the controller, confirm it and enter the value from its panel.",
       "identity_failed": "Could not read the setting from the expected controller. Check the connection, model, firmware and gateway support for EH identification.",
-      "panel_mismatch": "The controller reports another value for that setting. Check the model, version, unit ID and point map."
+      "panel_mismatch": "The controller reports another value for that setting. Check the model, version, unit ID and point map.",
+      "map_mismatch": "The controller does not have the registers of this point map. The description stored on the controller can be from an earlier application. Paste a map of the application that runs on it now."
     },
     "abort": {
       "already_configured": "This connection is already configured."
@@ -96,7 +97,9 @@
       "no_points": "Choose at least one point.",
       "confirm_panel": "Check the controller, confirm it and enter the value from its panel.",
       "identity_failed": "Could not read the setting from the expected controller. Check the connection, model, firmware and gateway support for EH identification.",
-      "panel_mismatch": "The controller reports another value for that setting. Check the model, version, unit ID and point map."
+      "panel_mismatch": "The controller reports another value for that setting. Check the model, version, unit ID and point map.",
+      "map_mismatch": "The controller does not have the registers of this point map. The description stored on the controller can be from an earlier application. Paste a map of the application that runs on it now.",
+      "cannot_connect": "No valid readings. Check the controller, application version and connection."
     },
     "abort": {
       "read_only": "This profile only supports monitoring.",

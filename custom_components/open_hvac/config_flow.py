@@ -164,6 +164,8 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 return {"base": "map_not_read"}
         try:
             await self.hass.async_add_executor_job(check_connection, data)
+        except ouman.MapMismatch:
+            return {"base": "map_mismatch"}
         except READ_ERRORS:
             return {"base": "port_in_use" if self.profile in UDP_PORTS else "cannot_connect"}
         return {}
@@ -207,29 +209,40 @@ class OuflexOptions(ControlOptions):
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(step_id="init", menu_options=["controls", "points", "read_map", "paste_map"])
 
-    def _use_map(self, text):
-        # Everything in a new map is shown, and its settings must be verified again.
-        return self.async_create_entry(data={"map_json": text, "allow_writes": False})
+    async def _checked_map(self, load, source):
+        """Load a map and see that the controller has its registers. Returns (map, errors)."""
+        entry = self.config_entry
+        loaded = entry.state == config_entries.ConfigEntryState.LOADED
+        try:
+            text = await self.hass.async_add_executor_job(load, source)
+        except MAP_ERRORS:
+            return None, {"base": "map_not_read"}
+        try:
+            async with entry.runtime_data.lock if loaded else nullcontext():
+                await self.hass.async_add_executor_job(ouman.poll, {**entry.data, "map_json": text})
+        except ouman.MapMismatch:
+            return None, {"base": "map_mismatch"}
+        except READ_ERRORS:
+            return None, {"base": "cannot_connect"}
+        return text, {}
+
+    async def _map_step(self, step, fields, load, source):
+        """Ask first. When the user has answered, there is a source to load the map from."""
+        errors = {}
+        if source is not None:
+            text, errors = await self._checked_map(load, source)
+            if not errors:
+                # Everything in a new map is shown, and its settings must be verified again.
+                return self.async_create_entry(data={"map_json": text, "allow_writes": False})
+        return self.async_show_form(step_id=step, errors=errors, data_schema=vol.Schema(fields))
 
     async def async_step_read_map(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            try:
-                return self._use_map(await self.hass.async_add_executor_job(
-                    controller_map, self.config_entry.data["host"]))
-            except MAP_ERRORS:
-                errors["base"] = "map_not_read"
-        return self.async_show_form(step_id="read_map", data_schema=vol.Schema({}), errors=errors)
+        host = None if user_input is None else self.config_entry.data["host"]
+        return await self._map_step("read_map", {}, controller_map, host)
 
     async def async_step_paste_map(self, user_input=None):
-        errors = {}
-        if user_input is not None:
-            try:
-                return self._use_map(await self.hass.async_add_executor_job(pasted_map, user_input["map_json"]))
-            except MAP_ERRORS:
-                errors["base"] = "map_not_read"
-        return self.async_show_form(step_id="paste_map", errors=errors, data_schema=vol.Schema({
-            vol.Required("map_json"): MULTILINE}))
+        text = None if user_input is None else user_input["map_json"]
+        return await self._map_step("paste_map", {vol.Required("map_json"): MULTILINE}, pasted_map, text)
 
     async def async_step_points(self, user_input=None):
         entry, errors = self.config_entry, {}

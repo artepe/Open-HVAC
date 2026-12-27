@@ -187,7 +187,7 @@ def test_ouflex_write_is_logged_first_sent_once_and_read_back(ouflex):
 
 def test_ouflex_missing_point_and_silent_controller(ouflex):
     points = ouflex.driver.poll(ouflex.data)
-    assert points["absent"].value is None and "exception 2" in points["absent"].attributes["error"]
+    assert points["absent"].value is None and points["absent"].attributes == {"error": ouflex.driver.NO_REGISTER}
     assert points["alarm"].value is True and points["alarm"].attributes["unacknowledged"] is True
     selected = ouflex.driver.poll({**ouflex.data, "selected_points": ["mode", "alarm"]})
     assert set(selected) == {"mode", "alarm"}
@@ -202,6 +202,22 @@ def test_ouflex_missing_point_and_silent_controller(ouflex):
             with pytest.raises(OSError, match="No usable"):
                 ouflex.driver.poll(ouflex.data)
         assert read.call_count == asked
+
+
+def test_ouflex_map_of_another_application(ouflex):
+    """At least five registers and a quarter of the map are gone: stop, do not show or write the rest."""
+    document = json.loads(ouflex.data["map_json"])
+
+    def poll(gone, real=0):  # One of the 6 points in the document is gone already.
+        extra = [ouflex_point(100 + i, f"Gone{i}", "sensor") for i in range(gone)]
+        extra += [ouflex_point(1, f"Real{i}", "sensor") for i in range(real)]
+        return ouflex.driver.poll({**ouflex.data, "map_json": json.dumps(
+            {**document, "points": document["points"] + extra})})
+
+    assert poll(gone=3)["setpoint"].value == 7
+    assert poll(gone=4, real=10)["setpoint"].value == 7
+    with pytest.raises(ouflex.driver.MapMismatch, match="5 of 10 registers do not exist"):
+        poll(gone=4)
 
 
 def test_ouflex_panel_check_and_pasted_description(bundle, ouflex):

@@ -16,6 +16,11 @@ from .profiles import CONTROLLABLE, Point, Setting, TCP_MODELS, ouflex_map, regi
 
 MAX_SILENT = 3  # Readings in a row without any reply. Each costs a full timeout.
 GATEWAY_ERRORS = (10, 11)  # Modbus exceptions of a gateway that cannot reach the controller
+NO_REGISTER = "The controller has no such register"
+
+
+class MapMismatch(ValueError):
+    """The point map is for another application than the one that runs on the controller."""
 
 # C203 application 1.5.4 and S203 16M 3.0.10, property 85. The C203
 # document addresses below are one-based. Its temperatures occupy two words.
@@ -209,7 +214,7 @@ def ouflex_setting(session, p):
 
 def ouflex(data):
     session = ouflex_session(data)
-    silent = 0
+    silent = missing = 0
     for p in session.points.values():
         setting = ouflex_setting(session, p)
         binary = setting is None and p.entity in ("binary_sensor", "alarm", "switch")
@@ -222,9 +227,10 @@ def ouflex(data):
                 silent = 0
                 value = pointmap.decode(words, p)
             except (OSError, ValueError, modbus.ModbusError) as err:
-                attributes = {"error": str(err)}  # Only the diagnostics show this.
-                # Any other Modbus exception is a reply: only this point is missing.
                 code = getattr(err, "exception_code", None)
+                attributes = {"error": NO_REGISTER if code == 2 else str(err)}  # Shown in the diagnostics
+                missing += code == 2
+                # Any other Modbus exception is a reply: only this point is missing.
                 silent = silent + 1 if code is None or code in GATEWAY_ERRORS else 0
         if binary and value is not None:
             if p.entity == "alarm":
@@ -233,6 +239,12 @@ def ouflex(data):
             else:
                 value = bool(value)
         yield Point(p.key, p.name, value, p.unit, binary=binary, setting=setting, attributes=attributes)
+    # The description on a controller can be from an earlier application. On a bench unit 176 of its
+    # 240 registers were gone after a restore, and 28 of the others belonged to something else.
+    # A few wrong addresses in a short map of one's own only make those points unavailable.
+    if missing >= 5 and missing * 4 > len(session.points):
+        raise MapMismatch(f"The point map is not for the application on the controller: {missing} of "
+                          f"{len(session.points)} registers do not exist. Read or paste a new map")
 
 
 def journal(path):
