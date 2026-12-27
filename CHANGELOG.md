@@ -4,12 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
-- Added EH-203 offline event analysis and an experimental Home Assistant status hint without adding serial requests.
 - New Open HVAC TCP setups select supported setpoint controls by default, after panel and device verification. New standalone Ouflex entries select mapped controls by default. Existing configurations retain their write permissions; map replacement still disables Ouflex writes.
 - The EH-203 panel enables guarded writes by default on startup, with `--read-only` as an explicit opt-out. Service Pro honors that opt-out. Read-only transports and laboratory safeguards are unchanged.
 
 - Added a [Thermia Mega recorder](tools/thermia/README.md): readings and alarms over Modbus TCP, a page about each alarm and a simulated pump. It can also change 11 settings on Genesis 12, which is experimental. Two real pumps have been read, a Mega M with Genesis 12.1 and a Mega S with Genesis 9.01, and the heating curve has been changed on both.
-- Documented EH-203 write tests on one isolated controller with firmware 2.16: all 88 mapped fields, 11 settings that are stored in two blocks, and codes for modes, relay overrides, input roles and routing. The [write status](docs/ouman/eh203/README.md#write-status-by-block) also warns that a relay schedule write was acknowledged but not stored as sent. No new controls.
+- Documented EH-203 write tests on one isolated controller with firmware 2.16: all 88 mapped fields, 11 settings that are stored in two blocks, and codes for modes, relay overrides, input roles and routing. The [write status](docs/ouman/eh203/README.md#write-status-by-block) also covers the weekly schedules: the heating and DHW blocks held 28 events and the relay blocks 16. No new controls.
+- Set the clock of an EH-203 2.16 over RS-232 and followed its [clock, weekday and schedules](docs/ouman/eh203/2.16/clock-schedules-20261227.md). Weekly events written over the bus are carried out, and they follow a weekday counter that is separate from the date.
+- The EH-203 panel now also lists the relay events in the second schedule block, IDs 10 and 11. They were read by the bench tools but missing from the weekly schedule.
+- Added EH-203 offline event analysis and an experimental Home Assistant status hint without adding serial requests.
 - Service Pro Studio is now in English: the macOS app, the service window, its messages and the Studio documentation. Projects saved with the earlier Finnish block and port names still open.
 - The EH-203 panel no longer refuses changes to a three-point heating curve because of the two points that curve does not use.
 

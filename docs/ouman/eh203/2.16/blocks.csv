@@ -8,8 +8,8 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 7,31,Schedule B days and functions,1,17,0,0,0
 8,31,Relay times,1,17,0,0,0
 9,31,Relay days and functions,1,17,0,0,0
-10,31,Possible schedule extension,1,17,0,0,0
-11,31,Possible schedule extension,1,17,0,0,0
+10,31,Relay times second block,1,17,0,0,0
+11,31,Relay days and functions second block,1,17,0,0,0
 12,31,L1 settings,1,204,40,0,0
 13,31,Room settings and tuning,1,45,8,0,0
 14,31,L2 settings,1,154,22,0,0
@@ -38,7 +38,7 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 37,6,Water volume counter with unit code (candidate),0,10,0,0,0
 38,13,Value with unit code and current clock,0,10,0,0,1
 39,6,Consumption water counter with unit code (candidate),0,10,0,0,0
-40,1,Weekday (candidate),0,10,0,0,0
+40,1,Weekday (0 = Sunday),0,10,0,0,0
 41,2,T11,0,10,0,0,0
 42,2,Operating modes,0,109,16,0,0
 43,2,Digital input roles,0,10,0,0,0
@@ -48,7 +48,7 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 49,1,L1 drive,0,20,0,0,0
 50,1,L2 drive,0,24,0,0,0
 51,1,DHW drive,0,63,0,1,0
-52,1,Weekday (candidate),0,10,0,0,0
+52,1,Weekday copy (read only),0,10,0,0,0
 53,2,Unknown constant 00 FF,0,10,0,0,0
 54,2,Possible pressure,0,14,0,0,0
 55,1,Unknown,0,10,0,0,0

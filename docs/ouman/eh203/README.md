@@ -9,6 +9,7 @@ or a physical output measurement.
 | [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
+| [2.16 clock, weekday and schedules](2.16/clock-schedules-20261227.md) | Setting the time and the weekday, what a schedule does and when, relay timers |
 | [Write status by block](#write-status-by-block) · [Linked bytes](2.16/linked-bytes.csv) | What has been written on 2.16, what Open-HVAC writes, and the 11 settings stored in two blocks |
 | [2.16 transport follow-up](2.16/transport-20261221.md) | Address aliasing, frame boundaries, USB timing, startup and hardware investigation |
 | [2.16 board test points](2.16/test-points-20261222.md) | TTL results, passive I²C captures and the evidence for address `0x68` |
@@ -40,6 +41,11 @@ or a physical output measurement.
   although nothing was written to it. See [which blocks to read again](#linked-blocks).
 * **Compare the stored bytes, not only the acknowledgement.** One relay schedule
   write was acknowledged although the controller stored something else.
+* **Set the weekday together with the clock.** The schedules follow a weekday
+  counter in ID 40, not the date in ID 2. See
+  [clock, weekday and schedules](2.16/clock-schedules-20261227.md).
+* **Do not count on 28 relay events.** On the tested unit IDs 8–11 kept 16 apart.
+  The heating and DHW blocks 4–7 kept all 28.
 * **Do not take one accepted value as the allowed range.** The 27 December tests
   used one value per field. They do not show the limits, the unit or what the
   setting does to the heating.
@@ -51,26 +57,31 @@ or a physical output measurement.
 
 One isolated EH-203, 2.16, build `Sep 16 10`, 18–27 December 2026. IDs, offsets
 and mode codes are decimal. Override codes are hexadecimal. In the test series
-every accepted change was read back and restored. No physical output was
-measured.
+every accepted change was read back and restored, except the clock and the
+weekday, which were left at the right time. No physical output was measured.
 
 | ID | Content | Written on the bench | Open-HVAC writes it |
 | --- | --- | --- | --- |
 | 12, 13, 14, 16, 44, 47, 65, 66 | The 88 mapped settings | All 88 fields, [field by field](2.16/write-coverage-20261227.csv) | 21 setpoints, from the [browser panel](../../../tools/eh203_panel/README.md#changing-settings) |
 | 42 | Operating modes | L1 and L2 codes 0–5, DHW codes 0 and 4–7 | No |
-| 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic | No |
+| 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic. On and off timers were accepted. The on timers [ran to the end](2.16/clock-schedules-20261227.md#relay-timers). | No |
 | 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
 | 17 | Input routing (partial) | Offsets 8, 9, 11 and 19 | No |
-| 8–11 | Relay schedules | One write to ID 8. **It was not stored as sent.** | No |
-| 4–7 | Heating schedules | None recorded | No |
-| 51 | DHW drive | One write, rejected | No |
-| 2, 3 | Clock | None recorded | No |
+| 8–11 | Relay schedules | 16 events: slots 1–10 of IDs 8 and 9 and slots 1–6 of IDs 10 and 11. **A write that also filled slots 11–14 was not stored as sent.** | No |
+| 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Events were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). | No |
+| 49, 50, 51 | L1, L2 and DHW drive | One write to each, rejected | No |
+| 2 | Date and time | [Set and kept running](2.16/clock-schedules-20261227.md#setting-the-clock) | No |
+| 40, 52 | Weekday | Set through ID 40. A write to ID 52 was rejected. | No |
 
 **Keep relay schedules 8–11 read only.** Fourteen times were sent to the empty
 ID 8 and acknowledged. Three of them came back changed to 1439 (23:59), and
 IDs 9, 10 and 11 changed without being written. Restoring ID 8 cleared all
-four blocks. The cause is unknown and may be a fault in this unit. See the
-[full observation](2.16/writes-20261227.md#relay-schedule-warning-on-this-unit).
+four blocks. Later writes with slots 11–14 empty were stored exactly. They
+showed that slots 7–10 of IDs 10 and 11 are slots 1–4 of IDs 8 and 9. A 2.15
+controller did not have this overlap, so it belongs to version 2.16 or to this
+unit. See the
+[full observation](2.16/writes-20261227.md#relay-schedule-warning-on-this-unit)
+and the [rules for the 16 slots](2.16/writes-20261227.md#sixteen-relay-slots).
 
 ### Linked blocks
 
