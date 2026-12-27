@@ -1,0 +1,588 @@
+{
+  "scl-sda-1": {
+    "edges": [
+      96,
+      28
+    ],
+    "rises": 48,
+    "orphan_rises": 7,
+    "simultaneous_falling_rising": [
+      8,
+      0
+    ],
+    "low_width_histogram": {
+      "5": 33,
+      "4": 7,
+      "2": 5,
+      "1": 2,
+      "3": 1
+    },
+    "samples": 8371803,
+    "start_utc": "2026-12-22T13:36:05.680923+00:00",
+    "seconds": 60.321401083,
+    "nominal_hz": 750000.0,
+    "delivered_sps": 138786.61386662276,
+    "done": true,
+    "chunks": 131,
+    "short_reads": 4,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      7339.449541,
+      129324.821659,
+      138393.573619,
+      150711.172947,
+      157426.068408
+    ],
+    "chunk_s_percentiles": [
+      0.0008,
+      0.423597,
+      0.47295,
+      0.500074,
+      0.52819
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      96,
+      28
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 6,
+    "status": "file_complete_only"
+  },
+  "scl-sda-boot": {
+    "edges": [
+      156,
+      58
+    ],
+    "rises": 78,
+    "orphan_rises": 37,
+    "simultaneous_falling_rising": [
+      20,
+      7
+    ],
+    "low_width_histogram": {
+      "5": 39,
+      "4": 17,
+      "3": 10,
+      "2": 5,
+      "1": 4,
+      "6": 1,
+      "10": 1,
+      "7": 1
+    },
+    "samples": 12399237,
+    "start_utc": "2026-12-22T13:38:18.571398+00:00",
+    "seconds": 65.21814925,
+    "nominal_hz": 750000.0,
+    "delivered_sps": 190119.42446373546,
+    "done": true,
+    "chunks": 311,
+    "short_reads": 196,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      1579.778831,
+      158734.500365,
+      190126.952445,
+      210634.565362,
+      460978.147763
+    ],
+    "chunk_s_percentiles": [
+      0.000243,
+      0.000675,
+      0.233312,
+      0.354384,
+      0.365277
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      156,
+      58
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 3,
+    "status": "file_complete_only"
+  },
+  "scl-sda-div21": {
+    "edges": [
+      0,
+      0
+    ],
+    "rises": 0,
+    "orphan_rises": 0,
+    "simultaneous_falling_rising": [
+      0,
+      0
+    ],
+    "low_width_histogram": {},
+    "samples": 19988480,
+    "start_utc": "2026-12-22T13:50:15.883824+00:00",
+    "seconds": 36.266374,
+    "nominal_hz": 2285712.0,
+    "delivered_sps": 551157.3889355467,
+    "done": false,
+    "chunks": 305,
+    "short_reads": 0,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      325847.110006,
+      527198.133698,
+      555728.919341,
+      567676.662682,
+      575801.505926
+    ],
+    "chunk_s_percentiles": [
+      0.113817,
+      0.11543,
+      0.117928,
+      0.124302,
+      0.201125
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      0,
+      0
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 0,
+    "status": "incomplete"
+  },
+  "scl-sda-div29": {
+    "edges": [
+      364,
+      92
+    ],
+    "rises": 182,
+    "orphan_rises": 0,
+    "simultaneous_falling_rising": [
+      54,
+      7
+    ],
+    "low_width_histogram": {
+      "3": 119,
+      "2": 54,
+      "4": 9
+    },
+    "samples": 12976128,
+    "start_utc": "2026-12-22T13:49:36.972351+00:00",
+    "seconds": 32.10187975,
+    "nominal_hz": 1655168.0,
+    "delivered_sps": 404217.0770389232,
+    "done": true,
+    "chunks": 198,
+    "short_reads": 0,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      273836.832759,
+      394400.779943,
+      407546.982078,
+      411529.042386,
+      413351.161793
+    ],
+    "chunk_s_percentiles": [
+      0.158548,
+      0.159172,
+      0.160804,
+      0.165737,
+      0.239325
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      364,
+      92
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 2,
+    "phase_count": 4,
+    "status": "file_complete_only"
+  },
+  "scl-sda-fast": {
+    "edges": [
+      92,
+      32
+    ],
+    "rises": 46,
+    "orphan_rises": 1,
+    "simultaneous_falling_rising": [
+      7,
+      2
+    ],
+    "low_width_histogram": {
+      "9": 14,
+      "10": 12,
+      "2": 5,
+      "7": 4,
+      "4": 2,
+      "6": 2,
+      "8": 2,
+      "16": 1,
+      "1": 1,
+      "15": 1,
+      "5": 1,
+      "14": 1
+    },
+    "samples": 20796869,
+    "start_utc": "2026-12-22T13:41:31.046689+00:00",
+    "seconds": 60.071898917,
+    "nominal_hz": 1500000.0,
+    "delivered_sps": 346199.62702918,
+    "done": true,
+    "chunks": 439,
+    "short_reads": 197,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      3442.340792,
+      224905.660377,
+      347010.203379,
+      403485.254692,
+      728096.676731
+    ],
+    "chunk_s_percentiles": [
+      0.000175,
+      0.000645,
+      0.178246,
+      0.202718,
+      0.226326
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      92,
+      32
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 2,
+    "status": "file_complete_only"
+  },
+  "scl-sda-rate1": {
+    "edges": [
+      200,
+      74
+    ],
+    "rises": 100,
+    "orphan_rises": 29,
+    "simultaneous_falling_rising": [
+      23,
+      5
+    ],
+    "low_width_histogram": {
+      "6": 33,
+      "7": 30,
+      "4": 13,
+      "3": 6,
+      "5": 6,
+      "2": 5,
+      "1": 4,
+      "9": 1,
+      "8": 1,
+      "11": 1
+    },
+    "samples": 20602596,
+    "start_utc": "2026-12-22T13:48:04.735814+00:00",
+    "seconds": 65.163424417,
+    "nominal_hz": 1000000.0,
+    "delivered_sps": 316168.0986585036,
+    "done": true,
+    "chunks": 436,
+    "short_reads": 169,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      1279.590531,
+      196327.789901,
+      318818.441421,
+      719471.947197,
+      4867796.610149
+    ],
+    "chunk_s_percentiles": [
+      0.000186,
+      0.000567,
+      0.195299,
+      0.228138,
+      0.313251
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      200,
+      74
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 10,
+    "status": "file_complete_only"
+  },
+  "scl-sda-rate3": {
+    "edges": [
+      310,
+      118
+    ],
+    "rises": 155,
+    "orphan_rises": 50,
+    "simultaneous_falling_rising": [
+      31,
+      13
+    ],
+    "low_width_histogram": {
+      "10": 42,
+      "9": 31,
+      "8": 26,
+      "2": 10,
+      "5": 9,
+      "7": 8,
+      "4": 7,
+      "3": 7,
+      "6": 7,
+      "1": 6,
+      "12": 1,
+      "13": 1
+    },
+    "samples": 26553348,
+    "start_utc": "2026-12-22T13:46:45.485286+00:00",
+    "seconds": 78.13994816600001,
+    "nominal_hz": 3000000.0,
+    "delivered_sps": 339817.8348364173,
+    "done": true,
+    "chunks": 636,
+    "short_reads": 348,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      2869.440459,
+      213986.464712,
+      336457.930023,
+      400418.306409,
+      1780898.876422
+    ],
+    "chunk_s_percentiles": [
+      0.000174,
+      0.000612,
+      0.16045,
+      0.205847,
+      0.237626
+    ],
+    "max_interval_clock_difference_sampled_s": 0.002455,
+    "metadata_edges": [
+      310,
+      118
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 10,
+    "status": "file_complete_only"
+  },
+  "scl-sda-repeat": {
+    "edges": [
+      636,
+      170
+    ],
+    "rises": 318,
+    "orphan_rises": 145,
+    "simultaneous_falling_rising": [
+      113,
+      22
+    ],
+    "low_width_histogram": {
+      "1": 252,
+      "2": 58,
+      "3": 6,
+      "4": 2
+    },
+    "samples": 9568256,
+    "start_utc": "2026-12-22T13:39:54.585943+00:00",
+    "seconds": 60.156720541999995,
+    "nominal_hz": 640000.0,
+    "delivered_sps": 159055.47898542226,
+    "done": true,
+    "chunks": 146,
+    "short_reads": 0,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      149372.183716,
+      158532.720838,
+      159288.335804,
+      159833.376826,
+      160123.532804
+    ],
+    "chunk_s_percentiles": [
+      0.409284,
+      0.409924,
+      0.411419,
+      0.413352,
+      0.438743
+    ],
+    "max_interval_clock_difference_sampled_s": 0,
+    "metadata_edges": [
+      636,
+      170
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 0,
+    "phase_count": 11,
+    "status": "file_complete_only"
+  },
+  "passive-10min": {
+    "edges": [
+      3258,
+      848
+    ],
+    "rises": 1629,
+    "orphan_rises": 18,
+    "simultaneous_falling_rising": [
+      531,
+      56
+    ],
+    "low_width_histogram": {
+      "3": 1062,
+      "2": 515,
+      "4": 44,
+      "5": 6,
+      "1": 2
+    },
+    "samples": 158728192,
+    "start_utc": "2026-12-22T17:30:52.527023+00:00",
+    "seconds": 397.408599,
+    "nominal_hz": 1655168.0,
+    "delivered_sps": 399408.0460246911,
+    "done": false,
+    "chunks": 2422,
+    "short_reads": 0,
+    "read_unit": "PyFtdi request",
+    "chunk_rate_percentiles": [
+      274714.956405,
+      380225.224964,
+      403959.712514,
+      409533.450814,
+      414119.074399
+    ],
+    "chunk_s_percentiles": [
+      0.158254,
+      0.160024,
+      0.162231,
+      0.17235,
+      0.23856
+    ],
+    "max_interval_clock_difference_sampled_s": 0.011179,
+    "metadata_edges": [
+      3258,
+      848
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": null,
+    "usb_packets": null,
+    "usb_status_only": null,
+    "usb_max_wait_s": null,
+    "usb_status_histogram": {},
+    "usb_status_sha256": null,
+    "rtc_candidates": 16,
+    "phase_count": 36,
+    "status": "incomplete",
+    "reason": "USB Input/Output Error (errno 5)"
+  },
+  "baseline-d29": {
+    "edges": [
+      544,
+      148
+    ],
+    "rises": 272,
+    "orphan_rises": 0,
+    "simultaneous_falling_rising": [
+      93,
+      7
+    ],
+    "low_width_histogram": {
+      "3": 187,
+      "2": 75,
+      "4": 9,
+      "5": 1
+    },
+    "samples": 29881594,
+    "start_utc": "2026-12-22T17:38:32.016685+00:00",
+    "seconds": 74.26380391699999,
+    "nominal_hz": 1655168,
+    "delivered_sps": 402370.90512353485,
+    "done": false,
+    "chunks": 70337,
+    "short_reads": 70337,
+    "read_unit": "USB transfer",
+    "chunk_rate_percentiles": [
+      9934.471934,
+      381967.783058,
+      412319.920517,
+      431491.494131,
+      568275.862067
+    ],
+    "chunk_s_percentiles": [
+      0.000725,
+      0.000952,
+      0.001002,
+      0.001089,
+      0.041572
+    ],
+    "max_interval_clock_difference_sampled_s": 0.002607,
+    "metadata_edges": [
+      544,
+      148
+    ],
+    "lossless": "UNKNOWN",
+    "usb_overrun_flags": 0,
+    "usb_packets": 505810,
+    "usb_status_only": 0,
+    "usb_max_wait_s": 0.04145804100000006,
+    "usb_status_histogram": {
+      "3160": 505810
+    },
+    "usb_status_sha256": "25e4f8b6b4a68c41c42af519d7caff5daf522d52f6f7e1429a6bc8ffd8726d66",
+    "rtc_candidates": 2,
+    "phase_count": 7,
+    "status": "incomplete",
+    "reason": "No final record. Cause unknown."
+  }
+}

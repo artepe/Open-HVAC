@@ -45,6 +45,31 @@ def test_midnight_and_unknown_event():
     assert second["name"] is None
 
 
+def test_relay_events_in_the_second_block():
+    data = {k: bytearray(v) for k, v in sample().items()}
+
+    def put(address, slot, minute, mask, code):
+        data[address][1+2*slot:3+2*slot] = minute.to_bytes(2, "big")
+        data[address+1][slot], data[address+1][14+slot] = mask, code
+
+    put(8, 0, 480, 1, 0x13)
+    put(8, 3, 960, 2, 0x23)
+    put(10, 0, 600, 64, 0x14)
+    # 2.16 returns the first four events of IDs 8 and 9 again in slots 7-10.
+    put(10, 6, 480, 1, 0x13)
+    put(10, 9, 960, 2, 0x23)
+    seen = [(e["pair"], e["slot"], e["time"], e["days"], e["name"], e["action"]) for e in schedule(data)]
+    assert seen == [([8, 9], 0, "08:00", ["Mon"], "Relay 1", "on"),
+                    ([8, 9], 3, "16:00", ["Tue"], "Relay 1", "off"),
+                    ([10, 11], 0, "10:00", ["Sun"], "Relay 2", "on")]
+    # Another time, day or type in the same slot is an event of its own.
+    for change in ((961, 2, 0x23), (960, 4, 0x23), (960, 2, 0x24)):
+        put(10, 9, *change)
+        assert len(list(schedule(data))) == 4
+    del data[10], data[11]
+    assert len(list(schedule(data))) == 2
+
+
 def test_replay_fragmented_data_and_detect_corruption(tmp_path):
     p = tmp_path / "trace.jsonl"
     row = json.loads((Path(__file__).parent /

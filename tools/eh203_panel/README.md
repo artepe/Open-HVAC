@@ -98,6 +98,18 @@ reads (never writes) are repeated for up to about 15 seconds. Try one change at
 a time, compare it with the controller's own display, and keep the controller
 powered and connected until the readback finishes.
 
+### Settings stored in two places
+
+The tested 2.16 unit keeps a second copy of the parallel shifts and of the
+curve points at −20, 0 and +20 °C, and updates it by itself. The panel handles
+this in two ways. It reads the block again before each write and changes only
+the field you selected, so an old copy from the screen is never sent back.
+After a write it reads the settings blocks again. If the panel is paused, select
+**Start** to refresh the other copy. The [list of linked bytes](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/2.16/linked-bytes.csv)
+and the [write status by block](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/README.md#write-status-by-block)
+have the details. Relay schedules cannot be changed from the panel. A bench
+write to them was acknowledged but not stored as sent.
+
 ## Data quality and limits
 
 The panel checks the EH-203 identity at both ends of a cycle, validates

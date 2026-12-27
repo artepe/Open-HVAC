@@ -1,0 +1,19 @@
+id,bytes,role,frames,series,distinct,variable_offsets,rtc_relation,eeprom_relation,comment
+2,7,Clock,35,baseline clock23 open,34,4 5 6,PROBABLE,UNKNOWN,Clock comparison across separate sessions. See clock_pairs.csv.
+3,7,Clock-like value,18,baseline clock23 open,18,4 5 6,PROBABLE,UNKNOWN,Clock comparison across separate sessions. See clock_pairs.csv.
+12,31,L1 settings,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+13,31,Room settings and tuning,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+14,31,L2 settings,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+15,31,Supply calculation,1,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+16,31,DHW settings,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+17,31,Input routing (partial),25,baseline open timing21,2,2 5 7,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+35,6,Unknown,12,baseline open,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+36,13,Time-like suffix,18,baseline clock23 open,18,10 11 12,PROBABLE,UNKNOWN,Clock comparison across separate sessions. See clock_pairs.csv.
+37,6,Unknown,12,baseline open,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+38,13,Time-like suffix,18,baseline clock23 open,18,10 11 12,PROBABLE,UNKNOWN,Clock comparison across separate sessions. See clock_pairs.csv.
+39,6,Unknown,12,baseline open,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+46,29,"event candidate, prior records only",1,archive20,1,,UNKNOWN,UNKNOWN,Historical 29-byte message. Bytes 16-22 are a timestamp candidate. No new request or event acknowledgement.
+65,31,L1 curve and shift,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+66,31,L2 curve and shift,2,baseline,1,,UNKNOWN,UNKNOWN,No reliably located EEPROM content for comparison.
+98,182,Unknown,24,baseline open timing21,1,,UNKNOWN,UNKNOWN,24 of 24 archived payloads are all zero. Nonspecific.
+99,182,Unknown,24,baseline open timing21,1,,UNKNOWN,UNKNOWN,24 of 24 archived payloads are all zero. Nonspecific.

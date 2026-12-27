@@ -34,7 +34,7 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 
 Use a stable serial path such as `/dev/serial/by-id/…` visible **inside Home Assistant**. Close other tools using that port. For C203 and S203, the USB identity and application must match. C203 1.5.4 RTU uses a USB–RS485 adapter or the OpenHVAC ESP32-S3 bridge with firmware 20261215.4. Use only one Modbus master on the segment. Choose the correct unit ID on the panel.
 
-Select **Ouman EH-203 · RS-232 (experimental)** for the direct port. It uses 4800 8N1 with flow control off. It stops on an invalid identity. Verify all readings and curve coordinates on the panel. A missing value or a sensor fault marker does not establish alarm status. See the EH-203 native guide in the ZIP.
+Select **Ouman EH-203 · RS-232 (experimental)** for the direct port. It uses 4800 8N1 with flow control off. It stops on an invalid identity. This profile only reads. The [write tests on firmware 2.16](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/2.16/writes-20261227.md) added no controls to it. Verify all readings and curve coordinates on the panel. A missing value or a sensor fault marker does not establish alarm status. See the EH-203 native guide in the ZIP.
 
 For TCP enter the controller or gateway address and port, normally 502. Match the panel firmware exactly. For EH-201 use the displayed 1.xx or 2.xx version. EH-203 requires a supported version from 1.22 or 2.x.
 
@@ -59,6 +59,16 @@ python3 tools/service_pro/nibe/ha_relay.py 192.0.2.20 --port 10134
 Set the sender in HA to the Mac's IPv4 address. Keep the relay running. It reads the existing session every 20 seconds. F1345 readings expire 60 seconds after the relay timestamp. Duplicate and older readings for each register are ignored, as are packets more than five seconds ahead of Home Assistant. The relay never opens or closes the USB device or changes a setting. Stop with Ctrl+C. See the [Service Pro instructions](https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro/nibe) for the application build and USB session limitations.
 
 **F1355.** Configure an existing NibeGW to send LOG.SET frames to HA's IPv4 address and UDP port. Set the sender in HA to the gateway address. Wait for product information. Only enable the model override after checking F1355 on the display. A different product identity invalidates the readings. The supplied LOG.SET under `modules/nibe-f1355` is an optional example. See the [gateway guide](https://github.com/artepe/Open-HVAC/tree/main/modules/nibe-f1355). This path is experimental.
+
+### EH-203 experimental diagnostics
+
+The native profile exposes individual sensor fault markers on the five monitored
+temperatures. **Trend message hint in sample (experimental)** is a binary
+diagnostic. On means a successful reply matched the PC application's status
+test during this sample. Off means no match, even if a sensor is faulty.
+It cannot establish alarm state, silence, acknowledgement or queue depth.
+Do not use it as an alarm notification or safety interlock. No extra reads
+are made. See the [evidence](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/alarms.md).
 
 ## Troubleshooting
 

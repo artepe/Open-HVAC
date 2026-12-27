@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from .protocol import ProtocolError
 
@@ -102,9 +102,13 @@ def controller_time(payload: bytes) -> str:
     if len(payload) != 7:
         raise ProtocolError("Unexpected controller clock size")
     try:
-        return datetime(int.from_bytes(payload[:2], "big"), *payload[2:]).isoformat()
+        minute = datetime(int.from_bytes(payload[:2], "big"), *payload[2:6])
     except ValueError as error:
         raise ProtocolError("Invalid controller clock") from error
+    # The controller can show the second 60 for a moment before its minute changes.
+    if payload[6] > 60:
+        raise ProtocolError("Invalid controller clock")
+    return (minute + timedelta(seconds=payload[6])).isoformat()
 
 
 def profile_values(profile: Profile, blocks: dict[int, bytes]):

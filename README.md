@@ -85,8 +85,25 @@ For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
 RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
 protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
+The [22 December board measurements](docs/ouman/eh203/2.16/test-points-20261222.md) cover TTL and passive I²C observations.
 
 ![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
+
+### EH-203 write tests on firmware 2.16
+
+Writes over RS-232 were tested in December 2026 on one isolated EH-203, 2.16, build `Sep 16 10`. The [write report](docs/ouman/eh203/2.16/writes-20261227.md) has the method, every trial and the limits.
+
+| Area | Result on that unit |
+| --- | --- |
+| Settings | All 88 fields of the [field map](docs/ouman/eh203/fields.csv) have been changed, read back twice and restored |
+| Linked settings | 11 settings are stored in two blocks, and writing one copy changes the other ([list](docs/ouman/eh203/2.16/linked-bytes.csv)) |
+| Modes, relay overrides, digital input roles, input routing | The tested codes were accepted and restored. Physical effects were not measured |
+| Clock and weekday | Both can be set. The weekday is a separate counter, and the weekly schedules [follow it, not the date](docs/ouman/eh203/2.16/clock-schedules-20261227.md) |
+| Weekly schedules | Night reductions and relay events written over RS-232 were carried out |
+| DHW boost | **Do not write one.** It started, but [its "off" event did not end it](docs/ouman/eh203/2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). No DHW sensor was in use |
+| Relay schedule blocks | **Do not write them in normal use.** They kept 16 events apart, not 28. One write of 14 times was acknowledged, but stored differently, and it changed three other blocks |
+
+The tests add no new controls. The browser panel changes 21 setpoints, and the Home Assistant RS-232 profile only reads. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
 
 ## EH-800B
 

@@ -102,7 +102,7 @@ def eh203_native(data):
     for key, reading in eh203.snapshot(data["device"]).items():
         fault = key.endswith("_fault")
         yield Point(key, reading.name, reading.value, reading.unit,
-                    binary=fault or isinstance(reading.value, bool),
+                    binary=fault or key == "message_hint" or isinstance(reading.value, bool),
                     device_class="problem" if fault else None)
 
 
