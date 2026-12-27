@@ -33,3 +33,32 @@ def test_write_coverage_216():
         assert Decimal(row["request_gap_s"]) > 0
         assert len(bytes.fromhex(row["test_hex"])) == len(bytes.fromhex(row["restore_hex"])) == 1
         assert row["test_hex"] != row["restore_hex"]
+
+
+def test_linked_bytes_216():
+    with (ROOT / "fields.csv").open(encoding="utf-8", newline="") as src:
+        fields = {row["key"]: row for row in csv.DictReader(src)}
+    with (ROOT / "2.16/write-coverage-20261227.csv").open(encoding="utf-8", newline="") as src:
+        coverage = {row["key"]: row for row in csv.DictReader(src)}
+    with (ROOT / "2.16/linked-bytes.csv").open(encoding="utf-8", newline="") as src:
+        rows = list(csv.DictReader(src))
+    mapped = {(int(row["id"]), int(row["offset"])) for row in fields.values()}
+    places = set()
+    for row in rows:
+        field = fields[row["key"]]
+        assert (row["id"], row["offset"]) == (field["id"], field["offset"])
+        here = int(row["id"]), int(row["offset"])
+        other = int(row["other_id"]), int(row["other_offset"])
+        # The second copy is another address for the field, not a field of its own.
+        assert other not in mapped
+        assert 0 <= other[1] < 31
+        assert {here[0], other[0]} in ({12, 14}, {12, 65}, {14, 66})
+        places |= {here, other}
+        assert row["other_to_field"] == "2026-12-27"
+        if row["field_to_other"] == "2026-12-27":
+            assert coverage[row["key"]]["trial_27"] == "restored"
+    assert len(rows) == 11
+    assert len(places) == 22
+    assert Counter(row["field_to_other"] for row in rows) == {
+        "2026-12-18": 6, "2026-12-27": 4, "": 1,
+    }
