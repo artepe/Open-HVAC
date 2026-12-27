@@ -61,3 +61,11 @@ Static REA/Hopper observations on Windows PC libraries (image virtual addresses,
 Relevant source references: [EH-203 manual, modem wiring](https://ouman.fi/documentbank/EH-203__manual__fi.pdf#page=39), [EH-201GT board photo](https://i.imgur.com/vffNmFJ.png), [EPROM discussion](https://www.maalampofoorumi.fi/index.php?topic=7092.40), [Taitaja assembly exercise](https://manualzilla.com/doc/5714104/ouman-eh-203---skills-finland-ry), [FTDI bit-bang application note](https://ftdichip.com/wp-content/uploads/2020/08/AN_232R-01_Bit_Bang_Mode_Available_For_FT232R_and_Ft245R.pdf).
 
 The published CSVs contain response metadata and comparison results only. The original bench logs, vendor binaries and local REA bundles are retained privately. The findings concern the tested 2.16 unit. Physical board inspection or a matching program-memory image is still required to identify the controller firmware architecture.
+
+## Passive SCLTEST / SDATEST capture
+
+The [22 December board follow-up](i2c-20261222.md) compares 20 probable
+clock reads at `0x68` with elapsed host time and archived serial readings.
+The two earlier `0x50` fragments did not yield an EEPROM word address.
+See the [decoded clock observations](rtc-observations.csv) for the sample
+offsets and remaining uncertainty in the last acknowledgement.
