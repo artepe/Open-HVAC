@@ -31,7 +31,6 @@ jobs:
           python-version: "3.13"
       - name: Build
         run: python source/tools/release/build_hacs.py . --version "$VERSION"
-      - uses: home-assistant/actions/hassfest@master
       - name: Commit and release
         env:
           GH_TOKEN: ${{ github.token }}

@@ -42,6 +42,8 @@ def test_files_that_hacs_and_home_assistant_need(repository):
     folder, _ = repository
     manifest = json.loads((folder / INTEGRATION / "manifest.json").read_text())
     assert {"domain", "documentation", "issue_tracker", "codeowners", "name", "version"} <= set(manifest)
+    # An exact version could keep Home Assistant from updating the library that it shares.
+    assert manifest["requirements"] == ["pyserial>=3.5"]
     assert re.fullmatch(r"\d{4}\.\d+\.\d+", json.loads((folder / "hacs.json").read_text())["homeassistant"])
     for name, size in ("icon.png", 256), ("icon@2x.png", 512):
         header = (folder / INTEGRATION / "brand" / name).read_bytes()[:24]

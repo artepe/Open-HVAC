@@ -28,6 +28,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # Home Assistant has pyserial of its own from 2026.11 on, so hassfest rejects listing it.
+      # Versions 2026.3 to 2026.10 still need the line. Everything else is checked as it is.
+      - run: sed -i -E 's/"pyserial[^"]*"//' custom_components/*/manifest.json
       - uses: home-assistant/actions/hassfest@master
 
   test:

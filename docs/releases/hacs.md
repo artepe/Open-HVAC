@@ -27,8 +27,14 @@ HACS supports [one integration per repository](https://hacs.xyz/docs/publish/int
 1. Publish the `home-assistant-v…` release here first, as before.
 2. In the other repository, open **Actions → Publish → Run workflow** and enter the version, for example `1.1.0`.
 
-The workflow reads this public repository at the release tag, builds and validates the integration, and makes a release with the same version. It needs no keys. It cannot change the files under `.github`, so run `build_hacs.py` by hand when they change.
+The workflow reads this public repository at the release tag, builds the integration and makes a release with the same version. It needs no keys. It cannot change the files under `.github`, so run `build_hacs.py` by hand when they change.
+
+## Supported Home Assistant versions
+
+`hacs.json` has the oldest version that HACS offers the integration to. It is 2026.3.0, the oldest one where `check_ha.py` has been run.
+
+The manifest lists `pyserial`. Home Assistant has it by itself from 2026.11 on, and its validation tool hassfest then rejects the line. Older versions need it, so CI leaves only that line out of the check. The requirement has no exact version, because that could prevent Home Assistant from updating its own. When the oldest supported version is 2026.11, remove the line and the exception.
 
 ## The default list of HACS
 
-Users add the repository to HACS as a custom repository. The default list, where everybody finds an integration by searching, [requires a license that the Open Source Initiative has approved](https://hacs.xyz/docs/publish/include). The Open-HVAC Noncommercial License is not one, so the integration cannot be added to that list under the current license.
+Users add the repository to HACS as a custom repository. The default list, where everybody finds an integration by searching, [requires a license that the Open Source Initiative has approved](https://hacs.xyz/docs/publish/include). The Open-HVAC Noncommercial License is not one, so the integration cannot be added to that list under the current license. The list also requires a hassfest run without errors.
