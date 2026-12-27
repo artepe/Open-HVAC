@@ -1,0 +1,46 @@
+# Builds the integration from a release of artepe/Open-HVAC and publishes it here for HACS.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version of the home-assistant release in Open-HVAC, for example 1.1.0
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: '[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]'
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: artepe/Open-HVAC
+          ref: home-assistant-v${{ inputs.version }}
+          path: source
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Build
+        run: python source/tools/release/build_hacs.py . --version "$VERSION"
+      - uses: home-assistant/actions/hassfest@master
+      - name: Commit and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The files under .github are left alone: this token may not change workflows.
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A custom_components hacs.json README.md LICENSE
+          git diff --cached --quiet || git commit -m "Open HVAC $VERSION"
+          git push
+          gh release create "$VERSION" --target "$(git rev-parse HEAD)" --title "Open HVAC $VERSION" \
+            --notes "See the [changelog](https://github.com/artepe/Open-HVAC/blob/home-assistant-v$VERSION/CHANGELOG.md)."

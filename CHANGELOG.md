@@ -41,6 +41,7 @@ Service Pro Studio:
 
 Packages and tests:
 
+- Added a builder for a [repository that HACS can install the Open HVAC integration from](docs/releases/hacs.md), and an icon for the integration in Home Assistant 2026.3 and later.
 - Links in the guides of the release packages work.
 - CI sets up all three integrations in Home Assistant and runs the service tests, the Swift tests, lint and a syntax check of the pages.
 
