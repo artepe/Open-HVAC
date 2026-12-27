@@ -1,4 +1,4 @@
-# Builds the integration from a release of artepe/Open-HVAC and publishes it here for HACS.
+# Builds the integration from a release of artepe/Open-HVAC and publishes it here for the Marketplace.
 name: Publish
 
 on:
@@ -30,7 +30,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Build
-        run: python source/tools/release/build_hacs.py . --version "$VERSION"
+        run: python source/tools/release/build_marketplace.py . --version "$VERSION"
       - name: Commit and release
         env:
           GH_TOKEN: ${{ github.token }}

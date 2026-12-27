@@ -1,10 +1,10 @@
-"""Write the files of the repository that HACS installs Open HVAC from.
+"""Write the files of the repository that the Home Assistant Marketplace installs Open HVAC from.
 
-usage: python tools/release/build_hacs.py FOLDER [--version 1.1.0]
+usage: python tools/release/build_marketplace.py FOLDER [--version 1.1.0]
 
-HACS supports one integration per repository and needs all of its files in the repository. Here
+The Marketplace supports one integration per repository and needs all of its files there. Here
 there are three integrations, and the drivers of open_hvac are added when it is packaged. The
-other repository therefore holds the finished integration. See docs/releases/hacs.md.
+other repository therefore holds the finished integration. See docs/releases/marketplace.md.
 """
 import argparse
 import json
@@ -17,11 +17,11 @@ sys.path.insert(0, str(ROOT))
 from tools.release.build_releases import files_for, ha_drivers, tracked  # noqa: E402
 
 INTEGRATION = "custom_components/open_hvac"
-TEMPLATE = "tools/release/hacs/"
+TEMPLATE = "tools/release/marketplace/"
 
 
 def contents(files):
-    """(path in this repository, path in the HACS repository) for every file."""
+    """(path in this repository, path in the other repository) for every file."""
     for source in files_for([INTEGRATION + "/*"], files):
         yield source, source
     yield from ha_drivers(files)
