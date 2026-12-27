@@ -129,6 +129,16 @@ that the controller reported an active alarm. Reading ID 46 may consume or
 acknowledge a pending message, so this was a one-off read, not added to normal
 polling.
 
+A follow-up marker run found the two leftovers from the interrupted runs:
+IDs 19 and 28 both read `86 5c`. It wrote each back to the original `00 00`
+and verified two matching reads after an ACK before starting new changes.
+Before fault injection, the measured outdoor value at ID 18 was `86 5a`, the
+known sensor-fault marker. During the run, feeding 5.00 through ID 19 made ID
+18 read back as 5.00. This confirms the marker on a disconnected input, but
+the display and alarm relay were not observed, so it does not prove that the
+unit showed or latched an alarm. The controlled marker run was still in
+progress when this note was written; its final cleanup remains to be checked.
+
 The Finnish [EH-203 user manual, p. 18](https://ouman.fi/documentbank/EH-203__manual__fi.pdf#page=18)
 documents sensor faults, flow-temperature deviation, domestic-hot-water
 overtemperature, network pressure, consumption and freeze-risk alarms. It
