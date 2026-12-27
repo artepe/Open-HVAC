@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a problem or a tested controller
+    url: https://github.com/artepe/Open-HVAC/issues/new/choose
+    about: The source, the guides and the issues of this integration are in Open-HVAC.

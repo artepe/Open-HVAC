@@ -214,7 +214,7 @@ These tools change settings on controllers that run real heating systems.
 
 Contributors keep their copyright. The [Contributor License Agreement](CLA.md) lets the project include your work in free, noncommercial releases. Follow the [acceptance steps](CONTRIBUTING.md#contributor-agreement) when submitting changes. Users and people reporting issues do not need to sign the CLA.
 
-Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`.
+Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`, and the [repository for HACS](docs/releases/hacs.md) with `build_hacs.py`.
 
 ## License
 
