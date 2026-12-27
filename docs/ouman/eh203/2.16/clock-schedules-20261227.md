@@ -132,6 +132,11 @@ with the amount 0. The drive was still rising 49 minutes after the "off" event, 
 the tests ended. The first boost did end: the drive stood at 0 % when it was read
 again 45 minutes later. What ended it is not known.
 
+*Later the same evening:* the drive was at 100 % one hour and forty minutes after the
+"off" event. When the controller then [restarted](bus-measurements-20261227.md#what-the-restarts-showed),
+it went back to 30 %, where it had been before the tests. A restart is so far the
+only thing seen to end a boost.
+
 **Do not write a DHW boost to a controller that heats real water.** No DHW sensor
 was in use here, ID 17 [5] was `0C`, so no measurement could stop the drive. That
 may be the whole reason, but the end of a boost has not been tested with a sensor.

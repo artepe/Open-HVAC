@@ -1,9 +1,12 @@
 """Cross-check published aggregate results, without a serial port or raw frames."""
 
 import csv
+import re
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
+
+from ouman_native.protocol import write_request
 
 
 ROOT = Path(__file__).parents[1] / "docs" / "ouman" / "eh203"
@@ -96,3 +99,14 @@ def test_relay_slots_216():
         for place, at, size in places(int(row["read_id"])):
             block[at:at + size] = (table.get(place, 0) % 256 ** size).to_bytes(size, "big")
         assert block.hex() == row["read_hex"], (row["test"], row["read_id"])
+
+
+def test_serial_temperature_frames_216():
+    """The two example frames can be sent as they are printed: whole, with the right checksum."""
+    text = (ROOT / "2.16/bus-measurements-20261227.md").read_text(encoding="utf-8")
+    value, route = (bytes.fromhex(line) for line in re.findall(r"^02 82 [0-9A-F ]+$", text, re.M))
+    assert value == write_request(19, (-1000).to_bytes(2, "big", signed=True))
+    routing = route[5:-1]
+    assert route == write_request(17, routing) and len(routing) == 31
+    # Only the outdoor temperature comes from the serial line. For a DHW measurement it is dangerous.
+    assert [offset for offset, source in enumerate(routing) if source == 0x0B] == [1]

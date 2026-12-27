@@ -1,6 +1,6 @@
 # Ouman EH-203 2.16 bench report
 
-[EH-203 index](../README.md) · [21 December transport follow-up](transport-20261221.md) · [22 December board test points](test-points-20261222.md) · [27 December clock and schedules](clock-schedules-20261227.md) · [Calculation details](../calculation-216.md) · [Tables](#data-dictionary)
+[EH-203 index](../README.md) · [21 December transport follow-up](transport-20261221.md) · [22 December board test points](test-points-20261222.md) · [27 December clock and schedules](clock-schedules-20261227.md) · [Temperatures from the serial line](bus-measurements-20261227.md) · [Calculation details](../calculation-216.md) · [Tables](#data-dictionary)
 
 On 18 December 2026 a single EH-203 identified itself as version **2.16**,
 build **Sep 16 10**. The controller was on a bench with its outputs disconnected.
@@ -246,6 +246,10 @@ and 7 for DHW. ID 58 took the same relay 1 override codes as ID 59 takes for
 relay 2. ID 45 stayed at `FE07`, with relay 1 unused. Input roles in ID 43 and
 four routing bytes in ID 17 could be changed and restored. See the
 [control and input tests](writes-20261227.md#additional-control-and-input-tests).
+Code `0B` in ID 17 makes the controller take a measurement [from the serial
+line](bus-measurements-20261227.md). With the outdoor temperature given that way and
+relay 1 as the heating pump, the [summer stop](bus-measurements-20261227.md#summer-stop-of-the-pump)
+could be seen in ID 45.
 
 ### Tuning and metering
 

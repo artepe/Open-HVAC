@@ -4,7 +4,7 @@ import csv
 from pathlib import Path
 import unittest
 
-from tools.eh203_calculation_216 import decode, estimate_at_zero
+from tools.eh203_calculation_216 import decode, estimate_at_zero, estimate_curve
 
 
 def reply(index, data, status=6):
@@ -46,12 +46,21 @@ class TestCalculation216(unittest.TestCase):
         self.assertEqual(result["L2"]["quality"], "standby")
 
     def test_unknowns_and_incomplete_update(self):
-        frame = calculation(p0=47, p14=43, p16=70)
+        frame = calculation(p0=47, p14=43, p17=70)
         self.assertEqual(decode(identity(), frame)["L1"]["quality"], "mode_unknown")
         result = decode(identity(), frame, reply(42, [0, 0]))
         self.assertEqual(result["L1"]["difference_c"], -4)
         self.assertEqual(result["L1"]["quality"], "unexplained_or_updating")
-        self.assertEqual(result["unmapped_nonzero"], {16: 70})
+        self.assertEqual(result["unmapped_nonzero"], {17: 70})
+
+    def test_room_compensation_and_outdoor_delay(self):
+        frame = calculation(p0=60, p7=-15, p14=45, p15=63, p16=8, p22=-21, p23=0, p26=50)
+        result = decode(identity(), frame, reply(42, [0, 0]))
+        self.assertEqual(result["L1"]["terms_c"]["outdoor_delay"], -15)
+        self.assertEqual(result["L2"]["terms_c"]["room"], 8)
+        self.assertEqual(result["L2"]["terms_c"]["outdoor_delay"], -21)
+        self.assertEqual([result[c]["quality"] for c in ("L1", "L2")], ["terms_add_up"] * 2)
+        self.assertEqual(result["unmapped_nonzero"], {})
 
     def test_relay_bits(self):
         for value, expected in ((7, False), (23, True)):
@@ -94,6 +103,29 @@ class TestCalculation216(unittest.TestCase):
                 left = int(row["x0"]), int(row["y0"])
                 right = int(row["x1"]), int(row["y1"])
                 self.assertEqual(estimate_at_zero(left, right), int(row["curve_c"]))
+                self.assertEqual(estimate_curve([left, right], 0), int(row["curve_c"]))
+
+    def test_measured_outdoor_temperatures(self):
+        fixture = Path(__file__).parent / "fixtures" / "ouman_eh203" / "outdoor_216.csv"
+        with fixture.open(encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        self.assertEqual((float(rows[0]["outdoor_c"]), float(rows[-1]["outdoor_c"])), (-40, 35))
+        curves = {"l1": [(-20, 75), (0, 45), (20, 25)], "l2": [(-20, 84), (0, 42), (20, 20)]}
+        for row in rows:
+            for channel, points in curves.items():
+                with self.subTest(outdoor=row["outdoor_c"], channel=channel):
+                    curve = int(row[channel + "_curve"])
+                    self.assertEqual(estimate_curve(points, float(row["outdoor_c"])), curve)
+                    self.assertEqual(int(row[channel + "_target"]), max(15, min(70, curve)))
+
+    def test_curve_estimate(self):
+        five = [(-20, 60), (-10, 52), (0, 47), (10, 33), (20, 20)]
+        self.assertEqual([estimate_curve(five, t) for t in (-30, -20, -15, -10, 5, 20, 30)],
+                         [68, 60, 56, 52, 40, 20, 7])
+        self.assertEqual([estimate_curve(five, t) for t in (-4.6, -4.5, -4.4, 4.4, 4.5, 4.6)], [50, 50, 49, 41, 40, 40])
+        for points in ([(0, 42)], [(0, 42), (0, 20)], [(-20, 20), (20, 42)], [(20, 20), (-20, 42)]):
+            with self.assertRaises(ValueError):
+                estimate_curve(points, 0)
 
     def test_rounding_boundary(self):
         self.assertEqual(estimate_at_zero((-6, 47), (9, 33)), 41)    # 41.4000

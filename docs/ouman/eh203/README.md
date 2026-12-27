@@ -10,14 +10,15 @@ or a physical output measurement.
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
 | [2.16 clock, weekday and schedules](2.16/clock-schedules-20261227.md) | Setting the time and the weekday, what a schedule does and when, relay timers |
+| [2.16 temperatures from the serial line](2.16/bus-measurements-20261227.md) | Giving the controller an outdoor or room temperature over RS-232, what it does with it, and what survives a restart |
 | [Write status by block](#write-status-by-block) · [Linked bytes](2.16/linked-bytes.csv) | What has been written on 2.16, what Open-HVAC writes, and the 11 settings stored in two blocks |
 | [2.16 transport follow-up](2.16/transport-20261221.md) | Address aliasing, frame boundaries, USB timing, startup and hardware investigation |
 | [2.16 board test points](2.16/test-points-20261222.md) | TTL results, passive I²C captures and the evidence for address `0x68` |
-| [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation and update delays |
+| [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation, curves from −40 to 35 °C and update delays |
 | [2.16 measurements](2.16/README.md#data-dictionary) | Ten tables covering 4,453 exchanges, 71 regular IDs, 88 field candidates, test outcomes and 1,771 calculation samples |
 | [2.18 serial research](../EH203_RS232.md) | Wiring, framing, original 2.18 experiments, evidence from the Windows tools, and the virtual display |
 | [Common field map](fields.csv) · [License notice](NOTICE.txt) | Prior field definitions, data types, units, scales and provenance |
-| [Offline decoder and estimator](../../../tools/eh203_calculation_216.py) · [Tests](../../../tests/test_eh203_calculation_216.py) | Build-checked decoding of stored replies and the 0 °C curve estimate |
+| [Offline decoder and estimator](../../../tools/eh203_calculation_216.py) · [Tests](../../../tests/test_eh203_calculation_216.py) | Build-checked decoding of stored replies and the curve at any outdoor temperature |
 | [Panel documentation](../../../tools/eh203_panel/README.md) | Running the existing display |
 
 ## Findings for integrators
@@ -48,6 +49,17 @@ or a physical output measurement.
 * **Do not write a DHW boost.** On a unit without a DHW sensor the drive began to
   open on time but did not stop at the "off" event. See [the DHW
   boost](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event).
+* **The outdoor and room temperatures can come from the serial line.** Write the value to
+  ID 19, 22 or 28 and then route the measurement with `0B` in ID 17. The controller [does
+  not notice when the values stop](2.16/bus-measurements-20261227.md#an-old-value-stays-in-use),
+  and one outdoor value above the summer limit [stops the heating
+  pump](2.16/bus-measurements-20261227.md#summer-stop-of-the-pump) in about two seconds.
+* **Never route a DHW measurement that way.** The controller [restarted every 11
+  seconds](2.16/bus-measurements-20261227.md#a-wrong-route-makes-the-controller-restart) until ID 17
+  was put back.
+* **Settings written over RS-232 survive a restart.** Clear a relay event in the block in
+  which it was written, otherwise its [stored copy comes
+  back](2.16/bus-measurements-20261227.md#what-the-restarts-showed).
 * **Do not count on 28 relay events.** On the tested unit IDs 8–11 kept 16 apart.
   The heating and DHW blocks 4–7 kept all 28.
 * **Do not take one accepted value as the allowed range.** The 27 December tests
@@ -70,7 +82,9 @@ weekday, which were left at the right time. No physical output was measured.
 | 42 | Operating modes | L1 and L2 codes 0–5, DHW codes 0 and 4–7 | No |
 | 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic. On and off timers were accepted. The on timers [ran to the end](2.16/clock-schedules-20261227.md#relay-timers). | No |
 | 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
-| 17 | Input routing (partial) | Offsets 8, 9, 11 and 19 | No |
+| 17 | Input routing (partial) | Offsets 8, 9, 11 and 19. Code `0B`, the serial line, at offsets 1, 3, 8, 11 and 12. **At offset 5 or 6 it makes the controller [restart](2.16/bus-measurements-20261227.md#a-wrong-route-makes-the-controller-restart).** | No |
+| 19, 22, 28 | Outdoor, L1 room and L2 room temperature from the serial line | [Written and used by the controller](2.16/bus-measurements-20261227.md) | No |
+| 30, 32 | Probably wind and sun from the serial line | Written, no effect seen | No |
 | 8–11 | Relay schedules | 16 events: slots 1–10 of IDs 8 and 9 and slots 1–6 of IDs 10 and 11. **A write that also filled slots 11–14 was not stored as sent.** | No |
 | 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Night reductions were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). A DHW boost started, but [its "off" event did not end it](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). | No |
 | 49, 50, 51 | L1, L2 and DHW drive | One write to each, rejected | No |
