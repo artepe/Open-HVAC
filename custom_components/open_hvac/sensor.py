@@ -1,6 +1,7 @@
 """Measurement and status sensors."""
 from homeassistant.components.sensor import SensorEntity
 
+from .drivers.pointmap import TOTALS
 from .entity import OpenHVACEntity, setup_points
 
 
@@ -16,6 +17,7 @@ class HVACSensor(OpenHVACEntity, SensorEntity):
         self._attr_state_class = point.state_class
         if point.unit == "°C":
             self._attr_device_class = "temperature"
+        if point.unit and point.unit not in TOTALS:
             self._attr_state_class = "measurement"
 
     @property

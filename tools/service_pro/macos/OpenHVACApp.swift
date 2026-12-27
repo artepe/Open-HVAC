@@ -61,12 +61,12 @@ final class LocalService: ObservableObject {
         } catch {
             messages.fileHandleForReading.readabilityHandler = nil
             try? input.fileHandleForWriting.close()
-            failure = "The local service did not start. \\(error.localizedDescription)"
+            failure = "The local service did not start. \(error.localizedDescription)"
         }
     }
 
     private func receive(_ bytes: Data) {
-        logger.debug("\\(String(decoding: bytes, as: UTF8.self), privacy: .private)")
+        logger.debug("\(String(decoding: bytes, as: UTF8.self), privacy: .private)")
         guard url == nil, !stopping else { return }
         startupOutput.append(bytes)
         let prefix = "Open HVAC Service Pro: "
@@ -96,7 +96,7 @@ final class LocalService: ObservableObject {
             onStop = nil
             completion()
         } else {
-            failure = "The local service stopped (status \\(status))."
+            failure = "The local service stopped (status \(status))."
         }
     }
 
@@ -305,6 +305,33 @@ struct ServiceWebView: NSViewRepresentable {
             alert.addButton(withTitle: "Continue")
             alert.addButton(withTitle: "Cancel")
             alert.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn) }
+        }
+
+        // Without these two, WebKit ignores alert() and answers every prompt() with Cancel.
+        func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                     initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+            guard let window = webView.window else { completionHandler(); return }
+            let alert = NSAlert()
+            alert.messageText = "OpenHVAC Service Pro"
+            alert.informativeText = message
+            alert.beginSheetModal(for: window) { _ in completionHandler() }
+        }
+
+        func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+                     defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+                     completionHandler: @escaping (String?) -> Void) {
+            guard let window = webView.window else { completionHandler(nil); return }
+            let field = NSTextField(string: defaultText ?? "")
+            field.frame = NSRect(x: 0, y: 0, width: 280, height: 24)
+            let alert = NSAlert()
+            alert.messageText = prompt
+            alert.accessoryView = field
+            alert.addButton(withTitle: "Continue")
+            alert.addButton(withTitle: "Cancel")
+            alert.window.initialFirstResponder = field
+            alert.beginSheetModal(for: window) {
+                completionHandler($0 == .alertFirstButtonReturn ? field.stringValue : nil)
+            }
         }
 
         func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,

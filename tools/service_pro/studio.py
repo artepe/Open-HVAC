@@ -8,6 +8,7 @@ import io
 import ipaddress
 import json
 import math
+import struct
 import sys
 import time
 from pathlib import Path
@@ -179,7 +180,7 @@ def read_ouflex(host, entries, values, failures):
                 raise TimeoutError("Sample period exceeded")
             _, value = client.read(obj, prop)
             values[key] = dict(value=finite(value, scale))
-        except (OSError, ValueError, LookupError) as exc:
+        except (OSError, EOFError, ValueError, LookupError, struct.error) as exc:
             failures[key] = str(exc) or "Read failed"
 
 

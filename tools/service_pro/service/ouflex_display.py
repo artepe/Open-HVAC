@@ -24,7 +24,6 @@ import json
 import struct
 import time
 from datetime import datetime
-from pathlib import Path
 
 from outool.rpc import Client, DEVICE, opaque, record, reply, words
 import ouman_image
@@ -112,11 +111,21 @@ class OuflexDisplay:
 
     def _djournal(self, entry):
         entry = dict(entry, time=datetime.now().isoformat(timespec="seconds"))
-        with open(self._ddir() / "journal.jsonl", "a") as f:
+        with open(self._ddir() / "journal.jsonl", "a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         if self.audit:
-            with open(self.audit, "a") as f:
+            with open(self.audit, "a", encoding="utf-8") as f:
                 f.write(json.dumps(dict(entry, source="ouflex-display"), ensure_ascii=False) + "\n")
+
+    def _drows(self):
+        path = self._ddir() / "journal.jsonl"
+        rows = []
+        for line in path.read_text("utf-8").splitlines() if path.exists() else ():
+            try:
+                rows.append(json.loads(line))
+            except ValueError:  # a line cut short by a crash
+                pass
+        return rows
 
     def _build(self, d):
         """Return (package bytes, report) for mode 'image' (new BMP) or 'restore' (vendor original)."""
@@ -174,8 +183,8 @@ class OuflexDisplay:
         bdir = self._ddir() / "backups" / f"{c.host}-{stamp}"
         bdir.mkdir()
         ref, info = self._reference()
-        (bdir / "UI-2.3.2-valmistaja.bin").write_bytes(ref)
-        (bdir / "kaynnistyskuva-alkuperainen.bmp").write_bytes(ref[info["slot"]:info["slot"] + BMP_SIZE])
+        (bdir / "UI-2.3.2-manufacturer.bin").write_bytes(ref)
+        (bdir / "startup-image-original.bmp").write_bytes(ref[info["slot"]:info["slot"] + BMP_SIZE])
         (bdir / "manifest.json").write_text(json.dumps(dict(
             host=c.host, device=state, reference=info, staged=report["package_sha256"],
             mode=d.get("mode") or "image",
@@ -227,19 +236,26 @@ class OuflexDisplay:
             raise ValueError("Put the display in programming mode (OK + ESC) and confirm.")
         pkg = self._staged(d)
         c = DisplayClient(self.client(d).host, timeout=WRITE_TIMEOUT)
-        t0 = time.monotonic()
+        entry = dict(action="write", host=c.host, package=sha(pkg))
+        self._djournal(dict(entry, status=None, started=True))  # in the log also if the connection is lost
+        t0, status, error = time.monotonic(), None, None
         try:
             status = c.upload_ui(pkg)
-        finally:
-            seconds = round(time.monotonic() - t0, 1)
-            started = False
-            try:
-                started = DisplayClient(c.host, timeout=120).runcommand("platform.sh")
-            except Exception:
-                pass
-        entry = dict(action="write", host=c.host, package=sha(pkg), status=status,
-                     seconds=seconds, platform_started=started)
+        except Exception as exc:
+            error = exc
+        entry.update(status=status, seconds=round(time.monotonic() - t0, 1))
+        started = False
+        try:
+            started = DisplayClient(c.host, timeout=120).runcommand("platform.sh")
+        except Exception:
+            pass
+        entry["platform_started"] = started
+        if error:
+            entry["error"] = str(error) or type(error).__name__
         self._djournal(entry)
+        if error:
+            raise ValueError(f"The transfer ended without a reply ({entry['error']}), so the image may or may not be "
+                             f"on the display. Check the display. Platform restarted: {started}.") from error
         if status != 0:
             raise ValueError(f"The display did not accept the transfer (status {status}). Platform restarted: {started}.")
         return entry
@@ -259,15 +275,9 @@ class OuflexDisplay:
     def _written(self, slot):
         """Start image of the package last written to the display with status 0, if staged."""
         last = None
-        path = self._ddir() / "journal.jsonl"
-        if path.exists():
-            for line in path.read_text().splitlines():
-                try:
-                    e = json.loads(line)
-                except ValueError:
-                    continue
-                if e.get("action") == "write" and e.get("status") == 0 and e.get("package"):
-                    last = e["package"]
+        for e in self._drows():
+            if e.get("action") == "write" and e.get("status") == 0 and e.get("package"):
+                last = e["package"]
         f = self._ddir() / "staged" / f"{last}.bin" if last else None
         if not f or not f.is_file():
             return None
@@ -302,6 +312,4 @@ class OuflexDisplay:
         return dict(image=base64.b64encode(bmp).decode("ascii"), preview=self._png(bmp)[1], bytes=len(bmp))
 
     def do_display_journal(self, d):
-        f = self._ddir() / "journal.jsonl"
-        rows = [json.loads(x) for x in f.read_text().splitlines() if x.strip()] if f.exists() else []
-        return dict(rows=rows[-50:])
+        return dict(rows=self._drows()[-50:])

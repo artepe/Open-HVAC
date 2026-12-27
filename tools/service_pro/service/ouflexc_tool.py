@@ -119,8 +119,11 @@ class OuflexC:
         text = ("%." + str(point["decimals"]) + "f") % num if point["decimals"] else str(int(round(num)))
         return dict(value=num, text=(text + (" " + point["unit"] if point["unit"] else "")))
 
+    # A change goes to the log twice: before it is sent, with the result "unknown", and again
+    # under the same ID when the readback has settled it. A lost connection therefore leaves an
+    # entry, and nothing is written if the log cannot be.
     def _record(self, entry):
-        entry = dict(id=uuid.uuid4().hex[:12], at=datetime.now().isoformat(timespec="seconds"), **entry)
+        entry = dict(dict(id=uuid.uuid4().hex[:12], at=datetime.now().isoformat(timespec="seconds")), **entry)
         with self.journal.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
         if self.audit:
@@ -131,13 +134,14 @@ class OuflexC:
     def changes(self):
         if not self.journal.exists():
             return []
-        out = []
-        for line in self.journal.read_text("utf-8").splitlines():
+        out = {}
+        for number, line in enumerate(self.journal.read_text("utf-8").splitlines()):
             try:
-                out.append(json.loads(line))
-            except ValueError:
+                entry = json.loads(line)
+                out[entry.get("id", number)] = entry  # the settled entry replaces the first one
+            except (AttributeError, ValueError):  # a line cut short by a crash
                 pass
-        return out
+        return list(out.values())
 
     # ---- actions ------------------------------------------------------------
     def do_ports(self, d):
@@ -209,6 +213,8 @@ class OuflexC:
         if d.get("authorized") is not True:
             raise ValueError("Allow changes first")
         check_name(text)
+        if expected is None:
+            raise ValueError("Read the names before changing one.")
         with self.console(d, write=True) as c:
             ident = c.identify()
             points = self.points_for(ident)
@@ -219,7 +225,7 @@ class OuflexC:
             if not before or before.get("type") != 10:
                 raise ValueError("The name could not be read before the change")
             previous = before["text"]
-            if expected is not None and expected != previous:
+            if expected != previous:
                 raise ValueError("The name changed on the device (now “%s”). Read the names again." % previous)
             entry = dict(kind="name", model=ident["model"], app=ident["app"], object=obj,
                          label=label or allowed[obj]["name"], previous=previous, written=text)
@@ -227,16 +233,20 @@ class OuflexC:
                 entry["undo_of"] = undo_of
             if previous == text:
                 return dict(entry, readback=previous, result="unchanged")
+            entry = self._record(dict(entry, readback=None, result="unknown"))
+            readback = None
             try:
                 readback = c.set_name(obj, text)
-            except (ConsoleError, ValueError) as exc:
-                try:  # an unclear reply is settled by reading the name back
-                    readback = c.name(obj)
-                except ConsoleError:
-                    readback = None
-                if readback is None or readback == previous:
-                    return self._record(dict(entry, result="error", error=str(exc), readback=readback))
-        result = "ok" if readback == text else "mismatch"
+            except (OSError, ConsoleError, ValueError) as exc:
+                entry["error"] = str(exc)
+            for _ in range(2):  # an unclear reply is settled by reading the name back
+                try:
+                    readback = c.name(obj) if readback is None else readback
+                except (OSError, ConsoleError, ValueError) as exc:
+                    entry.setdefault("error", str(exc))
+        if readback is None:
+            return self._record(entry)
+        result = "ok" if readback == text else "error" if readback == previous and "error" in entry else "mismatch"
         return self._record(dict(entry, readback=readback, result=result))
 
     def do_rename(self, d):
@@ -246,10 +256,11 @@ class OuflexC:
 
     def do_undo(self, d):
         target = next((e for e in self.changes() if e["id"] == d.get("id")), None)
-        if not target or target.get("result") not in ("ok", "mismatch"):
+        if not target or target.get("result") not in ("ok", "mismatch", "unknown"):
             raise ValueError("Change not found or not written")
+        left = target["written"] if target.get("readback") is None else target["readback"]
         return self._write_name(d, int(target["object"]), target["previous"], target.get("label"),
-                                expected=target.get("readback"), undo_of=target["id"])
+                                expected=left, undo_of=target["id"])
 
     def do_changes(self, d):
         return dict(changes=list(reversed(self.changes()))[:200])
@@ -296,7 +307,7 @@ class OuflexC:
         original = base64.b64decode(str(d.get("original") or "").split(",")[-1], validate=True)
         grey = base64.b64decode(str(d.get("grey") or ""), validate=True)
         data = ouman_image.encode_like(original, grey)
-        folder = self.dir / "muokatut"
+        folder = self.dir / "edited"
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / name
         if target.exists():

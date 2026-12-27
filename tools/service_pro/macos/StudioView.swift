@@ -9,6 +9,7 @@ struct StudioView: View {
     @State private var naming = false
     @State private var removing = false
     @State private var newProject = false
+    private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development build"
     private let icons: [StudioPage: String] = [
         .graph: "square.3.layers.3d", .debug: "play.square.stack", .catalog: "books.vertical", .monitor: "waveform.path.ecg",
         .alarms: "bell", .project: "clock.arrow.circlepath", .tool: "macwindow"
@@ -77,7 +78,7 @@ struct StudioView: View {
                 if !studio.failures.isEmpty { Text("\(studio.failures.count) read errors").foregroundStyle(.orange) }
                 Spacer()
                 Text(studio.dirty ? "Unsaved changes" : studio.notice)
-                Text("·  Local  /  0.9.0").foregroundStyle(.secondary)
+                Text("·  Local  /  \(version)").foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal, 16).padding(.vertical, 9)
         }
         .sheet(isPresented: $help) { StudioHelp() }
@@ -91,7 +92,7 @@ struct StudioView: View {
         .alert(newProject ? "New project" : "New application", isPresented: $naming) {
             TextField("Name", text: $appName)
             Button("Cancel", role: .cancel) {}
-            Button("Luo") {
+            Button("Create") {
                 let name = appName.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !name.isEmpty else { return }
                 if newProject {
@@ -197,7 +198,7 @@ struct StudioHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 15) {
             HStack {
-                Label("Studio 0.9  /  Quick guide", systemImage: "questionmark.circle").font(.title2.bold())
+                Label("Studio  /  Quick guide", systemImage: "questionmark.circle").font(.title2.bold())
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.defaultAction)
             }

@@ -1,6 +1,6 @@
 # Ouman C203 · COM5 Mini USB service interface
 
-Status: reads verified on one C203; setting writes use the `SETVALUE` syntax verified on an S203 (same Ouflex C console). The Service Pro view and app build integration for this transport are not finished yet.
+Status: reads verified on one C203; setting writes use the `SETVALUE` syntax verified on an S203 (same Ouflex C console). [Service Pro Studio](https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro) reads the points and changes display names over this port. Settings are changed from Python.
 
 ## Physically verified (one C203, 15 Dec 2026)
 
@@ -45,7 +45,7 @@ with Session("/dev/cu.usbmodem0001A00000001", write=True) as s:
     set_point(s, point, 1.5, expected=0.0)   # point: a writable row from c203.json
 ```
 
-`set_point` checks the map limits or enumeration, reads the current value and stops if it differs from `expected`, sends `SETVALUE`, requires `OK` and reads the value back. The controller also enforces its own limits and answers `ERROR` to out-of-range values. The Service Pro back end (`/api/c203usb/write`) logs each write to `C203-USB/writes.jsonl`.
+`set_point` checks the map limits or enumeration, reads the current value and stops if it differs from `expected`, sends `SETVALUE` once and reads the value back. The readback decides the result, also when the reply was lost or unclear. The controller also enforces its own limits and answers `ERROR` to out-of-range values. The back end for a Service Pro view (`Service` in `c203_usb.py`) logs each write to `C203-USB/writes.jsonl` before it is sent, and again when the readback has settled it. No view uses it yet.
 
 ## Sources
 
@@ -66,5 +66,5 @@ No public Ouman document describes the COM5 command protocol.
 
 - Alarm property 662 was 0 for every alarm. Its value while an alarm is active or acknowledged is unverified.
 - `GETVALUESTRUCT 1 629` was not captured. The reader treats a failure as an empty field.
-- Service Pro view, app build integration and a live read through the finished app.
+- Setting changes from a Service Pro view, and a live read of a C203 through the finished app.
 - Long-running polling behaviour and the effect on the controller's own Modbus slave were not measured.

@@ -2,7 +2,7 @@
 
 Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
-## Programming in version 0.9
+## Programming
 
 **Projects → Add pump summer stop** creates a new application in the current project. Open **Testing**, set a test value of 13 for the outdoor temperature and choose **Step** four times. The first observation is at time 0. After the three-second delay the request changes to 1. Next, try the values 17, 15 and 13. Going above the high limit stops the pump, the band in between keeps summer mode, and the low limit starts a new delay. Stopping removes the test values. The last samples stay visible until you reset the run, edit the diagram or start a new run.
 
@@ -53,10 +53,19 @@ Each line defines one block. A tag starts with a lower-case letter and may conta
 
 ### Point library and connections
 
-Choose exactly the right model and application version. Search works by name, group, technical tag or zero-based address. **Add measurement to diagram** adds a local measurement block and its read definition. One application can use library points from a single profile. A read definition edited by hand detaches from the profile. Simulation uses local values. **I/O and trends** reads only the bound points over Modbus TCP. It does not feed them into the simulation.
+Choose exactly the right model and application version. Search works by name, group, technical tag or zero-based address. **Add measurement to diagram** adds a local measurement block and its read definition. One application can use library points from a single profile. A read definition edited by hand detaches from the profile. Simulation uses local values. **I/O and trends** reads only the bound points. It does not feed them into the simulation.
 
-Included are the A203 2.0.2, S203 3.0.10, C203 3.0.10 and EH-203 1.22–1.x / 2.x subsets. This build also adds 707 numeric points from the C203 1.5.4 map. Calendar blocks and bit masks are left out of this library. Enumerated state codes are shown as numbers. Check the circuit's operating mode and sensor faults separately on the controller. The addresses and word lengths of C203 1.5.4 and 3.0.10 differ. A connection needs a TCP endpoint or a suitable gateway. Direct USB serial traffic belongs to the separate C203 application.
+Each profile states how its points are read:
 
+| Profile | Connection | Included |
+| --- | --- | --- |
+| A203 2.0.2, S203 3.0.10, C203 3.0.10, EH-203 1.22–1.x / 2.x | Modbus TCP, directly or through a gateway | Always. A checked subset of 42 points |
+| EH-800, EH-800B | USB service port | Always. 28 measurements for each model |
+| C203 1.5.4 | Modbus TCP, or the Mini USB service port | Builds made with a C203 map: 707 numeric points over Modbus and 749 over USB |
+| S203 3.0.10 | Mini USB service port | Builds made with an S203 map: 640 points |
+| Ouflex | Modbus TCP 502, or RPC over the network | Builds made with a point map from your own controller |
+
+Calendar blocks and bit masks are left out of this library. Enumerated state codes are shown as numbers. Check the circuit's operating mode and sensor faults separately on the controller. The addresses and word lengths of C203 1.5.4 and 3.0.10 differ. The unit ID of an Ouflex belongs to the loaded application: 9 with EK1, 1 with the factory application.
 
 ## Try it without a controller
 
@@ -81,9 +90,9 @@ The local model calculates the connections once a second in dependency order. A 
 
 ### Monitoring and logs
 
-1. Check the details of each point in the site's own Modbus map. In the diagram, choose **Monitor an I/O point**, the read function and the **zero-based** address. FC01 and FC02 read bits. FC03 and FC04 read one register, or two consecutive registers for an I32/U32 value, high word first. Choose the sign and divisor, or the experimental EK1 alarm word.
-2. Enter the IP address, port and unit ID under **I/O and trends**. Start only on a site you are allowed to use, and confirm reading separately. The target is not saved in the project file. The active application can have 1–64 monitored points.
-3. A new round starts three seconds after the previous one ends. The time budget of a read round is 2.5 s. An error marks the point as failed and breaks its trend line. Short changes can be missed. This is sampled monitoring.
+1. Check the details of each point in the site's own map. In the diagram, choose **Monitor an I/O point** and the connection: Modbus TCP, Ouflex RPC, C203/S203 USB or EH-800 USB. A USB or RPC point is defined by its object and property, or by its measurement number. A Modbus point needs the read function and the **zero-based** address. FC01 and FC02 read bits. FC03 and FC04 read one register, or two consecutive registers for an I32/U32 value, high word first. Choose the sign and divisor, or the experimental EK1 alarm word.
+2. Enter the IP address, port and unit ID under **I/O and trends**. USB controllers are found automatically, so close the USB connection in the Service window first. Start only on a site you are allowed to use, and confirm reading separately. The target is not saved in the project file. The active application can have 1–64 monitored points.
+3. A new round starts three seconds after the previous one ends. The time budget of a round is 2.5 s for Modbus and 2.5 s plus 0.1 s per point for Ouflex RPC. An error marks the point as failed and breaks its trend line. The other points continue. Short changes can be missed. This is sampled monitoring.
 4. **Export trend** saves at most the last 300 successful samples of the selected point. The CSV contains the UTC time, source type, block identifier, period and value. A new monitoring session or simulation starts a new series.
 5. A binding on a high-limit block compares the value read with its local limit. With an EK1 binding the state follows the activity of the alarm word, and the priority and group are shown with it. The alarm history keeps the project's 500 latest events with their source details. The first active observation is recorded. The time comes from the Mac. **Import EK1 message log** shows a local `msgdata.dat` file as a separate preview, in the order of its storage slots. No acknowledgement is sent.
 
@@ -91,7 +100,7 @@ The local model calculates the connections once a second in dependency order. A 
 
 **Save** (⌘S) creates a new snapshot. A changed draft is also saved when you switch projects and when you quit normally. **Versions** compares the selected snapshot with the draft. A restore first saves the draft and then the restored state as a new version. A restore affects only the local project.
 
-**Export backup** produces a single-version `.ohstudio` file (JSON, version 1, at most 16 MB). **Open backup** gives it a new project identifier. The copy contains the diagram, the ports and the point definitions. The event log, earlier versions and trends are not included. The first start copies the earlier history into the new folder `~/Library/Application Support/OpenHVAC Service Pro/Engineering Studio 0.9/`. After that, the 0.8 and 0.9 projects evolve separately. The old version cannot open all the new block types. Projects saved with Finnish block names by earlier builds still open. Protect the folder like any other site-specific data.
+**Export backup** produces a single-version `.ohstudio` file (JSON, version 1, at most 16 MB). **Open backup** gives it a new project identifier. The copy contains the diagram, the ports and the point definitions. The event log, earlier versions and trends are not included. The first start copies the earlier history into the new folder `~/Library/Application Support/OpenHVAC Service Pro/Engineering Studio 0.9/`. After that, the 0.8 and 0.9 projects evolve separately. Version 0.8 cannot open all the new block types. Projects saved with Finnish block names by earlier builds still open. Protect the folder like any other site-specific data.
 
 ### The original OuflexTool
 
@@ -99,7 +108,7 @@ Open **OuflexTool** and, if needed, choose Wine, the Wine prefix and the install
 
 ## Local build and tests
 
-Use your own Service Pro 0.8 app, which contains `Service/launch.py`, the Ouflex module, the icon and Python 3.12. The main branch on GitHub does not contain this local runtime package. The build was tested on macOS 27.2 with Swift 6.4.4. The target path must be empty.
+Use your own Service Pro app (0.8 or later), which contains `Service/launch.py`, the Ouflex module, the icon and Python 3.12. The main branch on GitHub does not contain this local runtime package. The build was tested on macOS 27.2 with Swift 6.4.4. The target path must be empty.
 
 ```sh
 tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "dist/Studio.app" \
@@ -107,6 +116,17 @@ tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app
 tools/service_pro/test_studio.sh "dist/Studio.app"
 ```
 
-The third argument is optional. Without it the point library has 42 points. The builder assembles a new, locally signed app. The source Service folder may contain site-specific data. Keep the built app private. The Windows installer, Wine, the licences and the manufacturer's component library are not part of the source code or the build.
+`test_studio.sh` tests the built app with its own Python. Without an argument it tests the sources of the checkout with `python3` and needs only Swift and `pyserial`.
+
+Everything after the target path of the build is optional:
+
+| Argument | Adds |
+| --- | --- |
+| a third path, or `--c203 FILE` | The C203 1.5.4 map: Modbus and USB points in the library, names in the service view |
+| `--s203 FILE` | The S203 3.0.10 map: USB points in the library, names in the service view |
+| `--ouflex FILE` | The point map read from your own Ouflex (`mbslave.json`) |
+| `--eh203 FOLDER` | The EH-203 RS-232 workspace from an Open-HVAC checkout, usually `.` |
+
+Without the maps the point library has 98 points. The builder assembles a new, locally signed app. The source Service folder may contain site-specific data. Keep the built app private. The Windows installer, Wine, the licences and the manufacturer's component library are not part of the source code or the build.
 
 `macos/OpenHVACApp.swift` is based on Open-HVAC's `feature/service-pro-v05` branch, commit `2dc239a`. Studio shows a native SwiftUI window. The old Python and WebKit service starts only when the service window is opened. Studio uses separate short-lived processes of the same Python runtime. Requests and replies pass as JSON over the standard streams. Studio does not open an HTTP server.

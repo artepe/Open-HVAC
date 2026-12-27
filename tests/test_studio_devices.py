@@ -35,6 +35,29 @@ class FakeEH800:
         return dict(id=prop, name="L1_HUONEASETUSARVO", min=50, max=300, value=215)
 
 
+class Connection:
+    """One TCP connection to an Ouflex. `answer` turns the request into the raw reply."""
+
+    def __init__(self, answer):
+        self.answer = answer
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        pass
+
+    def settimeout(self, seconds):
+        pass
+
+    def sendall(self, data):
+        self.data = self.answer(data)
+
+    def recv(self, size):
+        out, self.data = self.data[:size], self.data[size:]
+        return out
+
+
 class FakeRpc:
     calls = []
 
@@ -87,6 +110,21 @@ class DeviceTests(unittest.TestCase):
         self.assertEqual(out["values"]["ulko"], {"value": -7.25})
         self.assertEqual(out["values"]["asetus"], {"value": 21.5})
         self.assertEqual(set(out["failures"]), {"puuttuu"})
+
+    def test_a_broken_rpc_reply_fails_the_point_and_not_the_worker(self):
+        def closed(request):
+            return b""
+
+        def without_port(request):  # a complete record that ends before the port number
+            body = request[4:8] + bytes([0, 0, 0, 1]) + bytes(16)
+            return (0x80000000 | len(body)).to_bytes(4, "big") + body
+
+        points = [dict(usb(name, 9240594), source="ouflex") for name in "ab"]
+        for answer in (closed, without_port):
+            with self.subTest(answer=answer), \
+                    patch("socket.create_connection", side_effect=lambda *a: Connection(answer)):
+                out = poll(dict(host="192.0.2.10", points=points))
+                self.assertEqual((out["values"], set(out["failures"])), ({}, {"a", "b"}))
 
     def test_ouflex_rpc_reads(self):
         FakeRpc.calls = []

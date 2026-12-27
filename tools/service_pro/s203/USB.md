@@ -1,6 +1,6 @@
 # Ouman S203 · Mini USB service console and Modbus map
 
-Status: **tested on a physical S203 controller** on 15 Dec 2026. The controller was in live use (outdoor sensor, heating circuit L1 and domestic hot water active), connected to a Mac (macOS 27.2, Apple silicon) by its Mini USB port. The tool is a command-line tool and has no Service Pro view yet.
+Status: **tested on a physical S203 controller** on 15 Dec 2026. The controller was in live use (outdoor sensor, heating circuit L1 and domestic hot water active), connected to a Mac (macOS 27.2, Apple silicon) by its Mini USB port. The tool here is a command-line tool. [Service Pro Studio](https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro) reads the same points and changes display names over USB.
 
 ## Hardware verification summary
 
@@ -74,7 +74,7 @@ The Modbus side was not tested live on this unit (no RS-485 bridge was connected
 
 ## Usage
 
-Both setting commands validate the selected point and its limits against the S203 16M 3.0.10 map. The test command returns success only after the controller accepts the change, the new value is read back, and restoration is accepted and verified. A zero hold time still checks the value. If another value appears during the test, the tool stops without overwriting it. Inspect the panel after any unconfirmed restoration.
+Run the commands in `tools/service_pro/s203`. Both setting commands validate the selected point and its limits against the S203 16M 3.0.10 map. The test command returns success only after the controller accepts the change, the new value is read back, and restoration is accepted and verified. A zero hold time still checks the value. If another value appears during the test, the tool stops without overwriting it. Inspect the panel after any unconfirmed restoration.
 
 ```sh
 python s203_map.py VENDOR_DIR s203.json        # VENDOR_DIR: the two files listed in s203.json "sources"
@@ -83,4 +83,4 @@ python s203_usb.py set 459 85 3.5 --expect 4.0 --log usb.jsonl     # change a se
 python s203_usb.py write 459 85 3.5 --expect 4.0 --log usb.jsonl   # write test: readback, restore, verify
 ```
 
-`set` accepts settings (point type 13, inside the map's min and max) and selections (point type 12, one of the enumerated values). It stops if the current value differs from `--expect`, requires `OK` from the controller and checks the readback. Take a snapshot before changing many settings, so you can compare or restore them.
+`set` accepts settings (point type 13, inside the map's min and max) and selections (point type 12, one of the enumerated values). It stops if the current value differs from `--expect`, sends the change once and lets the readback decide the result, also when the controller's reply was lost. The exit code is 0 when the new value was read back and 2 otherwise. With `--log`, every command is in the log before it is sent. Take a snapshot before changing many settings, so you can compare or restore them.

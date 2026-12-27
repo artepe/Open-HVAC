@@ -27,12 +27,12 @@
             const value=cell(''), bad=r.status!=='ok';
             const text=bad?r.status:r.text||(number(r)+(r.unit?' '+r.unit:''));
             const v=node('strong',text);
-            if(bad||r.text==='Active'||r.text==='Alarajalla') v.className='cwarn';
+            if(bad||r.text==='Active'||r.text==='At lower limit') v.className='cwarn';
             if(r.text==='Not in use') v.className='cminor';
             value.append(v,node('small',r.kind==='BLOCK'?'120 × U16':r.kind+(r.decimals?' / '+10**r.decimals:'')));
             if(r.writable&&!bad&&r.value!=null){
                 const b=node('button','Change');b.className='cedit';
-                b.onclick=guard(()=>change(r));value.append(b);
+                b.onclick=()=>edit(value,r);value.append(b);
             }
             const raw=cell('');
             if(r.kind==='BLOCK'&&!bad){
@@ -44,19 +44,32 @@
         }
         el('Rows').replaceChildren(fragment);
     }
-    async function change(r){
-        const limits=r.enum?r.enum.replace(/;/g,', '):r.min+' … '+r.max+(r.unit?' '+r.unit:'');
-        const input=prompt(r.name+'\nCurrent value: '+number(r)+'\nAllowed: '+limits+'\n\nNew value:',number(r));
-        if(input===null)return;
-        const value=Number(input.trim());
-        if(!Number.isFinite(value))throw Error('Enter a number.');
-        busy(true);
-        try{
-            const w=await call('write',{port:el('Port').value,unit:Number(el('Addr').value),address:r.address,value,expected:r.value});
-            r.value=w.value;r.text=w.text||'';r.time=w.time;
-            note(r.name+': '+w.before+' → '+w.value+(r.unit?' '+r.unit:'')+' · written and read back');
-            renderTable();
-        }finally{busy(false)}
+    function edit(cell,r){
+        const choices=(r.enum||'').split(';').filter(x=>x.includes('=')).map(x=>[x.slice(0,x.indexOf('=')),x.slice(x.indexOf('=')+1)]);
+        const input=node(choices.length?'select':'input'), write=node('button','Write'), cancel=node('button','Cancel');
+        if(choices.length)input.append(...choices.map(([k,name])=>new Option(name+' ('+k+')',k)));
+        else{input.type='number';input.min=r.min;input.max=r.max;input.step=String(10**-r.decimals)}
+        input.value=String(r.value);
+        input.setAttribute('aria-label','New value: '+r.name);
+        write.onclick=guard(async()=>{
+            // An empty or unfinished number reads as '' here. It must never be written as 0.
+            const value=Number(input.value);
+            if(input.value===''||!Number.isFinite(value))throw Error('Enter a number.');
+            if(value===r.value)throw Error('That is the current value.');
+            const target=choices.length?input.selectedOptions[0].text:number({value,decimals:r.decimals});
+            if(!confirm(r.name+' (register '+r.address+')\n'+(r.text||number(r))+' → '+target+(r.unit?' '+r.unit:'')))return;
+            busy(true);write.disabled=true;
+            try{
+                const w=await call('write',{port:el('Port').value,unit:Number(el('Addr').value),address:r.address,value,expected:r.value});
+                r.value=w.value;r.text=w.text||'';r.time=w.time;
+                note(r.name+': '+w.before+' → '+w.value+(r.unit?' '+r.unit:'')+' · written and read back');
+                renderTable();
+            }finally{busy(false);write.disabled=false}
+        });
+        cancel.onclick=renderTable;
+        const box=node('div');box.className='cbar';box.append(input,write,cancel);
+        cell.replaceChildren(box,node('small',choices.length?'':r.min+' … '+r.max+(r.unit?' '+r.unit:'')));
+        input.focus();
     }
     function display(d,saved){
         sample=d;

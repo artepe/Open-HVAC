@@ -1,0 +1,23 @@
+name: macOS
+
+# Not part of Tests: when GitHub has no macOS runner free, the job is cancelled and its run fails.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements-dev.txt
+      # The NIBE F1345 session tests use macOS pseudo-terminals and are skipped elsewhere.
+      - run: python -m pytest -q
+      - run: tools/service_pro/test_studio.sh

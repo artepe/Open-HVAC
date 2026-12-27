@@ -4,6 +4,7 @@ Everything goes through the owner's Home Assistant (REST API, long-lived access 
   - mango_adaptive entities: mode, rights, targets, restore / analyse buttons
   - number.mango_tuya_local_*_raw: every pump parameter, guarded write
 Guards on a parameter write:
+  - the parameter must still have the value the user saw; Undo needs the value the change left
   - the value must be inside the entity's own min / max
   - parameters in protection-related groups (EEV, EVI, valve motor, pressure, defrost,
     protection, test tables) need an explicit confirmation word
@@ -44,6 +45,10 @@ PROTECTED_NAME = re.compile(r"protect|exh|cond.?up|evap.?down|reoil|oil|cur.?lmt
 CONFIRM_WORD = "PROTECTION"
 KEYCHAIN_SERVICE = "OpenHVAC Studio Mango HA token"
 CONFIRM_SECONDS = 45
+
+
+class Refused(ValueError):
+    """Home Assistant rejected the request, so nothing was changed."""
 
 
 class MangoControl:
@@ -93,8 +98,8 @@ class MangoControl:
                 raw = r.read()
         except urllib.error.HTTPError as e:
             if e.code == 401:
-                raise ValueError("Home Assistant refused the token (401)") from None
-            raise RuntimeError(f"Home Assistant answered {e.code}") from None
+                raise Refused("Home Assistant refused the token (401)") from None
+            raise (Refused if e.code < 500 else RuntimeError)(f"Home Assistant answered {e.code}") from None
         except urllib.error.URLError as e:
             raise RuntimeError(f"Home Assistant not reachable ({e.reason})") from None
         return json.loads(raw) if raw else None
@@ -106,13 +111,22 @@ class MangoControl:
         return self._req("GET", "/api/states/" + eid)
 
     def _journal(self) -> list:
+        """Changes in order. The settled entry replaces the pending one with the same ID."""
         try:
-            return [json.loads(line) for line in self.journal_file.read_text().splitlines() if line.strip()]
+            lines = self.journal_file.read_text(encoding="utf-8").splitlines()
         except OSError:
             return []
+        rows = {}
+        for number, line in enumerate(lines):
+            try:
+                entry = json.loads(line)
+                rows[entry.get("id", number)] = entry
+            except (AttributeError, ValueError):  # a line cut short by a crash
+                pass
+        return list(rows.values())
 
     def _append(self, entry: dict) -> None:
-        with self.journal_file.open("a") as f:
+        with self.journal_file.open("a", encoding="utf-8") as f:
             f.write(json.dumps(entry) + "\n")
 
     @staticmethod
@@ -195,8 +209,15 @@ class MangoControl:
             svc, data = "set_value", {"value": float(d.get("value"))}
         else:
             svc, data = "press", {}
-        self._req("POST", f"/api/services/{domain}/{svc}", dict(entity_id=eid, **data))
-        self._append({"t": time.time(), "kind": "control", "entity": eid, "service": svc, "data": data})
+        entry = {"id": f"{time.time_ns()}", "t": time.time(), "kind": "control", "entity": eid, "service": svc,
+                 "data": data, "result": "pending"}
+        self._append(entry)
+        try:
+            self._req("POST", f"/api/services/{domain}/{svc}", dict(entity_id=eid, **data))
+        except Exception as e:  # noqa: BLE001 - journaled and reported
+            self._append(dict(entry, result="failed" if isinstance(e, Refused) else "unconfirmed", error=str(e)))
+            raise
+        self._append(dict(entry, result="sent"))
         return {"message": f"{eid}: {svc} {data or ''}".strip()}
 
     def write(self, d, *, undo_of=None):
@@ -213,7 +234,9 @@ class MangoControl:
             if info["link"] not in (None, "connected"):
                 raise ValueError("The pump's Tuya link is not connected")
             lo, hi = info["min"], info["max"]
-            if lo is not None and hi is not None and not lo <= value <= hi:
+            if lo is None or hi is None:
+                raise ValueError(f"{info['name']} has no limits in Home Assistant, so it cannot be changed here")
+            if not lo <= value <= hi:
                 raise ValueError(f"{info['name']}: {value:g} is outside {lo}..{hi}")
             if value != int(value):
                 raise ValueError("Pump parameters take whole raw numbers")
@@ -225,8 +248,14 @@ class MangoControl:
                 raise ValueError("Current value unknown: wait for the next parameter report") from None
             if old == value:
                 return {"message": f"{info['name']} is already {value:g}", "result": "unchanged"}
+            try:
+                expected = float(d.get("expected"))
+            except (TypeError, ValueError):
+                raise ValueError("Update the parameters before changing one") from None
+            if old != expected:
+                raise ValueError(f"{info['name']} has changed to {old:g} (it was {expected:g}). Nothing was written")
             before = float(s.get("attributes", {}).get("data_received_at") or 0)
-            entry = {"id": f"{int(time.time() * 1000)}", "t": time.time(), "kind": "write", "entity": eid,
+            entry = {"id": f"{time.time_ns()}", "t": time.time(), "kind": "write", "entity": eid,
                      "name": info["name"], "section": info["section"], "param_id": info["id"],
                      "old": old, "new": value, "protected": info["protected"], "result": "pending"}
             if undo_of:
@@ -235,36 +264,43 @@ class MangoControl:
             result, err = "unconfirmed", ""
             try:
                 self._req("POST", "/api/services/number/set_value", {"entity_id": eid, "value": value}, timeout=60)
-                deadline = time.time() + CONFIRM_SECONDS
-                while time.time() < deadline:
-                    cur = self._state(eid)
-                    try:
-                        same = float(cur["state"]) == value
-                    except (TypeError, ValueError):
-                        same = False
-                    if same and float(cur.get("attributes", {}).get("data_received_at") or 0) > before:
-                        result = "verified"
-                        break
-                    time.sleep(1.5)
-            except Exception as e:  # noqa: BLE001 - journaled and reported
+            except Refused as e:
                 result, err = "failed", str(e)
+            except Exception as e:  # noqa: BLE001 - it may still have reached the pump
+                err = str(e)
+            deadline = time.time() + CONFIRM_SECONDS
+            while result == "unconfirmed" and time.time() < deadline:
+                try:
+                    cur = self._state(eid)
+                    received = float(cur.get("attributes", {}).get("data_received_at") or 0)
+                    if float(cur["state"]) == value and received > before:
+                        result, err = "verified", ""
+                        break
+                except (KeyError, TypeError, ValueError):  # unavailable just now
+                    pass
+                except Exception as e:  # noqa: BLE001 - journaled and reported
+                    err = err or str(e)
+                time.sleep(1.5)
             entry.update(result=result, error=err, done=time.time())
             self._append(entry)
         msg = {"verified": f"{info['name']}: {old:g} -> {value:g}, read back from the pump",
                "unconfirmed": f"{info['name']}: write sent, the pump did not confirm {value:g} in "
-                              f"{CONFIRM_SECONDS} s. Check the value before trying again.",
+                              f"{CONFIRM_SECONDS} s{f' ({err})' if err else ''}. "
+                              "Check the value before trying again.",
                "failed": f"{info['name']}: write failed ({err})"}[result]
+        if result != "failed" and not lo <= old <= hi:
+            msg += f" The old value is outside {lo}..{hi}, so Undo cannot restore it."
         return {"message": msg, "result": result, "entry": entry}
 
     def undo(self, d):
         wid = str(d.get("id", ""))
-        entries = [e for e in self._journal() if e.get("kind") == "write" and e.get("id") == wid]
-        if not entries:
+        e = next((e for e in self._journal() if e.get("kind") == "write" and e.get("id") == wid), None)
+        if e is None:
             raise ValueError("Change not found in the journal")
-        e = entries[-1]
-        if e.get("result") not in ("verified", "unconfirmed"):
+        if e.get("result") not in ("verified", "unconfirmed", "pending"):  # pending: Studio stopped in the middle
             raise ValueError("Only applied changes can be undone")
-        return self.write({"entity": e["entity"], "value": e["old"], "confirm": d.get("confirm")}, undo_of=wid)
+        return self.write({"entity": e["entity"], "value": e["old"], "expected": e["new"],
+                           "confirm": d.get("confirm")}, undo_of=wid)
 
     def backup(self, d):
         rows = self.params({})["params"]

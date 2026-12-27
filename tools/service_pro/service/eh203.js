@@ -6,7 +6,7 @@
     const $ = id => document.getElementById(id);
     const call = (action, body = {}) => api('/api/eh203/' + action, body);
     const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-    let live = { running: false }, failed = false, busy = false, polling = null, last = '';
+    let live = { running: false }, failed = false, busy = false, polling = null, last = '', rows = '';
 
     const NAMES = {
         l1_room_setpoint: 'H1 room temperature', l2_room_setpoint: 'H2 room temperature', dhw_setpoint: 'Hot water temperature',
@@ -38,6 +38,7 @@
             const e = await call('write', body);
             message(e.result === 'verified' ? `${nice(e.key)}: ${e.old} → ${e.new}, read back and verified.`
                 : e.result === 'not_applied' ? `${nice(e.key)}: the controller kept ${e.old}.`
+                : e.result === 'unknown' ? `${nice(e.key)}: the write was sent, but it could not be read back. Check the controller.`
                 : `${nice(e.key)}: the readback did not match. Check the controller.`, e.result === 'verified');
             return e;
         } catch (err) {
@@ -75,38 +76,48 @@
         $('e3Side').hidden = !v;
         if (!v) return;
         // Measurements
-        const P = v.points, rows = [['Outdoor', 'outdoor'], ['H1 supply', 'l1_supply'], ['H1 room', 'l1_room'], ['H1 return', 'l1_return'],
+        const P = v.points, sensors = [['Outdoor', 'outdoor'], ['H1 supply', 'l1_supply'], ['H1 room', 'l1_room'], ['H1 return', 'l1_return'],
             ['H2 supply', 'l2_supply'], ['Hot water supply', 'dhw_supply'], ['Hot water circulation', 'dhw_return'],
             ['Meas. 6', 't6'], ['Meas. 9', 't9'], ['Meas. 10', 't10'], ['Meas. 11', 't11']];
-        $('e3Meas').innerHTML = rows.filter(([, k]) => P[k]?.value != null)
+        $('e3Meas').innerHTML = sensors.filter(([, k]) => P[k]?.value != null)
             .map(([n, k]) => `<div class="e3-row"><span>${n}</span><b>${esc(P[k].value)} °C</b></div>`).join('')
             + ['l1', 'l2', 'dhw'].map((k, i) => P[k + '_valve_command']?.value == null ? ''
                 : `<div class="e3-row"><span>Actuator ${['H1', 'H2', 'HW'][i]}</span><b>${P[k + '_valve_command'].value} %</b></div>`).join('')
             || '<p class="muted">No sensors connected.</p>';
-        // Settings
-        const keep = document.activeElement?.dataset?.e3key;
+        // Settings. The rows are rebuilt only when the list changes, so a value being typed stays.
         const rank = k => { const i = ['l1_room_setpoint', 'l1_night_reduction', 'l1_supply_min', 'l1_supply_max', 'l1_parallel_shift',
             'l2_room_setpoint', 'l2_night_reduction', 'l2_supply_min', 'l2_supply_max', 'l2_parallel_shift', 'dhw_setpoint'].indexOf(k);
-            return i < 0 ? 100 + k.localeCompare('') + (k.startsWith('l2') ? 10 : 0) + Number(k.slice(-1)) : i; };
+            return i < 0 ? 100 + (k.startsWith('l2') ? 10 : 0) + Number(k.slice(-1)) : i; };
         const order = Object.keys(writes().fields).filter(k => field(k) != null && nice(k) !== k).sort((a, b) => rank(a) - rank(b));
-        $('e3Settings').innerHTML = order.map(k => {
-            const f = writes().fields[k], item = v.fields.find(x => x.key === k);
-            const control = writable(k)
-                ? `<input type="number" data-e3key="${k}" min="${f.min}" max="${f.max}" step="${f.step}" value="${esc(item.value)}">
-                   <button class="e3-save" data-e3write="${k}">Write</button>`
-                : '<span class="muted">Read only</span>';
-            return `<div class="e3-row"><span>${esc(nice(k))}<small>${f.min}…${f.max} ${esc(f.unit)}</small></span>
-                <span class="e3-edit"><b>${esc(item.value)} ${esc(f.unit)}</b>${control}</span></div>`;
-        }).join('');
-        if (keep) document.querySelector(`[data-e3key="${keep}"]`)?.focus();
+        const list = $('e3Settings'), shape = JSON.stringify(order.map(k => [k, nice(k), writable(k), writes().fields[k]]));
+        if (shape !== rows) {
+            rows = shape;
+            list.innerHTML = order.map(k => {
+                const f = writes().fields[k];
+                const control = writable(k)
+                    ? `<input type="number" data-e3key="${k}" min="${f.min}" max="${f.max}" step="${f.step}">
+                       <button class="e3-save" data-e3write="${k}">Write</button>`
+                    : '<span class="muted">Read only</span>';
+                return `<div class="e3-row"><span>${esc(nice(k))}<small>${f.min}…${f.max} ${esc(f.unit)}</small></span>
+                    <span class="e3-edit"><b data-e3value="${k}"></b>${control}</span></div>`;
+            }).join('');
+        }
+        for (const k of order) {
+            const input = list.querySelector(`[data-e3key="${k}"]`);
+            list.querySelector(`[data-e3value="${k}"]`).textContent = `${field(k)} ${writes().fields[k].unit}`;
+            if (!input) continue;
+            const typed = input.value !== input.defaultValue;
+            input.defaultValue = field(k);
+            if (!typed) input.value = field(k);
+        }
         $('e3WriteNote').textContent = writes().enabled
             ? 'Each write reads the block twice, checks the value is still the one shown, sends the block once and reads it back twice.'
             : 'Setting changes are off. Disconnect, tick “Allow setting changes” and connect again.';
-        // Journal
-        const list = writes().journal || [];
-        const undone = new Set(list.filter(e => e.undo_of && e.result === 'verified').map(e => e.undo_of));
+        // Journal, newest first
+        const changes = writes().journal || [];
+        const undone = new Set(changes.filter(e => e.undo_of && e.result === 'verified').map(e => e.undo_of));
         const names = { verified: 'Verified', not_applied: 'Not applied', mismatch: 'Readback differs', unknown: 'Unknown' };
-        $('e3Journal').innerHTML = list.length ? list.slice().reverse().map(e => `<div class="e3-row"><span>${esc(e.time.slice(11, 19))} · ${esc(nice(e.key))}${e.undo_of ? ` <small>(undo of #${e.undo_of})</small>` : ''}</span>
+        $('e3Journal').innerHTML = changes.length ? changes.map(e => `<div class="e3-row"><span>${esc(e.time.slice(11, 19))} · ${esc(nice(e.key))}${e.undo_of ? ` <small>(undo of #${e.undo_of})</small>` : ''}</span>
             <span class="e3-edit">${esc(e.old)} → ${esc(e.new)} ${esc(e.unit)} · <span class="${e.result === 'verified' ? 'e3-ok' : 'e3-bad'}">${names[e.result] || esc(e.result)}</span>
             ${e.result === 'verified' && !e.undo_of && !undone.has(e.n) && writes().enabled ? `<button data-e3undo="${e.n}">Undo</button>` : ''}</span></div>`).join('')
             : '<p class="muted">No changes yet.</p>';

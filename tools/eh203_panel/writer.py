@@ -130,15 +130,17 @@ READ_TRIES = 6     # The 2.16 unit was seen to go silent for about 10 s after a 
 READ_WAIT = 2.5
 
 
-def write_field(client, identity: bytes, key: str, value, expected: str, *, sleep=time.sleep):
+def write_field(client, identity: bytes, key: str, value, expected: str, *, undo=None, sleep=time.sleep):
     """Run the guarded write. Return the journal entry. Raises WriteRefused before sending.
 
     Reads may be repeated after a timeout (they change nothing). The write is never repeated.
+    `undo` is the journal entry to reverse. The bytes the controller held before that change go
+    back as they were, also when they are outside the limits or steps for new values.
     """
     field = FIELDS.get(key)
     if field is None:
         raise WriteRefused("This setting is not writable")
-    raw = field.encode(value)
+    raw = bytes.fromhex(undo["old_raw"]) if undo else field.encode(value)
     retries = 0
 
     def read(address):
@@ -169,7 +171,8 @@ def write_field(client, identity: bytes, key: str, value, expected: str, *, slee
     changed = first[:field.offset] + raw + first[span.stop:]
     if changed == first:
         raise WriteRefused("The controller already has this value")
-    consistent(field, changed)
+    if not undo or changed.hex(" ") != undo["before"]:  # The original block is always allowed back.
+        consistent(field, changed)
     acknowledged, error = False, None
     try:
         client.write(field.id, changed)
@@ -198,28 +201,54 @@ def write_field(client, identity: bytes, key: str, value, expected: str, *, slee
 
 
 class Journal:
-    """Write log with undo. Live writes also go to a JSON Lines file."""
+    """Write log with undo. Live writes also go to a JSON Lines file.
+
+    Numbers continue from the entries already in the file, so `undo_of` names one change only.
+    """
 
     def __init__(self, path: Path | None):
         self.path = path
         self.entries = []
         self.lock = threading.Lock()
+        self.earlier = 0
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines() if path else []
+        except (OSError, UnicodeDecodeError):
+            lines = []
+        for line in lines:
+            try:
+                self.earlier = max(self.earlier, int(json.loads(line)["n"]))
+            except (KeyError, TypeError, ValueError):  # A line cut short by a crash.
+                continue
+
+    def ready(self):
+        """No write without a log: called before anything is sent."""
+        if not self.path:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.open("a").close()
+        except OSError as err:
+            raise WriteRefused(f"The change log cannot be written ({err.strerror}). Nothing was sent") from None
 
     def add(self, entry):
         with self.lock:
-            entry = dict(entry, n=len(self.entries) + 1)
+            entry = dict(entry, n=self.earlier + len(self.entries) + 1)
             self.entries.append(entry)
             if self.path:
-                self.path.parent.mkdir(parents=True, exist_ok=True)
-                with self.path.open("a", encoding="utf-8") as file:
-                    file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                try:
+                    with self.path.open("a", encoding="utf-8") as file:
+                        file.write(json.dumps(entry, ensure_ascii=False) + "\n")
+                except OSError as err:  # The controller has been changed. Show the result, not this error.
+                    entry["log_error"] = str(err)
+                    print("The change log could not be written:", err, flush=True)
             return entry
 
     def get(self, n):
         with self.lock:
-            if not isinstance(n, int) or not 0 < n <= len(self.entries):
+            if type(n) is not int or not self.earlier < n <= self.earlier + len(self.entries):
                 raise WriteRefused("Unknown change")
-            return self.entries[n - 1]
+            return self.entries[n - self.earlier - 1]
 
     def recent(self, count=20):
         with self.lock:

@@ -37,6 +37,35 @@ class FrameworkCoordinator:
         self.data=await self._async_update_data()
 
 
+class AbortFlow(Exception):
+    pass
+
+
+class FrameworkFlow:
+    """Records the unique ID and aborts when it is in `configured`, as Home Assistant does."""
+    configured = ()
+
+    def __init_subclass__(cls, domain=None):
+        pass
+
+    async def async_set_unique_id(self, unique_id):
+        self.unique_id = unique_id
+
+    def _abort_if_unique_id_configured(self):
+        if self.unique_id in self.configured:
+            raise AbortFlow('already_configured')
+
+    def result(self, **kwargs):
+        return kwargs
+
+    async_create_entry = async_show_form = result
+
+
+class SchemaField:
+    def __init__(self, name, default=None):
+        self.name, self.default = name, default
+
+
 class AdapterTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -56,11 +85,15 @@ class AdapterTests(unittest.TestCase):
             if kind=='number':attrs['NumberMode']=types.SimpleNamespace(BOX='box')
             if kind=='binary_sensor':attrs['BinarySensorDeviceClass']=types.SimpleNamespace(CONNECTIVITY='connectivity')
             module('homeassistant.components.'+kind,**attrs)
+        module('homeassistant.config_entries', ConfigFlow=FrameworkFlow, OptionsFlow=FrameworkFlow)
+        module('homeassistant.helpers.selector', TextSelector=dict, TextSelectorConfig=dict)
+        module('voluptuous', Schema=dict, Required=SchemaField, Optional=SchemaField,
+               All=lambda *a: a, Coerce=lambda kind: kind, Range=dict)
         cls.patch=patch.dict(sys.modules,modules)
         cls.patch.start()
         cls.coordinator_module=importlib.import_module('custom_components.ouman_ouflex.coordinator')
         cls.entities={k:importlib.import_module('custom_components.ouman_ouflex.'+k)
-                      for k in ('sensor','binary_sensor','number','select','switch','diagnostics')}
+                      for k in ('sensor','binary_sensor','number','select','switch','diagnostics','config_flow')}
 
     @classmethod
     def tearDownClass(cls):
@@ -156,6 +189,39 @@ class AdapterTests(unittest.TestCase):
         self.model.reject_reads=True
         with self.assertRaises(RuntimeError):asyncio.run(c._async_update_data())
 
+    def test_silent_controller_ends_the_round(self):
+        c = self.coordinator()
+        c.points = [replace(self.points[0], key=f'p{i}') for i in range(100)]
+        with patch('socket.create_connection', side_effect=TimeoutError('timed out')) as connect:
+            with self.assertRaisesRegex(RuntimeError, 'timed out'):
+                asyncio.run(c._async_update_data())
+        self.assertEqual(connect.call_count, 3)
+        self.assertEqual(len(c.point_errors), 100)
+
+        # One lost reply costs one point. Exceptions are replies and never end the round.
+        answers = iter([TimeoutError('lost')] + [None] * 2 + [TimeoutError('lost')] * 2 + [None] * 95)
+        def connection(*args, **kwargs):
+            error = next(answers)
+            if error:
+                raise error
+            return WireSocket(self.model)
+        with patch('socket.create_connection', side_effect=connection):
+            values = asyncio.run(c._async_update_data())
+        self.assertEqual((len(values), set(c.point_errors)), (97, {'p0', 'p3', 'p4'}))
+        self.model.holding.pop(0)
+        good = replace(self.points[1], key='good')
+        c.points = c.points[:10] + [good]
+        self.assertEqual(set(asyncio.run(c._async_update_data())), {'good'})
+
+    def test_sensor_statistics(self):
+        c = self.coordinator()
+        cases = {'°C': ('temperature', 'measurement'), 'bar': (None, 'measurement'),
+                 'MWh': (None, None), 'h': (None, None), None: (None, None)}
+        for unit, expected in cases.items():
+            entity = self.entities['sensor'].OuflexSensor(c, replace(self.points[1], unit=unit))
+            self.assertEqual((getattr(entity, '_attr_device_class', None),
+                              getattr(entity, '_attr_state_class', None)), expected)
+
     def test_select_and_alarm_semantics(self):
         c=self.coordinator(True)
         c.data={'flag':1}
@@ -176,6 +242,31 @@ class AdapterTests(unittest.TestCase):
             c.data = {'flag': raw}
             self.assertIs(entity.is_on, active)
             self.assertIs(entity.extra_state_attributes['active'], active)
+
+    def add_controller(self, configured=()):
+        module = self.entities['config_flow']
+        flow = module.OuflexFlow()
+        flow.hass, flow.configured = self.hass, configured
+        with patch.object(module.Client, 'read') as read:
+            try:
+                result = asyncio.run(flow.async_step_user({**self.entry.data, 'auto_ftp_map': False}))
+            except AbortFlow as error:
+                result = str(error)
+        return result, read.call_count
+
+    def test_adding_a_configured_controller_aborts_before_connecting(self):
+        self.assertEqual(self.add_controller({'synthetic:502:1'}), ('already_configured', 0))
+        result, reads = self.add_controller({'synthetic:502:2'})
+        self.assertEqual((result['title'], result['options'], reads),
+                         ('Ouflex synthetic', {'allow_writes': True}, 1))
+
+    def test_write_access_form_shows_the_current_permission(self):
+        flow = self.entities['config_flow'].OuflexOptions()
+        flow.config_entry = self.entry
+        for options, shown in (({}, False), ({'allow_writes': False}, False), ({'allow_writes': True}, True)):
+            self.entry.options = options
+            field, = asyncio.run(flow.async_step_write_access())['data_schema']
+            self.assertIs(field.default, shown)
 
     def test_diagnostics_redact_endpoint_and_names(self):
         c=self.coordinator()

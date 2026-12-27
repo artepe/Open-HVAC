@@ -84,7 +84,7 @@ window.OumanImage = (() => {
                 try {
                     const r = await a.run(b64(), px);
                     msg.style.color = 'var(--cyan)';
-                    msg.textContent = r ?? 'Valmis.';
+                    msg.textContent = r ?? 'Done.';
                     if (a.close) close();
                 } catch (e) {
                     msg.style.color = 'var(--orange)';

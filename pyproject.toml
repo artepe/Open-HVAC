@@ -8,5 +8,8 @@ requires-python = ">=3.10"
 dependencies = ["pyserial==3.5"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests", "docs/ouman/bench", "modules/nibe-f1355"]
+testpaths = ["tests", "docs/ouman/bench", "modules/nibe-f1355", "tools/service_pro/service/tests"]
 python_files = ["test_*.py"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]  # Syntax errors, undefined names and unused code.

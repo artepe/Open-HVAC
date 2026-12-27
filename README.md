@@ -124,7 +124,7 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 The `ouman_ouflex` integration reads and writes an Ouflex controller over Modbus TCP.
 
 1. Copy [custom_components/ouman_ouflex](custom_components/ouman_ouflex) to `/config/custom_components/` and restart Home Assistant.
-2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID (9 on the tested EK1).
+2. Go to **Settings → Devices & services → Add integration → Ouflex**. Enter the address, port 502 and the unit ID. It belongs to the application loaded on the controller: 9 with EK1, 1 with the factory application.
 3. Import the point map from the controller over FTP, or paste a JSON, CSV or Ounet XML map.
 
 New installations from the current source select mapped controls by default. Verify the map, or clear the write access checkbox to monitor only. Existing installations retain their permissions; use **Ouflex write access** in the integration options to change them. Replacing the map disables writes. Measurements and alarms remain read-only. The laboratory commands `write`, `write-test` and `restore` require `--expect` with the current point value in engineering units.
@@ -201,7 +201,7 @@ tests/               Unit tests with fixtures and simulators; no hardware needed
 
 These tools change settings on controllers that run real heating systems.
 
-- Write down the current value before you change it. Most controllers store a write in flash at once, and there is no undo.
+- Write down the current value before you change it. Most controllers store a write in flash at once. The Home Assistant integrations and the command-line tools have no undo.
 - Use one program at a time on a serial or USB port, and one Modbus master on an RS-485 segment.
 - Change PID values and valve settings in small steps and watch the supply temperature.
 - If a write times out or the readback differs, read the value again before you retry.

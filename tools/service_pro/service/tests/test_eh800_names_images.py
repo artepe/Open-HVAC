@@ -48,7 +48,7 @@ class FakeEH800:
         return dict(name=name, bytes=len(data), blocks=(len(data) + 127) // 128)
 
 
-@unittest.skipIf(serial is None, "pyserial puuttuu")
+@unittest.skipIf(serial is None, "pyserial is missing")
 class EH800Names(unittest.TestCase):
     def setUp(self):
         from eh800_tool import EH800
@@ -82,7 +82,7 @@ class EH800Names(unittest.TestCase):
         self.assertEqual((back["result"], back["readback"]), ("ok", "L1"))
 
     def test_undo_of_two_word_name_is_partial_and_says_so(self):
-        out = self.tool.handle("rename", {"id": 9, "text": "Kattila", "authorized": True})
+        out = self.tool.handle("rename", {"id": 9, "text": "Kattila", "authorized": True, "expected": "Mittaus 9"})
         back = self.tool.handle("undo", {"undo": out["id"], "authorized": True})
         self.assertEqual((back["result"], back["readback"]), ("partial", "Mittaus"))
         self.assertIn("only the first", back["note"])
@@ -95,11 +95,36 @@ class EH800Names(unittest.TestCase):
             raise RuntimeError("Unexpected EH-800 response")
 
         self.dev.set_text = garbled
-        out = self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True})
+        out = self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True, "expected": "L1"})
         self.assertEqual((out["result"], out["readback"]), ("ok", "Lattia"))
         self.assertEqual(sum(1 for w in self.dev.writes if w[0] == "text"), 1)
         back = self.tool.handle("undo", {"undo": out["id"], "authorized": True})
         self.assertEqual(back["readback"], "L1")
+
+    def test_rename_needs_the_name_the_user_saw(self):
+        for expected in (None, "L2"):
+            with self.assertRaises(ValueError):
+                self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True, "expected": expected})
+        self.assertEqual(self.dev.writes, [])
+
+    def test_undo_keeps_a_newer_name(self):
+        out = self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True, "expected": "L1"})
+        self.dev.texts[131][1] = "Patterit"
+        with self.assertRaises(ValueError):
+            self.tool.handle("undo", {"undo": out["id"], "authorized": True})
+        self.assertEqual(self.dev.texts[131][1], "Patterit")
+
+    def test_name_without_a_readback_stays_in_the_change_log(self):
+        def unplugged(pid, text):
+            self.dev.texts[pid][1] = text
+            self.dev.get_text = lambda pid: (_ for _ in ()).throw(OSError("unplugged"))
+            raise OSError("unplugged")
+
+        self.dev.set_text = unplugged
+        with self.assertRaises(ValueError):
+            self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True, "expected": "L1"})
+        entry, = self.tool.changes()
+        self.assertEqual((entry["previous"], entry["written"], entry["result"]), ("L1", "Lattia", "unknown"))
 
     def test_raw_file_and_edt_rewrites_are_gone(self):
         for action in ("upload", "set_text"):
@@ -107,7 +132,7 @@ class EH800Names(unittest.TestCase):
                 self.tool.handle(action, {"name": "suomi.edt", "authorized": True, "data": ""})
 
 
-@unittest.skipIf(serial is None, "pyserial puuttuu")
+@unittest.skipIf(serial is None, "pyserial is missing")
 class EH800Images(unittest.TestCase):
     def setUp(self):
         from eh800_tool import EH800
@@ -141,6 +166,31 @@ class EH800Images(unittest.TestCase):
         back = self.tool.handle("undo", {"undo": out["id"], "authorized": True})
         self.assertEqual(back["result"], "ok")
         self.assertEqual(self.dev.files["set_bg.bmp"], original)
+
+    def test_broken_transfer_is_logged_with_its_backup_and_can_be_undone(self):
+        original, upload = self.dev.files["set_bg.bmp"], self.dev.upload_to_device
+
+        def broken(name, data):
+            upload(name, data[:len(data) // 2] + original[len(data) // 2:])
+            raise RuntimeError("Block 5 not acknowledged (ACK)")
+
+        self.dev.upload_to_device = broken
+        out = self.tool.handle("image_write", {"name": "set_bg.bmp", "grey": self.grey("set_bg.bmp", 0),
+                                               "authorized": True})
+        self.assertEqual((out["result"], out["error"]), ("mismatch", "Block 5 not acknowledged (ACK)"))
+        self.dev.upload_to_device = upload
+        back = self.tool.handle("undo", {"undo": out["id"], "authorized": True})
+        self.assertEqual((back["result"], self.dev.files["set_bg.bmp"]), ("ok", original))
+
+    def test_undo_keeps_a_newer_image(self):
+        out = self.tool.handle("image_write", {"name": "set_bg.bmp", "grey": self.grey("set_bg.bmp", 0),
+                                               "authorized": True})
+        self.tool.handle("image_write", {"name": "set_bg.bmp", "grey": self.grey("set_bg.bmp", 255),
+                                         "authorized": True})
+        newer = self.dev.files["set_bg.bmp"]
+        with self.assertRaises(ValueError):
+            self.tool.handle("undo", {"undo": out["id"], "authorized": True})
+        self.assertEqual(self.dev.files["set_bg.bmp"], newer)
 
     def test_guards(self):
         with self.assertRaises(ValueError):

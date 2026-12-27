@@ -26,7 +26,7 @@ The document uses one-based addresses. The transport subtracts one exactly once.
 
 ## Get the version-specific map
 
-Use Python 3.9 or later and pyserial 3.5. Run the following in this directory. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
+Use Python 3.9 or later and pyserial 3.5. Run the following in `tools/service_pro/c203`. The manufacturer publishes the [RTU points](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_RTU.xml), [Ounet definitions](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Ounet_en-GB.xml) and [PDF](https://ouflextool.ouman.net/downloads/DeviceTemplates/Ouman/C203/v154/C203_1.5.4_Modbus_en.pdf). The importer cross-checks both XML files and adds the clock and schedule entries from Ounet. For the six consecutive clock registers the reader follows the XML U16 layout, confirmed by a physical date and time read. The PDF labels those entries S32.
 
 ```sh
 python3 -m venv .venv
@@ -51,7 +51,7 @@ The output folder contains C203/quick.json, C203/all.json and the latest attempt
 
 ## Add to Service Pro Studio on macOS
 
-This add-on expects an existing local 0.8 Studio build with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app and uses its own Application Support directory. The original bundle is left intact. When building with the matching Studio Swift sources, append `--swift /path/to/tools/service_pro/macos` to open the Service Pro window first. Otherwise open the Service Pro window from Studio.
+This add-on expects a local Studio build (0.8 or later) with the EH-800 view and its embedded Python runtime. It creates a new, ad-hoc signed app and uses its own Application Support directory. The original bundle is left intact. When building with the matching Studio Swift sources, append `--swift /path/to/tools/service_pro/macos` to open the Service Pro window first. Otherwise open the Service Pro window from Studio.
 
 ```sh
 .venv/bin/python build_app.py "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "$HOME/Desktop/OpenHVAC Service Pro C203.app" .
@@ -63,7 +63,7 @@ Select **C203 · Modbus RTU**. Refresh the port list after plugging in. **Read m
 
 The map marks 360 points as writable: 297 numeric settings (Ounet point type 13, with the vendor's minimum and maximum) and 63 selections (point type 12, enumerated, for example control modes). Measurements, outputs, alarms, the clock and schedules are not writable here.
 
-In Service Pro, writable rows show a **Change** button after a read. From Python:
+In Service Pro, writable rows show a **Change** button after a read. It opens a field in the row. Enter the new value, choose **Write** and confirm. From Python:
 
 ```python
 from c203_rtu import Reader, ports, set_point
@@ -74,7 +74,9 @@ with Reader(device, 10) as bus:
     set_point(bus, points[720], 1.5, expected=0.0)   # L2 parallel shift 0.0 -> 1.5 °C
 ```
 
-`set_point` checks the value against the map limits or enumeration, reads the register and stops if it differs from `expected`, writes with FC16 (both words of an S32 in one request) and reads the register back. Service Pro appends every write to `C203/writes.jsonl`. There is no automatic rollback; if a write times out, read the point before trying again.
+`set_point` checks the value against the map limits or enumeration, reads the register and stops if it differs from `expected`, writes once with FC16 (both words of an S32 in one request) and reads the register back. The readback decides the result, also when the acknowledgement was lost. If the readback fails too, the function raises an error: read the point before trying again. There is no automatic rollback.
+
+Service Pro adds every write to `C203/writes.jsonl` before it is sent, with the result `unknown`, and again under the same `id` when the readback has settled it. If the log cannot be written, nothing is sent.
 
 ## Validation
 

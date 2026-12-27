@@ -1,16 +1,36 @@
 #!/bin/bash
+# Test a built Studio. Without an app, test the sources of this checkout with your own python3.
 set -euo pipefail
-if [[ $# != 1 ]]; then echo 'Usage: test_studio.sh STUDIO.app' >&2; exit 2; fi
-app="$(cd "$1" && pwd)"
+if [[ $# -gt 1 ]]; then echo 'Usage: test_studio.sh [STUDIO.app]' >&2; exit 2; fi
+app=""
+if [[ $# == 1 ]]; then app="$(cd "$1" && pwd)"; fi
 root="$(cd "$(dirname "$0")" && pwd)"
 cd "$root/../.."
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
-runtime="$app/Contents/Resources/Python/bin/python3.12"
-codesign --verify --deep --strict "$app"
-"$runtime" -B -m unittest discover -s tests
+if [[ -n "$app" ]]; then
+    codesign --verify --deep --strict "$app"
+    res="$app/Contents/Resources"
+    runtime="$res/Python/bin/python3.12"
+else
+    runtime="$(command -v python3)"
+    res="$work/Resources"
+    mkdir -p "$res/Python/bin" "$res/Studio"
+    printf '#!/bin/sh\nexec "%s" "$@"\n' "$runtime" > "$res/Python/bin/python3.12"
+    chmod +x "$res/Python/bin/python3.12"
+    cp "$root/studio.py" tools/outool/ek1.py custom_components/ouman_ouflex/modbus.py \
+        docs/ouman/ouflex/offline/summarize.py "$res/Studio/"
+    "$runtime" -I -B "$root/catalog.py" > "$res/Studio/catalog.json"
+fi
+# The Python of the app has no pytest. These test files do not need it.
+for files in 'test_ouflex_*.py' 'test_studio_*.py' 'test_eh800_drivers.py'; do
+    "$runtime" -B -m unittest discover -b -s tests -p "$files"
+done
+(cd "$root/service" && "$runtime" -B -m unittest discover -b -s tests)
+swiftc -typecheck -parse-as-library "$root"/macos/*.swift & whole_app=$!
 swiftc -parse-as-library "$root"/macos/Studio*.swift "$root/tests/StudioTests.swift" -o "$work/tests"
-"$runtime" -B - "$work/tests" "$app/Contents/Resources" <<'PY'
+wait "$whole_app"
+"$runtime" -B - "$work/tests" "$res" <<'PY'
 import subprocess
 import sys
 import threading

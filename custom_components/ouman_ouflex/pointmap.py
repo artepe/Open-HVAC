@@ -15,6 +15,9 @@ from decimal import Decimal
 
 from .modbus import address_offset
 
+# Units of running totals and durations. Sensors with other units get long-term statistics.
+TOTALS = {'s', 'min', 'h', 'd', 'l', 'm3', 'm³', 'Wh', 'kWh', 'MWh', 'GWh'}
+
 
 @dataclass(frozen=True)
 class Point:

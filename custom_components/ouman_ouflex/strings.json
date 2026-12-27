@@ -12,12 +12,15 @@
           "map_json": "Existing normalized map JSON (manual mode only)",
           "auto_ftp_map": "Automatically import all Ouflex points from FTP",
           "allow_writes": "Allow writes to verified mapped controls"
+        },
+        "data_description": {
+          "unit_id": "Belongs to the application loaded on the controller: 9 with EK1, 1 with the factory application."
         }
       }
     },
     "error": {
       "invalid_map": "Invalid or unsupported application map",
-      "cannot_connect": "No valid Modbus response from first mapped point"
+      "cannot_connect": "No valid Modbus response from the first mapped point. Check the address, port and unit ID."
     },
     "abort": {
       "already_configured": "This endpoint is already configured"

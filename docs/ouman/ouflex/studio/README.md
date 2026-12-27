@@ -27,7 +27,7 @@ The root page of Ouman's server answered with an empty page. [OuflexTool_2.13.6.
 
 [Page 3 of Ouman's old brochure](https://ouman.fi/wp-content/uploads/2018/08/Ouflex-Tool-Ounet-j%C3%A4rjestelm%C3%A4esite__brochure__fi.pdf#page=3) mentions 300 MB of disk space, 2 GB of memory, a recommended 1280 × 1024 display, tests on Windows XP, Vista and Windows 7, and a USB key. These are historical details. The release notes shipped with version 2.13.6, dated 14 August 2025, describe removing the HASP driver installation and updating WinSCP and the network licence. No current version-specific Windows support matrix, and no macOS or Wine support from the manufacturer, was found.
 
-[Ouman's product page](https://ouman.fi/tuote/ouman-ouflex/ouflex-tool-ohjelmointityokalu/) describes training, the licence, a 14-day trial and limited Light use. Follow Ouman's terms of use. Studio does not activate the program or change its licensing.
+[Ouman's product page](https://web.archive.org/web/20260717022014/https://ouman.fi/tuote/ouman-ouflex/ouflex-tool-ohjelmointityokalu/) describes training, the licence, a 14-day trial and limited Light use. Follow Ouman's terms of use. Studio does not activate the program or change its licensing.
 
 ## Files and interfaces
 
@@ -39,7 +39,7 @@ The following is based on the release histories `fi/webpage/release.htm` and `en
 | .dev and XML | Device-specific import and editing of description files, version 2.4 | No automatic conversion |
 | Object editor CSV | Export in 2.9.2, import declared unsupported. Export fix in 2.11 | Different material from Open-HVAC's nine-column connection CSV |
 | Trends | CSV import and export, and image saving, 2.10 | Its own time-series export. Field compatibility with the manufacturer's trends has not been shown. |
-| Applications | The [product page](https://ouman.fi/tuote/ouman-ouflex/ouflex-tool-ohjelmointityokalu/) describes saving to a file or to the user's library | Its own .ohstudio projects. No manufacturer components or project compilation. |
+| Applications | The [product page](https://web.archive.org/web/20260717022014/https://ouman.fi/tuote/ouman-ouflex/ouflex-tool-ohjelmointityokalu/) describes saving to a file or to the user's library | Its own .ohstudio projects. No manufacturer components or project compilation. |
 
 No supported Project Manager command-line options, SDK or agreement on automatic project conversion were found on the public product page, in the brochure or in the package's release notes. This does not rule out other instructions delivered to partners. Project Manager is started without manufacturer-specific options. The file association uses the `start /unix` function described in Wine 11.23's own `wine start /?` help. The user chooses the local file and approves the launch. [Wine's documented way of starting programs](https://wiki.debian.org/Wine) requires a working Wine prefix. The target Windows program must be registered for the file extension.
 
@@ -57,14 +57,13 @@ The test extraction is not equivalent to a successful Windows installation. The 
 
 ## Reproducible checks
 
-Run the commands from the repository root using a local app built as described above.
+Run the script from the repository root using a local app built as described above.
 
 ```sh
 tools/service_pro/test_studio.sh "dist/Studio.app"
-runtime="dist/Studio.app/Contents/Resources/Python/bin/python3.12"
-"$runtime" -B -m unittest discover -s tests
-"$runtime" -B -m unittest discover -s docs/ouman/bench
 ```
+
+The results below are from 14 December 2026.
 
 - The 49 tests of the Ouflex part passed. They are included in the 63 passing tests of the whole `tests` folder. Four separate bench tests passed.
 - The Swift tests verified the graph, cycle rejection, missing inputs, simulation, version comparison, backup, restore, Wine calls with a test program and event recording.

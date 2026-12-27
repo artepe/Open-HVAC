@@ -3,10 +3,10 @@ from datetime import timedelta
 import logging
 import voluptuous as vol
 from homeassistant.components.sensor import PLATFORM_SCHEMA, SensorEntity
-from homeassistant.helpers.device_registry import DeviceInfo
 import homeassistant.helpers.config_validation as cv
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, CoordinatorEntity
-from .const import DEFAULT_PORT, DOMAIN
+from homeassistant.helpers.update_coordinator import (
+    CoordinatorEntity, DataUpdateCoordinator, UpdateFailed)
+from .const import DEFAULT_PORT
 from .eh800_names import NAMES
 from .ouman import OumanUSB
 
@@ -21,7 +21,11 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
     hub = OumanUSB(config[CONF_PORT])
 
     async def _update():
-        return await hass.async_add_executor_job(hub.measurements)
+        try:
+            return await hass.async_add_executor_job(hub.measurements)
+        except (OSError, RuntimeError) as err:
+            # Home Assistant logs this once, not on every poll of an unplugged controller.
+            raise UpdateFailed(f"EH-800 read failed: {err}") from err
 
     coordinator = DataUpdateCoordinator(
         hass,
@@ -45,15 +49,6 @@ class OumanMeasurement(CoordinatorEntity, SensorEntity):
         self._attr_unique_id = f"ouman_eh800_measurement_{index}"
 
     @property
-    def device_info(self):
-        return DeviceInfo(
-            identifiers={(DOMAIN, "eh800_usb")},
-            name="Ouman EH-800B",
-            manufacturer="Ouman",
-            model="EH-800 / EH-800B",
-        )
-
-    @property
     def native_value(self):
         vals = self.coordinator.data or []
         return vals[self.index - 1][0] if len(vals) >= self.index else None
@@ -65,3 +60,12 @@ class OumanMeasurement(CoordinatorEntity, SensorEntity):
             return None
         unit = vals[self.index - 1][1]
         return "°C" if unit.lower() == "c" else unit
+
+    @property
+    def device_class(self):
+        return "temperature" if self.native_unit_of_measurement == "°C" else None
+
+    @property
+    def state_class(self):
+        """Long-term statistics for temperatures and percentages, not for the digital input."""
+        return "measurement" if self.native_unit_of_measurement in ("°C", "%") else None
