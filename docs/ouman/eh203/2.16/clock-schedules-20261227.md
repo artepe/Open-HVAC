@@ -6,7 +6,8 @@ One isolated controller, build `Sep 16 10`, 27 December 2026. No sensors and no
 loads were connected. IDs and offsets are decimal, offsets count from the first
 byte after the address. Every setting was put back and all 539 comparison bytes
 matched after each test. The clock and the weekday were left at the right time.
-The DHW drive in ID 51 is not a setting, and it [did not come back](#a-dhw-boost-did-not-end-at-its-off-event).
+The DHW drive in ID 51 is not a setting, and it [did not come
+back](#a-dhw-boost-did-not-end-at-its-off-event).
 
 ## Setting the clock
 
@@ -28,8 +29,8 @@ minute and second, one plain binary byte each.
 * **Write the weekday first, then the clock.** Twice the weekday was written five
   seconds after the clock, before the minute change. The new seconds never came,
   and the clock stayed about 4 and 31 seconds behind.
-* **The second can be 60.** ID 2 showed it 2 times in 802 readings, just before
-  a minute change, for example 19:42:60.
+* **The second can be 60.** ID 2 showed it twice in 796 readings, just before a
+  minute change, for example 19:42:60.
 
 To set the time, write the weekday to ID 40, then the clock to ID 2, and read ID 2
 again after the next minute change. If it is still wrong, write the clock again.
@@ -72,9 +73,9 @@ weekday as a field of its own, see page 13 of the
 
 ## How the schedules run
 
-Events written over RS-232 were carried out. IDs 4–7 hold the heating and DHW
-events and IDs 8–11 the relay events. An even block has the times in minutes and
-the next odd block has the weekdays and types, [laid out like
+Night reductions and relay events written over RS-232 were carried out. IDs 4–7
+hold the heating and DHW events and IDs 8–11 the relay events. An even block has the
+times in minutes and the next odd block has the weekdays and types, [laid out like
 this](../../EH203_RS232.md#field-interpretation). In the weekday byte bit 0 is
 Monday and bit 6 is Sunday.
 
@@ -127,9 +128,9 @@ the boost. No other block showed that the boost was still on.
 
 **Nothing that was tried ended the second boost**: deleting its events, the amount 0,
 input routes, other dates in the clock, an L1 night reduction, and an "on" event
-with the amount 0. The first boost had ended by 19:01, 45 minutes after its last
-reading, when the drive stood at 0 %. What ended it is not known. The drive was still
-rising when the tests ended.
+with the amount 0. The drive was still rising 49 minutes after the "off" event, when
+the tests ended. The first boost did end: the drive stood at 0 % when it was read
+again 45 minutes later. What ended it is not known.
 
 **Do not write a DHW boost to a controller that heats real water.** No DHW sensor
 was in use here, ID 17 [5] was `0C`, so no measurement could stop the drive. That
