@@ -6,6 +6,7 @@ One isolated controller, build `Sep 16 10`, 27 December 2026. No sensors and no
 loads were connected. IDs and offsets are decimal, offsets count from the first
 byte after the address. Every setting was put back and all 539 comparison bytes
 matched after each test. The clock and the weekday were left at the right time.
+The DHW drive in ID 51 is not a setting, and it [did not come back](#a-dhw-boost-did-not-end-at-its-off-event).
 
 ## Setting the clock
 
@@ -16,10 +17,22 @@ minute and second, one plain binary byte each.
   `08 20 50 55 52 7b 2b`, which is not a date. After it, IDs 2 and 3 returned the
   written time and ran on.
 * **The seconds follow later.** The controller shows its own seconds until its
-  next minute change. It then takes over the time from the clock chip, where the
-  written seconds are. A readback right after the write can differ from the
-  written seconds by up to a minute. Check again a minute later.
+  next minute change and then takes over the time of the clock chip. A readback
+  right after the write can therefore be wrong by up to a minute. In 13 of 15
+  writes the right seconds came at that minute change.
+* **Two writes failed.** A clock that was 29 seconds behind was then 31 seconds
+  ahead, and stayed so. One of two New Year changes also kept the old seconds. The
+  reason is not known. In the first case a time one hour ahead, followed at once by
+  the right time, put the clock right.
 * **The weekday is not set.** It is a counter of its own, see below.
+* **Write the weekday first, then the clock.** Twice the weekday was written five
+  seconds after the clock, before the minute change. The new seconds never came,
+  and the clock stayed about 4 and 31 seconds behind.
+* **The second can be 60.** ID 2 showed it 2 times in 802 readings, just before
+  a minute change, for example 19:42:60.
+
+To set the time, write the weekday to ID 40, then the clock to ID 2, and read ID 2
+again after the next minute change. If it is still wrong, write the clock again.
 
 The controller changes to and from summer time by itself. In each case below the
 clock was set ten seconds before the change and the weekday to match the date:
@@ -61,9 +74,9 @@ weekday as a field of its own, see page 13 of the
 
 Events written over RS-232 were carried out. IDs 4–7 hold the heating and DHW
 events and IDs 8–11 the relay events. An even block has the times in minutes and
-the next odd block has the weekdays and types,
-[laid out like this](../../EH203_RS232.md#field-interpretation). In the weekday byte bit 0
-is Monday and bit 6 is Sunday.
+the next odd block has the weekdays and types, [laid out like
+this](../../EH203_RS232.md#field-interpretation). In the weekday byte bit 0 is
+Monday and bit 6 is Sunday.
 
 The night reductions of both circuits were set to 5 °C and both relays to weekly
 control, ID 44 [9] and [10] = 1. The relay bits are in ID 45 [1].
@@ -89,6 +102,42 @@ An "on" event without an "off" event would therefore keep a reduction or a relay
 on until something changes it. That follows from the rule and was not tested over
 a whole week.
 
+## A DHW boost did not end at its off event
+
+ID 16 [4] is the amount of the DHW boost, and event types `12` and `22` switch it
+on and off. The manual calls it HW increase, an anti-bacteria function of 0 to
+25 °C ([pages 14](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=14)
+and [23](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=23)). Two boosts
+were written as events. Both started at their minute, and neither ended at its
+"off" event two minutes later. The table shows the DHW drive in ID 51:
+
+| Phase | Boost of 5 °C | Boost of 2 °C |
+| --- | --- | --- |
+| Amount set, no events yet | 30 %, steady | 0 %, steady |
+| After the "on" event | +0.39 % per second | +0.15 % per second |
+| After the "off" event | +0.39 for 40 s, up to 96 % | +0.15 for 3 minutes |
+| After the events were deleted | Not followed | +0.15 for 80 s |
+| After the amount was set back to 0 | Not followed | +0.15, up to 100 % |
+| After each of seven short DHW input routes | Not followed | Down by 5 to 50 points in a few seconds, then +0.15 again |
+
+The speed fits the settings of the DHW controller in ID 16. With a P band of 70 °C
+and an I time of 18 s, a lasting difference of 5 or 2 °C gives 0.40 or 0.16 % per
+second. The controller went on as if the water were still too cold by the amount of
+the boost. No other block showed that the boost was still on.
+
+**Nothing that was tried ended the second boost**: deleting its events, the amount 0,
+input routes, other dates in the clock, an L1 night reduction, and an "on" event
+with the amount 0. The first boost had ended by 19:01, 45 minutes after its last
+reading, when the drive stood at 0 %. What ended it is not known. The drive was still
+rising when the tests ended.
+
+**Do not write a DHW boost to a controller that heats real water.** No DHW sensor
+was in use here, ID 17 [5] was `0C`, so no measurement could stop the drive. That
+may be the whole reason, but the end of a boost has not been tested with a sensor.
+One that stays on can make the tap water too hot, and the DHW alarm limit rises
+with it (page 23 of the manual). The night reductions and the relays ended as they
+should.
+
 ## Relay timers
 
 IDs 58 and 59 hold the override of relay 1 and relay 2. Byte 2 `30` hex switches
@@ -107,7 +156,7 @@ Write one minute more if the relay must stay on for at least the given time.
 ## Change codes in the status byte
 
 Bits 3–5 of the status byte are 0 in most replies. The first reply after each of
-the 17 accepted writes to IDs 2 and 40 carried code 5. None of the 239 accepted
+the 29 accepted writes to IDs 2 and 40 carried code 5. None of the 286 accepted
 writes to other blocks on the same day was followed by a code.
 
 Code 5 also marks a new event in ID 46, and successive replies after a restart

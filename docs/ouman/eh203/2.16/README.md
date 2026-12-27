@@ -278,9 +278,10 @@ run in these tests. The [22 December follow-up](followup-20261222.md#clock)
 explains the clock anomaly.
 
 *27 December:* the clock was set through ID 2, and schedules written to IDs 4–11
-were carried out. The weekday is a separate counter in ID 40. See
-[clock, weekday and schedules](clock-schedules-20261227.md). The four relay blocks
-kept 16 events. See [the relay slots](writes-20261227.md#sixteen-relay-slots).
+were carried out, except the end of a DHW boost. The weekday is a separate counter
+in ID 40. See [clock, weekday and schedules](clock-schedules-20261227.md). The four
+relay blocks kept 16 events. See [the relay
+slots](writes-20261227.md#sixteen-relay-slots).
 
 ## Firmware comparison and open questions
 

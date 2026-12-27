@@ -48,7 +48,7 @@ Native RS-232, December 2026. One unit with firmware 2.16, build `Sep 16 10`, is
 - A relay schedule write of 14 events was acknowledged but not stored as sent, and three other blocks changed. Restoring the block cleared all four. With the last four slots empty, the four blocks held 16 events.
 - Heating and DHW schedules: all 14 times and types in each block stored and restored.
 - Direct writes to the L1, L2 and DHW drives were rejected.
-- The clock and the weekday were set, and weekly events written over RS-232 were carried out at their minute.
+- The clock and the weekday were set. Night reductions and relay events written over RS-232 were carried out at their minute. A DHW boost started, but its "off" event did not end it.
 - Not tested: physical outputs, setting ranges and storage over a power cut.
 
 One unit with firmware 2.18: 71 blocks read in three passes, and the L1 room setting changed and restored.
