@@ -14,6 +14,12 @@ either circuit affected both circuits**, with a delay before the intermediate
 temperatures changed. The [calculation report](../calculation-216.md) gives
 the evidence, including examples that distinguish two rounding rules.
 
+**Later write tests extend this report.** On 27 December the remaining mapped
+fields were changed one at a time on the same unit. Operating modes, relay 1
+overrides, input roles and routing were tested separately. The
+[write report](writes-20261227.md) has the results. Notes below that start with
+*27 December* point to them.
+
 All IDs and payload offsets below are decimal unless marked as hex. Offsets
 start at zero after the two address bytes. Temperatures are in °C, except
 where a raw value or scale is specified. DHW means domestic hot water.
@@ -165,6 +171,10 @@ See [interpolation and timing](../calculation-216.md#shared-curve-mode).
   Each circuit's shift also appeared at offset 9 in its curve block.
   A one-byte change in the possible L1 name at ID 65[10] was read back
   and restored. The characters and site label are withheld.
+* *27 December:* these links work in both directions. A write to ID 12[0–2] or
+  ID 14[0–2] changed the curve block, and a write to offset 9 of a curve block
+  changed the shift. The signal limits and the room delay are linked between
+  ID 12 and ID 14 in the same way. See [linked-bytes.csv](linked-bytes.csv).
 * ID 12[10] values 5, 6, 7 and 10 yielded return contributions of
   20, 24, 28 and 40 at ID 15[11]. Changes to the cold-end return
   minimum and the return maximum had no observed effect here. The factor
@@ -230,6 +240,12 @@ a missing sensor from a failed one.
 
 The tests establish reported digital states and software commands.
 Relay contacts, valve travel and physical motor direction were not measured.
+
+*27 December:* ID 42 also accepted codes 1, 4 and 5 for both circuits and 4, 6
+and 7 for DHW. ID 58 took the same relay 1 override codes as ID 59 takes for
+relay 2. ID 45 stayed at `FE07`, with relay 1 unused. Input roles in ID 43 and
+four routing bytes in ID 17 could be changed and restored. See the
+[control and input tests](writes-20261227.md#additional-control-and-input-tests).
 
 ### Tuning and metering
 
@@ -298,6 +314,13 @@ reference means the corresponding test or mapping was unavailable.
 | [transitions.csv](transitions.csv) | 13 paired windows of 21 samples each, including the final control. Counts distinguish both old, one circuit updated, and both updated. The pairs refer to curve contributions. |
 | [calculation-states.csv](calculation-states.csv) | All 1,771 ID 15 observations summarized in 283 consecutive runs. Grouped within each series, case and phase by equal payload. Use count as the weight. Times are relative to the first request of the series. Residual means target minus the mapped terms. |
 
+Two more tables come from the 27 December write tests.
+
+| File | How to use it |
+| --- | --- |
+| [write-coverage-20261227.csv](write-coverage-20261227.csv) | 88 rows in the order of [fields.csv](../fields.csv), with the earlier evidence and the one-byte trial of 27 December. The [write report](writes-20261227.md#coverage-of-the-88-named-fields) explains the columns. |
+| [linked-bytes.csv](linked-bytes.csv) | 11 settings stored in two blocks. `id` and `offset` match fields.csv. `field_to_other` and `other_to_field` give the date when a write in that direction was seen to change the other copy. Blank means that no such observation is recorded here. |
+
 The [small interpolation fixture](../../../../tests/fixtures/ouman_eh203/curves_216.csv)
 contains the active line segments for the 14 earlier and 24 validation cases.
 The coordinates are outdoor temperature X and supply temperature Y in °C.
@@ -340,7 +363,7 @@ Sample times delimit the interval in which the change was observed.
 From the repository root with the development dependencies installed, run
 
 ```sh
-python -m pytest -q tests/test_eh203_calculation_216.py tests/test_eh203_evidence_216.py
+python -m pytest -q tests/test_eh203_calculation_216.py tests/test_eh203_evidence_216.py tests/test_eh203_write_evidence_216.py
 ```
 
 The tests use the published tables and synthetic frames. No adapter is needed.

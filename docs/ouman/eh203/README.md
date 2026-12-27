@@ -8,6 +8,7 @@ or a physical output measurement.
 | --- | --- |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
+| [Write status by block](#write-status-by-block) · [Linked bytes](2.16/linked-bytes.csv) | What has been written on 2.16, what Open-HVAC writes, and the 11 settings stored in two blocks |
 | [2.16 transport follow-up](2.16/transport-20261221.md) | Address aliasing, frame boundaries, USB timing, startup and hardware investigation |
 | [2.16 supply calculation](calculation-216.md) | Byte offsets for L1 and L2, the shared curve mode, interpolation and update delays |
 | [2.16 measurements](2.16/README.md#data-dictionary) | Ten tables covering 4,453 exchanges, 71 regular IDs, 88 field candidates, test outcomes and 1,771 calculation samples |
@@ -31,3 +32,53 @@ or a physical output measurement.
   measured temperature are different quantities.
 * **Support is build-specific.** The 2.16 experiments add offline research tools.
   Live profile support and the panel's write permissions are unchanged.
+* **Treat linked bytes as one setting.** Eleven settings are stored in two blocks.
+  A write to one copy changes the other, so a cached block can be out of date
+  although nothing was written to it. See [which blocks to read again](#linked-blocks).
+* **Compare the stored bytes, not only the acknowledgement.** One relay schedule
+  write was acknowledged although the controller stored something else.
+* **Do not take one accepted value as the allowed range.** The 27 December tests
+  used one value per field. They do not show the limits, the unit or what the
+  setting does to the heating.
+* **Check the drive indication separately.** ID 49 went from 0 to 2 when the L1
+  motor type was changed, and to 4 when it was restored. It was still 4 about
+  six minutes later with the motor type back at 0.
+
+## Write status by block
+
+One isolated EH-203, 2.16, build `Sep 16 10`, 18–27 December 2026. IDs, offsets
+and mode codes are decimal. Override codes are hexadecimal. In the test series
+every accepted change was read back and restored. No physical output was
+measured.
+
+| ID | Content | Written on the bench | Open-HVAC writes it |
+| --- | --- | --- | --- |
+| 12, 13, 14, 16, 44, 47, 65, 66 | The 88 mapped settings | All 88 fields, [field by field](2.16/write-coverage-20261227.csv) | 21 setpoints, from the [browser panel](../../../tools/eh203_panel/README.md#changing-settings) |
+| 42 | Operating modes | L1 and L2 codes 0–5, DHW codes 0 and 4–7 | No |
+| 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic | No |
+| 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
+| 17 | Input routing (partial) | Offsets 8, 9, 11 and 19 | No |
+| 8–11 | Relay schedules | One write to ID 8. **It was not stored as sent.** | No |
+| 4–7 | Heating schedules | None recorded | No |
+| 51 | DHW drive | One write, rejected | No |
+| 2, 3 | Clock | None recorded | No |
+
+**Keep relay schedules 8–11 read only.** Fourteen times were sent to the empty
+ID 8 and acknowledged. Three of them came back changed to 1439 (23:59), and
+IDs 9, 10 and 11 changed without being written. Restoring ID 8 cleared all
+four blocks. The cause is unknown and may be a fault in this unit. See the
+[full observation](2.16/writes-20261227.md#relay-schedule-warning-on-this-unit).
+
+### Linked blocks
+
+| After writing | Read again | What is linked |
+| --- | --- | --- |
+| 12 | 14 and 65 | Signal limits and room delay with 14, L1 curve points and shift with 65 |
+| 14 | 12 and 66 | Signal limits and room delay with 12, L2 curve points and shift with 66 |
+| 65 | 12 and 66 | L1 curve points and shift with 12, the [shared curve mode](calculation-216.md#shared-curve-mode) with 66 |
+| 66 | 14 and 65 | L2 curve points and shift with 14, the shared curve mode with 65 |
+
+The curve points here are the ones at −20, 0 and +20 °C, offsets 1, 3 and 5.
+[linked-bytes.csv](2.16/linked-bytes.csv) lists every pair of addresses. Ten of
+the eleven links have been seen in both directions. For the L2 point at +20 °C
+only the write to ID 14 is recorded as changing the other copy.
