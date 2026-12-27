@@ -4,8 +4,8 @@ These observations are from one EK1 1.1.2 application on device 2.3.3 and
 platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
-[live network follow-up](research/LIVE-2026-12-27.md) records a newer
-Modbus unit-ID and register-map mismatch on the bench. The
+[live network follow-up](research/LIVE-2026-12-27.md) explains the change
+from EK1 to the factory application on the bench. The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
