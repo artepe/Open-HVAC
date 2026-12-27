@@ -37,8 +37,11 @@ print(len(slots))
 | --- | --- | --- |
 | Active | `0x01` | Matched event state and the active list for 21 objects |
 | Unacknowledged | `0x02` | Ounet XML mapping. Seen briefly on alarm entry; acknowledgement transition untested |
-| Priority | `0x1c` | Shift right 2. Matched 21 severity values |
+| Priority | `0x1c` | Shift right 2. Matched severity and property 538 for 21 objects |
 | Group | `0x1e0` | Shift right 5. Matched property 613 for 21 objects |
+
+[Changing group and priority separately](research/LIVE-2026-12-27.md#alarm-group-and-priority)
+on one inactive alarm confirmed that `0x40` contributes 2 to the group number.
 
 Testing bit 3 alone counted ten active alarms when five were active. Bits
 `0x08` and `0x20` belong to the priority and group fields (`0x2D` is active,
