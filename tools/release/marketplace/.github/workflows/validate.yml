@@ -9,9 +9,11 @@ permissions:
   contents: read
 
 jobs:
-  hacs:
+  marketplace:
     runs-on: ubuntu-latest
     steps:
       - uses: hacs/action@main
         with:
           category: integration
+          # Only the catalog requires an open source license. Installing from a link does not.
+          ignore: license

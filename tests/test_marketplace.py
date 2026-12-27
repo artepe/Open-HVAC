@@ -1,4 +1,4 @@
-"""The repository for HACS holds the same integration as the Home Assistant package."""
+"""The repository for the Marketplace holds the same integration as the Home Assistant package."""
 import json
 import re
 import struct
@@ -6,20 +6,20 @@ from zipfile import ZipFile
 
 import pytest
 
-from tools.release import build_hacs
+from tools.release import build_marketplace
 from tools.release.build_releases import build, tracked
 
-INTEGRATION = build_hacs.INTEGRATION
+INTEGRATION = build_marketplace.INTEGRATION
 
 
 @pytest.fixture(scope="module")
 def repository(tmp_path_factory):
-    folder = tmp_path_factory.mktemp("hacs")
+    folder = tmp_path_factory.mktemp("marketplace")
     stale = folder / INTEGRATION / "removed.py"
     stale.parent.mkdir(parents=True)
     stale.write_text("old")
     (folder / "kept.txt").write_text("not part of the integration")
-    version = build_hacs.build(folder)
+    version = build_marketplace.build(folder)
     assert not stale.exists() and (folder / "kept.txt").exists()
     return folder, version
 
@@ -38,10 +38,11 @@ def test_integration_is_the_released_one(repository, tmp_path):
     assert json.loads(built["manifest.json"])["version"] == version
 
 
-def test_files_that_hacs_and_home_assistant_need(repository):
+def test_files_that_the_marketplace_and_home_assistant_need(repository):
     folder, _ = repository
     manifest = json.loads((folder / INTEGRATION / "manifest.json").read_text())
     assert {"domain", "documentation", "issue_tracker", "codeowners", "name", "version"} <= set(manifest)
+    assert 1 <= len(manifest["categories"]) <= 3 and manifest["connectivity"]
     # An exact version could keep Home Assistant from updating the library that it shares.
     assert manifest["requirements"] == ["pyserial>=3.5"]
     assert re.fullmatch(r"\d{4}\.\d+\.\d+", json.loads((folder / "hacs.json").read_text())["homeassistant"])
@@ -53,9 +54,9 @@ def test_files_that_hacs_and_home_assistant_need(repository):
 
 
 def test_refuses_its_own_repository_and_another_version(tmp_path):
-    for folder in build_hacs.ROOT, build_hacs.ROOT / "dist":
+    for folder in build_marketplace.ROOT, build_marketplace.ROOT / "dist":
         with pytest.raises(SystemExit):
-            build_hacs.build(folder)
+            build_marketplace.build(folder)
     with pytest.raises(SystemExit, match="not 0.0.0"):
-        build_hacs.build(tmp_path, "0.0.0")
+        build_marketplace.build(tmp_path, "0.0.0")
     assert not any(tmp_path.iterdir())

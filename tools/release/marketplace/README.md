@@ -2,19 +2,28 @@
 
 Local monitoring and control of Ouman heating controllers and NIBE F1345 and F1355 heat pumps, over USB, Modbus or the controller's own serial port. No cloud service is involved.
 
-This repository only holds the finished integration, so that [HACS](https://hacs.xyz) can install and update it. It is built from [Open-HVAC](https://github.com/artepe/Open-HVAC), where the source, guides, tests and issues are. Changes made here are overwritten by the next release.
+<!-- ha-marketplace:exclude-start -->
+
+This repository only holds the finished integration, so that the Marketplace of Home Assistant can install and update it. It is built from [Open-HVAC](https://github.com/artepe/Open-HVAC), where the source, guides, tests and issues are. Changes made here are overwritten by the next release.
 
 ## Install
 
-You need Home Assistant 2026.3 or later with HACS.
+[![Open your Home Assistant and Open HVAC in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-home-assistant&category=integration)
 
-1. In Home Assistant, open **HACS**, then the menu in the top corner and **Custom repositories**.
-2. Add `https://github.com/artepe/open-hvac-home-assistant` with the type **Integration**.
-3. Search for **Open HVAC** in HACS, download it and restart Home Assistant.
-4. Open **Settings → Devices & services → Add integration** and choose **Open HVAC**.
-5. Pick your exact controller and connection. Compare the first readings with the controller's own panel.
+1. Select the button above. You can also open **Settings → Marketplace → Add from link** in Home Assistant and paste `https://github.com/artepe/open-hvac-home-assistant`.
+2. Connect your GitHub account if Home Assistant asks for it. Open HVAC is not in the catalog of the Marketplace, so adding and updating it need the connection.
+3. Select **Install**.
 
-If you copied `custom_components/open_hvac` by hand earlier, HACS replaces that folder. Your entries and entities stay.
+The Marketplace is part of Home Assistant 2026.11 and later. In versions 2026.3 to 2026.10, install [HACS](https://hacs.xyz) first. The same button opens it. Then restart Home Assistant after the download.
+
+<!-- ha-marketplace:exclude-end -->
+
+## Set up
+
+1. Open **Settings → Devices & services → Add integration** and choose **Open HVAC**.
+2. Pick your exact controller and connection. Compare the first readings with the controller's own panel.
+
+If you copied `custom_components/open_hvac` by hand earlier, the Marketplace replaces that folder. Your entries and entities stay. Restart Home Assistant afterwards.
 
 ## Supported controllers
 
