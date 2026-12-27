@@ -3,8 +3,10 @@
 One bench controller reported 2.16 and build text `Sep 16 10`. Outputs were
 disconnected. Outdoor, supply and return readings included the fault marker
 `86 5A`. These results describe the controller's calculated targets under
-those conditions. Operation with valid sensors, the PID loop, persistence
-across a restart and other builds remain unverified.
+those conditions. Later the [outdoor and room temperatures were given over the
+serial line](2.16/bus-measurements-20261227.md), which showed the [curves at other
+outdoor temperatures](#curves-at-other-outdoor-temperatures). Operation with real
+sensors, the PID loop and other builds remain unverified.
 
 [EH-203 research index](README.md) · [Full bench report and data](2.16/README.md) · [Native serial framing](../EH203_RS232.md) · [Offline decoder](../../../tools/eh203_calculation_216.py) · [Synthetic test cases](../../../tests/test_eh203_calculation_216.py)
 
@@ -23,17 +25,26 @@ print(result["L1"]["target_c"], result["L2"]["quality"])
 
 All offsets are zero-based in the ID 15 payload. Corrections are signed
 bytes in whole degrees Celsius. Blank entries have no confirmed mapping.
+The room compensation and the outdoor delay were added on 27 December.
 
 | Term | L1 | L2 |
 | --- | ---: | ---: |
 | Curve contribution | 0 | 15 |
+| Room compensation | 1 | 16 |
 | Night reduction | 4 | 19 |
 | Autumn drying | 6 | 21 |
+| Outdoor delay | 7 | 22 |
 | High limit correction | 9 | 23 |
 | Low limit correction | 10 | 24 |
 | Return effect | 11 | |
 | Parallel shift | 13 | 25 |
 | Calculated target | 14 | 26 |
+
+The manual lists the parts of the supply temperature in the same order
+([page 10](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=10)). By that
+order offsets 2, 3, 5, 8 and 12 would be the E-compensation, the S-compensation, the
+pre-increase, the half-speed exhaust fan and the district heating output limit of
+L1. They were always 0 here, so this is a candidate reading only.
 
 **Offset 15 followed L2's curve** even with the L1 target held at 70.
 For example, reducing the L2 centre point from 42 to 37 changed offset
@@ -142,6 +153,51 @@ tenths through limiting and truncates the signed correction toward zero
 for reporting. This would give 49.5 + 26 = 75.5 and a reported −5 from
 −5.5. Treat the ID 15 target as authoritative for this calculation, and
 preserve the residual even after the terms settle.
+
+## Curves at other outdoor temperatures
+
+Until 27 December the unit had no outdoor temperature and used 0 °C. Then the
+outdoor temperature was [written over the serial
+line](2.16/bus-measurements-20261227.md) from −40 to +35 °C. Both circuits had
+three points at −20, 0 and +20 °C: 75, 45 and 25 °C on L1, and 84, 42 and 20 °C on
+L2. There were no other corrections. The supply limits were 15 and 70 °C.
+
+| Outdoor °C | L1 curve term | L1 target | L2 curve term | L2 target |
+| ---: | ---: | ---: | ---: | ---: |
+| −40 | 105 | 70 | 126 | 70 |
+| −30 | 90 | 70 | 105 | 70 |
+| −20 | 75 | 70 | 84 | 70 |
+| −13.7 | 66 | 66 | 71 | 70 |
+| −10 | 60 | 60 | 63 | 63 |
+| −4.5 | 53 | 53 | 53 | 53 |
+| 0 | 45 | 45 | 42 | 42 |
+| 5 | 40 | 40 | 37 | 37 |
+| 10 | 35 | 35 | 31 | 31 |
+| 20 | 25 | 25 | 20 | 20 |
+| 35 | 10 | 15 | 4 | 15 |
+
+* **The outdoor temperature is rounded to a whole degree first**, halves away from
+  zero. −4.5 °C gave the same terms as −5 °C, and 19.5 °C the same as 20 °C.
+* **The curve does not end at its outer points.** It goes on in a straight line
+  below −20 °C and above +20 °C. At −40 °C the L2 curve asked for 126 °C, and only
+  the maximum supply temperature kept the target at 70 °C.
+* **The limits work on tenths**, as proposed above. At −25 °C the L1 curve gives
+  82.5 °C. The curve term was 83, the correction −12 and the target 70.
+
+`estimate_curve` in the offline decoder calculates the curve term for any outdoor
+temperature. It gives all 38 measured terms and the 38 terms of the earlier tests
+at 0 °C.
+
+```python
+from tools.eh203_calculation_216 import estimate_curve
+
+points = [(-20, 84), (0, 42), (20, 20)]     # three-point curve: points 1, 3 and 5
+assert estimate_curve(points, -13.7) == 71
+assert estimate_curve(points, -40) == 126   # before the supply limits
+```
+
+The [measured terms](../../../tests/fixtures/ouman_eh203/outdoor_216.csv) are part of
+the tests.
 
 ## Scope and sources
 

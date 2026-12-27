@@ -49,7 +49,9 @@ Native RS-232, December 2026. One unit with firmware 2.16, build `Sep 16 10`, is
 - Heating and DHW schedules: all 14 times and types in each block stored and restored.
 - Direct writes to the L1, L2 and DHW drives were rejected.
 - The clock and the weekday were set. Night reductions and relay events written over RS-232 were carried out at their minute. A DHW boost started, but its "off" event did not end it.
-- Not tested: physical outputs, setting ranges and storage over a power cut.
+- Outdoor and room temperatures were [given over RS-232](../eh203/2.16/bus-measurements-20261227.md), and the heating curves were followed from −40 to 35 °C.
+- One routing test made the controller restart 15 times, until the routing block was put back. The settings written before that were still there.
+- Not tested: physical outputs, setting ranges, real sensors and storage over a long power cut.
 
 One unit with firmware 2.18: 71 blocks read in three passes, and the L1 room setting changed and restored.
 

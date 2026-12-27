@@ -15,18 +15,18 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 14,31,L2 settings,1,154,22,0,0
 15,31,Supply calculation,0,1771,0,0,0
 16,31,DHW settings,1,45,8,0,0
-17,31,Sensor routing (candidate),0,28,0,0,0
+17,31,Sensor or serial line per measurement,0,28,0,0,0
 18,2,Outside temperature,0,50,0,0,0
-19,2,Unknown,0,10,0,0,0
+19,2,Outdoor temperature from the serial line,0,10,0,0,0
 20,2,L1 supply,0,36,0,0,0
 21,2,L1 room,0,18,0,0,0
-22,2,Unknown,0,10,0,0,0
+22,2,L1 room temperature from the serial line,0,10,0,0,0
 23,2,L1 return,0,37,0,0,0
 24,2,DHW supply,0,36,0,0,0
 25,2,DHW circulation,0,21,0,0,0
 26,2,L2 supply,0,25,0,0,0
 27,2,Selectable input T6,0,14,0,0,0
-28,2,Unknown,0,10,0,0,0
+28,2,L2 room temperature from the serial line,0,10,0,0,0
 29,2,Unknown,0,10,0,0,0
 30,2,Unknown,0,10,0,0,0
 31,2,Unknown,0,10,0,0,0
@@ -52,7 +52,7 @@ id,payload_bytes,interpretation,setting_comparison,reads,writes_accepted,writes_
 53,2,Unknown constant 00 FF,0,10,0,0,0
 54,2,Possible pressure,0,14,0,0,0
 55,1,Unknown,0,10,0,0,0
-56,2,Average outdoor temperature (candidate),0,10,0,0,0
+56,2,An outdoor temperature (use unknown),0,10,0,0,0
 57,2,Unknown,0,10,0,0,0
 58,4,Relay 1 override,0,23,0,0,0
 59,4,Relay 2 override,0,39,4,0,0

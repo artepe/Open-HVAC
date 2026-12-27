@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 _FIELDS = {
-    "L1": dict(curve=0, night=4, autumn=6, high_limit=9, low_limit=10,
-               return_effect=11, shift=13, target=14),
-    "L2": dict(curve=15, night=19, autumn=21, high_limit=23, low_limit=24,
-               shift=25, target=26),
+    "L1": dict(curve=0, room=1, night=4, autumn=6, outdoor_delay=7, high_limit=9,
+               low_limit=10, return_effect=11, shift=13, target=14),
+    "L2": dict(curve=15, room=16, night=19, autumn=21, outdoor_delay=22, high_limit=23,
+               low_limit=24, shift=25, target=26),
 }
 
 
@@ -75,4 +75,22 @@ def estimate_at_zero(left: tuple[int, int], right: tuple[int, int]) -> int:
     if not (-20 <= x0 <= 0 <= x1 <= 20 and x0 < x1 and 5 <= y1 < y0 <= 120):
         raise ValueError("Expected a decreasing segment spanning zero")
     drop_tenths = 10 * (y0 - y1) * (-x0) // (x1 - x0)
+    return (10 * y0 - drop_tenths + 5) // 10
+
+
+def estimate_curve(points: list[tuple[int, int]], outdoor: float) -> int:
+    """Estimate the ID 15 curve term, offset 0 or 15, at an outdoor temperature in °C.
+
+    `points` are the (outdoor, supply) points in use, coldest first: 1, 3 and 5 of a
+    three-point curve, otherwise all five. The controller rounds the outdoor temperature
+    to a whole degree first, halves away from zero, and the curve goes on in a straight
+    line past its outer points. The supply limits are separate terms, not applied here.
+    """
+    if len(points) < 2 or any(a[0] >= b[0] or a[1] < b[1] for a, b in zip(points, points[1:])):
+        raise ValueError("Expected points from cold to warm that do not rise")
+    x = (round(abs(outdoor) * 100) + 50) // 100
+    x = -x if outdoor < 0 else x
+    (x0, y0), (x1, y1) = next((pair for pair in zip(points, points[1:]) if x <= pair[1][0]),
+                              (points[-2], points[-1]))
+    drop_tenths = 10 * (y0 - y1) * (x - x0) // (x1 - x0)
     return (10 * y0 - drop_tenths + 5) // 10
