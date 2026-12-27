@@ -11,6 +11,7 @@ is provided.
 IDs and zero-based payload offsets are decimal. Byte values and virtual
 addresses are hexadecimal. This study replayed existing records offline.
 No new connection, write, key press, sensor change or event request was made.
+The one exception is the [live test of 27 December](#live-test-of-27-december).
 
 | Evidence | Source and what can be checked |
 | --- | --- |
@@ -90,6 +91,34 @@ seven clock bytes and returns a date only if the existing clock parser accepts
 it. Outside that window it enumerates index candidates and overlapping signed
 BE words at /10 and /100. The 865A sentinel suppresses both scales. Candidates
 are hypotheses, including zeros. Do not select one just because it looks plausible.
+
+### Live test of 27 December
+
+One isolated 2.16 controller without sensors or loads, after its
+[clock had been set](2.16/clock-schedules-20261227.md#setting-the-clock).
+
+* **The event now has the right time.** The one that was waiting had an invalid
+  time. The next was stamped 27 December 2026, 18:29:14, and read three seconds
+  later.
+* **It still came every 302 to 303 seconds**, always with the code `66 64`, until
+  the test ended at 19:00.
+* **Input routing did not change it.** ID 17 pointed one measurement at a time to
+  an input without a sensor for 5 to 6 minutes: L1 supply to input 2 and then to 5,
+  L2 supply to 5, DHW supply to 7 and outdoor to 1. No other code came. The
+  temperatures, targets, digital status and IDs 53, 56 and 96–101 stayed the same.
+
+The manual suggests why it repeats. The last alarm stays until somebody
+acknowledges it, even when its cause is gone. If the first phone does not
+acknowledge an alarm message, it is sent again after five minutes
+([page 18](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=18)). ID 46
+would then be the alarm message for a phone or a PC, and `66 64` an old alarm that
+nobody has acknowledged. This is an inference. No key was pressed and nothing was
+acknowledged in this test.
+
+The test does not show what byte 8 means. Sensor alarms are taken into use by the
+start function on the keypad
+([page 17](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=17)), so a
+route alone may not raise one.
 
 ## Source mapping
 

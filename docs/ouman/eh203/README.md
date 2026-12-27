@@ -41,9 +41,13 @@ or a physical output measurement.
   although nothing was written to it. See [which blocks to read again](#linked-blocks).
 * **Compare the stored bytes, not only the acknowledgement.** One relay schedule
   write was acknowledged although the controller stored something else.
-* **Set the weekday together with the clock.** The schedules follow a weekday
-  counter in ID 40, not the date in ID 2. See
-  [clock, weekday and schedules](2.16/clock-schedules-20261227.md).
+* **Set the weekday first, then the clock.** The schedules follow a weekday
+  counter in ID 40, not the date in ID 2. A weekday written right after the clock
+  can undo the new seconds. Check the clock again after its next minute change. See
+  [setting the clock](2.16/clock-schedules-20261227.md#setting-the-clock).
+* **Do not write a DHW boost.** On a unit without a DHW sensor the drive began to
+  open on time but did not stop at the "off" event. See [the DHW
+  boost](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event).
 * **Do not count on 28 relay events.** On the tested unit IDs 8–11 kept 16 apart.
   The heating and DHW blocks 4–7 kept all 28.
 * **Do not take one accepted value as the allowed range.** The 27 December tests
@@ -68,7 +72,7 @@ weekday, which were left at the right time. No physical output was measured.
 | 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
 | 17 | Input routing (partial) | Offsets 8, 9, 11 and 19 | No |
 | 8–11 | Relay schedules | 16 events: slots 1–10 of IDs 8 and 9 and slots 1–6 of IDs 10 and 11. **A write that also filled slots 11–14 was not stored as sent.** | No |
-| 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Events were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). | No |
+| 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Night reductions were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). A DHW boost started, but [its "off" event did not end it](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). | No |
 | 49, 50, 51 | L1, L2 and DHW drive | One write to each, rejected | No |
 | 2 | Date and time | [Set and kept running](2.16/clock-schedules-20261227.md#setting-the-clock) | No |
 | 40, 52 | Weekday | Set through ID 40. A write to ID 52 was rejected. | No |
