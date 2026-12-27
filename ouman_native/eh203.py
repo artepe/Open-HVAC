@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from struct import unpack_from
 
+from .eh203_alarms import message_hint
 from .profile import BAD_SENSOR_WORD
 from .protocol import ProtocolError, Rejected, read_response
 from .serial_client import Client
@@ -142,12 +143,18 @@ def decode(blocks: dict[int, bytes]) -> dict[str, Reading]:
     return points
 
 
-def read_blocks(port: str, *, trace=None, identity_only=False) -> dict[int, bytes]:
+def read_blocks(port: str, *, trace=None, identity_only=False, statuses=None) -> dict[int, bytes]:
     """One bounded, paced session. The first request always checks the controller."""
     if not port or port == "auto":
         raise ValueError("Select an explicit EH-203 serial device")
     blocks = {}
-    with Client(port, gap=0.5, trace=trace, strict=True, response_decoder=response) as client:
+    def observe(frame, address):
+        data = response(frame, address)
+        if statuses is not None:
+            statuses[address] = frame[1]
+        return data
+
+    with Client(port, gap=0.5, trace=trace, strict=True, response_decoder=observe) as client:
         for address, size in SIZES.items():
             if address in (65, 66) and blocks[1][8] < 200:
                 continue
@@ -168,7 +175,16 @@ def read_blocks(port: str, *, trace=None, identity_only=False) -> dict[int, byte
 
 
 def snapshot(port: str, *, trace=None) -> dict[str, Reading]:
-    return decode(read_blocks(port, trace=trace))
+    statuses = {}
+    blocks = read_blocks(port, trace=trace, statuses=statuses)
+    points = decode(blocks)
+    # A match anywhere is evidence. A negative requires all returned blocks.
+    hint = any(message_hint(hh) for hh in statuses.values())
+    points["message_hint"] = Reading(
+        "Trend message hint in sample (experimental)",
+        hint if hint or statuses.keys() == blocks.keys() else None,
+        quality="experimental_status_mask")
+    return points
 
 
 def main():

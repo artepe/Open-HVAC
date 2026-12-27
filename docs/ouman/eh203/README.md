@@ -6,6 +6,7 @@ or a physical output measurement.
 
 | Start here | What you will find |
 | --- | --- |
+| [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
 | [Write status by block](#write-status-by-block) · [Linked bytes](2.16/linked-bytes.csv) | What has been written on 2.16, what Open-HVAC writes, and the 11 settings stored in two blocks |
