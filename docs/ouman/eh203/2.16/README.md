@@ -136,8 +136,17 @@ Before fault injection, the measured outdoor value at ID 18 was `86 5a`, the
 known sensor-fault marker. During the run, feeding 5.00 through ID 19 made ID
 18 read back as 5.00. This confirms the marker on a disconnected input, but
 the display and alarm relay were not observed, so it does not prove that the
-unit showed or latched an alarm. The controlled marker run was still in
-progress when this note was written; its final cleanup remains to be checked.
+unit showed or latched an alarm.
+
+That run read ID 46 again at 22:32:06. The code was still `66 64`, and its
+timestamp bytes decoded as 22:24:42, matching the time the earlier run wrote
+the sensor-fault marker to ID 28. This supports the interpretation that the
+marker write raised or refreshed the event, but does not establish the
+numeric code's meaning. The second run was interrupted before its post-fault
+event read. A guarded recovery then restored IDs 12, 17, 19, 22 and 28 to the
+original values and the full control-block comparison passed. The final ID 18
+read remained 5.00 instead of the original `86 5a`; ID 18 was not written
+directly. The reason for that stale measurement value is unresolved.
 
 The Finnish [EH-203 user manual, p. 18](https://ouman.fi/documentbank/EH-203__manual__fi.pdf#page=18)
 documents sensor faults, flow-temperature deviation, domestic-hot-water
