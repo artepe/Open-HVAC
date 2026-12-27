@@ -4,7 +4,7 @@ What I've tested on real controllers, and what I haven't.
 
 ## Ouflex EK1
 
-Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. Modbus TCP answers only unit id 9 on port 502; earlier timeouts came from probing unit 1. A setpoint write through Modbus FC16 was read back over both Modbus and RPC and restored.
+Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. With EK1, Modbus TCP answered only unit id 9 on port 502; earlier timeouts came from probing unit 1. The factory application uses unit id 1; see the [2026-12-22 update](../ouflex/research/STATUS-2026-12-22.md). A setpoint write through Modbus FC16 was read back over both Modbus and RPC and restored.
 
 For signal tracing, match the application, block, port and complete object/property/index reference. Distinguish current values from configuration values. See the [offline connection analyzer](../ouflex/offline/README.md).
 

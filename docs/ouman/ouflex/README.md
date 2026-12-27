@@ -4,8 +4,11 @@ These observations are from one EK1 1.1.2 application on device 2.3.3 and
 platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
+[2026-12-22 update](research/STATUS-2026-12-22.md) adds Modbus write tests made with the
+factory application, which the unit has run since that day. The
 [display notes](display/README.md) cover the integrated display firmware and
-start image. The [project notes](project/README.md) describe the Ouflex Tool project stored on
+start image. The [console notes](console/README.md) cover the Linux console, the serial
+ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
 signal across blocks. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
@@ -67,7 +70,8 @@ cannot redefine the reference. Differences do not prove an active schedule.
 For all twelve exception calendars the complete property reply contained
 three XDR words (2, 1, 20) followed by 84 zero bytes. The helper
 `empty_exception_calendar` recognizes only that exact reply and the observed
-object range. Populated schedule encoding and writes remain unverified.
+object range. The blocks accept Modbus writes although the map marks them read-only. The
+[2026-12-22 update](research/STATUS-2026-12-22.md#time-programs) describes the record format.
 
 ## Application and control loops
 
