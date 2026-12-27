@@ -49,6 +49,10 @@ and exit delay in seconds on all eleven corresponding blocks. Pass the
 body without its RPC header to `alarm_delays`. One menu delay was a computed
 output, with 10 minutes multiplied by 60 to give 600 seconds.
 
+On the factory application, [both delays were written and restored](research/LIVE-2026-12-27.md#alarm-delay-writes)
+on base I/O alarm 38600704. The EK1 helper above covers the eleven
+application alarms only.
+
 Two message log samples each contained six 272-byte slots. The object ID
 is little-endian at byte 8. UTF-8 text starts at byte 25 and ends at the
 first NUL. Preserve repeated events and discard trailing stale bytes.
