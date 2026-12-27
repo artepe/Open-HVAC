@@ -1,15 +1,21 @@
 """Blocking Ouman operations. Each poll owns and closes its transport."""
 from __future__ import annotations
 
+import json
 import math
+import os
 
 from .drivers import c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
-from .drivers.ouman import OumanUSB
+from .drivers.ouman import PROPS as EH800_SETTINGS, OumanUSB, signed
 from .drivers.eh800_names import NAMES as EH800_NAMES
 from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
-from .profiles import Point, TCP_MODELS, ouflex_points, registers
+from .drivers.session import Session
+from .profiles import CONTROLLABLE, Point, Setting, TCP_MODELS, ouflex_map, registers
+
+MAX_SILENT = 3  # Readings in a row without any reply. Each costs a full timeout.
+GATEWAY_ERRORS = (10, 11)  # Modbus exceptions of a gateway that cannot reach the controller
 
 # C203 application 1.5.4 and S203 16M 3.0.10, property 85. The C203
 # document addresses below are one-based. Its temperatures occupy two words.
@@ -119,8 +125,41 @@ def eh800(data):
                     value, unit, binary=binary)
 
 
-def tcp_client(data):
-    return modbus.Client(data["host"], data["port"], data["unit_id"])
+def eh800_settings(data, read=True):
+    """The L1 settings. Each one is a command of its own and takes about a second."""
+    usb = OumanUSB(data["device"])
+    silent = 0
+    for number, name, low, high, step, scale in EH800_SETTINGS:
+        value = None
+        if read and silent < MAX_SILENT:
+            try:
+                value = signed(usb.get_property(number)[4]) / scale
+                silent = 0
+            except (OSError, RuntimeError):
+                silent += 1
+        setting = Setting(low / scale, high / scale, step / scale) if data.get("allow_writes") is True else None
+        yield Point(f"setting_{number}", name, value, "°C" if scale == 10 else None, setting=setting)
+
+
+def eh800_property(key):
+    for number, _, _, _, _, scale in EH800_SETTINGS:
+        if key == f"setting_{number}":
+            return number, scale
+    raise ValueError("Unknown setting")
+
+
+def eh800_write(data, key, value, expected):
+    number, scale = eh800_property(key)
+    raw = round(value * scale)
+    if raw / scale != value:
+        raise ValueError("Unsupported setting precision")
+    reply = OumanUSB(data["device"]).property(number, raw, round(expected * scale))
+    return signed(reply[4]) / scale
+
+
+def tcp_client(data, audit=None):
+    return modbus.Client(data["host"], data["port"], data["unit_id"],
+                         3 if data["profile"] == "ouflex" else 2, audit)
 
 
 def tcp(data):
@@ -145,26 +184,65 @@ def tcp(data):
                     or p.unit == "%" and not 0 <= value <= 100
                     or p.unit == "°C" and not -60 <= value <= 150):
                 value = None
-        setting = p if p.writable and data.get("allow_writes") is True else None
+        setting = None
+        if p.writable and data.get("allow_writes") is True:
+            setting = Setting(p.minimum, p.maximum, 10 ** -p.decimals)
         yield Point(p.key, p.name, value, p.unit, setting=setting)
 
 
+def ouflex_session(data, audit=None):
+    """The points of this controller, and the rules for what may be written to them."""
+    doc, points = ouflex_map(data["map_json"])
+    if data.get("selected_points"):
+        points = [p for p in points if p.key in data["selected_points"]]
+    return Session(tcp_client(data, audit), doc, points, {}, data.get("allow_writes") is True,
+                   mapped_controls=True)
+
+
+def ouflex_setting(session, p):
+    try:
+        session.permitted(p.key)
+    except ValueError:
+        return None
+    return Setting(p.minimum, p.maximum, 10 ** -p.decimals, p.entity, p.enums or None)
+
+
 def ouflex(data):
-    bus = tcp_client(data)
-    for p in ouflex_points(data["map_json"]):
-        binary = p.entity in ("binary_sensor", "alarm", "switch")
-        try:
-            value = pointmap.decode(bus.read(p.offset, p.count, p.function), p)
-        except modbus.ModbusError as err:
-            if err.exception_code != 2:
-                raise
-            value = None
+    session = ouflex_session(data)
+    silent = 0
+    for p in session.points.values():
+        setting = ouflex_setting(session, p)
+        binary = setting is None and p.entity in ("binary_sensor", "alarm", "switch")
+        value = attributes = None
+        if silent == MAX_SILENT:
+            attributes = {"error": "Not read: the controller stopped answering"}
+        else:
+            try:
+                words = session.client.read(p.offset, p.count, p.function)
+                silent = 0
+                value = pointmap.decode(words, p)
+            except (OSError, ValueError, modbus.ModbusError) as err:
+                attributes = {"error": str(err)}  # Only the diagnostics show this.
+                # Any other Modbus exception is a reply: only this point is missing.
+                code = getattr(err, "exception_code", None)
+                silent = silent + 1 if code is None or code in GATEWAY_ERRORS else 0
         if binary and value is not None:
             if p.entity == "alarm":
-                value = pointmap.alarm_state(value, p.metadata.get("alarm_masks"))["active"]
+                attributes = pointmap.alarm_state(value, p.metadata.get("alarm_masks"))
+                value = attributes["active"]
             else:
                 value = bool(value)
-        yield Point(p.key, p.name, value, p.unit, binary=binary)
+        yield Point(p.key, p.name, value, p.unit, binary=binary, setting=setting, attributes=attributes)
+
+
+def journal(path):
+    """Log each step of an Ouflex write. A failure to log stops the write before it is sent."""
+    def add(event):
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write(json.dumps(event, ensure_ascii=False) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+    return add
 
 
 def poll(data):
@@ -179,8 +257,40 @@ def poll(data):
     return points
 
 
+def comparable(data):
+    """Settings whose value can be checked on the panel before changes are allowed: key -> name.
+
+    None when the controller has nothing to change, empty when there are only switches and lists.
+    """
+    profile = data["profile"]
+    if profile == "eh800":
+        return {f"setting_{number}": name for number, name, *_ in EH800_SETTINGS}
+    if profile == "ouflex":
+        session = ouflex_session({**data, "allow_writes": True})
+        settings = [p for p in session.points.values() if ouflex_setting(session, p)]
+        return {p.key: f"{p.name} ({p.address})" for p in settings if p.entity == "number"} if settings else None
+    return {p.key: p.name for p in ouman_203.settings(profile, data["firmware"])}
+
+
+def reading(data, key):
+    """One fresh value of a setting. The Modbus models are identified first."""
+    data = {**data, "allow_writes": True}
+    if data["profile"] == "eh800":
+        number, scale = eh800_property(key)
+        return signed(OumanUSB(data["device"]).get_property(number)[4]) / scale
+    if data["profile"] == "ouflex":
+        return ouflex_session(data).read(key)[1]
+    return poll(data)[key].value
+
+
 def write(data, key, value, expected):
-    if data["profile"] not in TCP_MODELS or data.get("allow_writes") is not True:
+    """Change one setting. Every driver reads it first, writes once and reads it back."""
+    if data["profile"] not in CONTROLLABLE or data.get("allow_writes") is not True:
         raise ValueError("Writes are disabled")
+    if data["profile"] == "eh800":
+        return eh800_write(data, key, value, expected)
+    if data["profile"] == "ouflex":
+        session = ouflex_session(data, journal(data["journal"]))
+        return session.write(key, value, expected=expected)["interpreted"]
     return ouman_203.write_setting(tcp_client(data), data["profile"], data["firmware"],
                                     key, value, expected=expected)

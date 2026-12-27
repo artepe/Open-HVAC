@@ -29,7 +29,7 @@ RELEASE_TERMS = (
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
     "home-assistant": ("1.0.1", "docs/HOME_ASSISTANT.md", [
-        "custom_components/open_hvac/*", "tools/service_pro/nibe/ha_relay.py",
+        "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
     "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
@@ -72,6 +72,9 @@ HA_DRIVERS = (
     "ouman_native/serial_client.py", "ouman_native/protocol.py",
     "custom_components/ouman_ouflex/modbus.py",
     "custom_components/ouman_ouflex/pointmap.py",
+    "custom_components/ouman_ouflex/session.py",
+    "custom_components/ouman_ouflex/ounet.py",
+    "custom_components/ouman_ouflex/ftp_map.py",
     "custom_components/ouman_eh800/eh800_names.py",
     "custom_components/ouman_eh800/ouman.py",
     "tools/service_pro/c203/c203_map.py", "tools/service_pro/c203/c203_rtu.py",

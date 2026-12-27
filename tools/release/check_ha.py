@@ -3,6 +3,7 @@
 usage: python tools/release/check_ha.py HOME_ASSISTANT.zip [OUFLEX.zip EH800B.zip]
 """
 import asyncio
+from contextlib import contextmanager
 from functools import reduce
 import json
 import logging
@@ -53,11 +54,8 @@ async def boot(root, config):
     return hass
 
 
-async def check_eh800(root):
-    """Set up the YAML platforms of ouman_eh800 from the example configuration."""
-    from homeassistant.util.yaml import load_yaml_dict
-    from custom_components.ouman_eh800 import ouman
-
+def simulated_eh800(ouman):
+    """Replace the serial port of an EH-800 driver. Returns the settings that it then changes."""
     settings = {pid: low for pid, _, low, *_ in ouman.PROPS}
 
     def write(self, pid, value, expected):
@@ -66,9 +64,46 @@ async def check_eh800(root):
         return pid, "", 0, 0, value
 
     units = ["dig" if i == 28 else "%" if i in (15, 16, 25, 26) else "C" for i in range(1, 29)]
-    with patch.object(ouman.OumanUSB, "measurements", return_value=[(20.5, unit) for unit in units]), \
-            patch.object(ouman.OumanUSB, "get_property", lambda self, pid: (pid, "", 0, 0, settings[pid])), \
-            patch.object(ouman.OumanUSB, "property", write):
+    return settings, patch.multiple(
+        ouman.OumanUSB, property=write, measurements=lambda self: [(20.5, unit) for unit in units],
+        get_property=lambda self, pid: (pid, "", 0, 0, settings[pid]))
+
+
+def ouflex_document():
+    def point(address, name, entity, **fields):
+        return dict(key=f"p{address}_{entity}", name=name, address_base=0, address=address, kind="u16",
+                    entity=entity, source="simulator", **fields)
+
+    writable = dict(access="RW", minimum=0, maximum=50)
+    return json.dumps({
+        "schema_version": 1, "identity": {"application": "Test", "firmware": "1", "model": "Ouflex"},
+        "points": [
+            point(0, "Setpoint", "number", unit="°C", **writable),
+            point(3, "Mode", "select", enums={"0": "Off", "1": "Auto"}, **writable),
+            point(3, "Pump", "switch", access="RW", minimum=0, maximum=1),
+            point(4, "Alarm", "alarm"),
+            {**point(2, "Outdoor", "sensor", unit="°C", decimals=1), "kind": "s16"}]})
+
+
+@contextmanager
+def simulated_ouflex():
+    """The port of a Modbus TCP simulator in another process."""
+    simulator = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools/ouflex_simulator.py"), "--port", "0"],
+                                 stdout=subprocess.PIPE, text=True)
+    try:
+        yield int(simulator.stdout.readline().rsplit(":", 1)[1])
+    finally:
+        simulator.terminate()
+        simulator.wait()
+
+
+async def check_eh800(root):
+    """Set up the YAML platforms of ouman_eh800 from the example configuration."""
+    from homeassistant.util.yaml import load_yaml_dict
+    from custom_components.ouman_eh800 import ouman
+
+    settings, controller = simulated_eh800(ouman)
+    with controller:
         hass = await boot(root, load_yaml_dict(str(root / "configuration.example.yaml")))
         try:
             sensors, numbers = ([s for s in hass.states.async_all(domain) if ".ouman_" in s.entity_id]
@@ -90,59 +125,149 @@ async def check_ouflex(root):
     """Add an ouman_ouflex entry, read and write it over Modbus TCP and unload it."""
     from homeassistant.config_entries import ConfigEntryState
 
-    def point(address, name, entity, **more):
-        return dict(key=f"p{address}_{entity}", name=name, address_base=0, address=address, kind="u16",
-                    entity=entity, source="simulator", **more)
-
-    writable = dict(access="RW", minimum=0, maximum=50)
-    document = json.dumps({
-        "schema_version": 1, "identity": {"application": "Test", "firmware": "1", "model": "Ouflex"},
-        "points": [
-            point(0, "Setpoint", "number", unit="°C", **writable),
-            point(3, "Mode", "select", enums={"0": "Off", "1": "Auto"}, **writable),
-            point(3, "Pump", "switch", access="RW", minimum=0, maximum=1),
-            point(4, "Alarm", "alarm"),
-            {**point(2, "Outdoor", "sensor", unit="°C", decimals=1), "kind": "s16"}]})
-    simulator = subprocess.Popen([sys.executable, "-B", str(ROOT / "tools/ouflex_simulator.py"), "--port", "0"],
-                                 stdout=subprocess.PIPE, text=True)
-    hass = None
-    try:
-        port = int(simulator.stdout.readline().rsplit(":", 1)[1])
+    with simulated_ouflex() as port:
         hass = await boot(root, {})
-        values = {"host": "127.0.0.1", "port": port, "unit_id": 1, "auto_ftp_map": False,
-                  "allow_writes": True, "map_json": document}
+        try:
+            values = {"host": "127.0.0.1", "port": port, "unit_id": 1, "auto_ftp_map": False,
+                      "allow_writes": True, "map_json": ouflex_document()}
 
-        async def add(*attempts):
-            result = await hass.config_entries.flow.async_init("ouman_ouflex", context={"source": "user"})
-            for attempt in attempts:
-                assert result["type"] == "form", result
-                result = await hass.config_entries.flow.async_configure(result["flow_id"], attempt)
-                await hass.async_block_till_done()
-            return result
+            async def add(*attempts):
+                result = await hass.config_entries.flow.async_init("ouman_ouflex", context={"source": "user"})
+                for attempt in attempts:
+                    assert result["type"] == "form", result
+                    result = await hass.config_entries.flow.async_configure(result["flow_id"], attempt)
+                    await hass.async_block_till_done()
+                return result
 
-        def state(entity):
-            return hass.states.get(entity).state
+            def state(entity):
+                return hass.states.get(entity).state
 
-        entry = (await add({**values, "map_json": "{}"}, values))["result"]
-        assert entry.state == ConfigEntryState.LOADED, entry.state
-        assert (await add(values))["reason"] == "already_configured"
-        assert state("sensor.ouman_ouflex_outdoor") == "-12.3"
-        assert hass.states.get("sensor.ouman_ouflex_outdoor").attributes["state_class"] == "measurement"
-        assert state("binary_sensor.ouman_ouflex_alarm") == "on"
-        assert float(state("number.ouman_ouflex_setpoint")) == 7
-        for domain, action, data in (("number", "set_value", {"entity_id": "number.ouman_ouflex_setpoint", "value": 9}),
-                                     ("select", "select_option", {"entity_id": "select.ouman_ouflex_mode", "option": "Auto"})):
-            await hass.services.async_call(domain, action, data, blocking=True)
-        await entry.runtime_data.async_refresh()
-        await hass.async_block_till_done()
-        assert float(state("number.ouman_ouflex_setpoint")) == 9
-        assert (state("select.ouman_ouflex_mode"), state("switch.ouman_ouflex_pump")) == ("Auto", "on")
-        assert await hass.config_entries.async_unload(entry.entry_id)
-    finally:
-        if hass:
+            entry = (await add({**values, "map_json": "{}"}, values))["result"]
+            assert entry.state == ConfigEntryState.LOADED, entry.state
+            assert (await add(values))["reason"] == "already_configured"
+            assert state("sensor.ouman_ouflex_outdoor") == "-12.3"
+            assert hass.states.get("sensor.ouman_ouflex_outdoor").attributes["state_class"] == "measurement"
+            assert state("binary_sensor.ouman_ouflex_alarm") == "on"
+            assert float(state("number.ouman_ouflex_setpoint")) == 7
+            for domain, action, data in (("number", "set_value", {"entity_id": "number.ouman_ouflex_setpoint", "value": 9}),
+                                         ("select", "select_option", {"entity_id": "select.ouman_ouflex_mode", "option": "Auto"})):
+                await hass.services.async_call(domain, action, data, blocking=True)
+            await entry.runtime_data.async_refresh()
+            await hass.async_block_till_done()
+            assert float(state("number.ouman_ouflex_setpoint")) == 9
+            assert (state("select.ouman_ouflex_mode"), state("switch.ouman_ouflex_pump")) == ("Auto", "on")
+            assert await hass.config_entries.async_unload(entry.entry_id)
+        finally:
             await hass.async_stop(force=True)
-        simulator.terminate()
-        simulator.wait()
+
+
+async def check_controls(root):
+    """Settings of the EH-800 and Ouflex profiles: permission, change, replaced entities and map."""
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers import entity_registry as er
+    from custom_components.open_hvac import config_flow, diagnostics
+    from custom_components.open_hvac.drivers import ouman
+
+    hass = await boot(root, {})
+    flow, options = hass.config_entries.flow, hass.config_entries.options
+
+    async def settle(entry):
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert entry.state == ConfigEntryState.LOADED, entry.state
+
+    async def connect(profile, values):
+        result = await flow.async_init("open_hvac", context={"source": "user"})
+        result = await flow.async_configure(result["flow_id"], {"profile": profile})
+        return await flow.async_configure(result["flow_id"], values)
+
+    async def configure(entry, *answers):
+        result = await options.async_init(entry.entry_id)
+        for answer in answers:
+            result = await options.async_configure(result["flow_id"], answer)
+        await settle(entry)
+        return result
+
+    def states(domain):
+        """Name of the point -> state, for the entities of Open HVAC."""
+        registry = er.async_get(hass)
+        return {entity.original_name: hass.states.get(entity.entity_id).state
+                for entity in registry.entities.values() if entity.domain == domain and entity.platform == "open_hvac"}
+
+    async def change(domain, action, name, **data):
+        registry = er.async_get(hass)
+        target = next(e.entity_id for e in registry.entities.values()
+                      if e.domain == domain and e.original_name == name)
+        await hass.services.async_call(domain, action, {"entity_id": target, **data}, blocking=True)
+
+    try:
+        settings, controller = simulated_eh800(ouman)
+        with controller:
+            result = await connect("eh800", {"device": "/dev/fake-eh800"})
+            assert result["step_id"] == "setpoints", result
+            assert next(k for k in result["data_schema"].schema if k == "allow_writes").default() is False
+            allow = {"allow_writes": True, "confirmed": True, "setting": "setting_55", "panel_value": 5}
+            wrong = await flow.async_configure(result["flow_id"], {**allow, "panel_value": 6})
+            assert wrong["errors"]["base"] == "panel_mismatch", wrong
+            result = await flow.async_configure(result["flow_id"], {"allow_writes": False})
+            entry = result["result"]
+            await settle(entry)
+            assert len(states("sensor")) == 27 + 15 and not states("number")
+            assert float(states("sensor")["L1 Supply maximum"]) == 5
+            await configure(entry, allow)
+            assert len(states("sensor")) == 27 and len(states("number")) == 15  # None is left unavailable
+            await change("number", "set_value", "L1 Supply maximum", value=70)
+            assert settings[55] == 700
+            await entry.runtime_data.async_refresh()
+            assert float(states("number")["L1 Supply maximum"]) == 70
+            await configure(entry, {"allow_writes": False})
+            assert len(states("sensor")) == 27 + 15 and not states("number")
+            assert await hass.config_entries.async_remove(entry.entry_id)
+
+        with simulated_ouflex() as port:
+            values = {"host": "127.0.0.1", "port": port, "unit_id": 1}
+            document = ouflex_document()
+            result = await connect("ouflex", values)
+            assert result["errors"]["base"] == "map_not_read", result  # Not a private address
+            with patch.object(config_flow, "fetch_application_map", return_value=json.loads(document)):
+                result = await flow.async_configure(result["flow_id"], values)
+                assert result["step_id"] == "setpoints", result
+                result = await flow.async_configure(result["flow_id"], {
+                    "allow_writes": True, "confirmed": True, "setting": "p0_number", "panel_value": 7})
+                entry = result["result"]
+                await settle(entry)
+                assert states("number") == {"Setpoint": "7.0"} and states("select") == {"Mode": "Off"}
+                assert states("switch") == {"Pump": "off"} and states("sensor") == {"Outdoor": "-12.3"}
+                assert states("binary_sensor") == {"Alarm": "on", "Connection": "on"}
+                alarm = next(s for s in hass.states.async_all("binary_sensor") if "alarm" in s.entity_id)
+                assert alarm.attributes["unacknowledged"] is True and alarm.attributes["priority"] == 1
+                await change("number", "set_value", "Setpoint", value=9)
+                await change("select", "select_option", "Mode", option="Auto")
+                await entry.runtime_data.async_refresh()
+                assert states("number") == {"Setpoint": "9.0"} and states("switch") == {"Pump": "on"}
+                await change("switch", "turn_off", "Pump")
+                await entry.runtime_data.async_refresh()
+                assert states("select") == {"Mode": "Off"}
+                log = root / ".storage" / f"open_hvac_{entry.entry_id}.jsonl"
+                assert (await hass.async_add_executor_job(log.read_text)).count("write_confirmed") == 3
+                report = json.dumps(await diagnostics.async_get_config_entry_diagnostics(hass, entry))
+                assert not any(private in report for private in ("127.0.0.1", "Setpoint", str(port))), report
+
+                result = await configure(entry, {"next_step_id": "points"}, {"selected_points": ["p0_number"]})
+                assert result["type"] == "create_entry", result
+                assert states("number") == {"Setpoint": "9.0"} and not states("select") and not states("sensor")
+                await configure(entry, {"next_step_id": "read_map"}, {})
+                assert entry.options["allow_writes"] is False
+                assert not states("number") and not states("select") and not states("switch")
+                assert states("sensor") == {"Setpoint": "9.0", "Mode": "0.0", "Outdoor": "-12.3"}
+        with patch.object(entry.runtime_data.logger, "error") as log:
+            await entry.runtime_data.async_refresh()
+            await entry.runtime_data.async_refresh()
+        log.assert_called_once()  # A lost controller is logged once, not at every poll.
+        assert states("binary_sensor") == {"Alarm": "unavailable", "Connection": "off", "Pump": "unavailable"}
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        print("Open HVAC controls: permission, changes, replaced entities, point map and lost connection passed")
+    finally:
+        await hass.async_stop(force=True)
 
 
 async def check(root):
@@ -328,9 +453,7 @@ async def check(root):
             assert entry.state == config_entries.ConfigEntryState.LOADED, entry.state
             assert entry.options["allow_writes"] is False
             assert not any(p.setting for p in entry.runtime_data.data.values())
-            # HA retains registered but unloaded entities as unavailable.
-            numbers = hass.states.async_all("number")
-            assert all(s.state == "unavailable" for s in numbers), numbers
+            assert not hass.states.async_all("number")  # Replaced by sensors, not left unavailable
             assert any(s.state == "21.4" for s in hass.states.async_all("sensor"))
             from homeassistant.exceptions import HomeAssistantError
             try:
@@ -359,7 +482,8 @@ def main(archives):
         sys.path.insert(0, tmp)
         complaints = Complaints()
         logging.getLogger().addHandler(complaints)
-        for name, run in (("open_hvac", check), ("ouman_eh800", check_eh800), ("ouman_ouflex", check_ouflex)):
+        for name, run in (("open_hvac", check), ("open_hvac", check_controls),
+                          ("ouman_eh800", check_eh800), ("ouman_ouflex", check_ouflex)):
             if (folder / "custom_components" / name).is_dir():
                 asyncio.run(run(folder))
                 shutil.rmtree(folder / ".storage")  # The next one starts without these entities.

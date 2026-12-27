@@ -1,16 +1,20 @@
-"""Digital inputs, sensor faults and telemetry connectivity."""
+"""Digital inputs, alarms, sensor faults and connectivity."""
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.const import EntityCategory
 
-from .entity import OpenHVACEntity, setup_points
+from .entity import CONNECTION, OpenHVACEntity, setup_points
 from .profiles import Point
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
     setup_points(entry, async_add_entities, "binary_sensor", HVACBinary)
+    status = None
     if entry.runtime_data.push:
-        async_add_entities([Connection(entry.runtime_data, Point("connection", "Telemetry", None,
-                                                                 device_class="connectivity"))])
+        status = Point("connection", "Telemetry", None, device_class="connectivity")
+    elif entry.data["profile"] == "ouflex":
+        status = Point(CONNECTION, "Connection", None, device_class="connectivity")
+    if status:
+        async_add_entities([Connection(entry.runtime_data, status)])
 
 
 class HVACBinary(OpenHVACEntity, BinarySensorEntity):
@@ -34,4 +38,5 @@ class Connection(HVACBinary):
 
     @property
     def is_on(self):
-        return any(p.value is not None for p in self.coordinator.data.values())
+        return self.coordinator.last_update_success and any(
+            p.value is not None for p in self.coordinator.data.values())
