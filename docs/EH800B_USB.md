@@ -57,4 +57,4 @@ number:
 4. Run `ha core check` and restart Home Assistant if it passes.
 5. Check current values in **Developer Tools → States**. Old Lovelace history does not show whether readings are current.
 
-Independent project, not affiliated with or endorsed by Ouman Oy. See the [Open-HVAC Noncommercial License 1.0](../LICENSE).
+Independent project, not affiliated with or endorsed by Ouman Oy. See the [MIT License](../LICENSE).
