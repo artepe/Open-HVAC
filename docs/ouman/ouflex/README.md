@@ -5,7 +5,10 @@ platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
 [2026-12-22 update](research/STATUS-2026-12-22.md) adds Modbus write tests made with the
-factory application, which the unit has run since that day. The
+factory application, which the unit has run since that day.
+The [27 December bench results](research/LIVE-2026-12-27.md) cover the
+base I/O alarm, direct RPC schedule writes, persistence across restart
+and a failed calendar clear that returned a success status. The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
@@ -34,8 +37,11 @@ print(len(slots))
 | --- | --- | --- |
 | Active | `0x01` | Matched event state and the active list for 21 objects |
 | Unacknowledged | `0x02` | Ounet XML mapping. Seen briefly on alarm entry; acknowledgement transition untested |
-| Priority | `0x1c` | Shift right 2. Matched 21 severity values |
+| Priority | `0x1c` | Shift right 2. Matched severity and property 538 for 21 objects |
 | Group | `0x1e0` | Shift right 5. Matched property 613 for 21 objects |
+
+[Changing group and priority separately](research/LIVE-2026-12-27.md#alarm-group-and-priority)
+on one inactive alarm confirmed that `0x40` contributes 2 to the group number.
 
 Testing bit 3 alone counted ten active alarms when five were active. Bits
 `0x08` and `0x20` belong to the priority and group fields (`0x2D` is active,
@@ -45,6 +51,10 @@ For objects 38600714 through 38600724, the third and fourth big-endian
 and exit delay in seconds on all eleven corresponding blocks. Pass the
 body without its RPC header to `alarm_delays`. One menu delay was a computed
 output, with 10 minutes multiplied by 60 to give 600 seconds.
+
+On the factory application, [both delays were written and restored](research/LIVE-2026-12-27.md#alarm-delay-writes)
+on base I/O alarm 38600704. The EK1 helper above covers the eleven
+application alarms only.
 
 Two message log samples each contained six 272-byte slots. The object ID
 is little-endian at byte 8. UTF-8 text starts at byte 25 and ends at the
