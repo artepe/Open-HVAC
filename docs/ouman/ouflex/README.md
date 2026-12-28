@@ -5,14 +5,14 @@ platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
 [2026-12-22 update](research/STATUS-2026-12-22.md) adds Modbus write tests made with the
-factory application, which the unit has run since that day. The
+factory application, which the unit ran from that day until the
+[loader tests](loader/README.md#tested) of 2026-12-28. The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
-signal across blocks. The [application loader](loader/README.md) explains how to
-load a complete application onto a legacy controller over RJ45 without the BA
-Tool. The [Python helpers](../../../tools/outool/ek1.py) work
+signal across blocks. The experimental [application loader](loader/README.md) sends a
+finished application to a test controller. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
 
 ## Reading saved data
