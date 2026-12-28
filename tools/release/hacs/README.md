@@ -44,4 +44,4 @@ Open HVAC is an independent project. It is not affiliated with or endorsed by Ou
 
 ## License
 
-The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use and free sharing. You may not sell the software or charge for access, and that includes paid installations.
+Open HVAC is available under the [MIT License](LICENSE).

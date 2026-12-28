@@ -37,4 +37,4 @@ The manifest lists `pyserial`. Home Assistant has it by itself from 2026.11 on, 
 
 ## The default list of HACS
 
-Users add the repository to HACS as a custom repository. The default list, where everybody finds an integration by searching, [requires a license that the Open Source Initiative has approved](https://hacs.xyz/docs/publish/include). The Open-HVAC Noncommercial License is not one, so the integration cannot be added to that list under the current license. The list also requires a hassfest run without errors.
+Users add the repository to HACS as a custom repository. The default list, where everybody finds an integration by searching, [requires a license that the Open Source Initiative has approved](https://hacs.xyz/docs/publish/include). The MIT License is one. The list also requires a hassfest run without errors.
