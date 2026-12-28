@@ -1,5 +1,9 @@
 # Ouflex EK1 bench notes
 
+The [application compiler](compiler/README.md) generated a new internal sum on the same
+bench after the EK1 tests. See [measurements and restart limitations](compiler/BENCH.md)
+before attempting a transfer.
+
 These observations are from one EK1 1.1.2 application on device 2.3.3 and
 platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
@@ -9,7 +13,7 @@ factory application, which the unit ran from that day until 2026-12-28. The
 [27 December bench results](research/LIVE-2026-12-27.md) cover the
 base I/O alarm, direct RPC schedule writes, persistence across restart
 and a failed calendar clear that returned a success status. The
-[2026-12-28 update](research/STATUS-2026-12-28.md) is the latest: EK1 was sent back to the unit
+[2026-12-28 update](research/STATUS-2026-12-28.md) reports how EK1 was sent back to the unit
 without the manufacturer's Ouflex Tool, then with our own settings and one changed wire, and it
 controlled three circuits with simulated sensors. It also warns what EK1 does when a DHW sensor is
 missing. The

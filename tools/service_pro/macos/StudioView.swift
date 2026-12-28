@@ -6,6 +6,7 @@ struct StudioView: View {
     @Environment(\.openWindow) private var openWindow
     @State private var appName = ""
     @State private var help = false
+    @State private var compiler = false
     @State private var naming = false
     @State private var removing = false
     @State private var newProject = false
@@ -81,6 +82,7 @@ struct StudioView: View {
                 Text("·  Local  /  \(version)").foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal, 16).padding(.vertical, 9)
         }
+        .sheet(isPresented: $compiler) { StudioCompiler(studio: studio) }
         .sheet(isPresented: $help) { StudioHelp() }
         .sheet(isPresented: $studio.coding) { StudioCode(studio: studio) }
         .sheet(isPresented: $studio.checking) { StudioDiagnostics(studio: studio) }
@@ -130,6 +132,10 @@ struct StudioView: View {
 
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 5) {
+            Button { compiler = true } label: {
+                Label("Ouflex compiler", systemImage: "cpu")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }.disabled(studio.mode != .idle)
             Menu {
                 Button("New project…") { appName = ""; newProject = true; naming = true }
                 Button("Heating example") {

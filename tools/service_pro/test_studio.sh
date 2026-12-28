@@ -20,6 +20,8 @@ else
     chmod +x "$res/Python/bin/python3.12"
     cp "$root/studio.py" tools/outool/ek1.py custom_components/ouman_ouflex/modbus.py \
         docs/ouman/ouflex/offline/summarize.py "$res/Studio/"
+    mkdir -p "$res/Service"
+    cp "$root/service/"ouflex_{studio,compiler,model}.py "$res/Service/"
     "$runtime" -I -B "$root/catalog.py" > "$res/Studio/catalog.json"
 fi
 # The Python of the app has no pytest. These test files do not need it.

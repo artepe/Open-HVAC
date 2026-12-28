@@ -18,6 +18,20 @@ struct Tests {
         defer { try? fm.removeItem(at: root) }
         let resources = URL(fileURLWithPath: CommandLine.arguments[1])
         try graph()
+        let demoSum = OuflexGraph.example()
+        let internalGraph = try OuflexGraph(demoSum)
+        try check(internalGraph.variables == ["A": 7, "B": 11] &&
+                  internalGraph.blocks.first?.inputs == ["A", "B"], "Ouflex graph wiring")
+        try check(try demoSum.diagrams[0].simulate(step: 0)[demoSum.diagrams[0].blocks[2].id] == 18,
+                  "Ouflex simulation")
+        try mustReject("hardware diagram") { _ = try OuflexGraph(.demo()) }
+        var incomplete = demoSum
+        incomplete.diagrams[0].blocks[2].inputs["B"] = nil
+        try mustReject("incomplete Add") { _ = try OuflexGraph(incomplete) }
+        let preview = try await StudioWorker(resources: resources).compileOuflex(
+            OuflexRequest(action: "simulate", graph: internalGraph, factory: "", ek1: "", output: "",
+                          host: "", bench: false, plan: nil, confirmed: nil))
+        try check(preview.simulated?["Total"] == 18, "Studio to Python compiler")
         try transports()
         try programming()
         try editing(root, resources: resources)

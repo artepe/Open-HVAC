@@ -2,6 +2,15 @@
 
 Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
+## Ouflex bench compiler
+
+Use **Ouflex compiler → Open InternalSum** for a one-diagram arithmetic example.
+The [compiler guide](../../docs/ouman/ouflex/compiler/README.md) covers private
+template selection, offline checks, compilation and the separate, explicitly
+confirmed Loader workflow. This target replaces the application on a disconnected
+test bench. Review the [failed input write](../../docs/ouman/ouflex/compiler/BENCH.md)
+before using it. Other blocks and I/O mappings remain outside this target.
+
 ## Programming
 
 **Projects → Add pump summer stop** creates a new application in the current project. Open **Testing**, set a test value of 13 for the outdoor temperature and choose **Step** four times. The first observation is at time 0. After the three-second delay the request changes to 1. Next, try the values 17, 15 and 13. Going above the high limit stops the pump, the band in between keeps summer mode, and the low limit starts a new delay. Stopping removes the test values. The last samples stay visible until you reset the run, edit the diagram or start a new run.
