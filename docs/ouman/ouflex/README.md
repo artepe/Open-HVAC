@@ -10,7 +10,9 @@ factory application, which the unit has run since that day. The
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
-signal across blocks. The [Python helpers](../../../tools/outool/ek1.py) work
+signal across blocks. The [application loader](loader/README.md) explains how to
+load a complete application onto a legacy controller over RJ45 without the BA
+Tool. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
 
 ## Reading saved data
