@@ -8,6 +8,9 @@ manufacturer's Ouflex Tool. The loader is experimental and has been tried on one
 > applications are exchanged, and the new application decides what happens after that. Use it only
 > on a test controller with no loads connected, never on one that is heating a building.
 
+The project's [write rules](../../../../CONTRIBUTING.md#rules-for-write-paths) forbid file commands.
+They make an exception for this tool and list its limits.
+
 It does not:
 
 - create or compile applications. You need a compiled `Device/` folder, such as a backup made with

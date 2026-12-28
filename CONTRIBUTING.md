@@ -45,6 +45,17 @@ Every new write must:
 - never retry automatically
 - refuse file, format, boot, key and firmware commands.
 
+The [Ouflex application loader](docs/ouman/ouflex/loader/README.md) is an exception, because it replaces a whole application instead of changing a value. It is for test controllers only, and it must:
+
+- write only the application package, always to the same path
+- send nothing before the user has confirmed that run
+- save a complete backup of the controller's application before sending
+- send once, without automatic retries
+- report success only when the controller itself says that the new application has started
+- run only when a person starts it, never from Home Assistant or a schedule.
+
+Any other tool that needs such a command needs its own exception here first.
+
 ## Style
 
 - Python 3.10 compatible, standard library plus `pyserial` where possible.
