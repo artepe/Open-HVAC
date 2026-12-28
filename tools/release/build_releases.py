@@ -2,7 +2,7 @@
 
 usage: python tools/release/build_releases.py [--out dist] [component ...]
 
-Each archive includes the component, its README, LICENSE and CLA.md.
+Each archive includes the component, its README and LICENSE.
 The release notes for GitHub are in docs/releases/<component>.md.
 """
 import argparse
@@ -19,11 +19,8 @@ GITHUB = "https://github.com/artepe/Open-HVAC/blob/main/"
 RELATIVE_LINK = re.compile(r"(?<=\]\()(?![a-z]+:|#)([^)#\s]+)")
 
 RELEASE_TERMS = (
-    "\n\n## License and contributions\n\n"
-    "The [software license](LICENSE) permits noncommercial use and free sharing "
-    "under its conditions. Sales and paid access are prohibited, including for "
-    "modified versions. The [contributor agreement](CLA.md) applies when "
-    "submitting changes to Open-HVAC. Users do not need to sign it.\n"
+    "\n\n## License\n\n"
+    "Open-HVAC is available under the [MIT License](LICENSE).\n"
 )
 
 # component: (version, readme inside the archive, tracked paths to include)
@@ -124,7 +121,7 @@ def build(name, out, files):
     stem = "open-hvac-%s-%s" % (name, version)
     target = out / (stem + ".zip")
     chosen = files_for(patterns, files)
-    packed = [*chosen, "LICENSE", "CLA.md"]
+    packed = [*chosen, "LICENSE"]
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         for f in chosen:
             info = zipfile.ZipInfo("%s/%s" % (stem, f), date_time=(2026, 12, 15, 0, 0, 0))
@@ -132,7 +129,7 @@ def build(name, out, files):
             data = (ROOT / f).read_bytes()
             z.writestr(info, relink(data, f, f, packed) if f.endswith(".md") else data,
                        zipfile.ZIP_DEFLATED)
-        extra = [("LICENSE", "LICENSE"), ("CLA.md", "CLA.md"), (readme, "README.md")]
+        extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
         if name == "home-assistant":
             if __package__:
                 from .guides import documents

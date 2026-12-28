@@ -1,9 +1,9 @@
 # Open-HVAC
 
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
-[![License: Open-HVAC Noncommercial 1.0](https://img.shields.io/badge/license-Open--HVAC%20Noncommercial%201.0-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Local, source-available tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
 
@@ -41,7 +41,7 @@ Compare readings with the controller panel before using controls. Current source
 
 ## Downloads
 
-[Download ready-made packages](https://github.com/artepe/Open-HVAC/releases). Developers can build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [software license](LICENSE) and [contributor agreement](CLA.md).
+[Download ready-made packages](https://github.com/artepe/Open-HVAC/releases). Developers can build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [license](LICENSE).
 
 | Package | Contents |
 | --- | --- |
@@ -212,12 +212,10 @@ These tools change settings on controllers that run real heating systems.
 
 ## Contributing
 
-Contributors keep their copyright. The [Contributor License Agreement](CLA.md) lets the project include your work in free, noncommercial releases. Follow the [acceptance steps](CONTRIBUTING.md#contributor-agreement) when submitting changes. Users and people reporting issues do not need to sign the CLA.
-
 Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`, and the [repository for HACS](docs/releases/hacs.md) with `build_hacs.py`.
 
 ## License
 
-The [Open-HVAC Noncommercial License 1.0](LICENSE) allows noncommercial use, modification and free sharing under its conditions. **You may not sell Open-HVAC or charge for access.** This includes modified versions, paid installations and copies bundled with a paid device or service. The same conditions apply to every recipient, including contributors.
+Open-HVAC is available under the [MIT License](LICENSE).
 
-Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB.
+Third-party materials and dependencies retain their respective licenses. Ouman Oy owns the device templates and manuals referenced here. The map generators download them from Ouman's public site. The Thermia register maps are based on manuals owned by Thermia AB. The NIBE F1355 [register table](modules/nibe-f1355/registers.json) comes from the [nibe](https://github.com/yozik04/nibe) project (LGPL-3.0).
