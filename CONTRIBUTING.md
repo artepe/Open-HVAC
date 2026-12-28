@@ -51,7 +51,7 @@ The [Ouflex application loader](docs/ouman/ouflex/loader/README.md) is an except
 - send nothing before the user has confirmed that run
 - save a complete backup of the controller's application before sending
 - send once, without automatic retries
-- report success only when the controller itself says that the new application has started
+- report success only when the controller itself says that the new application has started, and does not report trouble with its I/O board
 - run only when a person starts it, never from Home Assistant or a schedule.
 
 Any other tool that needs such a command needs its own exception here first.

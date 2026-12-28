@@ -61,20 +61,21 @@ def unzip(data):
 
 GOOD = b"--- MASTER INIT SUCCEEDED! ---\n"
 BAD = b"System initialization failed! ERROR CODE 1\n"
+NO_IO = b"IOSTACK: HandleInitValues: IO board configure failed!\n"
 
 
 class Controller:
     """Stands in for LoaderClient. It has its own clock, update thread and start-up log.
 
-    starts lists what the control program logs at each start after the exchange. The controller
-    restarts itself between two starts.
+    starts lists what the control program logs at each start after the exchange, and afterwards what
+    it adds nine seconds later. The controller restarts itself between two starts.
     """
 
     host = "192.0.2.10"
 
-    def __init__(self, status=0, bad_unpack=False, starts=(GOOD,), unreadable=None):
+    def __init__(self, status=0, bad_unpack=False, starts=(GOOD,), unreadable=None, afterwards=b""):
         self.status, self.bad_unpack, self.starts = status, bad_unpack, starts
-        self.unreadable, self.online = unreadable, True
+        self.unreadable, self.online, self.afterwards = unreadable, True, afterwards
         self.files, self.sent, self.plan, self.now = dict(OLD), [], [], 0.0
         self.log, self.update_log, self.port = b"1:00 start\n" + GOOD, b"", 700
         self.before_send = lambda: None
@@ -107,7 +108,8 @@ class Controller:
                 begin = 42 + 95 * number
                 self.plan += [(begin, lambda n=number: self.start(n)),
                               (begin + 55, lambda text=outcome: self.__dict__.update(log=self.log + text)),
-                              (begin + 60, lambda text=outcome: self.__dict__.update(online=bool(text)))]
+                              (begin + 60, lambda text=outcome: self.__dict__.update(online=bool(text))),
+                              (begin + 64, lambda: self.__dict__.update(log=self.log + self.afterwards))]
         return self.status
 
     def list_dir(self, path):
@@ -178,6 +180,14 @@ class PackageTest(TempCase):
                     loader.build_package(write_tree(Path(folder), tree))
 
 
+    def test_an_io_list_from_another_application_is_refused(self):
+        path, point = "configurations/ioextensionbus/BaseCard.txt", "objects/basicobjects/processobjects/Object851968"
+        tree = {**NEW, path: b"#<object id>\r\nHeader;OUMANIO;0035\r\n851968;0099\r\n851981;0099\r\n", point: b"UI 1"}
+        with self.assertRaisesRegex(ValueError, "BaseCard.txt belongs to another application.* 851981$"):
+            self.build(tree)
+        self.build({**tree, point.replace("851968", "851981"): b"UI 14"})
+
+
 class DeployTest(TempCase):
     def deploy(self, controller):
         write_tree(self.tmp / "Device", NEW)
@@ -217,6 +227,17 @@ class DeployTest(TempCase):
     def test_a_failed_start_is_not_a_success(self):
         report = self.deploy(Controller(starts=(BAD,)))
         self.assertEqual((report["ok"], report["message"]), (False, loader.FAILED))
+
+    def test_a_start_without_the_io_board_is_not_a_success(self):
+        report = self.deploy(Controller(starts=(NO_IO + GOOD + NO_IO,)))
+        self.assertEqual((report["ok"], report["message"]), (False, loader.NO_IO))
+
+    def test_io_trouble_right_after_the_start_is_noticed(self):
+        report = self.deploy(Controller(afterwards=NO_IO))
+        self.assertEqual((report["ok"], report["message"]), (False, loader.NO_IO))
+
+    def test_io_trouble_that_passes_before_the_start_is_accepted(self):
+        self.assertTrue(self.deploy(Controller(starts=(NO_IO + GOOD,)))["ok"])
 
     def test_no_start_in_time_is_not_a_success(self):
         report = self.deploy(Controller(starts=()))

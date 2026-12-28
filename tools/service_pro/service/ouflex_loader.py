@@ -19,6 +19,7 @@ import hashlib
 import io
 import ipaddress
 import json
+import re
 import secrets
 import socket
 import stat
@@ -39,6 +40,7 @@ PACKAGE = "/root/ftproot/new_application/app.zip"  # the only file written to th
 UPDATE_LOG = "/root/ftproot/lastupdate.txt"  # the update thread's account of the last exchange
 START_LOG = "/root/errordebug.txt"  # begins anew at every start of the control program
 STARTED, START_FAILED = b"MASTER INIT SUCCEEDED", b"System initialization failed"
+IO_FAILED = b"IO board configure failed"  # repeated for as long as the I/O board cannot be set up
 
 # The folders the controller exchanges and backs up. Anything else in the zip would be unpacked over
 # the platform's own files, so nothing else is packed.
@@ -59,6 +61,8 @@ ERRORS = (OSError, ValueError)
 REFUSED = "The controller refused the package. Its application was not changed."
 NO_START = "No new start of the control program was seen. Check the controller."
 FAILED = "The control program did not start with the new application. Send the backup back."
+NO_IO = ("The control program started, but it cannot set up the I/O board, so inputs and outputs do not "
+         "work. Send the backup back.")
 OLD = "The control program started with the old application. The package was not taken into use."
 
 
@@ -199,6 +203,18 @@ def _check_contents(files, where):
         raise ValueError(f"primitivetypes/ has no .so files in {where}")
 
 
+def _check_io_points(files):
+    """The I/O board cannot be set up if its list names a point that the application does not have."""
+    names = {path.rsplit("/", 1)[-1] for path in files}
+    for path, data in files.items():
+        if path.startswith("configurations/ioextensionbus/"):
+            points = [p.decode() for p in re.findall(rb"^(\d+);", data, re.MULTILINE)]
+            missing = [p for p in points if f"Object{p}" not in names]
+            if missing:
+                raise ValueError(f"{path} belongs to another application: objects/ does not have its "
+                                 f"I/O points {', '.join(missing)}")
+
+
 def build_package(device_dir, keep_ethernet=None):
     """Zip a compiled Device/ folder for the controller. Returns (zip bytes, report).
 
@@ -218,6 +234,7 @@ def build_package(device_dir, keep_ethernet=None):
         else:
             files[rel.as_posix()] = path.read_bytes()
     _check_contents(files, str(root))
+    _check_io_points(files)
     names = application_names(files["configurations/applications.xml"])
     if keep_ethernet is not None:
         files[ETHERNET] = keep_ethernet
@@ -251,12 +268,13 @@ def _lines(log):
 
 
 def wait_for_start(client, old_log, poll=10, deadline=300):
-    """Wait until the control program has been started again.
+    """Wait until the control program has been started again. Returns its log, or None.
 
-    Returns True, False if the start failed, or None if neither was seen in time. A start that is
-    cut short does not count. The controller restarts itself if it finds an unfinished file.
+    A successful start is looked at once more on the next round, because trouble with the I/O board
+    shows up at that time. A start that is cut short does not count. The controller restarts itself
+    if it finds an unfinished file.
     """
-    begin = time.monotonic()
+    begin, seen = time.monotonic(), None
     while time.monotonic() - begin < deadline:
         time.sleep(poll)
         try:
@@ -264,18 +282,22 @@ def wait_for_start(client, old_log, poll=10, deadline=300):
         except ERRORS:
             client.port = None  # after a restart the file server can have another one
             continue
-        if _lines(log)[:1] == _lines(old_log)[:1]:  # the first line has the time of the start
+        start = _lines(log)[:1]  # the first line has the time of the start
+        if start == _lines(old_log)[:1]:
             continue
-        if STARTED in log or START_FAILED in log:
-            return STARTED in log
+        if START_FAILED in log or STARTED in log and start == seen:
+            return log
+        if STARTED in log:
+            seen = start
     return None
 
 
 def deploy(client, device_dir, backup_dir, say=lambda text: None):
     """Back up, send and wait for the control program to start.
 
-    report["ok"] is true only if the program's own log says that it started, and its application
-    list is the one that was sent. Errors before anything is sent are raised.
+    report["ok"] is true only if the program's own log says that it started and does not complain
+    about the I/O board, and its application list is the one that was sent. Errors before anything
+    is sent are raised.
     """
     build_package(device_dir)  # an unusable folder stops here
     report = dict(ok=False, before=identify(client))
@@ -298,16 +320,20 @@ def deploy(client, device_dir, backup_dir, say=lambda text: None):
         if client.send_package(package):
             report["message"] = REFUSED
             return report
-        started = wait_for_start(client, old_log)
+        log = wait_for_start(client, old_log)
         report["update_log"] = _lines(client.download_file(UPDATE_LOG))
         report["application_sha256"] = sha(client.download_file(APPLICATIONS))
     except ERRORS as error:
         report["message"] = f"Contact was lost after sending began ({error}). Check the controller."
         return report
-    if not started:
-        report["message"] = NO_START if started is None else FAILED
+    if log is None:
+        report["message"] = NO_START
+    elif STARTED not in log:
+        report["message"] = FAILED
     elif report["application_sha256"] != report["package"]["applications_sha256"]:
         report["message"] = OLD
+    elif IO_FAILED in log.split(STARTED, 1)[1]:
+        report["message"] = NO_IO
     else:
         report["ok"] = True
     return report

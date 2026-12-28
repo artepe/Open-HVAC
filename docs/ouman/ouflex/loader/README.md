@@ -29,13 +29,14 @@ PYTHONPATH=tools python3 tools/service_pro/service/ouflex_loader.py deploy 192.0
 ```
 
 `identify` shows the controller's application and versions. `preview` shows what would be sent,
-without a connection. `deploy` takes about two minutes and does this:
+without a connection. `deploy` takes two to four minutes and does this:
 
 1. Copies the controller's application to `backup-<address>-<time>/` next to your folder.
 2. Packs your folder. The controller's own network settings replace the ones in the folder, so its
    address does not change.
 3. Sends the package.
-4. Waits until the controller's own log says that the control program has started again.
+4. Waits until the controller's own log says that the control program has started again, and checks
+   that the log does not go on to complain about the I/O board.
 5. Compares the controller's application list with the one that was sent.
 
 It ends with a JSON report and exit code 0 only if every step succeeded. If one fails, it stops and
@@ -84,7 +85,8 @@ controller's application.
 
 The control program begins a new `/root/errordebug.txt` at every start. The loader waits for
 `MASTER INIT SUCCEEDED` or `System initialization failed` in it. On the test controller that took from
-half a minute to a minute.
+half a minute to a minute. If `IO board configure failed` follows, the program runs but its inputs and
+outputs do not work, and the loader reports a failure.
 
 **Do not restart the controller during or right after an exchange.** No restart is needed, and one at
 the wrong moment does harm. If the control program is saving at that time, it leaves an unfinished
@@ -105,6 +107,11 @@ everything else, because the controller would unpack it over the platform's own 
 
 Many zip tools drop empty folders. The loader adds the missing ones.
 
+**All files must come from the same application.** `configurations/ioextensionbus` lists the I/O points
+and their channels. If it names a point that the application does not have, the control program starts
+but cannot set up the I/O board. The loader refuses such a folder. It does not check the Modbus map in
+`configurations/mbslave`, which belongs to the application in the same way.
+
 **The address is an object.** `Object562888704` under `objects/basicobjects/configurationobjects` is
 the Ethernet port with its address, gateway and DHCP setting. An application from another controller
 would bring that controller's address with it.
@@ -112,18 +119,32 @@ would bring that controller's address with it.
 ## Tested
 
 On 2026-12-28 with one controller (device 2.3.3, platform 1.8.6, firmware 1.0.10) that has no sensors
-or loads connected. Three loads in a row, each from a backup made by the loader:
+or loads connected. Three loads in a row with the present code:
 
-| Sent | Files | Time | Modbus unit before and after |
-| --- | --- | --- | --- |
-| EK1 application | 252 | 109 s | 1 → 9 |
-| Factory application | 114 | 113 s | 9 → 1 |
-| EK1 application | 252 | 128 s | 1 → 9 |
+| Sent | Files | Time | Modbus unit before and after | I/O board |
+| --- | --- | --- | --- | --- |
+| EK1 application | 250 | 161 s | 9 → 9 | works |
+| Factory application | 114 | 111 s | 9 → 1 | works |
+| EK1 application | 250 | 220 s | 1 → 9 | works |
 
-After each load the start-up log reported success, Modbus answered with the unit number of the new
-application, and the control program followed a simulated outdoor sensor. The controller kept its
-address and did not restart. In two earlier loads the folder had no address object, and the loader
-added the controller's own. An application loaded this way was still there after a restart.
+After each load:
+
+- the start-up log reported success, and the alarm of the I/O board was off
+- Modbus answered with the unit number and the map of the new application
+- the control program followed a simulated outdoor sensor.
+
+With EK1 the command to output AO 5 was also in the I/O board's own register. The controller kept its
+address.
+
+In the last load the controller restarted by itself once, in the middle of the start, and the second
+start succeeded. Its logs do not tell why. The loader waited for the second start, so this load took
+longer.
+
+Earlier loads on the same day used an EK1 folder with two files of the factory application. EK1 started,
+but the I/O board did not work, and the loader still reported a success. That is why it now
+[checks both](../research/STATUS-2026-12-28.md#the-ek1-folder). An application loaded on that day was still there
+after a restart. In two of the loads the folder had no address object, and the loader added the
+controller's own.
 
 Not tested: a power cut during the exchange, a package that does not unpack, other platform versions,
-and real inputs and outputs.
+real sensors, and the voltages of the outputs.
