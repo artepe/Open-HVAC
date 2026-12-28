@@ -135,6 +135,8 @@ New installations from the current source select mapped controls by default. Ver
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 
+**Experimental:** the [application loader](docs/ouman/ouflex/loader/README.md) sends an application to a legacy Ouflex over the network, without the manufacturer's Ouflex Tool. On a test controller, EK1 with our own settings and one changed wire controlled three circuits with simulated sensors, also after a restart. It is not for a controller that heats a building. The [latest status](docs/ouman/ouflex/research/STATUS-2026-12-28.md) tells what works and what is still missing.
+
 ## C203 and S203
 
 Both controllers run the Ouflex C platform and share a text service console on the Mini-USB port.

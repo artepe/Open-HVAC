@@ -10,6 +10,7 @@ Open-HVAC talks to heating controllers on a local network or over USB. Relevant 
 
 - a way to send commands outside a tool's allow-list (for example file, format, boot or firmware commands)
 - a write that skips the limit, current-value or readback checks
+- a way to make the Ouflex application loader break [its own limits](CONTRIBUTING.md#rules-for-write-paths), for example by writing any other file or by sending without a confirmation or a backup
 - leaking credentials, site details or controller backups into logs, exports or the repository.
 
 ## Deployment advice

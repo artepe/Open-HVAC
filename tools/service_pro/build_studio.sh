@@ -84,7 +84,7 @@ codesign --force --deep --sign - "$stage/Studio.app"
 codesign --verify --deep --strict "$stage/Studio.app"
 printf '%s\n' '{"operation":"messages","data":""}' |
     "$res/Python/bin/python3.12" -I -B "$res/Studio/studio.py" | grep -q '"result": \[\]'
-"$res/Python/bin/python3.12" -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import ouman_image, ouman_usb, ouflexc_tool, eh800_tool, ouflex_display, eh203_tool' "$res/Service"
+"$res/Python/bin/python3.12" -I -B -c 'import sys; sys.path.insert(0, sys.argv[1]); import ouman_image, ouman_usb, ouflexc_tool, eh800_tool, ouflex_display, ouflex_loader, eh203_tool' "$res/Service"
 if [[ -n "$eh203" ]]; then
     (cd "$res/Service/eh203" && "$res/Python/bin/python3.12" -B -c 'import tools.eh203_panel.__main__, tools.eh203_panel.writer')
     find "$res/Service" -name __pycache__ -type d -prune -exec rm -rf {} +

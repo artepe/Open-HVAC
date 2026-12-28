@@ -6,6 +6,8 @@ What I've tested on real controllers, and what I haven't.
 
 Native RPC was used to inspect the application structure, object catalogue, live properties and panel menus. Selected scalar changes were followed by readback and restoration. With EK1, Modbus TCP answered only unit id 9 on port 502; earlier timeouts came from probing unit 1. The factory application uses unit id 1; see the [2026-12-22 update](../ouflex/research/STATUS-2026-12-22.md). A setpoint write through Modbus FC16 was read back over both Modbus and RPC and restored.
 
+On 28 December 2026 EK1 and the factory application were sent to the unit over the network with the experimental [application loader](../ouflex/loader/README.md), and outputs AO 1–5, R1 and R2 were switched by hand. The unit now runs EK1 with [our own settings and one changed wire](../ouflex/research/STATUS-2026-12-28.md#own-changes-to-ek1). No voltages or contacts were measured. See the [2026-12-28 update](../ouflex/research/STATUS-2026-12-28.md).
+
 For signal tracing, match the application, block, port and complete object/property/index reference. Distinguish current values from configuration values. See the [offline connection analyzer](../ouflex/offline/README.md).
 
 The bench had no physical sensors connected. Export decoding does not establish sensor accuracy or complete physical control behavior. Object creation and deletion were not tested. A custom start image was installed on the integrated display with the manufacturer's display update procedure. The operator confirmed the image after a power cycle. Recovery with the vendor firmware file uses the same steps but has not been run. See the [display notes](../ouflex/display/README.md) and the [interim status](../ouflex/research/STATUS-2026-12-14.md).

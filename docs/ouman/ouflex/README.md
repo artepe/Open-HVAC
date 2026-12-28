@@ -5,15 +5,20 @@ platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
 verified on hardware, in a simulator, partly known or still open. The
 [2026-12-22 update](research/STATUS-2026-12-22.md) adds Modbus write tests made with the
-factory application, which the unit has run since that day.
-The [27 December bench results](research/LIVE-2026-12-27.md) cover the
+factory application, which the unit ran from that day until 2026-12-28. The
+[27 December bench results](research/LIVE-2026-12-27.md) cover the
 base I/O alarm, direct RPC schedule writes, persistence across restart
 and a failed calendar clear that returned a success status. The
+[2026-12-28 update](research/STATUS-2026-12-28.md) is the latest: EK1 was sent back to the unit
+without the manufacturer's Ouflex Tool, then with our own settings and one changed wire, and it
+controlled three circuits with simulated sensors. It also warns what EK1 does when a DHW sensor is
+missing. The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a
-signal across blocks. The [Python helpers](../../../tools/outool/ek1.py) work
+signal across blocks. The experimental [application loader](loader/README.md) sends a
+finished application to a test controller. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
 
 ## Reading saved data
