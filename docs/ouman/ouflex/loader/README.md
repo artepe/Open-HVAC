@@ -14,7 +14,8 @@ They make an exception for this tool and list its limits.
 It does not:
 
 - create or compile applications. You need a compiled `Device/` folder, such as a backup made with
-  this tool. OpenHVAC Studio cannot make one.
+  this tool. OpenHVAC Studio cannot make one. Settings and wires in such a folder can be
+  [changed by hand](../research/STATUS-2026-12-28.md#own-changes-to-ek1).
 - check that the control logic does what it should.
 - support the Ouflex A, which is another generation and is programmed with the Ouflex BA Tool.
 
@@ -119,13 +120,14 @@ would bring that controller's address with it.
 ## Tested
 
 On 2026-12-28 with one controller (device 2.3.3, platform 1.8.6, firmware 1.0.10) that has no sensors
-or loads connected. Three loads in a row with the present code:
+or loads connected. Four loads in a row with the present code:
 
 | Sent | Files | Time | Modbus unit before and after | I/O board |
 | --- | --- | --- | --- | --- |
 | EK1 application | 250 | 161 s | 9 → 9 | works |
 | Factory application | 114 | 111 s | 9 → 1 | works |
 | EK1 application | 250 | 220 s | 1 → 9 | works |
+| EK1 with [own changes](../research/STATUS-2026-12-28.md#own-changes-to-ek1) | 250 | 148 s | 9 → 9 | works |
 
 After each load:
 
@@ -133,10 +135,10 @@ After each load:
 - Modbus answered with the unit number and the map of the new application
 - the control program followed a simulated outdoor sensor.
 
-With EK1 the command to output AO 5 was also in the I/O board's own register. The controller kept its
-address.
+With EK1 the command to output AO 5 was also in the I/O board's own register, and with the changed EK1
+those to AO 3–5. The controller kept its address.
 
-In the last load the controller restarted by itself once, in the middle of the start, and the second
+In the third load the controller restarted by itself once, in the middle of the start, and the second
 start succeeded. Its logs do not tell why. The loader waited for the second start, so this load took
 longer.
 
