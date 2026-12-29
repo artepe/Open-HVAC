@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "name": "OmaLampo",
+  "variables": {
+    "Kello": "clock.second",
+    "Keskikohta": 30,
+    "PatteriPerus": 43,
+    "LattiaPerus": 27.5,
+    "PatteriKerroin": -0.5,
+    "LattiaKerroin": -0.25
+  },
+  "blocks": [
+    {"name": "Ulko", "op": "Subtract", "inputs": ["Kello", "Keskikohta"]},
+    {"name": "PatteriEro", "op": "Multiply", "inputs": ["Ulko", "PatteriKerroin"]},
+    {"name": "Patteri", "op": "Add", "inputs": ["PatteriPerus", "PatteriEro"]},
+    {"name": "LattiaEro", "op": "Multiply", "inputs": ["Ulko", "LattiaKerroin"]},
+    {"name": "Lattia", "op": "Add", "inputs": ["LattiaPerus", "LattiaEro"]}
+  ]
+}
