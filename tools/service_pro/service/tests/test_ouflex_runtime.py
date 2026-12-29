@@ -5,7 +5,7 @@ import random
 import struct
 import sys
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from fake_arm_library import library
@@ -15,6 +15,7 @@ SERVICE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SERVICE))
 try:
     import ouflex_arm as arm
+    import ouflex_base as base
     import ouflex_blocks as blocks
     import ouflex_model as model
     import ouflex_objects as objects
@@ -23,6 +24,7 @@ finally:
     sys.path.pop(0)
 
 MASK = 0xFFFFFFFF
+SOURCE, RESULT, START = 0x20C50800, 0x20C50801, runtime.START
 # Shifts, flags, conditions, a long multiplication and halfwords: see mixed() for the meaning.
 MIXED = b"".join(struct.pack("<I", int(word, 16)) for word in """
 e1a02180 e1a03240 e0222003 e2613000 e0520003 e2a00000 41e00000 e0c32190 e0820463 e16d00b2 e0dd10f2 e3c000ff
@@ -215,6 +217,151 @@ class OwnLibraryTest(unittest.TestCase):
         self.assertLessEqual(differing, open_points)
 
 
+class AlarmEngine:
+    """The alarm engine of the user's own controller, with alarm entries made by hand."""
+    # Places in one alarm entry of the engine's list.
+    NEXT, OID, KIND, RULE, WANTED, STATE, ACKED, TYPE, VALUE, CHANGED = 0, 4, 8, 0x10, 0x18, 0x34, 0x37, 0x1CC, 0x1D4, 0x1F0
+    PHASE, COMMAND, IN_USE = 0x205, 0x20D, 0x20E
+    TABLE, RUNNING, LIST = 0x1CC58, 0xEC, 0xF8  # the library's address table, and what it knows of the engine
+
+    def __init__(self, folder):
+        self.code = objects.ObjectCode(folder, odd="correct")
+        self.machine, self.entries, self.tick = self.code.machine, {}, None
+        names = "open close write read getpid OSDEP_Msleep TIMINGMANAGER_UnRegisterTimerTick OSDEP_MUTEX_lock " \
+                "OSDEP_MUTEX_unlock OSDEP_MUTEX_init OSDEP_THREAD_schedule OSDEP_THREAD_create OSDEP_THREAD_exit"
+        self.machine.hosts.update({name: lambda *_: 0 for name in names.split()})
+        self.library = self.machine.load(self.code.read("lib/runtime/libalarmeventengine.so"), "engine")
+        services = {0x04: self.request, 0x74: self.timer, **{place: lambda *_: 0 for place in (0x08, 0x0C, 0x54, 0x94, 0xAC)}}
+        table = self.machine.allocate(256)
+        self.machine.write(table, bytes(256))
+        for place, service in services.items():
+            self.machine.write(table + place, struct.pack("<I", self.machine.host(f"service {place:#x}", service)))
+        self.machine.call(self.library["RegisterModule"], 0x1000, table)
+        self.machine.write(self.machine.word(self.library.base + self.TABLE + self.RUNNING), b"\1")
+
+    @staticmethod
+    def request(machine, _kind, _zero, number, *_):
+        machine.write(number, struct.pack("<I", 7))
+        return 0
+
+    def timer(self, _machine, _module, interval, callback, *_):
+        self.interval, self.tick = interval & 0xFFFF, callback
+        return 0
+
+    def add(self, oid, entry, leave):
+        m, new, wanted = self.machine, self.machine.allocate(0x240), self.machine.allocate(4)
+        first = m.word(self.library.base + self.TABLE + self.LIST)
+        m.write(new, bytes(0x240))
+        m.write(wanted, b"\1")
+        for place, form, *values in ((self.NEXT, "I", m.word(first)), (self.OID, "IH", oid, 65), (self.RULE, "IHH", 65, entry, leave),
+                                     (self.WANTED, "IHHI", 1, 1, 0, wanted), (self.ACKED, "B", 0xE0), (self.TYPE, "I", 29),
+                                     (self.PHASE, "B", 255), (self.IN_USE, "BB", 1, 1)):
+            m.write(new + place, struct.pack("<" + form, *values))
+        m.write(first, struct.pack("<I", new))
+        self.entries[oid] = new
+
+    def set(self, oid, value):
+        self.machine.write(self.entries[oid] + self.VALUE, struct.pack("<I", value))
+        self.machine.write(self.entries[oid] + self.CHANGED, b"\2")
+
+    def acknowledge(self, oid):
+        self.machine.write(self.entries[oid] + self.COMMAND, b"\1")
+
+    def state(self, oid):
+        return tuple(self.machine.read(self.entries[oid] + place, 1)[0] for place in (self.STATE, self.ACKED))
+
+
+class ServiceObjectTest(unittest.TestCase):
+    """Alarm and schedule objects in the simulation."""
+    POINT, ALARM, SCHEDULE = SOURCE, base.CARD_ALARM + 1, base.ROUTING + 10
+
+    def simulation(self, *, entry=2, leave=1, start=datetime(2026, 1, 12, 5, 59)):
+        package = base.base()
+        package.put("point", model.Record.softpoint(self.POINT, b"App.Source", 29, 0), "App")
+        package.alarm(self.ALARM, "App.Alarm", "Test", model.reference(self.POINT), entry=entry, leave=leave, group="App")
+        week = [model.changes((6, 0, 1), (22, 30, 0))] * 5 + [model.changes()] * 2  # Monday first
+        package.add("schedule", self.SCHEDULE, "App.Schedule", usage=16384, texts=["Test"], value=("A", 0),
+                    schedule_default=("A", 0), week=week)
+        package.block(package.group("App", 100), "App.Not", "Not", {"Input": (self.POINT, 85)})
+        return runtime.Simulation(package.build()[0], start, models=True)
+
+    def test_an_alarm_waits_and_is_acknowledged(self):
+        trial, times = self.simulation(), []
+        trial.write(self.POINT, 1)
+        state = None
+        for tenth in range(1, 301):
+            if tenth in (170, 220):
+                trial.write(self.POINT, tenth == 220)
+            if tenth == 160:
+                trial.write(self.ALARM, 1, prop=runtime.COMMAND)
+            trial.run(0.1)
+            now = trial.read(self.ALARM, runtime.EVENT), trial.read(self.ALARM, runtime.ACKED)
+            if now != state:
+                state = now
+                times.append((tenth / 10, *now))
+        # The first turn 10.8 s after the start begins the delay of 2 s. It is over on the turn at 13.05 s, and the
+        # next turn at 13.5 s changes the state. The later changes follow in the same way.
+        self.assertEqual(times, [(0.1, 0, 255), (13.5, 2, 127), (16.2, 2, 255), (18.9, 0, 223), (24.8, 2, 95)])
+        self.assertEqual(trial.read(self.ALARM, runtime.COMMAND), 0)
+
+    def test_a_schedule_keeps_its_last_change(self):
+        for start, value in ((datetime(2026, 1, 12, 5, 59, 59), 0), (datetime(2026, 1, 12, 6), 1), (datetime(2026, 1, 13, 5), 0),
+                             (datetime(2026, 1, 16, 22, 29), 1), (datetime(2026, 1, 18, 12), 0)):
+            self.assertEqual(self.simulation(start=start).read(self.SCHEDULE), value, start)
+        trial = self.simulation()
+        trial.run(59)
+        self.assertEqual(trial.read(self.SCHEDULE), 0)
+        trial.run(1)
+        self.assertEqual(trial.read(self.SCHEDULE), 1)
+
+    def test_no_change_in_the_week_gives_the_default(self):
+        obj = model.TextObject.build(self.SCHEDULE, "S", week=[model.changes()] * 7, schedule_default=("G", 21.5))
+        self.assertEqual(runtime.Schedule(obj).value(START), 21.5)
+        obj = model.TextObject.build(self.SCHEDULE, "S", week=[model.changes((0, 0, 1))] + [model.changes()] * 6)
+        self.assertEqual(runtime.Schedule(obj).value(datetime(2026, 1, 18, 23)), 1)  # six days later
+
+    @unittest.skipUnless(os.environ.get("OUFLEX_FIRMWARE"), "needs private local files")
+    def test_own_alarm_engine(self):
+        for seed in (1, 2, 3):
+            numbers, engine, alarms = random.Random(seed), AlarmEngine(os.environ["OUFLEX_FIRMWARE"]), {}
+            for oid in range(1, 13):
+                entry, leave = numbers.choice((0, 0, 1, 2, 5, 10)), numbers.choice((0, 1, 3, 5))
+                engine.add(oid, entry, leave)
+                alarms[oid] = runtime.Alarm(0, 0xE0, entry, leave)
+            self.assertEqual(engine.interval, runtime.Alarm.TURN)
+            values, begin = dict.fromkeys(alarms, 0), datetime(2026, 1, 1)
+            for now in range(engine.interval, 2000 * engine.interval, engine.interval):
+                for oid, alarm in alarms.items():
+                    if numbers.random() < 0.06:
+                        values[oid] ^= 1
+                        engine.set(oid, values[oid])
+                        alarm.notice(bool(values[oid]))
+                    if seed > 1 and now > 11_000 and numbers.random() < 0.01:
+                        engine.acknowledge(oid)
+                        alarm.command = True
+                engine.code.now = begin + timedelta(milliseconds=now)
+                engine.machine.call(engine.tick, engine.interval)
+                if now >= runtime.Alarm.FIRST:
+                    any(alarm.turn(now) for alarm in reversed(alarms.values()))  # the engine begins from the newest
+                self.assertEqual({oid: engine.state(oid) for oid in alarms},
+                                 {oid: (alarm.state, alarm.acked) for oid, alarm in alarms.items()}, (seed, now))
+
+    @unittest.skipUnless(os.environ.get("OUFLEX_FIRMWARE"), "needs private local files")
+    def test_own_schedule_code(self):
+        code, numbers = objects.ObjectCode(os.environ["OUFLEX_FIRMWARE"], odd="correct"), random.Random(1)
+        for _ in range(150):
+            week = [self.day(numbers) for _ in range(7)]
+            obj = model.TextObject.build(self.SCHEDULE, "S", texts=["S"], week=week, schedule_default=("A", 9))
+            code.now = datetime(2026, 1, 1) + timedelta(seconds=numbers.randrange(86400 * 365))
+            theirs = objects.Object.from_file(code, 17, obj.encode()).read(85)
+            self.assertEqual(theirs[1], runtime.Schedule(obj).value(code.now), (code.now, week))
+
+    @staticmethod
+    def day(numbers):
+        times = {(numbers.randrange(24), numbers.choice((0, 15, 59))) for _ in range(numbers.choice((0, 0, 1, 3)))}
+        return model.changes(*((*time, numbers.randrange(5)) for time in sorted(times)))
+
+
 class ObjectFileTest(unittest.TestCase):
     def test_memory_files(self):
         machine, files = arm.Machine(size=1 << 20), objects.Files()
@@ -265,8 +412,6 @@ class ObjectFileTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             code.reload(model.Record.decode(model.AV, bytes(faulty)))
 
-
-SOURCE, RESULT = 0x20C50800, 0x20C50801
 
 if __name__ == "__main__":
     unittest.main()

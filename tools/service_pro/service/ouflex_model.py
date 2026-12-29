@@ -63,12 +63,13 @@ CLASSES = {
     142: SHARED + "28I 546A4 581A 689A",
 }
 DECLARED = {141: 140, 142: 140}  # classes whose objects name another class in property 79
+DRAFT = b"Draft"  # name of the device object in an application that lacks the controller's own settings
 PROPERTIES = dict(
     usage=518, persistent=553, writer=560, texts=586, description=28, device_type=31, code=660, event_state=36,
     reliability=103, out_of_service=81, update_interval=118, unit=117, minimum=69, maximum=65, resolution=106,
     increment=22, offset=567, gain=568, value=85, fault_alarm=665, high_fault=667, low_fault=669, priorities=87,
     status=111, default=104, inactive_text=46, active_text=4, polarity=84, minimum_off=66, minimum_on=67,
-    condition=83, source=78, event_times=130, priority=538, category=617, group=613, in_use=635, shown_object=638,
+    condition=83, source=78, event_times=130, priority=538, category=617, alarm_group=613, in_use=635, shown_object=638,
     period=32, week=604, special_days=588, exceptions=543, schedule_default=174, targets=54, items=211,
     labels=210, formats=566, enabled=581, serial_port=554, port=525, speed=526, parity=528, owner=579, address=546)
 PLAIN = "PABCDEFKNO"  # type letters of whole numbers
@@ -388,12 +389,18 @@ class Record:
         return cls.decode(kind, bytes(data))
 
     @classmethod
-    def setting(cls, oid, name, value, text, *, unit="", minimum=0, maximum=100, increment=0.5, code=b"", access=5):
-        """A user setting that the controller keeps over a restart: analog for ID class 2, binary for class 5."""
+    def setting(cls, oid, name, value, text, *, unit="", minimum=0, maximum=100, increment=0.5, code=b"", access=5,
+                service_access=3, calculated=False):
+        """A user setting that the controller keeps over a restart: analog for ID class 2, binary for class 5.
+
+        A `calculated` value comes from a program instead and is not kept.
+        """
         kind = {2: AV, 5: BV}.get(oid >> 22) if type(oid) is int else None
         require(kind and 0 < len(name) and text, "a setting needs a value class ID, a name and a display text")
-        shared = dict(oid=oid, name=name, object_class=oid >> 22, persistent=1, writer=NO_WRITER, access=access,
-                      status=OUT_OF_SERVICE, out_of_service=1, service_access=3, texts=[text], code=code or name)
+        kept = int(not calculated)
+        shared = dict(oid=oid, name=name, object_class=oid >> 22, persistent=kept, writer=NO_WRITER, access=access,
+                      status=OUT_OF_SERVICE * kept, out_of_service=kept, service_access=service_access, texts=[text],
+                      code=code or name)
         if kind == BV:
             require(value in (0, 1), "expected a binary setting")
             slot = struct.pack("<IB7x", 1, value)

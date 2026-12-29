@@ -248,6 +248,9 @@ def build_package(device_dir, keep_ethernet=None):
     files, dirs, ignored = model.read_files(root)
     _check_contents(files, str(root))
     _check_io_points(files)
+    if DEVICE_OBJECT in files:
+        require(model.TextObject.parse(files[DEVICE_OBJECT]).name != model.DRAFT,
+                f"{root} is a draft without the settings of a controller. Build it from a backup of yours")
     names = application_names(files["configurations/applications.xml"])
     if keep_ethernet is not None:
         files[ETHERNET] = keep_ethernet

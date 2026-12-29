@@ -142,8 +142,7 @@ The parts whose meaning is known from use in the two projects:
 One day of a weekly program is a row `count|hour|minute|second|hundredths|letter|value|…`. The five last
 parts repeat for each change, and an empty day is `0`. An exception is a row
 `0|0|year|month|day|weekday|1|hour|minute|second|hundredths|letter|value|priority`. The controller's code
-loads and saves both forms unchanged, and it keeps only the first change of an exception. The schedule
-object works out its present value from the weekly program and the clock when it is loaded. No original
+loads and saves both forms unchanged, and it keeps only the first change of an exception. No original
 has entries, so the forms come from the code and not from a running controller.
 
 The presentation of a menu row is a list of `KEY=value` parts that begin and end with `{`:
@@ -163,6 +162,46 @@ The presentation of a menu row is a list of `KEY=value` parts that begin and end
 `PT`, `PI`, limits, units, decimals and state names agree with all rows of both projects.
 The direction of `VR` follows from the sensor and actuator selections, which hide unused rows. It has
 not been tried on a display.
+
+### Alarms and schedules at run time
+
+These rules come from the controller's own code, run on the computer. The alarm engine is a library of
+the platform (`lib/runtime/libalarmeventengine.so`) and the schedule an object type.
+
+Schedule:
+
+- The present value is the last change at or before the present time. The search goes back over the same day and
+  the six days before it. A value therefore stays over midnight until the next change.
+- If the whole week has no change, the value is property 174, or no value at all when that is empty.
+- With property 81 on, the schedule keeps its stored value.
+
+Alarm:
+
+- The engine goes through all alarms every 450 ms. The first round comes 10.8 s after its start.
+- The source reaches the alarm value of property 83 or leaves it. The entry or exit delay then runs in whole seconds.
+  With the delay 0 the decision is immediate.
+- A decision takes effect on the round after it: event state 36 becomes 2 or 0, the acknowledged bits (0) change,
+  130 gets the time and 632 becomes 0. A delay of 5 s shows after about 5.9 s.
+- The acknowledged bits are 0x80 for the change to alarm, 0x40 to fault and 0x20 back to normal. Becoming active
+  clears 0x80, and returning clears 0x20.
+- 632 = 1 acknowledges. It sets 0x80 while the alarm is active and 0x20 otherwise. That round ends there, so
+  the other alarms wait for the next one. Property 675 of the device object acknowledges all alarms.
+- A change of the source on the very round when a decision takes effect goes unnoticed until the next change.
+- 539 names the changes that need an acknowledgement. With 0x80 in it the alarm does not return to normal before
+  that. All alarms of EK1 have 0.
+- A sensor fault of the source turns off its other alarms, except those of category 7. A bus fault turns
+  off all of them. An alarm that is already active stays.
+- The engine writes the state of the alarm light and sounder to the properties 633 and 634 of the device object.
+
+| Rule | Evidence |
+| --- | --- |
+| Present value of a schedule | Our model gave the same value for 3000 random weeks |
+| Delays, states, acknowledgements | Our model gave the same states for 12 alarms in 504 000 comparisons with random changes and acknowledgements |
+| 539, 617 and faults of the source, 633, 634, 675 | Read from the code, not run |
+| How often the main program works out a schedule | Unknown. The simulation does it once a minute |
+
+[The simulation](BLOCKS.md) has both objects. It does not yet have the exceptions and special days of a
+schedule or the effect of a sensor fault on an alarm.
 
 ## Binary tables
 

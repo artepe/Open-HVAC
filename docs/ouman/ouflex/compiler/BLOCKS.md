@@ -8,7 +8,7 @@ catalogue and models of them. **No vendor library is in the repository.**
 | --- | --- |
 | [ouflex_blocks.json](../../../../tools/service_pro/service/ouflex_blocks.json) | Catalogue: group, purpose, inputs and outputs with type and default, units, SHA-256 of the known library version |
 | [ouflex_blocks.py](../../../../tools/service_pro/service/ouflex_blocks.py) | Reads the catalogue and holds a simulation model of every block |
-| [ouflex_runtime.py](../../../../tools/service_pro/service/ouflex_runtime.py) | Runs a compiled application on the computer with the models or with the user's own library files |
+| [ouflex_runtime.py](../../../../tools/service_pro/service/ouflex_runtime.py) | Runs a compiled application on the computer with the models or with the user's own library files, together with its [alarms and schedules](FORMAT.md#alarms-and-schedules-at-run-time) |
 
 ```sh
 cd tools/service_pro/service

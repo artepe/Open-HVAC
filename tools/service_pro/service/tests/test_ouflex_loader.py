@@ -211,6 +211,11 @@ class PackageTest(TempCase):
             self.build(tree)
         self.build({**tree, point.replace("851968", "851981"): b"UI 14"})
 
+    def test_a_draft_without_the_settings_of_a_controller_is_refused(self):
+        self.build({**NEW, loader.DEVICE_OBJECT: obj(33554538, "Ouflex")})
+        with self.assertRaisesRegex(ValueError, "is a draft"):
+            self.build({**NEW, loader.DEVICE_OBJECT: obj(33554538, "Draft")})
+
 
 class DeployTest(TempCase):
     def deploy(self, controller):
