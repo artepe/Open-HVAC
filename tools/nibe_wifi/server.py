@@ -80,6 +80,8 @@ def main():
     args = parser.parse_args()
     base = Path.home() / ("Library/Application Support" if sys.platform == "darwin" else ".local/share")
     station = Station(base / "NIBE Service Pro")
+    if args.app:
+        station.connect("sdemo")
     with make_server(station, args.port) as http:
         url = f"http://{http.host}/#{http.key}"
         print(url, flush=True)

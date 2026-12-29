@@ -22,6 +22,11 @@ const paths = {
 const icon = key => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 const pages = {overview:"Yleiskuva",settings:"Säädöt",registers:"Rekisterit",journal:"Muutosloki",connect:"Yhteys"};
 const names = {
+  1:"Ulkolämpötila",5:"Menovesi",7:"Paluuvesi",8:"Käyttövesi",9:"Käyttövesi, lataus",
+  10:"Keruun tulo",11:"Keruun paluu",12:"Lauhduttimen lähtö",13:"Kuumakaasu",14:"Nestejohto",
+  16:"Imukaasu",18:"Asteminuutit",26:"Lämpökäyrä",30:"Käyrän siirto",39:"Ulkoinen menovesi",
+  56:"Käyttöveden tarve",86:"Kompressorin lämpötila",1046:"Taajuus",1100:"Kompressori",
+  1102:"Lämmönjakopumppu GP1",1104:"Keruupumppu GP2",
   40004:"Ulkolämpötila",40008:"Menovesi S1",40011:"Paluuvesi EP15",40012:"Paluuvesi EP14",
   40013:"Käyttövesi",40014:"Käyttövesi, lataus",40015:"Keruun tulo EP14",40016:"Keruun paluu EP14",
   40017:"Lauhduttimen lähtö EP14",40018:"Kuumakaasu EP14",40071:"Menovesi",40085:"Keruun paluu EP15",
@@ -42,8 +47,10 @@ const names = {
   48043:"Lomatila",48132:"Tilapäinen luksus"
 };
 for(let i=0;i<7;i++) names[47020+i] = "Oma lämpökäyrä P" + (7-i);
-const editable = [47007,47011,47398,47041];
 const descriptions = {
+  26:["Lämmitysjärjestelmä 1","Lämpökäyrän jyrkkyys. Muuta enintään yksi askel kerrallaan."],
+  30:["Lämmitysjärjestelmä 1","Siirtää lämpökäyrää kaikissa ulkolämpötiloissa. Suurin kertamuutos on yksi askel."],
+  56:["Mukavuustaso","Valitse käyttöveden tarve. Korkeampi asetus voi lisätä energiankulutusta."],
   47007:["Lämmitysjärjestelmä 1","Käyrän jyrkkyys. Arvo 0 valitsee oman käyrän. Muuta enintään yksi askel kerrallaan."],
   47011:["Lämmitysjärjestelmä 1","Siirtää lämpökäyrää kaikissa ulkolämpötiloissa. Suurin kertamuutos on kaksi askelta."],
   47398:["Tavoite · järjestelmä 1","Huoneanturin tavoite. Vaikutus riippuu huoneanturin käytöstä. Suurin kertamuutos on 2 °C."],
@@ -51,6 +58,7 @@ const descriptions = {
 };
 const compressor = {20:"Pysähtynyt",40:"Käynnistyy",60:"Käynnissä",100:"Pysähtyy"};
 const choices = {47041:{0:"Säästö",1:"Normaali",2:"Luksus",4:"Smart Control"},43426:compressor,43427:compressor,
+  56:{0:"Pieni",1:"Keskitaso",2:"Suuri",4:"Smart Control"},1100:{0:"Pysähtynyt",1:"Käynnissä"},
   47394:{0:"Pois",1:"Käytössä"},47050:{0:"Pois",1:"Käytössä"},48043:{0:"Pois",10:"Käytössä"},
   47137:{0:"Automaatti",1:"Käsin",2:"Vain lisälämpö"},48132:{0:"Pois",1:"3 h",2:"6 h",3:"12 h",4:"Kertakorotus"}};
 const errors = {
@@ -68,14 +76,19 @@ const errors = {
 const token = location.hash.slice(1);
 let state, points, page="overview", minutes=15, busy=false, loading=false, toastTimer, lastError="";
 const timeText = (date, seconds=false) => date.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{})}).replaceAll(".",":");
-const demo = () => state.mode==="demo";
+const demo = () => state.mode==="demo"||state.mode==="sdemo";
+const sSeries = () => state.mode==="s1255"||state.mode==="sdemo";
+const editable = () => sSeries()?[26,30,56]:[47007,47011,47398,47041];
+const canWrite = () => state.can_write===true&&!state.blocked&&!!state.identity;
+const source = () => sSeries()?"Modbus TCP":"NibeGW";
+const endpoint = () => state.ip+(sSeries()?" · Unit ID "+state.unit:"");
 const fresh = r => state.samples[r] && state.samples[r][1]<state.stale;
 const raw = r => fresh(r) ? state.samples[r][0] : null;
 const unit = r => r==47051 ? "vrk" : points[r].unit;
 function value(r,v=raw(r),units=true){
   if(v==null) return "—";
   if(choices[r]?.[v]) return choices[r][v];
-  const p=points[r], prefix=r==47011&&v>0?"+":"";
+  const p=points[r], prefix=(r==47011||r==30)&&v>0?"+":"";
   const digits=Math.log10(p.factor);
   return prefix+(v/p.factor).toLocaleString("fi-FI",{minimumFractionDigits:digits,maximumFractionDigits:digits})+(units&&unit(r)?" "+unit(r):"");
 }
@@ -133,6 +146,20 @@ async function act(job){
     document.body.classList.remove("waiting");
   }
 }
+function resetPermission(){
+  $("allow-changes").checked=false;
+  $("s-join").textContent="Yhdistä lukutilassa";
+}
+function selectModel(mode){
+  const s=mode==="s1255";
+  $("pair").hidden=$("wifi-help").hidden=s;
+  $("s-pair").hidden=$("s-help").hidden=!s;
+  document.querySelectorAll("[data-model]").forEach(b=>{
+    b.classList.toggle("on",b.dataset.model===mode);
+    b.setAttribute("aria-pressed",String(b.dataset.model===mode));
+  });
+  resetPermission();
+}
 function go(name){
   $("toast").hidden=true;
   page=name;
@@ -140,28 +167,45 @@ function go(name){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===page));
   $("page-title").textContent=pages[name];
   $("tools").innerHTML=page==="registers"?`<button id="export">${icon("download")}Vie CSV</button>`:"";
-  if(page==="connect"&&state.ip)$("ip").value=state.ip;
+  if(page==="connect"){
+    selectModel(sSeries()?"s1255":"wifi");
+    if(state.mode==="wifi")$("ip").value=state.ip;
+    if(state.mode==="s1255"){
+      $("s-ip").value=state.ip;
+      $("unit").value=state.unit||1;
+    }
+  }
   render();
   window.scrollTo(0,0);
 }
+let session;
 function render(){
-  const model=state.identity||"F1355";
+  points=state.profile;
+  if(state.session!==session){
+    session=state.session;
+    $("filter").value="";
+    $("group").value="all";
+    resetPermission();
+  }
+  const s=sSeries(),model=s?"S1255":state.identity||"F1355";
   const ready=!!state.identity;
   const live=Object.keys(state.samples).some(fresh);
-  const badge=demo()?"Demo":!state.online?"Ei yhteyttä":!ready?"Odottaa tunnistusta":live?"Yhdistetty":"Ei tuoreita arvoja";
+  const badge=demo()?"Demo":!state.online?"Ei yhteyttä":!ready?(s?"Ei yhteyttä":"Odottaa tunnistusta"):!live?"Ei tuoreita arvoja":s&&!canWrite()?"Vain luku":"Yhdistetty";
   const tag=`<span class="tag ${demo()?"demo":(!ready||!live?"idle":"")}">${badge}</span>`;
-  $("device").innerHTML=`${icon("pump")}<strong>NIBE ${model}</strong><small>${demo()?"Simulaattori":ready?"Ohjelmisto "+state.firmware:"NibeGW · Wi-Fi"}</small>`;
+  const detail=demo()?"Simulaattori":s?"Modbus TCP · käsivalinta":ready?"Ohjelmisto "+state.firmware:"NibeGW · Wi-Fi";
+  $("device").innerHTML=`${icon("pump")}<strong>NIBE ${model}</strong><small>${detail}</small>`;
   $("context").innerHTML=`<span>Lämpöpumppu</span><i>/</i> NIBE ${model} ${tag}`;
   $("network").innerHTML=icon("connect")+(demo()?"Yhdistä laite":"Yhteys");
-  $("alarm").innerHTML=icon("alarm")+(raw(45001)==null?"Hälytystieto puuttuu":raw(45001)?"Hälytys "+raw(45001):"Ei hälytyksiä");
+  $("alarm").hidden=s;
+  $("alarm").innerHTML=s?"":icon("alarm")+(raw(45001)==null?"Hälytystieto puuttuu":raw(45001)?"Hälytys "+raw(45001):"Ei hälytyksiä");
   $("alarm").classList.toggle("fault",!!raw(45001));
   $("subtitle").textContent={
-    overview:demo()?"Simuloidut mittaukset ja säädöt":"NibeGW · "+state.ip+" · "+badge,
-    settings:demo()?"Muutokset vaikuttavat vain simulaattoriin.":"Lue arvo ennen säätöä. Muutos edellyttää erillisen vahvistuksen.",
-    registers:"F1355 · Open-HVACin rekisterikartta",journal:demo()?"Tämän demoistunnon muutokset":"Nykyinen istunto · Wi-Fi-muutokset tallentuvat myös paikalliseen lokiin.",
+    overview:demo()?"Simuloidut mittaukset ja säädöt":source()+" · "+endpoint()+" · "+(s?"Päivitä mittaukset käsin":badge),
+    settings:demo()?"Muutokset vaikuttavat vain simulaattoriin.":s&&!state.can_write?"Vain luku. Säädöt voi sallia Yhteys-näkymässä.":"Lue arvo ennen säätöä. Muutos edellyttää erillisen vahvistuksen.",
+    registers:(s?"S1255 · Modbus TCP":"F1355")+" · Open-HVACin rekisterikartta",journal:demo()?"Tämän demoistunnon muutokset":"Nykyinen istunto · Wi-Fi-muutokset tallentuvat myös paikalliseen lokiin.",
     connect:"Paikallinen yhteys lämpöpumppuun"
   }[page];
-  warn(lastError||(state.blocked?errors.blocked:(!demo()&&!ready&&page!=="connect"?state.online?errors.identity:errors.offline:"")));
+  warn(lastError||(state.blocked?errors.blocked:(!demo()&&!ready&&page!=="connect"?state.online&&!s?errors.identity:errors.offline:"")));
   if(page==="overview"){
     $("tools").innerHTML=`<button data-update>${icon("refresh")} Päivitä</button>`;
     overview();
@@ -170,8 +214,10 @@ function render(){
   else if(page==="registers")registers();
   else{
     $("connection-status").innerHTML=tag;
-    $("demo").hidden=demo();
-    $("join").textContent=demo()?"Kuuntele yhdyskäytävää":"Avaa yhteys uudelleen";
+    $("connection-status").append("Nykyinen istunto · "+model+(s&&!demo()&&ready?(canWrite()?" · Säädöt sallittu":" · Vain luku"):""));
+    $("demo").disabled=state.mode==="demo";
+    $("sdemo").disabled=state.mode==="sdemo";
+    $("join").textContent=state.mode==="wifi"?"Avaa yhteys uudelleen":"Kuuntele yhdyskäytävää";
   }
 }
 function chartData(seconds){
@@ -207,8 +253,8 @@ function chart(){
   const box=$("chart"), w=box.clientWidth, h=box.clientHeight;
   const rows=chartData(minutes*60), cols=state.columns;
   const has=r=>rows.some(row=>row[cols.indexOf(r)+1]!=null);
-  const regs=[has(40071)?40071:40008,has(40152)?40152:40012,43009];
-  const labels=[regs[0]===40071?"Menovesi":"Menovesi S1",regs[1]===40152?"Paluuvesi":"Paluu EP14","Tavoite"];
+  const regs=sSeries()?[5,7]:[has(40071)?40071:40008,has(40152)?40152:40012,43009];
+  const labels=sSeries()?["Menovesi","Paluuvesi"]:[regs[0]===40071?"Menovesi":"Menovesi S1",regs[1]===40152?"Paluuvesi":"Paluu EP14","Tavoite"];
   const colors=["#009e89","#477be5","#9caabe"];
   $("legend").innerHTML=labels.map((n,i)=>`<span><i></i>${n} ${value(regs[i])}</span>`).join("");
   const vals=rows.flatMap(row=>regs.map(r=>row[cols.indexOf(r)+1])).filter(v=>v!=null);
@@ -228,12 +274,12 @@ function chart(){
     const text=timeText(new Date((endTime-(1-i/ticks)*minutes*60)*1000));
     paths+=`<text x="${width*i/ticks}" y="${h-4}" text-anchor="${i===ticks?"end":i===0?"start":"middle"}">${text}</text>`;
   }
-  for(const i of [2,1,0]){
+  for(let i=regs.length-1;i>=0;i--){
     const {path,end}=series(rows,regs[i],width,min,max,top,height,minutes*60);
     paths+=`<path d="${path}" fill="none" stroke="${colors[i]}" stroke-width="${i===2?1.5:2.4}" stroke-linejoin="round" ${i===2?'stroke-dasharray="6 5"':""}/>`;
     if(end&&fresh(regs[i])&&i!==2)paths+=`<circle cx="${end[0]}" cy="${end[1]}" r="4.3" stroke="white" stroke-width="2" fill="${colors[i]}"/>`;
   }
-  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Menoveden, paluuveden ja tavoitteen lämpötilat"><g transform="translate(${left},0)">${paths}<g class="tip"/></g></svg>`;
+  box.innerHTML=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${labels.join(", ")}"><g transform="translate(${left},0)">${paths}<g class="tip"/></g></svg>`;
   const tip=box.querySelector(".tip");
   box.onpointermove=e=>{
     const x=Math.min(width,Math.max(0,e.clientX-box.getBoundingClientRect().left-left));
@@ -246,17 +292,28 @@ function chart(){
   box.onpointerleave=()=>tip.innerHTML="";
 }
 function editButton(reg,quick=false){
-  const read=!fresh(reg);
-  return `<button data-${read?"read":"edit"}="${reg}" ${disabled(!state.identity||(!read&&state.blocked))}
-    aria-label="${read?"Lue":"Säädä"} ${names[reg]}">${read?"Lue":quick?value(reg):"Säädä"} ${icon(read?"refresh":"edit")}</button>`;
+  const read=!fresh(reg)||!canWrite();
+  return `<button data-${read?"read":"edit"}="${reg}" ${disabled(!state.identity)}
+    aria-label="${read?"Lue":"Säädä"} ${names[reg]}">${quick&&fresh(reg)?value(reg):read?"Lue":"Säädä"} ${icon(read?"refresh":"edit")}</button>`;
 }
 function overview(){
   const supply=fresh(40071)||!fresh(40008)?40071:40008;
-  $("metrics").innerHTML=[40004,supply,40013,43136].map((r,i)=>
+  const metrics=sSeries()?[1,5,8,1046]:[40004,supply,40013,43136];
+  $("metrics").innerHTML=metrics.map((r,i)=>
     `<article class="metric t${i}"><div class="metric-title"><i>${icon(["cold","heat","water","freq"][i])}</i>${names[r]}</div>
     <strong>${value(r,raw(r),false)} <small>${unit(r)}</small></strong>${spark(r)}</article>`).join("");
   chart();
-  $("controls").innerHTML=editable.map(r=>`<div class="control"><div><b>${names[r]}</b><small>${descriptions[r][0]}</small></div>${editButton(r,true)}</div>`).join("");
+  $("controls").innerHTML=editable().map(r=>`<div class="control"><div><b>${names[r]}</b><small>${descriptions[r][0]}</small></div>${editButton(r,true)}</div>`).join("");
+  $("machine-title").textContent=sSeries()?"Kompressori ja pumput":"Kompressorit";
+  if(sSeries()){
+    if(!state.can_write)$("controls").insertAdjacentHTML("beforeend",'<p class="readonly-note">Vain luku. Säädöt voi sallia Yhteys-näkymässä.</p>');
+    $("compressors").innerHTML=`<div class="machine-item"><div class="module-icon">${icon("motor")}</div>
+      <div><b>Kompressori</b><small>Taajuus ${value(1046)}</small></div>
+      <span class="tag ${raw(1100)===1?"":"idle"}">${value(1100)}</span></div>
+      <div class="machine-item"><div class="module-icon">${icon("pump")}</div>
+      <div><b>Lämmönjakopumppu GP1 · ${value(1102)}</b><small>Keruupumppu GP2 · ${value(1104)}</small></div></div>`;
+    return;
+  }
   $("compressors").innerHTML=[43427,43426].map((r,i)=>{
     const hours=value(i?43418:43420),pump=value(i?43436:43437);
     return `<div class="machine-item"><div class="module-icon">${icon("motor")}</div><div><b>${names[r]}</b>
@@ -264,11 +321,11 @@ function overview(){
   }).join("");
 }
 function settings(){
-  $("tools").innerHTML=`<button data-readall ${disabled(!state.identity)}>${icon("refresh")} Lue neljä säätöä</button>`;
-  $("settings").innerHTML=editable.map(r=>`<article class="panel setting">
+  $("tools").innerHTML=`<button data-readall ${disabled(!state.identity)}>${icon("refresh")} Lue ${sSeries()?"kolme":"neljä"} säätöä</button>`;
+  $("settings").innerHTML=editable().map(r=>`<article class="panel setting">
     <div class="row"><h2>${names[r]}</h2><code>${r}</code></div>
     <p>${descriptions[r][1]}</p><div class="row"><strong>${value(r)}</strong>
-    <div class="actions">${fresh(r)?`<button data-read="${r}" aria-label="Päivitä ${names[r]}">${icon("refresh")}</button>`:""}${editButton(r)}</div></div></article>`).join("");
+    <div class="actions">${fresh(r)&&canWrite()?`<button data-read="${r}" aria-label="Päivitä ${names[r]}">${icon("refresh")}</button>`:""}${editButton(r)}</div></div></article>`).join("");
 }
 function filtered(){
   const q=$("filter").value.trim().toLowerCase(),group=$("group").value;
@@ -281,15 +338,15 @@ function registers(){
   $("count").textContent=list.length+" / "+Object.keys(points).length;
   $("results").innerHTML=list.map(r=>{
     const p=points[r], sample=state.samples[r];
-    return `<tr><td>${r}</td><td title="${p.title}">${names[r]||p.title}</td><td><code>${p.size}</code></td>
+    return `<tr><td>${r}</td><td title="${p.title}">${names[r]||p.title}</td><td><code>${p.fc?"FC0"+p.fc+" · ":""}${p.size}</code></td>
       <td><b>${value(r)}</b></td><td>${sample?fresh(r)?sample[1]+" s":"Vanhentunut":"—"}</td><td>
-      ${p.edit&&fresh(r)?editButton(r):""}<button data-read="${r}" ${disabled(!state.identity)}>Lue</button></td></tr>`;
+      ${p.edit&&fresh(r)&&canWrite()?editButton(r):""}<button data-read="${r}" ${disabled(!state.identity)}>Lue</button></td></tr>`;
   }).join("")||'<tr><td colspan="6"><div class="empty">Ei vastaavia rekistereitä.</div></td></tr>';
 }
 function exportCSV(){
   const lines=[["Tila","Aika","Rekisteri","Nimi","Raaka-arvo","Arvo","Yksikkö","Ikä (s)"]];
   const stamp=new Date().toISOString();
-  for(const reg of filtered())lines.push([demo()?"Demo":"NibeGW",stamp,reg,names[reg],raw(reg)??"",
+  for(const reg of filtered())lines.push([sSeries()?demo()?"S1255 Demo":"S1255 Modbus TCP":demo()?"Demo":"NibeGW",stamp,reg,names[reg],raw(reg)??"",
     fresh(reg)?(raw(reg)/points[reg].factor).toLocaleString("fi-FI",{useGrouping:false}):"",unit(reg),state.samples[reg]?.[1]??""]);
   const csv="\ufeff"+lines.map(row=>row.map(cell=>'"'+String(cell).replaceAll('"','""')+'"').join(";")).join("\r\n");
   const save=window.webkit?.messageHandlers?.saveCSV;
@@ -308,7 +365,7 @@ function journal(){
       <div>${value(r,e.before)} → ${value(r,e.after)}
       ${!ok&&e.actual!=null?`<small>Luettu ${value(r,e.actual)}</small>`:""}</div>
       <span class="tag ${ok?"":"error"}">${labels[e.status]}</span>
-      ${ok?`<button data-undo="${i}" ${disabled(state.blocked)}>Palauta</button>`:""}</article>`;
+      ${ok&&canWrite()?`<button data-undo="${i}">Palauta</button>`:""}</article>`;
   }).join("")||`<div class="empty">${icon("journal")}<h2>Ei vielä muutoksia</h2><p>Tämän istunnon säädöt ja niiden tulokset näkyvät täällä.</p></div>`;
 }
 const cancel='<button type="button" data-cancel>Peruuta</button>';
@@ -319,7 +376,7 @@ function modal(html){
 }
 function edit(reg){
   const p=points[reg],before=raw(reg);
-  if(before==null||!p.edit||state.blocked)return;
+  if(before==null||!p.edit||!canWrite())return;
   const min=Math.max(p.low,before-p.step)/p.factor,max=Math.min(p.high,before+p.step)/p.factor;
   const control=p.choices?`<select id="target" aria-label="Uusi arvo">${p.choices.map(n=>
     `<option value="${n}" ${n===before?"selected":""}>${value(reg,n)}</option>`).join("")}</select>`:
@@ -340,16 +397,19 @@ function edit(reg){
   };
 }
 async function preview(reg,before,after){
+  if(!canWrite())return;
   const ticket=await request("preview",{reg,before,after});
   const real=!demo();
   modal(`<h2 id="modal-title">Vahvista muutos</h2>
     <p>${names[reg]} · ${reg}</p>
     <div class="value">${value(reg,before)} ${icon("arrow")} ${value(reg,after)}</div>
-    <div class="note">${real?`NIBE ${state.identity} · ${state.ip}. Muutos kirjoitetaan lämpöpumppuun. Tarkista tulos myös näytöltä.`:"Demotila. Muutos koskee vain simulaattoria."}</div>
+    <div class="note" id="destination"></div>
     ${real?'<label class="check"><input type="checkbox" id="consent">Tarkistin laitteen ja nykyarvon. Hyväksyn muutoksen.</label>':""}
     <div class="actions">${cancel}<button class="primary" id="apply" ${disabled(real)}>${real?"Kirjoita laitteelle":"Vahvista demossa"}</button></div>`);
+  $("destination").textContent=real?`NIBE ${state.identity} · ${endpoint()}. Muutos kirjoitetaan lämpöpumppuun. Tarkista tulos myös näytöltä.`:"Demotila. Muutos koskee vain simulaattoria.";
   if(real)$("consent").onchange=()=>{$("apply").disabled=!$("consent").checked;};
   $("apply").onclick=()=>act(async()=>{
+    if(!canWrite()||(real&&!$("consent").checked))return;
     $("modal").close();
     try{
       state=await request("commit",{code:ticket.code,confirm:true});
@@ -365,18 +425,19 @@ document.addEventListener("click",event=>{
   if(!b||busy||b.disabled||!state)return;
   const data=b.dataset;
   if(data.go)go(data.go);
+  if(data.model)selectModel(data.model);
   if(data.minutes){
     minutes=Number(data.minutes);
     document.querySelectorAll("[data-minutes]").forEach(el=>el.classList.toggle("on",el===b));
     chart();
   }
   if("update" in data)act(async()=>{
-    state=await request("state");
-    toast(demo()?"Demoarvot päivitetty":"Viimeisimmät vastaanotetut mittaukset näytetään.");
+    state=await request(sSeries()?"update":"state");
+    toast(demo()?"Demoarvot päivitetty":sSeries()?"Mittaukset luettu pumpulta.":"Viimeisimmät vastaanotetut mittaukset näytetään.");
   });
   if("readall" in data)act(async()=>{
-    for(const reg of editable)state=await request("read",{reg});
-    toast("Neljä säätöä luettu.");
+    for(const reg of editable())state=await request("read",{reg});
+    toast(sSeries()?"Kolme säätöä luettu.":"Neljä säätöä luettu.");
   });
   if(data.edit)edit(Number(data.edit));
   if(data.read)act(async()=>{
@@ -384,12 +445,12 @@ document.addEventListener("click",event=>{
     state=await request("read",{reg});
     toast(names[reg]+" · "+value(reg));
   });
-  if(data.undo){
+  if(data.undo&&canWrite()){
     const e=state.journal[Number(data.undo)];
     act(()=>preview(e.reg,e.after,e.before));
   }
   if(data.demo)act(async()=>{
-    state=await request("connect",{mode:"demo"});
+    state=await request("connect",{mode:data.demo});
     go("overview");
   });
   if(data.delta){
@@ -407,6 +468,21 @@ $("pair").onsubmit=e=>{
     toast("UDP-kuuntelu käynnissä. Odotetaan F1355-tunnistetta.");
   });
 };
+$("s-ip").oninput=$("unit").oninput=resetPermission;
+$("allow-changes").onchange=()=>{
+  $("s-join").textContent=$("allow-changes").checked?"Yhdistä ja salli säädöt":"Yhdistä lukutilassa";
+};
+$("s-pair").onsubmit=e=>{
+  e.preventDefault();
+  act(async()=>{
+    const options={mode:"s1255",ip:$("s-ip").value.trim(),unit:$("unit").valueAsNumber,
+      allow_changes:$("allow-changes").checked};
+    resetPermission();
+    state=await request("connect",options);
+    go("overview");
+    toast(state.can_write?"Yhteys avattu. Säädöt sallittu tässä istunnossa.":"Yhteys avattu lukutilassa.");
+  });
+};
 $("filter").oninput=registers;
 $("group").onchange=registers;
 $("glass").innerHTML=icon("search");
@@ -415,7 +491,6 @@ document.querySelector("nav").innerHTML=Object.entries(pages).map(([key,title])=
   `<button data-go="${key}" aria-label="${title}" title="${title}">${icon(key)}<span>${title}</span></button>`).join("");
 window.addEventListener("resize",()=>{if(state&&page==="overview")chart();});
 (async()=>{
-  points=await request("profile");
   state=await request("state");
   go("overview");
   setInterval(refresh,3000);

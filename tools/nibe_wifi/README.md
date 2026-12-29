@@ -1,6 +1,6 @@
-# NIBE Service Pro · F1355 over Wi-Fi
+# NIBE Service Pro · S1255 and F1355
 
-An experimental Finnish-language desktop dashboard for one NIBE F1355 through a local NibeGW gateway. It starts in **Demo** with simulated F1355-28 measurements. No gateway is needed to try the controls. **Live Wi-Fi reads and writes have not been verified on a physical pump.**
+An experimental Finnish-language dashboard for one NIBE S1255 over Modbus TCP or an F1355 through a NibeGW gateway. The Mac app opens in S1255 demo mode. The browser command starts in F1355 demo mode. Switch simulators under **Yhteys**. **Live reads and writes have not been verified on a physical pump.**
 
 ## Run locally
 
@@ -21,14 +21,47 @@ open "tools/nibe_wifi/dist/NIBE Service Pro.app"
 
 The app bundles the dashboard, Python sources and register tables. It uses the Mac's Python and stops its local server when you quit.
 
-## Connect a gateway
+## S1255 · Modbus TCP
+
+The S1255-12 R EM is the intended model for this profile. Use the pump's own
+network connection. Check menu 7.5.9 and export its registers to USB before
+commissioning. Compare the readings with the operating information on the panel.
+The model is selected manually. A Modbus response cannot identify the pump.
+
+1. With the owner's agreement, use a trusted LAN or a private VPN route to the
+   individual pump. Restrict access to its address and TCP port 502.
+   Never forward Modbus to the public Internet. The app does not set up a VPN.
+2. Select **Yhteys → S1255 · Modbus TCP**. Enter the private IPv4 address
+   and confirm the unit ID. The default is 1. Start with **Yhdistä lukutilassa**.
+   Check for overlapping address ranges before connecting to a remote site.
+3. Five readings are requested on connection. **Päivitä** requests those
+   measurements and compressor and pump states. The app makes no periodic
+   Modbus requests. **Rekisterit** lists 21 selected points, including the
+   function code to distinguish the input and holding register spaces.
+4. With permission to adjust the actual pump, check the model, register list
+   and destination on site, then opt into changes for this session. A lost
+   read connection clears the write permission. Reconnect after inspecting
+   any uncertain result. Test locally before relying on remote control.
+
+| Holding register | S1255 setting | App limits |
+| --- | --- | --- |
+| 26 | Heating curve | 0–15, one step per write |
+| 30 | Curve offset | −10 to +10, one step per write |
+| 56 | Hot water demand | 0 small, 1 medium, 2 large, 4 smart control |
+
+Measurements use FC04, holding register reads use FC03 and one confirmed
+write uses FC06 with a separate readback. See [NIBE Modbus S-Series, pages 7
+and 12](https://installer.nibe.eu/download/18.47aa975e18a8b43315f342c/1696946129027/Modbus%20S-Series.pdf)
+and the [S1255 installer manual](https://installer.nibe.eu/download/18.69d23679185eaf109d92e21/1676544182520/S1255-IHB-631735-2.pdf#page=64).
+
+## F1355 · Connect a gateway
 
 1. Use a commissioned [F1355 NibeGW installation](../../modules/nibe-f1355/README.md#installation) on a trusted LAN. Use only one MODBUS 40 responder on the bus. A passive sniffer or the pump's own Ethernet address cannot replace the gateway.
 2. Set the gateway's UDP target to this computer's LAN address on port 9999. Stop other local listeners on that port. The gateway receives reads on UDP 9999 and writes on UDP 10000.
 3. In **Yhteys**, enter the gateway's private IPv4 address and select **Kuuntele yhdyskäytävää**. Wait for the F1355 product announcement. A different model or a firmware change stops the session.
 4. **Yleiskuva** shows temperatures, compressor states, trends and the latest alarm code from register 45001 when available. Automatic readings depend on the pump's LOG.SET selection. **Rekisterit** lets you search 67 entries, request individual reads and export the filtered rows to CSV. Values expire after 30 seconds.
 
-## Change a setting
+### Change an F1355 setting
 
 Open **Säädöt**, read the current value and select **Säädä**. Review the change under **Esikatsele**. Verify the pump and value on its display before confirming within 60 seconds.
 

@@ -122,12 +122,25 @@ td button{font-size:12px;padding:6px 11px;margin-left:6px}
 .entry{display:flex;align-items:center;gap:20px;border-bottom:1px solid var(--faint);padding:17px 0;flex-wrap:wrap}
 .entry .tag{margin-left:auto}
 .entry:last-child{border:none}
-#pair{display:grid;gap:10px}
-#pair label{font-size:13px;font-weight:560}
-#pair button,#pair input{padding:12px}
+#connect{align-items:start}
+#model{margin:18px 0 7px}
+#model button{flex:1;padding:10px 6px;font-size:13px}
+#pair,#s-pair{display:grid;gap:10px}
+#connect form p{margin-bottom:5px}
+#connect form label{font-size:13px;font-weight:560}
+#connect form .check{margin:7px 0 9px;color:var(--muted);font-weight:400}
+#connect .check b{font-weight:600;color:var(--text)}
+#connect form button,#connect form input:not([type=checkbox]){padding:12px}
+.endpoints{display:grid;grid-template-columns:minmax(0,1fr) 98px;gap:12px}
+.endpoints input{display:block;width:100%;margin-top:7px}
+.demo-picker{border-top:1px solid var(--faint);padding-top:18px}
+.demo-picker h2{font-size:15px}
+.demo-picker .actions{margin-top:12px;gap:9px;flex-wrap:wrap}
+.demo-picker button{flex:1;white-space:nowrap}
+#controls .readonly-note{margin-top:12px;color:var(--muted);font-size:13px}
 .instructions ol{padding-left:20px;color:#3b4e65;line-height:1.55}
 .instructions li{margin-top:15px;padding-left:4px}
-#connection-status{margin:21px 0}
+#connection-status{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
 #connection-status .tag{display:inline-flex}
 .note,#warning{border-radius:9px;background:#fff4db;padding:12px 14px;color:#7e511c;font-size:13px;line-height:1.55}
 #warning{margin:15px 3.2% 0}

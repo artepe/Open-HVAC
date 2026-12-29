@@ -10,6 +10,7 @@ from pathlib import Path
 from threading import RLock
 
 from gateway import Gateway, GatewayError, POINTS, nibe_write
+import s1255
 
 ROOT = Path(__file__).resolve().parent
 
@@ -17,22 +18,24 @@ ROOT = Path(__file__).resolve().parent
 EDITABLE = (47007, 47011, 47398, 47041)
 TREND = (40004, 40071, 40152, 40013, 43009, 43136, 40008, 40012)
 STALE = 30
+S_TREND = (1, 5, 7, 8, 1046)
+S_OVERVIEW = (*S_TREND, 1100, 1102, 1104)
 
 
 class Problem(Exception):
     """A user-facing refusal. Codes are localized in the client."""
 
 
-def profile():
+def profile(points=POINTS, editable=EDITABLE):
     return {r: dict(title=p.get("title") or p.get("label"), unit=p.get("unit") or "",
-                    size=p["size"], factor=p["factor"], edit=r in EDITABLE,
+                    size=p["size"], factor=p["factor"], edit=r in editable, fc=p.get("fc"),
                     low=p.get("raw_min"), high=p.get("raw_max"), step=p.get("max_step_raw"),
                     choices=p.get("allowed_raw"), states=p.get("states"))
-            for r, p in POINTS.items()}
+            for r, p in points.items()}
 
 
-def allowed(reg, value):
-    p = POINTS[reg]
+def allowed(reg, value, points=POINTS):
+    p = points[reg]
     return (type(value) is int and p["raw_min"] <= value <= p["raw_max"]
             and ("allowed_raw" not in p or value in p["allowed_raw"]))
 
@@ -85,6 +88,25 @@ class Demo:
         pass
 
 
+class SDemo(Demo):
+    """Only simulate the selected S1255 points, in their own raw units."""
+    identity = "S1255"
+
+    def __init__(self):
+        super().__init__()
+        self.values = {9: 478, 10: 28, 11: -29, 12: 364, 13: 728, 14: 272, 16: 42,
+                       39: 351, 86: 487, 1100: 1, 1102: 57, 1104: 75, 26: 6, 30: 1, 56: 1}
+
+    def model(self, seconds):
+        source = super().model(seconds)
+        return {key: source[r] for key, r in zip((*S_TREND, 18), (40004, 40008, 40012, 40013, 43136, 43005))}
+
+    def write(self, reg, raw, size):
+        self.values[reg] = raw
+        self.shift = (self.values[26] - 6) * 10 + (self.values[30] - 1) * 15
+        return True
+
+
 class Station:
     def __init__(self, directory, factory=Gateway):
         self.directory, self.factory = directory, factory
@@ -93,25 +115,45 @@ class Station:
         self.last_write = -math.inf
         self.connect("demo")
 
-    def connect(self, mode, ip=""):
-        if mode not in ("demo", "wifi") or type(ip) is not str:
+    def connect(self, mode, ip="", unit=1, allow_changes=False):
+        if (mode not in ("demo", "wifi", "sdemo", "s1255") or type(ip) is not str
+                or type(allow_changes) is not bool):
             raise Problem("configuration")
         if self.device:
             self.device.close()
         self.device = None
-        self.mode, self.ip = mode, ip.strip() if mode == "wifi" else ""
+        self.live = mode in ("wifi", "s1255")
+        series_s = mode in ("sdemo", "s1255")
+        self.mode, self.ip = mode, ip.strip() if self.live else ""
+        self.unit = unit if mode == "s1255" and type(unit) is int else None
+        self.can_write = mode != "s1255"
+        self.points = s1255.POINTS if series_s else POINTS
+        self.editable = s1255.EDITABLE if series_s else EDITABLE
+        self.trend = S_TREND if series_s else TREND
         self.session = secrets.token_urlsafe(16)
         self.ticket = None
         self.entries = deque(maxlen=150)
         self.history = deque(maxlen=722)
         self.blocked = False
         self.last_sample = -math.inf
-        if mode == "demo":
-            self.device = Demo()
+        if not self.live:
+            self.device = SDemo() if series_s else Demo()
             now = int(time.time())
             for offset in range(-3600, 0, 5):
                 row = self.device.model(offset)
-                self.history.append([now + offset, *[row[r] for r in TREND]])
+                self.history.append([now + offset, *[row[r] for r in self.trend]])
+        elif mode == "s1255":
+            # Modbus does not authenticate a model. Require a deliberate selection,
+            # successful reads and a separate opt-in before exposing adjustments.
+            pump = s1255.S1255(self.ip, unit)
+            try:
+                for reg in S_TREND:
+                    pump.read(reg, self.points[reg]["size"])
+            except (GatewayError, OSError):
+                pump.close()
+                raise
+            self.device = pump
+            self.can_write = allow_changes
         else:
             self.device = self.factory(self.ip)
 
@@ -121,37 +163,49 @@ class Station:
             d.poll()
         now = time.monotonic()
         data = {r: [v, max(0, int(now - stamp))] for r, (v, stamp) in d.samples.items()
-                if r in POINTS} if d and d.identity else {}
-        if now - self.last_sample >= 5:
+                if r in self.points} if d and d.identity else {}
+        # A manually polled S-series value must not become a fresh point just
+        # because the web view refreshed the on-screen ages.
+        if self.last_sample == -math.inf or (self.mode != "s1255" and now - self.last_sample >= 5):
             self.history.append([int(time.time()), *[data[r][0] if r in data and data[r][1] < STALE
-                                                       else None for r in TREND]])
+                                                       else None for r in self.trend]])
             self.last_sample = now
         return dict(session=self.session, mode=self.mode, ip=self.ip, online=d is not None,
                     identity=d.identity if d else None, firmware=d.firmware if d else None,
-                    samples=data, trend=list(self.history), columns=TREND, stale=STALE,
+                    samples=data, trend=list(self.history), columns=self.trend, stale=STALE,
+                    unit=self.unit, can_write=self.can_write, profile=profile(self.points, self.editable),
                     journal=list(self.entries), blocked=self.blocked)
 
     def record(self, action, status, **more):
         entry = dict(time=datetime.now(timezone.utc).isoformat(), status=status,
                      **{k: action[k] for k in ("reg", "before", "after")}, **more)
         self.entries.appendleft(entry)
-        if self.mode == "wifi":
+        if self.live:
             self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             with (self.directory / "changes.jsonl").open("a", encoding="utf-8") as f:
-                f.write(json.dumps(dict(gateway=self.ip, model=self.device.identity, **entry)) + "\n")
+                f.write(json.dumps(dict(gateway=self.ip, unit=self.unit, model=self.device.identity, **entry)) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
 
     def read(self, reg):
-        if type(reg) is not int or reg not in POINTS:
+        if type(reg) is not int or reg not in self.points:
             raise Problem("unknown")
         if not self.device:
             raise Problem("offline")
         self.device.poll()
         if not self.device.identity:
             raise Problem("identity")
-        raw = self.device.read(reg, POINTS[reg]["size"])
-        if reg in EDITABLE and not allowed(reg, raw):
+        try:
+            raw = self.device.read(reg, self.points[reg]["size"])
+        except (GatewayError, OSError):
+            if self.mode == "s1255":
+                # Require renewed consent after a transport failure. A new
+                # socket at the same address may lead to a different device.
+                self.can_write = False
+                self.ticket = None
+                self.device.samples.clear()
+            raise
+        if reg in self.editable and not allowed(reg, raw, self.points):
             raise Problem("invalid_current")
         return raw
 
@@ -159,11 +213,11 @@ class Station:
         self.ticket = None
         if self.blocked:
             raise Problem("blocked")
-        if type(reg) is not int or reg not in EDITABLE:
+        if not self.can_write or type(reg) is not int or reg not in self.editable:
             raise Problem("readonly")
-        if not allowed(reg, before) or not allowed(reg, after):
+        if not allowed(reg, before, self.points) or not allowed(reg, after, self.points):
             raise Problem("range")
-        if nibe_write.check(POINTS[reg], before, after):
+        if nibe_write.check(self.points[reg], before, after):
             raise Problem("step")
         if self.read(reg) != before:
             raise Problem("changed")
@@ -173,10 +227,10 @@ class Station:
 
     def commit(self, code, confirm):
         a, self.ticket = self.ticket, None
-        if (not a or a["code"] != code or confirm is not True or
+        if (not self.can_write or not a or a["code"] != code or confirm is not True or
                 time.monotonic() >= a["deadline"] or self.blocked):
             raise Problem("expired")
-        if self.mode == "wifi" and time.monotonic() - self.last_write < 3:
+        if self.live and time.monotonic() - self.last_write < 3:
             raise Problem("rate")
         reg = a["reg"]
         if self.read(reg) != a["before"]:
@@ -195,13 +249,13 @@ class Station:
             except OSError:
                 raise Problem("log")
             raise Problem("expired")
-        if self.mode == "wifi":
+        if self.live:
             self.last_write = time.monotonic()
         self.blocked = True
         status, result = "uncertain", {}
         try:
-            if self.device.write(reg, a["after"], POINTS[reg]["size"]) is True:
-                if self.mode == "wifi":
+            if self.device.write(reg, a["after"], self.points[reg]["size"]) is True:
+                if self.live:
                     time.sleep(2)
                 result["actual"] = self.read(reg)
                 status = "verified" if result["actual"] == a["after"] else "mismatch"
@@ -219,13 +273,19 @@ class Station:
     def dispatch(self, path, body):
         with self.lock:
             if path == "profile":
-                return profile()
+                return profile(self.points, self.editable)
             if path == "state":
                 return self.state()
             if body.get("session") != self.session:
                 raise Problem("expired")
             if path == "connect":
-                self.connect(body.get("mode"), body.get("ip", ""))
+                self.connect(body.get("mode"), body.get("ip", ""), body.get("unit", 1),
+                             body.get("allow_changes", False))
+            elif path == "update":
+                if self.mode == "s1255":
+                    for reg in S_OVERVIEW:
+                        self.read(reg)
+                    self.last_sample = -math.inf
             elif path == "read":
                 self.read(body.get("reg"))
             elif path == "preview":

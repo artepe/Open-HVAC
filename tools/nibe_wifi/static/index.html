@@ -21,7 +21,7 @@
     <nav aria-label="Päävalikko"></nav>
     <div class="sidefoot">
       <div id="device"></div>
-      <div class="signature">OpenHVAC <span>v0.1.0</span></div>
+      <div class="signature">OpenHVAC <span>v0.2.0</span></div>
     </div>
   </aside>
   <div class="workspace">
@@ -58,7 +58,7 @@
           </section>
         </div>
         <section class="panel machine">
-          <div class="row"><h2>Kompressorit</h2><button class="link" data-go="registers">Kaikki rekisterit <span>→</span></button></div>
+          <div class="row"><h2 id="machine-title">Kompressorit</h2><button class="link" data-go="registers">Kaikki rekisterit <span>→</span></button></div>
           <div id="compressors"></div>
         </section>
       </div>
@@ -81,23 +81,56 @@
       <section id="journal" class="panel" hidden></section>
       <section id="connect" hidden>
         <div class="panel">
-          <h2>Wi-Fi ja NibeGW</h2>
-          <p>Anna F1355-pumppuun liitetyn NibeGW-yhdyskäytävän osoite. Valitse vain omaan lähiverkkoosi kuuluva laite.</p>
+          <div class="row"><h2>Valitse lämpöpumppu</h2></div>
+          <div class="segments" id="model" role="group" aria-label="Yhteystapa">
+            <button type="button" data-model="wifi" aria-pressed="true" class="on">F1355 · NibeGW</button>
+            <button type="button" data-model="s1255" aria-pressed="false">S1255 · Modbus TCP</button>
+          </div>
           <form id="pair">
+            <p>Anna F1355-pumppuun liitetyn NibeGW-yhdyskäytävän osoite. Valitse vain omaan lähiverkkoosi kuuluva laite.</p>
             <label for="ip">Yhdyskäytävän IPv4-osoite</label>
             <input id="ip" inputmode="decimal" placeholder="192.168.1.50" required autocomplete="off">
             <button type="submit" class="primary" id="join">Kuuntele yhdyskäytävää</button>
           </form>
-          <div id="connection-status"></div>
-          <button id="demo" data-demo="yes">Palaa demotilaan</button>
+          <form id="s-pair" hidden autocomplete="off">
+            <p>Yhdistä suoraan S1255-pumppuun Wi-Fi-verkon kautta. Malli valitaan käsin. Oletuksena voit vain lukea arvoja.</p>
+            <div class="endpoints">
+              <label>Pumpun IPv4-osoite
+                <input id="s-ip" inputmode="decimal" maxlength="15" placeholder="192.168.1.50" required>
+              </label>
+              <label>Unit ID
+                <input id="unit" type="number" step="1" min="1" max="247" value="1" required>
+              </label>
+            </div>
+            <label class="check">
+              <input type="checkbox" id="allow-changes" autocomplete="off">
+              <span><b>Salli säädöt tässä istunnossa.</b> Olen tarkistanut S1255-mallin, IP-osoitteen, valikon 7.5.9 ja pumpun rekisteriluettelon. Minulla on lupa muuttaa asetuksia.</span>
+            </label>
+            <button type="submit" class="primary" id="s-join">Yhdistä lukutilassa</button>
+          </form>
+          <div id="connection-status" role="status"></div>
+          <div class="demo-picker">
+            <h2>Kokeile ilman laitetta</h2>
+            <div class="actions">
+              <button id="demo" data-demo="demo">F1355-demo</button>
+              <button id="sdemo" data-demo="sdemo">S1255-demo</button>
+            </div>
+          </div>
         </div>
         <div class="panel instructions">
           <h2>Yhteyden valmistelu</h2>
-          <ol>
+          <ol id="wifi-help">
             <li>Käytä valmiiksi asennettua, toimivaa NibeGW:tä. Älä kytke toista vastaajaa varattuun väylään.</li>
             <li>Aseta yhdyskäytävän UDP-kohteeksi tämän tietokoneen lähiverkon osoite ja portti 9999.</li>
             <li>Odota F1355-mallitunnistetta. Mittaukset tulevat LOG.SET-sanomissa. Muita arvoja voit pyytää Rekisterit-näkymästä.</li>
             <li>Tarkista säädön vaikutus pumpun näytöltä. Wi-Fi-kirjoitusta ei ole vielä varmennettu fyysisellä pumpulla.</li>
+          </ol>
+          <ol id="s-help" hidden>
+            <li>Käytä luotettua lähiverkkoa tai hyväksyttyä VPN-yhteyttä. Älä avaa TCP-porttia 502 julkiseen internetiin.</li>
+            <li>Tarkista pumpun IP-osoite ja ota Modbus TCP käyttöön valikossa 7.5.9. Anna laitteen Unit ID (1–247).</li>
+            <li>Mallia ei tunnisteta automaattisesti. Tarkista oman S1255-pumppusi rekisteriluettelo ennen säätöjä.</li>
+            <li>Lue mittaukset Yleiskuvan Päivitä-painikkeella. Ohjelma ei kysele Modbus-arvoja taustalla.</li>
+            <li>Yhteyttä ja säätöjä ei ole vielä varmennettu fyysisellä S1255-pumpulla. Tarkista muutokset myös pumpun näytöltä.</li>
           </ol>
           <p class="note">Yhteyden vaihto aloittaa uuden istunnon. Demomuutokset ja kuvaaja nollautuvat.</p>
         </div>
