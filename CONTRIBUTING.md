@@ -12,6 +12,15 @@ Open an issue with the **Controller report** template and include:
 
 Remove serial numbers, site names, addresses, IP addresses and passwords before posting. Do not attach full controller backups or vendor files.
 
+## Identifying a local build
+
+When reporting a problem with a ZIP, include the component, version, commit and
+`tracked_dirty` from `BUILD.json` if present. A build from the current source
+can have the same filename as an older release. A true `tracked_dirty` means
+the checkout had staged or unstaged changes to tracked files. A null value
+means the revision could not be determined. Compare the `sha256` entries to
+identify which packaged files differ. These checksums do not authenticate a release.
+
 ## License of contributions
 
 By submitting a pull request you license your work under the project's
