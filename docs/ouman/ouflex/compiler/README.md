@@ -107,7 +107,8 @@ from the chosen factory backup. The factory board still initializes at startup.
 ## Further reading
 
 The [file model](FORMAT.md) documents the known fields, opaque regions and validation
-limits. The [bench record](BENCH.md) includes unsuccessful experiments. Tests in
+limits. The [function blocks](BLOCKS.md) page has the catalogue of all 46 blocks, our simulation
+models of them and the wiring rules. The [bench record](BENCH.md) includes unsuccessful experiments. Tests in
 `tools/service_pro/service/tests/test_ouflex_compiler.py` and
 `test_ouflex_loader.py` use synthetic records. `tools/service_pro/test_studio.sh`
 also checks the diagram, Swift simulation and Python bridge with no controller.

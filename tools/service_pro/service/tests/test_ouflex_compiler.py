@@ -179,7 +179,8 @@ class TextObjectTest(unittest.TestCase):
         for kind, layout in model.CLASSES.items():
             with self.subTest(kind):
                 obj = model.TextObject.build((kind << 22) + 7, "Test.Name")
-                self.assertEqual((obj.oid, obj.name, int(obj.scalar(79))), ((kind << 22) + 7, b"Test.Name", kind))
+                self.assertEqual((obj.oid, obj.name), ((kind << 22) + 7, b"Test.Name"))
+                self.assertEqual(int(obj.scalar(79)), model.DECLARED.get(kind, kind))
                 self.assertEqual(len(obj.properties), len(layout.split()))
                 self.assertEqual(model.TextObject.parse(obj.encode()), obj)
                 self.assertEqual(model.TextObject.build(obj.oid, obj.name, **obj.fields()), obj)
@@ -196,6 +197,12 @@ class TextObjectTest(unittest.TestCase):
         schedule = model.TextObject.build(17 << 22, "Week", value=("O", 1), targets=[model.reference(549781957)])
         self.assertEqual((schedule.one(85).tag, schedule.scalar(85), schedule.one(54).extent), ("O", b"1", 1))
         self.assertEqual((schedule.one(174).tag, schedule.one(174).rows, schedule.one(543).extent), ("0", [], -1))
+        week = [model.changes((22, 30, 0), (6, 0, 1))] * 5 + [model.changes()] * 2
+        schedule = model.TextObject.build(17 << 22, "Week", value=("A", 0), week=week)
+        self.assertEqual([len(row) for _, row in schedule.one(604).rows], [13] * 5 + [1] * 2)
+        self.assertEqual(b"|".join(schedule.one(604).rows[0][1]), b"2|6|0|0|0|A|1|22|30|0|0|A|0")
+        with self.assertRaisesRegex(ValueError, "time of day"):
+            model.changes((24, 0, 1))
 
     def test_refused(self):
         for values in (dict(description="a;b"), dict(description="a\nb"), dict(colour=1), dict(labels=["x"]),

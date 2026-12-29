@@ -1,17 +1,18 @@
-"""Run a compiled Ouflex application on this computer with the user's own function block libraries.
+"""Run a compiled Ouflex application on this computer.
 
-The blocks are the local ARM files of the application itself, executed by ouflex_arm. This module does
-the part of the controller around them: it moves values between the points and the pins, keeps the time
-and runs each program group at its own interval. It reads local files only and never contacts a device.
+The function blocks are either our own models or the ARM library files of the user's own application, executed
+by ouflex_arm. This module does the part of the controller around them: it moves values between the points and
+the pins, keeps the time and runs each program group at its own interval. It never contacts a device.
 """
 
 import argparse
 import json
 import struct
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 
-from ouflex_arm import BASE, Machine, clock_bytes
+from ouflex_arm import BASE, Machine, clock_bytes, single
+from ouflex_blocks import CATALOG, PORTS, PREFIX, UNCONNECTED, Clock, Model
 from ouflex_model import Device, Record, digest, read_files, require
 
 INPUT, OUTPUT, WRITABLE, STATE = 0, 1, 2, 4  # pin types in applications.xml
@@ -19,12 +20,9 @@ REAL, BINARY, BITS = 8, 29, 12
 MULTIPLEXER = 138
 TYPES = {1: "boolean", 2: "unsigned8", 3: "unsigned16", 4: "unsigned32", 5: "signed", REAL: "real", BITS: "bits",
          BINARY: "binary"}
-# Bits of the status byte that SensorWatchAn reads from its input pin. Blocks with optional inputs leave
-# out every input whose status byte is 15, so this value marks a pin without a source.
-MANUAL, BUS_FAULT, SENSOR_FAULT, UNCONNECTED = 2, 4, 8, 15
 PIN, VALUE, STATUS = 40, 28, 38  # size of one pin in memory, and the places of its value and status
 DIRECTIONS = ("input", "output", None, "internal")
-PREFIX = "libOumanComponents."
+START = datetime(2026, 1, 15, 12, 0)
 
 
 @dataclass(frozen=True)
@@ -33,6 +31,10 @@ class Pin:
     direction: str
     kind: int
     default: float
+
+    @property
+    def type(self):
+        return TYPES[self.kind]
 
 
 class BlockType:
@@ -51,6 +53,18 @@ class BlockType:
                 and sum(p.direction != "internal" for p in self.pins) == self.count, f"unknown pin order in {name}")
         self.index = {pin.name: i for i, pin in enumerate(self.pins)}
         require(len(self.index) == len(self.pins), f"{name} has two pins with one name")
+
+    def differences(self):
+        """Where the library differs from the block catalogue."""
+        if self.name not in CATALOG:
+            return ["not in the catalogue"]
+        found = [] if self.sha256 == CATALOG[self.name]["sha256"] else ["another version of the library"]
+        listed = [p for p in PORTS[self.name].values() if p.direction != "internal"]
+        if [(p.name, p.direction, p.type) for p in self.pins[:self.count]] != [(p.name, p.direction, p.type) for p in listed]:
+            found.append("other pins")
+        elif any(abs(p.default - q.default) > 1e-6 for p, q in zip(self.pins, listed)):
+            found.append("other default values")
+        return found
 
 
 class Block:
@@ -77,22 +91,20 @@ class Block:
             name = machine.string(struct.unpack_from("<I", raw, 4)[0]).decode("ascii")
             yield Pin(name, DIRECTIONS[raw[0]], kind, value)
 
-    def place(self, index):
-        """The pin's value as an index into the memory view of its type, and the place of its status byte."""
+    def place(self, name):
+        """Where the value and the status of a pin are, as a memory view and an index for each."""
+        index, machine = self.kind.index[name], self.kind.machine
         start = self.pins + PIN * index - BASE
-        return start + VALUE >> 2, start + STATUS
+        view = machine.floats if self.kind.pins[index].kind == REAL else machine.words
+        return view, start + VALUE >> 2, machine.memory, start + STATUS
 
     def set(self, name, value, status=0):
-        index = self.kind.index[name]
-        word, state = self.place(index)
-        view = self.kind.machine.floats if self.kind.pins[index].kind == REAL else self.kind.machine.words
-        view[word] = value
-        self.kind.machine.memory[state] = status
+        view, word, memory, state = self.place(name)
+        view[word], memory[state] = value, status
 
     def get(self, name):
-        index = self.kind.index[name]
-        view = self.kind.machine.floats if self.kind.pins[index].kind == REAL else self.kind.machine.words
-        return view[self.place(index)[0]]
+        view, word, _, _ = self.place(name)
+        return view[word]
 
     def step(self):
         result = self.kind.machine.call(self.execute, self.address)
@@ -102,23 +114,19 @@ class Block:
 class Blocks:
     """The function block libraries of a local Device folder, with one clock for all of them."""
 
-    def __init__(self, files, start=datetime(2026, 1, 15, 12, 0)):
+    def __init__(self, files, clock=None):
         self.data = {path.rsplit("/", 1)[-1].removeprefix(PREFIX).removesuffix(".so"): data
                      for path, data in files.items() if path.startswith("primitivetypes/")}
-        self.start, self.elapsed, self.types, self.messages = start, 0, {}, []
-        self.machine = Machine({"OSDEP_GetTickCount": lambda *_: self.elapsed + 60_000,
+        self.clock, self.types = clock or Clock(START), {}
+        self.machine = Machine({"OSDEP_GetTickCount": lambda *_: self.clock.ticks,
                                 "OSDEP_GetLocalTime": self.local_time,
                                 "OSDEP_MEM_Malloc": lambda machine, size, *_: machine.allocate(size)}, 1 << 25)
         self.table = self.machine.allocate(64)
         debug = self.machine.host("debug", lambda *_: 0)  # the only controller function that the blocks call
         self.machine.write(self.table, struct.pack("<I", debug))
 
-    @property
-    def now(self):
-        return self.start + timedelta(milliseconds=self.elapsed)
-
     def local_time(self, machine, target, *_):
-        machine.write(target, clock_bytes(self.now))
+        machine.write(target, clock_bytes(self.clock.now))
 
     def type(self, name):
         if name not in self.types:
@@ -129,28 +137,45 @@ class Blocks:
     def new(self, name, label="Block"):
         return Block(self.type(name), label)
 
-    def catalog(self):
-        """Interfaces as the libraries themselves declare them."""
-        return {name: dict(sha256=self.type(name).sha256,
-                           pins=[dict(name=p.name, direction=p.direction, type=TYPES[p.kind], default=p.default)
-                                 for p in self.type(name).pins])
-                for name in sorted(self.data)}
+    def pins(self, name):
+        return self.type(name).pins
+
+    def differences(self):
+        """Every local library that does not agree with the block catalogue."""
+        return {name: found for name in sorted(self.data) if (found := self.type(name).differences())}
+
+
+class Models:
+    """The same blocks as our own models. They need no library files."""
+
+    def __init__(self, clock=None):
+        self.clock = clock or Clock(START)
+
+    def new(self, name, label="Block"):
+        return Model(name, self.clock)
+
+    def pins(self, name):
+        require(name in PORTS, f"unknown function block {name}")
+        return tuple(PORTS[name].values())
 
 
 class Simulation:
     """An application whose groups run on simulated time. Points are addressed by object and property."""
 
-    def __init__(self, files, start=datetime(2026, 1, 15, 12, 0)):
-        self.device = Device(files)
-        self.blocks = Blocks(files, start)
+    def __init__(self, files, start=START, *, models=False):
+        """Uses the library files of the application, or our own models when `models` is true."""
+        self.device = Device(files, libraries=not models)
+        self.clock = Clock(start)
+        self.blocks = Models(self.clock) if models else Blocks(files, self.clock)
         self.values, self.status, self.groups, self.members = {}, {}, [], {}
         for oid, obj in self.device.objects.items():
             if isinstance(obj, Record):
-                self.values[oid, 85] = obj.stored_scalar if obj.stored_scalar is not None else 0
+                value = obj.stored_scalar if obj.stored_scalar is not None else 0
+                self.values[oid, 85] = single(value) if obj.datatype == REAL else value
             elif oid >> 22 in (0, 1, 3, 4, 17, 138):
                 rows = obj.one(85).rows  # a schedule that has not run yet has no present value
                 value = float(rows[0][1][0]) if rows else 0
-                self.values[oid, 85] = value if oid >> 22 < 2 else int(value)
+                self.values[oid, 85] = single(value) if oid >> 22 < 2 else int(value)
             if oid >> 22 == MULTIPLEXER:  # passes its value on to the points in its reference list
                 self.members[oid, 85] = [(int(row[1]), int(row[2])) for _, row in obj.one(54).rows]
         for app in self.device.root.findall("application"):
@@ -161,47 +186,47 @@ class Simulation:
 
     def link(self, element):
         """Create one block and the lists of its value transfers."""
-        block = self.blocks.new(element.get("filename").removeprefix(PREFIX), element.get("name"))
-        pins, machine, reads, writes = block.kind.pins, self.blocks.machine, [], []
+        kind = element.get("filename").removeprefix(PREFIX)
+        block, pins, reads, writes = self.blocks.new(kind, element.get("name")), self.blocks.pins(kind), [], []
         # An application lists the internal variables of a block only if it stores them in points.
-        require(len(element) in (block.count, len(pins)) and
+        require(len(element) in (sum(p.direction != "internal" for p in pins), len(pins)) and
                 [p.name for p in pins[:len(element)]] == [p.get("name") for p in element],
                 f"{element.get('name')} has other pins")
-        for i, (pin, xml) in enumerate(zip(pins, element)):
-            oid, prop, kind = (int(xml.get(k)) for k in ("object_id", "property_id", "type"))
-            require(kind in (INPUT, OUTPUT, WRITABLE, STATE), f"unknown pin type in {element.get('name')}")
-            require(kind in dict(input=(INPUT, WRITABLE), output=(OUTPUT,), internal=(STATE,))[pin.direction],
+        for pin, xml in zip(pins, element):
+            oid, prop, way = (int(xml.get(k)) for k in ("object_id", "property_id", "type"))
+            require(way in (INPUT, OUTPUT, WRITABLE, STATE), f"unknown pin type in {element.get('name')}")
+            require(way in dict(input=(INPUT, WRITABLE), output=(OUTPUT,), internal=(STATE,))[pin.direction],
                     f"{element.get('name')}.{pin.name} has another direction")
-            word, state = block.place(i)
+            view, key, states, state = block.place(pin.name)
             if not oid:
-                machine.memory[state] = UNCONNECTED if pin.direction == "input" else 0
+                if pin.direction != "internal":
+                    states[state] = UNCONNECTED if pin.direction == "input" else 0
                 continue
-            view = machine.floats if pin.kind == REAL else machine.words
-            convert = float if pin.kind == REAL else int
-            if kind != OUTPUT:
+            convert = float if pin.type == "real" else int
+            if way != OUTPUT:
                 self.values.setdefault((oid, prop), convert(pin.default) if prop != 85 else 0)
-                reads.append((view, word, convert, (oid, prop), state))
-            if kind != INPUT:
-                writes += ((view, word, key) for key in [(oid, prop), *self.members.get((oid, prop), ())])
+                reads.append((view, key, convert, (oid, prop), states, state))
+            if way != INPUT:
+                writes += ((view, key, point) for point in [(oid, prop), *self.members.get((oid, prop), ())])
         return block, reads, writes
 
     def scan(self, steps):
-        values, status, memory = self.values, self.status, self.blocks.machine.memory
+        values, status = self.values, self.status
         for block, reads, writes in steps:
-            for view, word, convert, key, state in reads:
-                view[word] = convert(values[key])
-                memory[state] = status.get(key[0], 0)
+            for view, key, convert, point, states, state in reads:
+                view[key] = convert(values[point])
+                states[state] = status.get(point[0], 0)
             block.step()
-            for view, word, key in writes:
-                values[key] = view[word]
+            for view, key, point in writes:
+                values[point] = view[key]
 
     def run(self, seconds):
         """Let the application run. A group's first turn comes one interval after the start."""
-        end = self.blocks.elapsed + round(seconds * 1000)
-        while self.blocks.elapsed + self.tick <= end:
-            self.blocks.elapsed += self.tick
+        end = self.clock.elapsed + round(seconds * 1000)
+        while self.clock.elapsed + self.tick <= end:
+            self.clock.elapsed += self.tick
             for _, interval, steps in self.groups:
-                if self.blocks.elapsed % interval == 0:
+                if self.clock.elapsed % interval == 0:
                     self.scan(steps)
 
     def read(self, oid, prop=85):
@@ -211,16 +236,17 @@ class Simulation:
         """Set a point from outside, for example a sensor. The status is that of the input itself."""
         require((oid, prop) in self.values, f"unknown point {oid}/{prop}")
         for key in [(oid, prop), *self.members.get((oid, prop), ())]:
-            self.values[key] = value
+            self.values[key] = value if isinstance(value, int) else single(value)
         self.status[oid] = status
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    commands.add_parser("catalog", help="list the pins of every local function block library").add_argument("device")
+    commands.add_parser("check", help="compare the local block libraries with the catalogue").add_argument("device")
     trial = commands.add_parser("run", help="run a compiled application offline and print chosen points")
     trial.add_argument("device")
+    trial.add_argument("--models", action="store_true", help="use our own models instead of the library files")
     trial.add_argument("--seconds", type=float, default=60)
     trial.add_argument("--every", type=float, default=10)
     trial.add_argument("--set", action="append", default=[], metavar="ID=VALUE", help="value of an input point")
@@ -228,17 +254,18 @@ def main():
     args = parser.parse_args()
     try:
         files = read_files(args.device)[0]
-        if args.action == "catalog":
-            print(json.dumps(Blocks(files).catalog(), indent=2))
+        if args.action == "check":
+            blocks = Blocks(files)
+            print(json.dumps(dict(libraries=len(blocks.data), differences=blocks.differences()), indent=2))
             return
         require(0 < args.every <= args.seconds, "the step must be shorter than the run")
-        simulation = Simulation(files)
+        simulation = Simulation(files, models=args.models)
         for item in args.set:
             oid, value = item.split("=")
             simulation.write(int(oid), float(value))
-        while simulation.blocks.elapsed < args.seconds * 1000:
+        while simulation.clock.elapsed < args.seconds * 1000:
             simulation.run(args.every)
-            print(json.dumps(dict(second=simulation.blocks.elapsed / 1000,
+            print(json.dumps(dict(second=simulation.clock.elapsed / 1000,
                                   **{str(oid): simulation.read(oid) for oid in args.show})))
     except (OSError, ValueError, LookupError) as error:
         parser.exit(1, f"Error: {error}\n")

@@ -50,16 +50,27 @@ CLASSES = {
     16: SHARED + "92O 90O=2 111K8 81P 28I=PR 561B=65535 563B",
     17: SHARED + "85O? 28I 32S 604X7 588X7 543Y* 174O? 54T* 593F 88A=1 111K8 103O 81P 535A",
     29: SHARED + "28I 207I 208O 211Z* 210I* 566I*",
+    128: SHARED + "28I 111K8 525I 526C=9600 527A=8 528O 529A=1 530O 579N",
+    132: SHARED + "583A 659A 584A 585I 655I 656I 657I 658I 576C 614C",
+    133: SHARED + "521C=4294967295 522A 524C 552I",
+    134: SHARED + "28I 111K8 544A6 683I 545I 546A4 547A4 681A4 548A4 549A4 684A 682P 550P 551A4 581A 579N 670P=1",
+    135: SHARED + "28I 554C 555I 605I 556I 557I 558B 559A 569B 570A 653A=4",
+    136: SHARED + "28I 564A3 565C* 587I2 589I 590I 609A 608I",
+    137: SHARED + "28I 572A=205 573A 64A 63A 574A 575A 577B=47808 578C 581A 554C",
     138: SHARED + "85O 111K8 54Z* 582A=1",
+    140: SHARED + "28I 594A 599A 595A 581A 554C 596I* 597C* 598A* 611A=3 610B 680B=3000",
+    141: SHARED + "28I 649B 650B 651B 647B 648B 652B 676B 677A=1 581A 646A4",
+    142: SHARED + "28I 546A4 581A 689A",
 }
+DECLARED = {141: 140, 142: 140}  # classes whose objects name another class in property 79
 PROPERTIES = dict(
     usage=518, persistent=553, writer=560, texts=586, description=28, device_type=31, code=660, event_state=36,
     reliability=103, out_of_service=81, update_interval=118, unit=117, minimum=69, maximum=65, resolution=106,
     increment=22, offset=567, gain=568, value=85, fault_alarm=665, high_fault=667, low_fault=669, priorities=87,
     status=111, default=104, inactive_text=46, active_text=4, polarity=84, minimum_off=66, minimum_on=67,
-    condition=83, source=78, event_times=130, priority=538, category=617, group=613, sound=635, shown_object=638,
+    condition=83, source=78, event_times=130, priority=538, category=617, group=613, in_use=635, shown_object=638,
     period=32, week=604, special_days=588, exceptions=543, schedule_default=174, targets=54, items=211,
-    labels=210, formats=566)
+    labels=210, formats=566, enabled=581, serial_port=554, port=525, speed=526, parity=528, owner=579, address=546)
 PLAIN = "PABCDEFKNO"  # type letters of whole numbers
 OUTPUT_ROWS = {1: ("2", "0.0000"), 4: ("1", "0")}  # the last entry of the priority table of an unused output
 EMPTY_ROWS = {"Q": ("0",), "L": ("0",) * 13, "X": ("0",), "W": ("255",), "T": ("0",) * 4,
@@ -70,6 +81,12 @@ ALL_INDEXES = 0xFFFFFFFF
 def reference(oid, prop=85):
     """A property of another object, in the form of the reference types T and Z."""
     return 106, oid, prop, ALL_INDEXES
+
+
+def changes(*entries, letter="A"):
+    """One day of a schedule: the hour, minute and new value of each change, as a row of `week` or `special_days`."""
+    require(all(0 <= hour < 24 and 0 <= minute < 60 for hour, minute, _ in entries), "wrong time of day")
+    return len(entries), *(item for hour, minute, value in sorted(entries) for item in (hour, minute, 0, 0, letter, value))
 
 
 def application_dirs(names):
@@ -180,12 +197,16 @@ class TextObject:
         return self.newline.join(lines) + (self.newline if self.tail else b"")
 
     @classmethod
-    def build(cls, oid, name, **values):
-        """A new object from named values. The other properties get the defaults of a fresh object."""
+    def build(cls, oid, name, numbered=None, **values):
+        """A new object from named values, or values by property number in `numbered`.
+
+        The other properties get the defaults of a fresh object.
+        """
         kind = oid >> 22
         require(kind in CLASSES, f"no layout for object class {kind}")
         require(values.keys() <= PROPERTIES.keys(), f"unknown properties {sorted(values.keys() - PROPERTIES.keys())}")
-        given = {PROPERTIES[key]: value for key, value in values.items()} | {75: oid, 77: name, 79: kind}
+        given = {PROPERTIES[key]: value for key, value in values.items()} | dict(numbered or {})
+        given |= {75: oid, 77: name, 79: DECLARED.get(kind, kind)}
         properties, seen = [], set()
         for item in CLASSES[kind].split():
             number, tag, form, default = re.fullmatch(r"(\d+)([A-Z])(\d*|[*?])(?:=(.*))?", item).groups()
@@ -202,7 +223,7 @@ class TextObject:
                 items = [value if value is not None else default if default else
                          "" if tag == "I" else EMPTY_ROWS.get(tag, 0)]
             else:
-                items = list(value or ()) if form == "*" else list(value or [EMPTY_ROWS[tag]] * int(form))
+                items = list(value or ()) if form == "*" else list(value or [EMPTY_ROWS.get(tag, 0)] * int(form))
                 if number == 87 and not value:
                     items[15] = OUTPUT_ROWS[kind]
                 require(form == "*" or len(items) == int(form), f"property {number} needs {form} rows")
@@ -213,11 +234,11 @@ class TextObject:
         require(given.keys() <= seen, f"object class {kind} has no property {sorted(given.keys() - seen)}")
         return cls(properties, b"\r\n", True)
 
-    def fields(self):
-        """The named values of this object, as build() takes them."""
+    def fields(self, *, every=False):
+        """The named values of this object, as build() takes them. With `every`, all values by number."""
         known, names, result = CLASSES[self.oid >> 22], {n: key for key, n in PROPERTIES.items()}, {}
         for p in self.properties:
-            if p.number not in names:
+            if p.number not in names and not every:
                 continue
             if f" {p.number}O?" in known:
                 value = (p.tag, p.rows[0][1][0]) if p.rows else None
@@ -225,7 +246,7 @@ class TextObject:
                 value = tuple(p.rows[0][1]) if p.tag in EMPTY_ROWS else p.rows[0][1][0]
             else:
                 value = [tuple(row) if p.tag in EMPTY_ROWS or p.tag in "YZ" else row[0] for _, row in p.rows]
-            result[names[p.number]] = value
+            result[p.number if every else names[p.number]] = value
         return result
 
     def one(self, number):
@@ -405,9 +426,8 @@ def unpack_objects(path, data):
     obj = TextObject.parse(data)
     require(kind == f"Object{obj.oid}" or (path == "objects/deviceobject/deviceobject" and obj.oid >> 22 == 8),
             f"object id mismatch in {path}")
-    declared = int(obj.scalar(79))
-    require(declared == obj.oid >> 22 or (obj.oid in (UNIT, 596443136) and declared == 140),
-            f"object class mismatch in {path}")
+    number = obj.oid >> 22
+    require(int(obj.scalar(79)) in (number, DECLARED.get(number)), f"object class mismatch in {path}")
     return [obj]
 
 
@@ -437,8 +457,9 @@ def compare_maps(before, after):
 class Device:
     """Parse local application folders, index all object IDs and check known dependencies."""
 
-    def __init__(self, files):
-        self.files = files
+    def __init__(self, files, *, libraries=True):
+        """With `libraries` off, the function block libraries can still be missing from the files."""
+        self.files, self.libraries = files, libraries
         self.tables, self.objects = {}, {}
         for path, data in files.items():
             if path.startswith("objects/"):
@@ -506,8 +527,8 @@ class Device:
                 label = safe_name(block.get("name"))
                 lib = "primitivetypes/" + safe_name(block.get("filename")) + ".so"
                 data = self.files.get(lib, b"")
-                require(data.startswith(b"\x7fELF\x01\x01") and data[18:20] == b"\x28\x00",
-                        f"missing or incompatible ARM library {lib}")
+                require(data.startswith(b"\x7fELF\x01\x01") and data[18:20] == b"\x28\x00"
+                        or not self.libraries and not data, f"missing or incompatible ARM library {lib}")
                 require(block.tag == "primitive" and label not in self.blocks and
                         block.get("number_of_pins") == str(len(block)), f"invalid block {label}")
                 self.blocks[label] = block

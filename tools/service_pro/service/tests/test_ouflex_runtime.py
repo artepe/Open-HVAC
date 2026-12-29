@@ -15,6 +15,7 @@ SERVICE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SERVICE))
 try:
     import ouflex_arm as arm
+    import ouflex_blocks as blocks
     import ouflex_model as model
     import ouflex_objects as objects
     import ouflex_runtime as runtime
@@ -127,18 +128,19 @@ class BlockTest(unittest.TestCase):
         return files
 
     def test_block(self):
-        blocks = runtime.Blocks({"primitivetypes/libOumanComponents.Twice.so": library()}, datetime(2026, 1, 1))
-        kind = blocks.type("Twice")
+        libraries = runtime.Blocks({"primitivetypes/libOumanComponents.Twice.so": library()})
+        kind = libraries.type("Twice")
         self.assertEqual([(p.name, p.direction, runtime.TYPES[p.kind]) for p in kind.pins],
                          [("A", "input", "real"), ("Output", "output", "real"), ("m_Runs", "internal", "unsigned32")])
-        first, second = blocks.new("Twice"), blocks.new("Twice")
+        first, second = libraries.new("Twice"), libraries.new("Twice")
         for value in (1.25, -3.0, 0.1):
             first.set("A", value)
             first.step()
             self.assertEqual(first.get("Output"), 2 * arm.single(value))
         self.assertEqual((first.get("m_Runs"), second.get("m_Runs")), (3, 0))
         with self.assertRaisesRegex(ValueError, "missing function block"):
-            blocks.type("Thrice")
+            libraries.type("Thrice")
+        self.assertEqual(libraries.differences(), {"Twice": ["not in the catalogue"]})
 
     def test_simulation(self):
         simulation = runtime.Simulation(self.files(interval=500), datetime(2026, 1, 1))
@@ -147,6 +149,70 @@ class BlockTest(unittest.TestCase):
         self.assertEqual(simulation.read(RESULT), 21)
         (_, interval, ((block, _, _),)), = simulation.groups
         self.assertEqual((interval, block.get("m_Runs")), (500, 4))
+
+
+@unittest.skipUnless(os.environ.get("OUFLEX_DEVICE"), "needs private local files")
+class OwnLibraryTest(unittest.TestCase):
+    """Our own models against the libraries of the user's own application."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.files = model.read_files(os.environ["OUFLEX_DEVICE"])[0]
+
+    def value(self, numbers, port):
+        if port.type != "real":
+            return numbers.randrange(2 if port.type == "binary" else 9)
+        value = numbers.choice((port.default, numbers.randint(-2, 9), round(numbers.uniform(0, 100), 1),
+                                numbers.uniform(-50, 150)))
+        return abs(value) + 1 if port.name in ("OpenTime", "CloseTime") else value
+
+    def test_blocks(self):
+        libraries = runtime.Blocks(self.files)
+        self.assertEqual(libraries.differences(), {})
+        for name in sorted(libraries.data.keys() - blocks.APPROXIMATE):
+            with self.subTest(name):
+                numbers = random.Random(name)
+                pair = libraries.new(name), blocks.Model(name, libraries.clock)
+                ports = [p for p in blocks.PORTS[name].values() if p.direction == "input"]
+                free = {p.name for p in ports if p.optional and numbers.random() < 0.4}
+                for step in range(400):
+                    libraries.clock.elapsed += numbers.choice((37, 100, 200, 1000, 5000))
+                    for port in ports:
+                        if step == 0 or numbers.random() < 0.1:
+                            value = self.value(numbers, port)
+                            for block in pair:
+                                block.set(port.name, value, blocks.UNCONNECTED if port.name in free else 0)
+                    for block in pair:
+                        block.step()
+                    for pin in blocks.PORTS[name]:
+                        expected, result = (block.get(pin) for block in pair)
+                        self.assertTrue(expected == result or expected != expected and result != result, (step, pin))
+
+    def test_application(self):
+        """All points agree except those that depend on a block without an exact model."""
+        pair = [runtime.Simulation(self.files, models=models) for models in (False, True)]
+        device, numbers = pair[0].device, random.Random(1)
+        inputs = {}
+        for block, _, way, oid, prop, _ in device.pins:
+            inputs.setdefault(block, (set(), set()))[way != runtime.INPUT].add((oid, prop))
+        kinds = {name: block.get("filename").removeprefix(blocks.PREFIX) for name, block in device.blocks.items()}
+        open_points = set()
+        for _ in device.blocks:  # follow the wires from the inexact blocks
+            for name, (sources, results) in inputs.items():
+                if kinds[name] in blocks.APPROXIMATE or sources & open_points:
+                    open_points |= results
+        differing = set()
+        for _ in range(10):
+            for oid in device.objects:
+                if oid >> 22 == 0:
+                    value, status = round(numbers.uniform(-25, 75), 1), numbers.choice((0, 0, 0, 0, 8))
+                    for simulation in pair:
+                        simulation.write(oid, value, status=status)
+            for simulation in pair:
+                simulation.run(6)
+            differing |= {key for key, value in pair[0].values.items() if value != pair[1].values[key]}
+        self.assertLess(len(open_points), len(pair[0].values) / 10)
+        self.assertLessEqual(differing, open_points)
 
 
 class ObjectFileTest(unittest.TestCase):

@@ -33,9 +33,8 @@ requirements and the failure caused by mixing different I/O definitions.
 
 The high 10 bits of an unsigned 32-bit ID select a class. The low 22 bits select
 the instance. All file IDs in the samples agree with property 75. Class 8 uses
-the special filename `deviceobject`. The two observed configuration IDs 592248832
-and 596443136 report 140 in property 79 despite their ID classes 141 and 142.
-These are explicit exceptions. Binary records also carry the class at offset 132.
+the special filename `deviceobject`. Objects of the ID classes 141 and 142 report 140 in
+property 79. These are explicit exceptions. Binary records also carry the class at offset 132.
 
 | Class | Interpretation from names, file context and use |
 | --- | --- |
@@ -104,10 +103,22 @@ empty objects that the controller's own code creates and saves. Every class star
 | 16 program | 92 90 111 81 28 561 563 |
 | 17 schedule | 85 28 32 604 588 543 174 54 593 88 111 103 81 535 |
 | 29 view | 28 207 208 211 210 566 |
+| 128 serial port | 28 111 525 526 527 528 529 530 579 |
+| 132 user | 583 659 584 585 655 656 657 658 576 614 |
+| 133 log | 521 522 524 552 |
+| 134 Ethernet | 28 111 544 683 545 546 547 681 548 549 684 682 550 551 581 579 670 |
+| 135 text messages | 28 554 555 605 556 557 558 559 569 570 653 |
+| 136 service | 28 564 565 587 589 590 609 608 |
+| 137 BACnet | 28 572 573 64 63 574 575 577 578 581 554 |
 | 138 multiplexer | 85 111 54 582 |
+| 140 I/O bus | 28 594 599 595 581 554 596 597 598 611 610 680 |
+| 141 Modbus TCP server | 28 649 650 651 647 648 652 676 677 581 646 |
+| 142 SNMP | 28 546 581 689 |
 
-- All 334 different local originals of these classes come out the same after they have been taken
-  apart into fields and built again. One damaged file from an old test is the only exception.
+- All 334 different local originals of the classes 0–29 and 138 come out the same after they have been
+  taken apart into fields and built again. One damaged file from an old test is the only exception.
+- The configuration objects of the factory application also come out the same, with three exceptions:
+  two serial port descriptions contain `;`, and the BACnet object lacks the empty lists 586 and 654.
 - The controller's code loads and saves a new object of every class without a change.
 - Values that the code leaves empty but every original has are set as in the originals: alarm
   property 37 = 65, 35 = 0 = 255, program property 90 = 2, and `0` or `0.0000` at the last
@@ -122,22 +133,31 @@ The parts whose meaning is known from use in the two projects:
 | 9 | 613, 538, 617 | Alarm group, priority and category (7 sensor fault, 21 I/O bus) |
 | 9 | 638 | The object whose value the alarm message shows |
 | 9 | 586, 660 | Text of the alarm and its code |
+| 9 | 635, 662 | Whether the alarm is in use. EK1 clears 635 for sensors that are not selected. 662 is the on/off state in the menus |
 | 29 | 211, 210, 566 | One row of the menu page each: target, label and presentation |
-| 17 | 604, 588, 543 | Weekly program, special days and exceptions |
+| 17 | 604, 588, 543 | Weekly program from Monday (7 rows), special days (7 rows) and exceptions |
 | 138 | 54 | The points that get the value of property 85 |
+
+One day of a weekly program is a row `count|hour|minute|second|hundredths|letter|value|…`. The five last
+parts repeat for each change, and an empty day is `0`. An exception is a row
+`0|0|year|month|day|weekday|1|hour|minute|second|hundredths|letter|value|priority`. The controller's code
+loads and saves both forms unchanged, and it keeps only the first change of an exception. The schedule
+object works out its present value from the weekly program and the clock when it is loaded. No original
+has entries, so the forms come from the code and not from a running controller.
 
 The presentation of a menu row is a list of `KEY=value` parts that begin and end with `{`:
 
 | Key | Meaning |
 | --- | --- |
-| `PT` | Kind of row: 1 submenu, 2 value, 3 editable value, 4 and 5 built-in pages, 7 command, 16 heading |
+| `PT` | Kind of row: 1 submenu, 2 value, 3 editable value, 4 built-in page (`IN=presetcontrol` is the heating curve), 5 alarm list, 7 command, 10 version, 14 contrast, 16 heading |
+| `VO` | The object that a submenu row shows beside its text, an alarm or a schedule |
 | `PI` | Property of the target |
 | `MI`, `MA` | Limits of an editable value |
 | `UN` | Unit as an index to the text point `Units`: 0 °C, 1 %, 2 s, 3 min, 4 bar |
 | `DS` | Number of decimals |
 | `EN(…({` | Names of the states, `text#number`, separated by `$` |
 | `AL` | Access level that sees the row |
-| `VR`, `V2` | The row is shown when `ID\|property\|comparison\|value` is not true. 0 is "equal". `OP=1` joins two rules |
+| `VR`, `V2` | The row is shown when `ID\|property\|comparison\|value` is not true. 0 is "equal" and 5 "not equal". `OP=1` joins two rules |
 
 `PT`, `PI`, limits, units, decimals and state names agree with all rows of both projects.
 The direction of `VR` follows from the sensor and actuator selections, which hide unused rows. It has

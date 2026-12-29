@@ -1,0 +1,499 @@
+{
+ "Add": {
+  "group": "Math",
+  "text": "Output = A + B1 + … + B8.",
+  "inputs": "A:real B1:real? B2:real? B3:real? B4:real? B5:real? B6:real? B7:real? B8:real?",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "707ca75bcea66420f5882cade1785722fb14cf446f286a5209854348193581da"
+ },
+ "AnalogAlarm": {
+  "group": "Alarms",
+  "text": "The block raises AlarmCondition. The delays, the priority and the group go to the alarm object, which does the waiting. Alarm below LowLimit or above HighLimit.",
+  "inputs": "Enable:binary=1 Input:real Priority:real?=1 Group:real?=1 EntryDelay:real?=5 ExitDelay:real?=5 AckOnDisable:real LowLimit:real? HighLimit:real?=50 Hysteresis:real=1 AckAlarm:binary EvState:binary AckTrans:bits ActDelayWr:unsigned16! EscDelayWr:unsigned16! PriorityWr:unsigned8! GroupWr:unsigned32! AckWr:binary!",
+  "outputs": "AlarmCondition:binary IsAcked:binary IsActive:binary IsInactive:binary",
+  "notes": {
+   "Priority": "1…5",
+   "Group": "1…10",
+   "EntryDelay": "s",
+   "ExitDelay": "s"
+  },
+  "state": 4,
+  "sha256": "626625bc108e74203615ab3c7c772c2ddc6b3f71da846d6e5e1a98811e82da8d"
+ },
+ "And": {
+  "group": "Logic",
+  "text": "On when every connected input is on, also when none is connected.",
+  "inputs": "Input1:binary? Input2:binary? Input3:binary? Input4:binary? Input5:binary? Input6:binary? Input7:binary? Input8:binary?",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "54662ad884ac3bcac3e0f531fff4c80168704d7d8487b70a10138a07df2a0483"
+ },
+ "AnToBin": {
+  "group": "Logic",
+  "text": "On when Input is anything else than zero.",
+  "inputs": "Input:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "ee7c903f3f7ad585d80f17a6a4f39ae99c9dc22f8dbd560ce0a699317676e074"
+ },
+ "Average": {
+  "group": "Math",
+  "text": "Mean of the connected inputs. Connect at least one: the result is otherwise not a number.",
+  "inputs": "Input1:real? Input2:real? Input3:real? Input4:real? Input5:real? Input6:real? Input7:real? Input8:real?",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "c81108cc1847c543dcdb555de4124235a49fd225ac84ad3d7163708459619fa6"
+ },
+ "Compare": {
+  "group": "Compare",
+  "text": "Tells whether A is greater than, equal to or less than B.",
+  "inputs": "A:real B:real",
+  "outputs": "GreaterThan:binary Equal:binary LessThan:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "b4308aea5b01bb0da3a483b3e3de7fdc7f66e95e41a5098c6101d6ee70b2aab8"
+ },
+ "Compensator": {
+  "group": "Curves",
+  "text": "Straight line from (In1, Out1) to (In2, Out2), level outside the points.",
+  "inputs": "Input:real In1:real Out1:real In2:real=100 Out2:real=100",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "7b2cf3db6d931c553495bb861e92474af9de9ab978bd08e84c8ee608be438bf0"
+ },
+ "ContradictionAlarm": {
+  "group": "Alarms",
+  "text": "The block raises AlarmCondition. The delays, the priority and the group go to the alarm object, which does the waiting. Alarm when Control and Indication differ.",
+  "inputs": "Enable:binary=1 Control:binary Indication:binary Priority:real?=1 Group:real?=1 EntryDelay:real?=5 ExitDelay:real?=5 AckOnDisable:real AckAlarm:binary EvState:binary AckTrans:bits ActDelayWr:unsigned16! EscDelayWr:unsigned16! PriorityWr:unsigned8! GroupWr:unsigned32! AckWr:binary!",
+  "outputs": "AlarmCondition:binary IsAcked:binary IsActive:binary IsInactive:binary",
+  "notes": {
+   "Priority": "1…5",
+   "Group": "1…10",
+   "EntryDelay": "s",
+   "ExitDelay": "s"
+  },
+  "state": 4,
+  "sha256": "d52c5e3bc2bf0ab8876824ece0260c14a7f4b701e0ddb00cb157c2dd4ea43bf1"
+ },
+ "CountUpDown": {
+  "group": "Time",
+  "text": "Counts edges of Input up or down between Min and Max. Reset or the first run sets InitialValue.",
+  "inputs": "Enable:binary=1 Input:binary Reset:binary? InitialValue:real Min:real? Max:real? Direction:binary=1 RisingEdge:binary=1 FallingEdge:binary",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 2,
+  "sha256": "47e2e45fe2f21ce2374e8144c5911269e9a2bb6d75ec79864f48ae7126e07e43"
+ },
+ "Curve_5p": {
+  "group": "Curves",
+  "text": "Heating curve of five points. The first point is at −20 and the last at +20 degrees outdoors. Moves In2 to at least −20 and In4 to at most 20.",
+  "inputs": "Input:real Out1:real=34 In2:real!=-10 Out2:real=31 In3:real Out3:real=28 In4:real!=10 Out4:real=25 Out5:real=22 Min:real=15 Max:real=70",
+  "outputs": "Output:real CurveOut:real MinLimitEffect:real MaxLimitEffect:real",
+  "notes": {
+   "Input": "°C",
+   "Out1": "°C at −20 °C",
+   "In2": "°C, −20…20",
+   "In3": "°C",
+   "In4": "°C, −20…20",
+   "Out5": "°C at +20 °C",
+   "Min": "°C",
+   "Max": "°C"
+  },
+  "state": 0,
+  "sha256": "bf738db8c8ac69ce6b1f5af847bf0bc24481670679deda9ff22c9b7443baa674"
+ },
+ "DataStorageAn": {
+  "group": "Signal",
+  "text": "Stores Input in one of 61 places when the change is at least ChangeToSave whole units, and shows them all.",
+  "inputs": "Input:real WriteEnable:binary=1 Location:real ChangeToSave:real",
+  "outputs": "Output:real Loc0:real Loc1:real Loc2:real Loc3:real Loc4:real Loc5:real Loc6:real Loc7:real Loc8:real Loc9:real Loc10:real Loc11:real Loc12:real Loc13:real Loc14:real Loc15:real Loc16:real Loc17:real Loc18:real Loc19:real Loc20:real Loc21:real Loc22:real Loc23:real Loc24:real Loc25:real Loc26:real Loc27:real Loc28:real Loc29:real Loc30:real Loc31:real Loc32:real Loc33:real Loc34:real Loc35:real Loc36:real Loc37:real Loc38:real Loc39:real Loc40:real Loc41:real Loc42:real Loc43:real Loc44:real Loc45:real Loc46:real Loc47:real Loc48:real Loc49:real Loc50:real Loc51:real Loc52:real Loc53:real Loc54:real Loc55:real Loc56:real Loc57:real Loc58:real Loc59:real Loc60:real",
+  "notes": {
+   "Location": "0…60"
+  },
+  "state": 61,
+  "sha256": "2d2c38250dc034ec0c391917aa09b1e5673b747c569281a464e76630449a1c7c",
+  "saved": "m_Buf0:real m_Buf2:real m_Buf29:real m_Buf31:real m_Buf60:real m_Buf3:real m_Buf4:real m_Buf5:real m_Buf6:real m_Buf7:real m_Buf8:real m_Buf9:real m_Buf10:real m_Buf11:real m_Buf12:real m_Buf13:real m_Buf14:real m_Buf15:real m_Buf16:real m_Buf17:real m_Buf18:real m_Buf19:real m_Buf20:real m_Buf21:real m_Buf22:real m_Buf23:real m_Buf24:real m_Buf25:real m_Buf26:real m_Buf27:real m_Buf28:real m_Buf1:real m_Buf30:real m_Buf45:real m_Buf32:real m_Buf33:real m_Buf34:real m_Buf35:real m_Buf36:real m_Buf37:real m_Buf38:real m_Buf39:real m_Buf40:real m_Buf41:real m_Buf42:real m_Buf43:real m_Buf44:real m_Buf59:real m_Buf46:real m_Buf47:real m_Buf48:real m_Buf49:real m_Buf50:real m_Buf51:real m_Buf52:real m_Buf53:real m_Buf54:real m_Buf55:real m_Buf56:real m_Buf57:real m_Buf58:real"
+ },
+ "DateTime": {
+  "group": "Time",
+  "text": "The controller's date and time. DayOfWeek 1 is Monday.",
+  "inputs": "",
+  "outputs": "Year:real Month:real Day:real DayOfWeek:real Hour:real Min:real Sec:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "234f119d58f6a27524270855c1e83d2d5ba2f88249174ec504526e30cdd81ec0"
+ },
+ "DateTimeDetect": {
+  "group": "Time",
+  "text": "Compares the controller's time with the connected parts of a date and time.",
+  "inputs": "Year:real?=2011 Month:real?=1 Day:real?=1 Hour:real? Min:real? Sec:real?",
+  "outputs": "LessThan:binary Equal:binary GreaterThan:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "ab51469bb8f283439d669ad8708c2c0c46096d0b7e6992cc419476129ba1b1ca"
+ },
+ "DemuxBin_v2": {
+  "group": "Select",
+  "text": "Passes Input to the output whose number is in Select. The other outputs get Default.",
+  "inputs": "Select:real Input:binary Default:binary",
+  "outputs": "Output0:binary Output1:binary Output2:binary Output3:binary Output4:binary Output5:binary Output6:binary Output7:binary",
+  "notes": {
+   "Select": "0…7"
+  },
+  "state": 0,
+  "sha256": "ab796e4d7105e6887147627359a0e1e424ad3fb864026a51234b625b238a7e24"
+ },
+ "DeviationAlarm": {
+  "group": "Alarms",
+  "text": "The block raises AlarmCondition. The delays, the priority and the group go to the alarm object, which does the waiting. Alarm when Measurement is at least MaxDeviation from SetPoint.",
+  "inputs": "Enable:binary=1 SetPoint:real Measurement:real Priority:real?=1 Group:real?=1 EntryDelay:real?=5 ExitDelay:real?=5 AckOnDisable:real MaxDeviation:real=5 Hysteresis:real=1 AckAlarm:binary EvState:binary AckTrans:bits ActDelayWr:unsigned16! EscDelayWr:unsigned16! PriorityWr:unsigned8! GroupWr:unsigned32! AckWr:binary!",
+  "outputs": "AlarmCondition:binary IsAcked:binary IsActive:binary IsInactive:binary",
+  "notes": {
+   "Priority": "1…5",
+   "Group": "1…10",
+   "EntryDelay": "s",
+   "ExitDelay": "s"
+  },
+  "state": 4,
+  "sha256": "887d85021c0a541abefd57dd1bc0adda907c430fddf4d5f85c253bb4e5a759a8"
+ },
+ "Equal": {
+  "group": "Compare",
+  "text": "Output = A equals B exactly.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "6a91c165f0f49969f534d6b867f3d2de049a03f62e27ccff2e646a800e6d88e4"
+ },
+ "GreaterOrEqual": {
+  "group": "Compare",
+  "text": "Output = A ≥ B.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "b7378ac70566a80d2b008db08a0aecbe841b388425786813d2e7b41dd1ca214f"
+ },
+ "GreaterThan": {
+  "group": "Compare",
+  "text": "Output = A > B.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "87dcdfaa9818e311bd275392e27f6013f45d8ee1fc1c1e1234f4a8fedc3e3848"
+ },
+ "HW_Pid": {
+  "group": "Control",
+  "text": "Controller for domestic hot water. Like Pid, with an automatic proportional band, a boost for fast changes and anticipation from a second measurement.",
+  "inputs": "Enable:binary=1 SetPoint:real Measure:real DeadBand:real=1 Reverse:binary=1 P:real=200 I:real=50 D:real CtrlSpace:real=0.1 Feedback:real? Min:real Max:real=100 Balance:real BreakBand:real Hold:binary? BoostPower:real? AnticipMeas:real? AnticipP:real",
+  "outputs": "Output:real Diff:real Change:real",
+  "notes": {
+   "P": "band, same unit as Measure",
+   "I": "s, 0 = off",
+   "D": "s, 0 = off",
+   "CtrlSpace": "s between runs",
+   "Min": "%",
+   "Max": "%",
+   "Balance": "%, output at start",
+   "Feedback": "%, actual position",
+   "BoostPower": "%",
+   "AnticipP": "band"
+  },
+  "state": 61,
+  "sha256": "686b6a22260604dc24dd7fac77e713c345539f8e88ff110643bdba212b699118"
+ },
+ "LessOrEqual": {
+  "group": "Compare",
+  "text": "Output = A ≤ B.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "b7c87e709514153c96f3246c06985aa17fa8073f13d44e9b4f6a1c7ab1d8ef05"
+ },
+ "LessThan": {
+  "group": "Compare",
+  "text": "Output = A < B.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "83bdc0275656d9792ec8aa33c823f6157b560e2d4827ba06ec7188f3ae16e90d"
+ },
+ "Limit": {
+  "group": "Math",
+  "text": "Keeps Input between Min and Max. The effects tell how much the limits changed it.",
+  "inputs": "Input:real Min:real Max:real=100",
+  "outputs": "Output:real MinLimitEffect:real MaxLimitEffect:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "29d31f0c07e18782ac3173f7651fd6dd1b472d5623382b4bf15618c3ecb600d3"
+ },
+ "MotorDriver3p": {
+  "group": "Control",
+  "text": "Position of a three-point actuator from its running times. Drive is 1 for open, −1 for close and 0 for stop.",
+  "inputs": "Input:real OpenTime:real=60 CloseTime:real=60 CalibEn:binary?=1 ForceCalib:binary? DeadBand:real?=1 BreakBand:real?=1 ManualOn:binary?",
+  "outputs": "Output:real Drive:real",
+  "notes": {
+   "Input": "%",
+   "OpenTime": "s from 0 to 100 %",
+   "CloseTime": "s from 100 to 0 %",
+   "DeadBand": "%",
+   "BreakBand": "%, play of the actuator"
+  },
+  "state": 16,
+  "sha256": "746a79140a44730f830bc47bed8c20f213df9ae4276283502e8ee262e26d8d55"
+ },
+ "MotorDriverV": {
+  "group": "Control",
+  "text": "Moves the position towards Input at the speed of a real actuator. Drives to zero for calibration at the start and when ForceCalib turns on.",
+  "inputs": "Input:real OpenTime:real=60 CloseTime:real=60 CalibEn:binary?=1 ForceCalib:binary? DeadBand:real?=1 BreakBand:real?=1 ManualOn:binary?",
+  "outputs": "Output:real",
+  "notes": {
+   "Input": "%",
+   "OpenTime": "s from 0 to 100 %",
+   "CloseTime": "s from 100 to 0 %",
+   "DeadBand": "%",
+   "BreakBand": "%, play of the actuator"
+  },
+  "state": 13,
+  "sha256": "7bbeef41398c312ba76ec3fa15226fb2abd50011341bf6d706a3312fa21994e2"
+ },
+ "Multiply": {
+  "group": "Math",
+  "text": "Output = A × B1 × … × B8.",
+  "inputs": "A:real B1:real? B2:real? B3:real? B4:real? B5:real? B6:real? B7:real? B8:real?",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "3f9b52a6f6ab03917596790e68e4d0d6b6af82a244dbe808fc12659b6117df6a"
+ },
+ "MuxAn": {
+  "group": "Select",
+  "text": "The input whose number is in Select. Decimals are dropped, and Input0 is used outside 0…7.",
+  "inputs": "Select:real Input0:real Input1:real Input2:real Input3:real Input4:real Input5:real Input6:real Input7:real",
+  "outputs": "Output:real",
+  "notes": {
+   "Select": "0…7"
+  },
+  "state": 0,
+  "sha256": "03859df3cd738650515ea20b27147ab6a77d883b5d86f7c9607edfd3982f60af"
+ },
+ "MuxBin": {
+  "group": "Select",
+  "text": "The input whose number is in Select. Decimals are dropped, and Input0 is used outside 0…7.",
+  "inputs": "Select:real Input0:binary Input1:binary Input2:binary Input3:binary Input4:binary Input5:binary Input6:binary Input7:binary",
+  "outputs": "Output:binary",
+  "notes": {
+   "Select": "0…7"
+  },
+  "state": 0,
+  "sha256": "3e90afe41ba7b9858563a3f9ba4b4f332c20cdf457104f0dfb80d425dcdefaf3"
+ },
+ "Nor": {
+  "group": "Logic",
+  "text": "On when no connected input is on.",
+  "inputs": "Input1:binary? Input2:binary? Input3:binary? Input4:binary? Input5:binary? Input6:binary? Input7:binary? Input8:binary?",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "1703560aa641a0c46b66714a579cb36275100873891ca625541c0f161efbb3db"
+ },
+ "Not": {
+  "group": "Logic",
+  "text": "The opposite of Input.",
+  "inputs": "Input:binary",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "85972fd7010f7bd484a6845a78812614fc3f03eebeb45c0b0e12adbaa412562a"
+ },
+ "OnOffDelay": {
+  "group": "Time",
+  "text": "Follows Input after it has stayed changed for the delay.",
+  "inputs": "Enable:binary?=1 Input:binary OnDelay:real=1 OffDelay:real=1",
+  "outputs": "Output:binary OnTimeLeft:real OffTimeLeft:real",
+  "notes": {
+   "OnDelay": "s",
+   "OffDelay": "s"
+  },
+  "state": 3,
+  "sha256": "4b6b26b41fadfed0c2a38a6e8b3ed46f6da99d9ad4363a6df402fdc95fba818d"
+ },
+ "Or": {
+  "group": "Logic",
+  "text": "On when any connected input is on.",
+  "inputs": "Input1:binary? Input2:binary? Input3:binary? Input4:binary? Input5:binary? Input6:binary? Input7:binary? Input8:binary?",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "c208acdca7b44adbdbce6d2d051c667b0e8ed782340d383402e3277e52998229"
+ },
+ "Pid": {
+  "group": "Control",
+  "text": "Incremental PID controller. P is a proportional band: the output moves 100 % when the measurement moves P. Reverse on is for heating.",
+  "inputs": "Enable:binary=1 SetPoint:real Measure:real DeadBand:real=1 Reverse:binary=1 P:real=200 I:real=50 D:real CtrlSpace:real=1 Feedback:real? Min:real Max:real=100 Balance:real BreakBand:real Hold:binary?",
+  "outputs": "Output:real Diff:real Change:real",
+  "notes": {
+   "P": "band, same unit as Measure",
+   "I": "s, 0 = off",
+   "D": "s, 0 = off",
+   "CtrlSpace": "s between runs",
+   "Min": "%",
+   "Max": "%",
+   "Balance": "%, output at start",
+   "Feedback": "%, actual position"
+  },
+  "state": 4,
+  "sha256": "783fbe9659cb1c10901035b00eb2d30f2f4a6f5a09e82f09a94162aed2167ab3"
+ },
+ "PrioritySelect_v2": {
+  "group": "Select",
+  "text": "The first input whose enable is on, otherwise Default. PriorityLvl tells which one: 1…5, 6 for Default, 0 when not enabled.",
+  "inputs": "Enable:binary=1 Input1Enable:binary? Input2Enable:binary? Input3Enable:binary? Input4Enable:binary? Input5Enable:binary? Input1:real Input2:real Input3:real Input4:real Input5:real Default:real ExtPriority:real?",
+  "outputs": "Output:real PriorityLvl:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "c0a177e58a746d5c3d45f3466e74b51e1614366a7c9c42f83a042978f54da1a2"
+ },
+ "Pulse": {
+  "group": "Time",
+  "text": "A pulse of PulseTime on OnPulse when Input turns on and on OffPulse when it turns off. When not enabled, Input counts as off. With Mode on, running pulses also end.",
+  "inputs": "Enable:binary=1 Input:binary PulseTime:real=1 Mode:binary",
+  "outputs": "OnPulse:binary OffPulse:binary",
+  "notes": {
+   "PulseTime": "s"
+  },
+  "state": 3,
+  "sha256": "2079468805bf90d997bf30a5df3f803b1c7efcdf8291d2a2d34091c67e512218"
+ },
+ "Pwm": {
+  "group": "Time",
+  "text": "On for Input percent of each Interval.",
+  "inputs": "Input:real Interval:real=60",
+  "outputs": "Output:binary",
+  "notes": {
+   "Input": "%",
+   "Interval": "s"
+  },
+  "state": 1,
+  "sha256": "da731590f5f2d25a2c40468942bfeb2c85a1427d7cc67f9d3585785cdadca56f"
+ },
+ "SensorWatchAn": {
+  "group": "Signal",
+  "text": "Splits the state of a measurement: value, valid, bus fault, sensor fault and manual value.",
+  "inputs": "SensorInput:real",
+  "outputs": "Value:real ValueValid:binary BusFault:binary SensorFault:binary ManualControl:binary",
+  "notes": {
+   "SensorInput": "connect directly to the input channel"
+  },
+  "state": 0,
+  "sha256": "fee63ffd09e286da920025d08b9c6f55626766bb80fcfd3c2a803c2f52e03345"
+ },
+ "SignalFilter": {
+  "group": "Signal",
+  "text": "First order filter with a time constant. A negative time constant gives a lead instead.",
+  "inputs": "Enable:binary=1 Input:real TimeConstant:real=5",
+  "outputs": "Output:real FilterEffect:real",
+  "notes": {
+   "TimeConstant": "s"
+  },
+  "state": 5,
+  "sha256": "9b19f9a153fb99e303c79cc4be9b4430525a40bc8ea9af6dc66ea9d3fb929da2"
+ },
+ "StartDelay": {
+  "group": "Time",
+  "text": "Turns on when DelayTime has passed from the start or from the end of Reset.",
+  "inputs": "Reset:binary? DelayTime:real=10",
+  "outputs": "Output:binary TimeLeft:real",
+  "notes": {
+   "DelayTime": "s"
+  },
+  "state": 2,
+  "sha256": "110dffefc7a04fe6b13812a159e582ff2a26ccab9a81faf84a58649d8e09260b"
+ },
+ "Subtract": {
+  "group": "Math",
+  "text": "Output = A − B1 − … − B8.",
+  "inputs": "A:real B1:real? B2:real? B3:real? B4:real? B5:real? B6:real? B7:real? B8:real?",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "bf68cb8f8c298e7031751f7535e397c184b6e0d272abd132f85fe5b1de6b4cfd"
+ },
+ "SwitchAn": {
+  "group": "Select",
+  "text": "Input1 when Select is on, otherwise Input0.",
+  "inputs": "Select:binary Input0:real Input1:real",
+  "outputs": "Output:real",
+  "notes": {},
+  "state": 0,
+  "sha256": "500635787fe77ef646cc9109e490a2e906daf03e89786647f4e5fae8c237f01c"
+ },
+ "SwitchBin": {
+  "group": "Select",
+  "text": "Input1 when Select is on, otherwise Input0.",
+  "inputs": "Select:binary Input0:binary Input1:binary",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "dc5cae7811800f78360cdc292b81c91b4699430c07be753f18c2acd12d6b2862"
+ },
+ "Thermostat": {
+  "group": "Compare",
+  "text": "Switches with hysteresis. Mode 0: on at the setpoint and off at Setpoint − Hysteresis, with Reverse on at the setpoint and off at Setpoint + Hysteresis. Mode 1: changes at both edges of the band. Mode 2: on inside the band.",
+  "inputs": "Enable:binary=1 Input:real Hysteresis:real=1 Setpoint:real=21 Reverse:binary? Mode:real",
+  "outputs": "Output:binary",
+  "notes": {
+   "Mode": "0, 1 or 2"
+  },
+  "state": 0,
+  "sha256": "ce8c2eb55892fb39dac602443256be9ef1664f322842f37422b2b455da97c129"
+ },
+ "Unequal": {
+  "group": "Compare",
+  "text": "Output = A differs from B.",
+  "inputs": "A:real B:real",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "b9a115d8a1855b9297a599b8060028c5740b7b1d2a24745b8d6ef87e0d8fb191"
+ },
+ "ValueChangeDetect": {
+  "group": "Signal",
+  "text": "Follows Input in steps of at least DeadBand and tells when that happened.",
+  "inputs": "Enable:binary=1 Input:real DeadBand:real=1 Reset:binary",
+  "outputs": "Output:real ChangeDetected:binary",
+  "notes": {},
+  "state": 1,
+  "sha256": "00c98e8aa0e28e8e646b05583c8937513264d23a029cc302c57944e12623534f"
+ },
+ "WeekDayDetect": {
+  "group": "Time",
+  "text": "Compares the controller's day of the week with DayOfWeek. 1 is Monday.",
+  "inputs": "DayOfWeek:real=1",
+  "outputs": "LessThan:binary Equal:binary GreaterThan:binary",
+  "notes": {
+   "DayOfWeek": "1…7"
+  },
+  "state": 0,
+  "sha256": "6aa16b1947cc2c6de4ed5d0a0f0c8aec18c8fc0afab947cffa4a71be8eee7bb8"
+ },
+ "Xor": {
+  "group": "Logic",
+  "text": "On when the inputs differ.",
+  "inputs": "Input1:binary Input2:binary",
+  "outputs": "Output:binary",
+  "notes": {},
+  "state": 0,
+  "sha256": "cbef0290b43a9ab8d8c60755ea24f08521706581ae0656998f1dbaf2064ada10"
+ }
+}
