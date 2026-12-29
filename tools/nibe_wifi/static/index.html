@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NIBE Service Pro</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true">
+        <g transform="rotate(-32 21 21)" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
+          <path d="M6 13q7-6 15 0t15 0M6 21q7-6 15 0t15 0M6 29q7-6 15 0t15 0"/>
+        </g>
+      </svg>
+      <div>NIBE<span>Service Pro</span></div>
+    </div>
+    <nav aria-label="Päävalikko"></nav>
+    <div class="sidefoot">
+      <div id="device"></div>
+      <div class="signature">OpenHVAC <span>v0.3.0</span></div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header>
+      <div id="context"></div>
+      <div class="actions">
+        <span id="alarm"></span>
+        <button data-go="connect" class="connect" id="network">Yhteys</button>
+      </div>
+    </header>
+    <div id="remote" hidden></div>
+    <div id="warning" role="alert" hidden></div>
+    <main>
+      <div class="pagehead">
+        <div><h1 id="page-title">Yleiskuva</h1><p id="subtitle"></p></div>
+        <div class="actions" id="tools"></div>
+      </div>
+      <div id="overview">
+        <section id="metrics"></section>
+        <div class="dashboard">
+          <section class="panel plot">
+            <div class="row"><h2>Lämpötilat</h2>
+              <div class="segments" id="period">
+                <button data-minutes="15" class="on">15 min</button>
+                <button data-minutes="30">30 min</button>
+                <button data-minutes="60">1 h</button>
+              </div>
+            </div>
+            <div class="legend" id="legend"></div>
+            <div id="chart"></div>
+          </section>
+          <section class="panel quick">
+            <div class="row"><h2>Pikasäädöt</h2><span id="quick-icon"></span></div>
+            <div id="controls"></div>
+          </section>
+        </div>
+        <section class="panel machine">
+          <div class="row"><h2 id="machine-title">Kompressorit</h2><button class="link" data-go="registers">Kaikki rekisterit <span>→</span></button></div>
+          <div id="compressors"></div>
+        </section>
+      </div>
+      <div id="settings" hidden></div>
+      <section id="registers" class="panel" hidden>
+        <div class="filters">
+          <label class="search"><span id="glass"></span><input id="filter" type="search" placeholder="Hae nimellä tai rekisterinumerolla" aria-label="Hae rekisteriä"></label>
+          <select id="group" aria-label="Näytettävät rekisterit">
+            <option value="all">Kaikki rekisterit</option>
+            <option value="present">Luetut arvot</option>
+            <option value="edit">Säädettävät</option>
+          </select>
+          <span id="count"></span>
+        </div>
+        <div class="scroll"><table>
+          <thead><tr><th>Rekisteri</th><th>Nimi</th><th>Tyyppi</th><th>Arvo</th><th>Ikä</th><th></th></tr></thead>
+          <tbody id="results"></tbody>
+        </table></div>
+      </section>
+      <section id="journal" class="panel" hidden></section>
+      <section id="connect" hidden>
+        <div class="panel">
+          <div class="row"><h2>Valitse lämpöpumppu</h2></div>
+          <div class="segments" id="model" role="group" aria-label="Yhteystapa">
+            <button type="button" data-model="wifi" aria-pressed="true" class="on">F1355 · NibeGW</button>
+            <button type="button" data-model="s1255" aria-pressed="false">S1255 · Modbus TCP</button>
+          </div>
+          <form id="pair">
+            <p>Anna F1355-pumppuun liitetyn NibeGW-yhdyskäytävän osoite. Valitse vain omaan lähiverkkoosi kuuluva laite.</p>
+            <label for="ip">Yhdyskäytävän IPv4-osoite</label>
+            <input id="ip" inputmode="decimal" placeholder="192.168.1.50" required autocomplete="off">
+            <button type="submit" class="primary" id="join">Kuuntele yhdyskäytävää</button>
+          </form>
+          <form id="s-pair" hidden autocomplete="off">
+            <p>S1255-12 R EM · Yhdistä lähiverkossa tai asiakkaan VPN-reitin kautta. Malli valitaan käsin. Oletuksena voit vain lukea arvoja.</p>
+            <div class="endpoints">
+              <label>Pumpun IPv4-osoite
+                <input id="s-ip" inputmode="decimal" maxlength="15" placeholder="192.168.1.50" required>
+              </label>
+              <label>Unit ID
+                <input id="unit" type="number" step="1" min="1" max="247" value="1" required>
+              </label>
+            </div>
+            <button type="button" id="route">Tarkista verkon reitti</button>
+            <div class="note" role="status" id="route-result" hidden></div>
+            <label class="check">
+              <input type="checkbox" id="allow-changes" autocomplete="off">
+              <span><b>Salli säädöt tässä istunnossa.</b> Olen tarkistanut S1255-mallin, IP-osoitteen, valikon 7.5.9 ja pumpun rekisteriluettelon. Minulla on lupa muuttaa asetuksia.</span>
+            </label>
+            <button type="submit" class="primary" id="s-join">Yhdistä lukutilassa</button>
+          </form>
+          <div id="connection-status" role="status"></div>
+          <div class="demo-picker">
+            <h2>Kokeile ilman laitetta</h2>
+            <div class="actions">
+              <button id="demo" data-demo="demo">F1355-demo</button>
+              <button id="sdemo" data-demo="sdemo">S1255-demo</button>
+            </div>
+          </div>
+        </div>
+        <div class="panel instructions">
+          <div id="mobile" hidden>
+            <h2>Puhelinyhteys · 30 min</h2>
+            <p id="mobile-target"></p>
+            <p>Pidä Mac hereillä ja sovellus auki. Käynnistä Tailscale molemmissa laitteissa. Valitse oma puhelimesi ja lue QR-koodi kameralla.</p>
+            <div id="setup">
+              <button id="find">Hae puhelimet</button>
+              <select id="phones" aria-label="Puhelin" hidden></select>
+              <label class="check"><input type="checkbox" id="permit"> Salli säädöt myös puhelimesta</label>
+              <button class="primary" id="share" disabled>Luo QR-koodi</button>
+            </div>
+            <div id="sharing" hidden>
+              <img id="qr" alt="Henkilökohtainen istuntokoodi">
+              <p id="expires"></p>
+              <button id="stop">Sulje puhelinyhteys</button>
+            </div>
+          </div>
+          <h2>Yhteyden valmistelu</h2>
+          <ol id="wifi-help">
+            <li>Käytä valmiiksi asennettua, toimivaa NibeGW:tä. Älä kytke toista vastaajaa varattuun väylään.</li>
+            <li>Aseta yhdyskäytävän UDP-kohteeksi tämän tietokoneen lähiverkon osoite ja portti 9999.</li>
+            <li>Odota F1355-mallitunnistetta. Mittaukset tulevat LOG.SET-sanomissa. Muita arvoja voit pyytää Rekisterit-näkymästä.</li>
+            <li>Tarkista säädön vaikutus pumpun näytöltä. Wi-Fi-kirjoitusta ei ole vielä varmennettu fyysisellä pumpulla.</li>
+          </ol>
+          <ol id="s-help" hidden>
+            <li>Käytä luotettua lähiverkkoa tai hyväksyttyä VPN-yhteyttä. Älä avaa TCP-porttia 502 julkiseen internetiin.</li>
+            <li>Jos Mac on muualla, tarvitset asiakkaan verkkoon VPN-reitin, esimerkiksi Tailscale-aliverkkoreitittimen. Pelkkä puhelimen ja Macin välinen VPN ei riitä.</li>
+            <li>Tarkista pumpun IP-osoite ja ota Modbus TCP käyttöön valikossa 7.5.9. Anna laitteen Unit ID (1–247).</li>
+            <li>Mallia ei tunnisteta automaattisesti. Tarkista oman S1255-pumppusi rekisteriluettelo ennen säätöjä.</li>
+            <li>Lue mittaukset Yleiskuvan Päivitä-painikkeella. Ohjelma ei kysele Modbus-arvoja taustalla.</li>
+            <li>Yhteyttä ja säätöjä ei ole vielä varmennettu fyysisellä S1255-pumpulla. Tarkista muutokset myös pumpun näytöltä.</li>
+          </ol>
+          <p class="note">Yhteyden vaihto aloittaa uuden istunnon. Demomuutokset ja kuvaaja nollautuvat.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
