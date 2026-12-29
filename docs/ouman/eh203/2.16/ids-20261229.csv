@@ -1,0 +1,257 @@
+id,hex,result,requests_20261229,payload_bytes,role_confidence,role
+0,0x00,rejected,1,,,
+1,0x01,read,35,31,identified,Controller identity
+2,0x02,read,89,7,identified,Clock
+3,0x03,read,2,7,partial,Clock-like value
+4,0x04,read,4,31,identified,Schedule A times
+5,0x05,read,4,31,identified,Schedule A days and functions
+6,0x06,read,4,31,identified,Schedule B times
+7,0x07,read,4,31,identified,Schedule B days and functions
+8,0x08,read,4,31,partial,Relay times
+9,0x09,read,4,31,partial,Relay days and functions
+10,0x0A,read,4,31,partial,Relay times second block
+11,0x0B,read,4,31,partial,Relay days and functions second block
+12,0x0C,read,12,31,identified,L1 settings
+13,0x0D,read,12,31,identified,Room settings and tuning
+14,0x0E,read,12,31,identified,L2 settings
+15,0x0F,read,91,31,identified,Supply calculation
+16,0x10,read,4,31,identified,DHW settings
+17,0x11,read,12,31,partial,Sensor or serial line per measurement
+18,0x12,read,13,2,identified,Outside temperature
+19,0x13,read,6,2,identified,Outdoor temperature from the serial line
+20,0x14,read,2,2,identified,L1 supply
+21,0x15,read,13,2,identified,L1 room
+22,0x16,read,13,2,identified,L1 room temperature from the serial line
+23,0x17,read,2,2,identified,L1 return
+24,0x18,read,2,2,identified,DHW supply
+25,0x19,read,2,2,partial,DHW circulation
+26,0x1A,read,2,2,identified,L2 supply
+27,0x1B,read,2,2,partial,Selectable input T6
+28,0x1C,read,13,2,identified,L2 room temperature from the serial line
+29,0x1D,read,2,2,unknown,Unknown (possible wind measurement)
+30,0x1E,read,2,2,partial,Possible wind input over serial
+31,0x1F,read,2,2,unknown,Unknown (possible solar measurement)
+32,0x20,read,2,2,partial,Possible solar input over serial
+33,0x21,read,2,2,partial,T9
+34,0x22,read,2,2,partial,T10
+35,0x23,read,2,6,partial,Energy counter with unit code (candidate)
+36,0x24,read,2,13,partial,Value with unit code and current clock
+37,0x25,read,2,6,partial,Water volume counter with unit code (candidate)
+38,0x26,read,2,13,partial,Value with unit code and current clock
+39,0x27,read,2,6,partial,Consumption water counter with unit code (candidate)
+40,0x28,read,4,1,identified,Weekday (0 = Sunday)
+41,0x29,read,2,2,partial,T11
+42,0x2A,read,12,2,partial,Operating modes
+43,0x2B,read,4,2,partial,Digital input roles
+44,0x2C,read,4,31,partial,Relays and metering
+45,0x2D,read,13,2,partial,Digital status
+46,0x2E,prior,0,29,partial,Event record (a read may consume a message)
+47,0x2F,read,4,31,partial,Pressure and pump
+48,0x30,rejected,1,,,
+49,0x31,read,2,1,partial,L1 drive
+50,0x32,read,2,1,partial,L2 drive
+51,0x33,read,4,1,partial,DHW drive
+52,0x34,read,4,1,identified,Weekday copy (read only)
+53,0x35,read,4,2,unknown,Unknown (manual operation hypothesized)
+54,0x36,read,4,2,partial,Possible pressure
+55,0x37,read,4,1,unknown,Unknown (acknowledgement hypothesized)
+56,0x38,read,12,2,partial,Possible mean outdoor temperature for yesterday
+57,0x39,read,13,2,partial,Possible mean outdoor temperature for two days ago
+58,0x3A,read,4,4,identified,Relay 1 override
+59,0x3B,read,4,4,identified,Relay 2 override
+60,0x3C,read,2,13,partial,Peak power candidate
+61,0x3D,read,2,13,partial,Peak flow candidate
+62,0x3E,read,4,31,unknown,Unknown
+63,0x3F,read,2,13,partial,District heating energy candidate
+64,0x40,read,2,13,partial,District water volume candidate
+65,0x41,read,4,31,identified,L1 curve and shift
+66,0x42,read,4,31,identified,L2 curve and shift
+67,0x43,rejected,1,,,
+68,0x44,rejected,1,,,
+69,0x45,rejected,1,,,
+70,0x46,rejected,1,,,
+71,0x47,rejected,1,,,
+72,0x48,rejected,1,,,
+73,0x49,rejected,1,,,
+74,0x4A,rejected,1,,,
+75,0x4B,rejected,1,,,
+76,0x4C,rejected,1,,,
+77,0x4D,rejected,1,,,
+78,0x4E,rejected,1,,,
+79,0x4F,rejected,1,,,
+80,0x50,rejected,1,,,
+81,0x51,rejected,1,,,
+82,0x52,rejected,1,,,
+83,0x53,rejected,1,,,
+84,0x54,rejected,1,,,
+85,0x55,rejected,1,,,
+86,0x56,rejected,1,,,
+87,0x57,rejected,1,,,
+88,0x58,rejected,1,,,
+89,0x59,rejected,1,,,
+90,0x5A,rejected,1,,,
+91,0x5B,rejected,1,,,
+92,0x5C,rejected,1,,,
+93,0x5D,rejected,1,,,
+94,0x5E,rejected,1,,,
+95,0x5F,prior,0,31,partial,Device identifier (private)
+96,0x60,prior,0,1,partial,Text message buffer state (candidate)
+97,0x61,prior,0,1,partial,Text message buffer state (candidate)
+98,0x62,prior,0,182,partial,Text message buffer (candidate)
+99,0x63,prior,0,182,partial,Text message buffer (candidate)
+100,0x64,read,2,31,unknown,Unknown
+101,0x65,read,2,31,unknown,Unknown
+102,0x66,rejected,1,,,
+103,0x67,rejected,1,,,
+104,0x68,rejected,1,,,
+105,0x69,rejected,1,,,
+106,0x6A,rejected,1,,,
+107,0x6B,rejected,1,,,
+108,0x6C,rejected,1,,,
+109,0x6D,rejected,1,,,
+110,0x6E,rejected,1,,,
+111,0x6F,rejected,1,,,
+112,0x70,rejected,1,,,
+113,0x71,rejected,1,,,
+114,0x72,rejected,1,,,
+115,0x73,rejected,1,,,
+116,0x74,rejected,1,,,
+117,0x75,rejected,1,,,
+118,0x76,rejected,1,,,
+119,0x77,rejected,1,,,
+120,0x78,rejected,1,,,
+121,0x79,rejected,1,,,
+122,0x7A,rejected,1,,,
+123,0x7B,rejected,1,,,
+124,0x7C,rejected,1,,,
+125,0x7D,rejected,1,,,
+126,0x7E,rejected,1,,,
+127,0x7F,rejected,1,,,
+128,0x80,rejected,1,,,
+129,0x81,rejected,1,,,
+130,0x82,rejected,1,,,
+131,0x83,rejected,1,,,
+132,0x84,rejected,1,,,
+133,0x85,rejected,1,,,
+134,0x86,rejected,1,,,
+135,0x87,rejected,1,,,
+136,0x88,rejected,1,,,
+137,0x89,rejected,1,,,
+138,0x8A,rejected,1,,,
+139,0x8B,rejected,1,,,
+140,0x8C,rejected,1,,,
+141,0x8D,rejected,1,,,
+142,0x8E,rejected,1,,,
+143,0x8F,rejected,1,,,
+144,0x90,rejected,1,,,
+145,0x91,rejected,1,,,
+146,0x92,rejected,1,,,
+147,0x93,rejected,1,,,
+148,0x94,rejected,1,,,
+149,0x95,rejected,1,,,
+150,0x96,rejected,1,,,
+151,0x97,rejected,1,,,
+152,0x98,rejected,1,,,
+153,0x99,rejected,1,,,
+154,0x9A,rejected,1,,,
+155,0x9B,rejected,1,,,
+156,0x9C,rejected,1,,,
+157,0x9D,rejected,1,,,
+158,0x9E,rejected,1,,,
+159,0x9F,rejected,1,,,
+160,0xA0,rejected,1,,,
+161,0xA1,rejected,1,,,
+162,0xA2,rejected,1,,,
+163,0xA3,rejected,1,,,
+164,0xA4,rejected,1,,,
+165,0xA5,rejected,1,,,
+166,0xA6,rejected,1,,,
+167,0xA7,rejected,1,,,
+168,0xA8,rejected,1,,,
+169,0xA9,rejected,1,,,
+170,0xAA,rejected,1,,,
+171,0xAB,rejected,1,,,
+172,0xAC,rejected,1,,,
+173,0xAD,rejected,1,,,
+174,0xAE,rejected,1,,,
+175,0xAF,rejected,1,,,
+176,0xB0,rejected,1,,,
+177,0xB1,rejected,1,,,
+178,0xB2,rejected,1,,,
+179,0xB3,rejected,1,,,
+180,0xB4,rejected,1,,,
+181,0xB5,rejected,1,,,
+182,0xB6,rejected,1,,,
+183,0xB7,rejected,1,,,
+184,0xB8,rejected,1,,,
+185,0xB9,rejected,1,,,
+186,0xBA,rejected,1,,,
+187,0xBB,rejected,1,,,
+188,0xBC,rejected,1,,,
+189,0xBD,rejected,1,,,
+190,0xBE,rejected,1,,,
+191,0xBF,rejected,1,,,
+192,0xC0,rejected,1,,,
+193,0xC1,rejected,1,,,
+194,0xC2,rejected,1,,,
+195,0xC3,rejected,1,,,
+196,0xC4,rejected,1,,,
+197,0xC5,rejected,1,,,
+198,0xC6,rejected,1,,,
+199,0xC7,rejected,1,,,
+200,0xC8,rejected,1,,,
+201,0xC9,rejected,1,,,
+202,0xCA,rejected,1,,,
+203,0xCB,rejected,1,,,
+204,0xCC,rejected,1,,,
+205,0xCD,rejected,1,,,
+206,0xCE,rejected,1,,,
+207,0xCF,rejected,1,,,
+208,0xD0,rejected,1,,,
+209,0xD1,rejected,1,,,
+210,0xD2,rejected,1,,,
+211,0xD3,rejected,1,,,
+212,0xD4,rejected,1,,,
+213,0xD5,rejected,1,,,
+214,0xD6,rejected,1,,,
+215,0xD7,rejected,1,,,
+216,0xD8,rejected,1,,,
+217,0xD9,rejected,1,,,
+218,0xDA,rejected,1,,,
+219,0xDB,rejected,1,,,
+220,0xDC,rejected,1,,,
+221,0xDD,rejected,1,,,
+222,0xDE,rejected,1,,,
+223,0xDF,rejected,1,,,
+224,0xE0,rejected,1,,,
+225,0xE1,rejected,1,,,
+226,0xE2,rejected,1,,,
+227,0xE3,rejected,1,,,
+228,0xE4,rejected,1,,,
+229,0xE5,rejected,1,,,
+230,0xE6,rejected,1,,,
+231,0xE7,rejected,1,,,
+232,0xE8,rejected,1,,,
+233,0xE9,rejected,1,,,
+234,0xEA,rejected,1,,,
+235,0xEB,rejected,1,,,
+236,0xEC,rejected,1,,,
+237,0xED,rejected,1,,,
+238,0xEE,rejected,1,,,
+239,0xEF,rejected,1,,,
+240,0xF0,rejected,1,,,
+241,0xF1,rejected,1,,,
+242,0xF2,rejected,1,,,
+243,0xF3,rejected,1,,,
+244,0xF4,rejected,1,,,
+245,0xF5,rejected,1,,,
+246,0xF6,rejected,1,,,
+247,0xF7,rejected,1,,,
+248,0xF8,rejected,1,,,
+249,0xF9,rejected,1,,,
+250,0xFA,rejected,1,,,
+251,0xFB,rejected,1,,,
+252,0xFC,rejected,1,,,
+253,0xFD,rejected,1,,,
+254,0xFE,rejected,1,,,
+255,0xFF,rejected,1,,,
