@@ -10,6 +10,7 @@ import sys
 import threading
 import webbrowser
 
+from mobile import Mobile
 from station import GatewayError, Problem, ROOT, Station
 
 FILES = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
@@ -56,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, RecursionError):
             return self.send(400, dict(error="configuration"))
         try:
-            answer = self.server.station.dispatch(self.path[5:], body)
+            answer = self.server.mobile.dispatch(self.server, self.path[5:], body)
         except Problem as exc:
             return self.send(409, dict(error=str(exc)))
         except GatewayError as exc:
@@ -64,9 +65,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, answer)
 
 
-def make_server(station, port=0):
-    server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    server.host = "127.0.0.1:" + str(server.server_port)
+class ServiceHTTP(ThreadingHTTPServer):
+    def verify_request(self, request, address):
+        request.settimeout(10)
+        return not self.peer or self.peer == address[0]
+
+
+def make_server(station, port=0, host="127.0.0.1", peer=None, mobile=None):
+    server = ServiceHTTP((host, port), Handler)
+    server.host = f"{host}:{server.server_port}"
+    server.peer = peer
+    def factory(s, address, phone):
+        return make_server(s, 0, address, phone, server.mobile)
+    server.mobile = mobile or Mobile(station, factory)
     server.key = secrets.token_urlsafe(32)
     server.station = station
     return server
@@ -97,6 +108,7 @@ def main():
         except KeyboardInterrupt:
             pass
         finally:
+            http.mobile.stop()
             with station.lock:
                 if station.device:
                     station.device.close()

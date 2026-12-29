@@ -164,3 +164,12 @@ body.waiting button{pointer-events:none;opacity:.6}
 @media(max-width:1010px){:root{--rail:72px}aside{padding:0 11px}.brand{justify-content:center;padding:0}.brand div,.sidefoot,nav span{display:none}nav button{justify-content:center}.metric-title{gap:6px}#compressors{grid-template-columns:1fr}.machine-item+.machine-item{border:0;padding-left:0}}
 @media(max-width:840px){.dashboard,#settings,#connect{grid-template-columns:1fr}#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}#alarm{display:none}.pagehead{align-items:flex-start;gap:14px;flex-wrap:wrap}#tools:empty{display:none}.filters select{max-width:100%}#registers{padding:12px}}
 @media(max-width:590px){:root{--rail:0px}aside{position:fixed;inset:auto 0 0;width:100%;padding:0 4px}.brand{display:none}nav{margin:0;display:flex;gap:1px;padding:6px 0}nav button{padding:8px 0;flex-direction:column;gap:6px;flex:1}nav span{display:block;font-size:10px}main{padding:20px 14px 98px}header{padding:0 14px;height:56px}#context span:not(.tag),#context i{display:none}#context{gap:7px;font-size:12px;flex-wrap:wrap}#context .tag{font-size:11px;padding:5px 8px}header{gap:6px}.connect{font-size:12px;padding:8px}.metric strong{font-size:27px}.metric-title{font-size:12px}.metric-title i{width:23px;height:23px}.metric-title svg{width:16px;height:16px}.metric{padding:11px 10px 0}.panel{padding:15px}.pagehead{margin-bottom:16px}#chart{height:198px}.legend{gap:11px}.segments button{padding:6px 8px}h1{font-size:25px}.module-icon{display:none}#toast{bottom:83px}.machine-item{flex-wrap:wrap}.machine-item b{font-size:13px}.machine .link{font-size:12px}.actions{gap:9px}}
+
+#mobile{border-bottom:1px solid var(--faint);padding-bottom:20px;margin-bottom:20px}
+#mobile-target,#expires{font-weight:600;color:var(--green)}
+#setup{display:grid;gap:12px}
+#phones{width:100%;min-width:0}
+#qr{width:min(100%,240px);display:block;padding:18px;background:white;image-rendering:pixelated;margin:auto}
+#remote{padding:10px 16px;text-align:center;background:#d9f7ee;color:#07534c;font-weight:600}
+body.phone [data-go=connect]{display:none}
+@media(max-width:590px){aside{padding-bottom:env(safe-area-inset-bottom)}}

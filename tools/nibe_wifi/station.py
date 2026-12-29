@@ -95,6 +95,7 @@ class SDemo(Demo):
     def __init__(self):
         super().__init__()
         self.values = {9: 478, 10: 28, 11: -29, 12: 364, 13: 728, 14: 272, 16: 42,
+                       34: 200, 38: 450, 40: 152, 96: 10, 853: 0, 2014: 429, 2196: 0,
                        39: 351, 86: 487, 1100: 1, 1102: 57, 1104: 75, 26: 6, 30: 1, 56: 1}
 
     def model(self, seconds):
@@ -111,6 +112,7 @@ class Station:
     def __init__(self, directory, factory=Gateway):
         self.directory, self.factory = directory, factory
         self.lock = RLock()
+        self.actor = None
         self.device = None
         self.last_write = -math.inf
         self.connect("demo")
@@ -183,7 +185,7 @@ class Station:
         if self.live:
             self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             with (self.directory / "changes.jsonl").open("a", encoding="utf-8") as f:
-                f.write(json.dumps(dict(gateway=self.ip, unit=self.unit, model=self.device.identity, **entry)) + "\n")
+                f.write(json.dumps(dict(phone=self.actor, gateway=self.ip, unit=self.unit, model=self.device.identity, **entry)) + "\n")
                 f.flush()
                 os.fsync(f.fileno())
 

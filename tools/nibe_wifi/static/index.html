@@ -21,7 +21,7 @@
     <nav aria-label="Päävalikko"></nav>
     <div class="sidefoot">
       <div id="device"></div>
-      <div class="signature">OpenHVAC <span>v0.2.0</span></div>
+      <div class="signature">OpenHVAC <span>v0.3.0</span></div>
     </div>
   </aside>
   <div class="workspace">
@@ -32,6 +32,7 @@
         <button data-go="connect" class="connect" id="network">Yhteys</button>
       </div>
     </header>
+    <div id="remote" hidden></div>
     <div id="warning" role="alert" hidden></div>
     <main>
       <div class="pagehead">
@@ -93,7 +94,7 @@
             <button type="submit" class="primary" id="join">Kuuntele yhdyskäytävää</button>
           </form>
           <form id="s-pair" hidden autocomplete="off">
-            <p>Yhdistä suoraan S1255-pumppuun Wi-Fi-verkon kautta. Malli valitaan käsin. Oletuksena voit vain lukea arvoja.</p>
+            <p>S1255-12 R EM · Yhdistä lähiverkossa tai asiakkaan VPN-reitin kautta. Malli valitaan käsin. Oletuksena voit vain lukea arvoja.</p>
             <div class="endpoints">
               <label>Pumpun IPv4-osoite
                 <input id="s-ip" inputmode="decimal" maxlength="15" placeholder="192.168.1.50" required>
@@ -102,6 +103,8 @@
                 <input id="unit" type="number" step="1" min="1" max="247" value="1" required>
               </label>
             </div>
+            <button type="button" id="route">Tarkista verkon reitti</button>
+            <div class="note" role="status" id="route-result" hidden></div>
             <label class="check">
               <input type="checkbox" id="allow-changes" autocomplete="off">
               <span><b>Salli säädöt tässä istunnossa.</b> Olen tarkistanut S1255-mallin, IP-osoitteen, valikon 7.5.9 ja pumpun rekisteriluettelon. Minulla on lupa muuttaa asetuksia.</span>
@@ -118,6 +121,22 @@
           </div>
         </div>
         <div class="panel instructions">
+          <div id="mobile" hidden>
+            <h2>Puhelinyhteys · 30 min</h2>
+            <p id="mobile-target"></p>
+            <p>Pidä Mac hereillä ja sovellus auki. Käynnistä Tailscale molemmissa laitteissa. Valitse oma puhelimesi ja lue QR-koodi kameralla.</p>
+            <div id="setup">
+              <button id="find">Hae puhelimet</button>
+              <select id="phones" aria-label="Puhelin" hidden></select>
+              <label class="check"><input type="checkbox" id="permit"> Salli säädöt myös puhelimesta</label>
+              <button class="primary" id="share" disabled>Luo QR-koodi</button>
+            </div>
+            <div id="sharing" hidden>
+              <img id="qr" alt="Henkilökohtainen istuntokoodi">
+              <p id="expires"></p>
+              <button id="stop">Sulje puhelinyhteys</button>
+            </div>
+          </div>
           <h2>Yhteyden valmistelu</h2>
           <ol id="wifi-help">
             <li>Käytä valmiiksi asennettua, toimivaa NibeGW:tä. Älä kytke toista vastaajaa varattuun väylään.</li>
@@ -127,6 +146,7 @@
           </ol>
           <ol id="s-help" hidden>
             <li>Käytä luotettua lähiverkkoa tai hyväksyttyä VPN-yhteyttä. Älä avaa TCP-porttia 502 julkiseen internetiin.</li>
+            <li>Jos Mac on muualla, tarvitset asiakkaan verkkoon VPN-reitin, esimerkiksi Tailscale-aliverkkoreitittimen. Pelkkä puhelimen ja Macin välinen VPN ei riitä.</li>
             <li>Tarkista pumpun IP-osoite ja ota Modbus TCP käyttöön valikossa 7.5.9. Anna laitteen Unit ID (1–247).</li>
             <li>Mallia ei tunnisteta automaattisesti. Tarkista oman S1255-pumppusi rekisteriluettelo ennen säätöjä.</li>
             <li>Lue mittaukset Yleiskuvan Päivitä-painikkeella. Ohjelma ei kysele Modbus-arvoja taustalla.</li>

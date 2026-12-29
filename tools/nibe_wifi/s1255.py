@@ -15,6 +15,7 @@ from gateway import GatewayError, _NETWORKS
 _PORT = 502
 _TIMEOUT = 3.0
 _TEMPERATURES = {
+    2014: "Hot water start BT5",
     1: "Outdoor temperature",
     5: "Supply temperature S1",
     7: "Return temperature",
@@ -32,6 +33,12 @@ _TEMPERATURES = {
 POINTS = {reg: dict(title=title, fc=4, size="s16", factor=10, unit="°C")
           for reg, title in _TEMPERATURES.items()}
 POINTS.update({
+    34: dict(title="Minimum supply", fc=3, size="s16", factor=10, unit="°C"),
+    38: dict(title="Maximum supply", fc=3, size="s16", factor=10, unit="°C"),
+    40: dict(title="Flow BF1", fc=4, size="s16", factor=10, unit="l/min"),
+    96: dict(title="Brine pump mode", fc=4, size="s8", factor=1, unit=""),
+    853: dict(title="Heating pump mode", fc=4, size="s8", factor=1, unit=""),
+    2196: dict(title="Reversing valve", fc=4, size="s16", factor=1, unit=""),
     1046: dict(title="Compressor frequency", fc=4, size="u16", factor=10, unit="Hz"),
     1100: dict(title="Compressor running", fc=4, size="u8", factor=1, unit="",
                states={"0": "stopped", "1": "running"}),

@@ -34,7 +34,10 @@ class Profiles(unittest.TestCase):
             self.assertTrue(set(s["samples"]) <= s["profile"].keys())
             self.assertTrue(s["can_write"])
             if mode == "sdemo":
-                self.assertEqual(len(s["profile"]), 21)
+                self.assertEqual(len(s["profile"]), 28)
+                for r in (34, 38, 40, 96, 853, 2014, 2196):
+                    self.assertFalse(s["profile"][r]["edit"])
+                    self.assertIn(r, s["samples"])
                 ticket = self.send("preview", reg=30, before=1, after=0)
                 s = self.send("commit", code=ticket["code"], confirm=True)
                 self.assertEqual(s["samples"][30][0], 0)

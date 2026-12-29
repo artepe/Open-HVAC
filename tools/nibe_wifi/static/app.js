@@ -22,6 +22,7 @@ const paths = {
 const icon = key => `<svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[key]}"/></svg>`;
 const pages = {overview:"Yleiskuva",settings:"Säädöt",registers:"Rekisterit",journal:"Muutosloki",connect:"Yhteys"};
 const names = {
+  34:"Menoveden alaraja",38:"Menoveden yläraja",40:"Virtaus BF1",96:"Keruupumpun tila",853:"Lämmönjakopumpun tila",2014:"Käyttöveden käynnistys BT5",2196:"Vaihtoventtiili QN10",
   1:"Ulkolämpötila",5:"Menovesi",7:"Paluuvesi",8:"Käyttövesi",9:"Käyttövesi, lataus",
   10:"Keruun tulo",11:"Keruun paluu",12:"Lauhduttimen lähtö",13:"Kuumakaasu",14:"Nestejohto",
   16:"Imukaasu",18:"Asteminuutit",26:"Lämpökäyrä",30:"Käyrän siirto",39:"Ulkoinen menovesi",
@@ -57,11 +58,15 @@ const descriptions = {
   47041:["Mukavuustaso","Valitse käyttöveden mukavuustaso. Korkeampi asetus voi lisätä energiankulutusta."]
 };
 const compressor = {20:"Pysähtynyt",40:"Käynnistyy",60:"Käynnissä",100:"Pysähtyy"};
-const choices = {47041:{0:"Säästö",1:"Normaali",2:"Luksus",4:"Smart Control"},43426:compressor,43427:compressor,
+const choices = {96:{10:"Jaksottainen",20:"Jatkuva",30:"10 vrk jatkuva"},853:{0:"Automaatti",1:"Käsiohjaus"},2196:{0:"Lämmitys",1:"Käyttövesi"},47041:{0:"Säästö",1:"Normaali",2:"Luksus",4:"Smart Control"},43426:compressor,43427:compressor,
   56:{0:"Pieni",1:"Keskitaso",2:"Suuri",4:"Smart Control"},1100:{0:"Pysähtynyt",1:"Käynnissä"},
   47394:{0:"Pois",1:"Käytössä"},47050:{0:"Pois",1:"Käytössä"},48043:{0:"Pois",10:"Käytössä"},
   47137:{0:"Automaatti",1:"Käsin",2:"Vain lisälämpö"},48132:{0:"Pois",1:"3 h",2:"6 h",3:"12 h",4:"Kertakorotus"}};
 const errors = {
+  route:"Mac ei löytänyt reittiä. Tarkista osoite ja VPN.",
+  tailscale:"Tarkista, että Macin Tailscale on käynnissä ja yhdistetty.",
+  phone:"Puhelinta ei löydy. Tarkista Tailscale ja hae puhelimet uudelleen.",
+  qr:"QR-koodin luonti epäonnistui. Käytä Mac-sovellusta.",
   offline:"Ei yhteyttä. Avaa Yhteys ja valitse laite.",expired:"Vahvistus vanheni. Tarkista arvo uudelleen.",
   denied:"Istunto ei kelpaa. Avaa sovellus uudelleen.",demo_missing:"Tälle rekisterille ei ole demoarvoa.",
   readonly:"Rekisteri on vain luettavissa.",identity:"Odotetaan NibeGW:n F1355-mallitunnistetta.",
@@ -73,7 +78,40 @@ const errors = {
   blocked:"Kirjoitukset lukittu. Tarkista pumpun näyttö ennen yhteyden avaamista uudelleen.",
   log:"Muutoslokia ei voi tallentaa. Kirjoitus estettiin.",log_after:"Lokin tallennus epäonnistui muutoksen jälkeen. Tarkista näyttö."
 };
+const phone = location.hostname!=="127.0.0.1";
 const token = location.hash.slice(1);
+if(phone){
+  document.body.classList.add("phone");
+  history.replaceState(null,"","/");
+}
+let until=0;
+function resetShare(){
+  until=0;
+  $("qr").removeAttribute("src");
+  $("sharing").hidden=true;
+  $("setup").hidden=false;
+  $("permit").checked=false;
+}
+$("find").onclick=()=>act(async()=>{
+  const list=$("phones");
+  list.replaceChildren(new Option("Valitse puhelin",""));
+  $("share").disabled=true;
+  const peers=await request("phones");
+  for(const [ip,name] of Object.entries(peers))list.add(new Option(name+" · "+ip,ip));
+  list.hidden=false;
+  if(!Object.keys(peers).length)toast(errors.phone);
+});
+$("phones").onchange=()=>{$("share").disabled=!$("phones").value;};
+$("share").onclick=()=>act(async()=>{
+  const write=$("permit").checked;
+  const result=await request("share",{phone:$("phones").value,write});
+  until=result.until;
+  $("qr").src=result.qr;
+  $("expires").textContent=$("phones").selectedOptions[0].text+" · "+(write?"Säädöt":"Vain luku")+" · päättyy klo "+timeText(new Date(until*1000));
+  $("setup").hidden=true;
+  $("sharing").hidden=false;
+});
+$("stop").onclick=()=>act(async()=>{await request("stop");resetShare();});
 let state, points, page="overview", minutes=15, busy=false, loading=false, toastTimer, lastError="";
 const timeText = (date, seconds=false) => date.toLocaleTimeString("fi-FI",{hour:"2-digit",minute:"2-digit",...(seconds?{second:"2-digit"}:{})}).replaceAll(".",":");
 const demo = () => state.mode==="demo"||state.mode==="sdemo";
@@ -169,6 +207,7 @@ function go(name){
   $("tools").innerHTML=page==="registers"?`<button id="export">${icon("download")}Vie CSV</button>`:"";
   if(page==="connect"){
     selectModel(sSeries()?"s1255":"wifi");
+    $("route-result").hidden=true;
     if(state.mode==="wifi")$("ip").value=state.ip;
     if(state.mode==="s1255"){
       $("s-ip").value=state.ip;
@@ -183,11 +222,19 @@ function render(){
   points=state.profile;
   if(state.session!==session){
     session=state.session;
+    resetShare();
     $("filter").value="";
     $("group").value="all";
     resetPermission();
   }
   const s=sSeries(),model=s?"S1255":state.identity||"F1355";
+  if(until && Date.now()>=until*1000)resetShare();
+  $("remote").hidden=!phone&&!until;
+  $("remote").textContent=phone?(demo()?"Demo":endpoint())+" · "+(canWrite()?"Säädöt":"Vain luku")+" · "+timeText(new Date(state.until*1000))+" asti":"Puhelinyhteys auki · Sulje Yhteys-näkymästä";
+  $("mobile").hidden=phone||!s||!state.identity;
+  $("mobile-target").textContent=demo()?"S1255-demo · Ei yhteyttä pumppuun":"S1255 · "+endpoint();
+  $("permit").disabled=!canWrite();
+  if(!canWrite())$("permit").checked=false;
   const ready=!!state.identity;
   const live=Object.keys(state.samples).some(fresh);
   const badge=demo()?"Demo":!state.online?"Ei yhteyttä":!ready?(s?"Ei yhteyttä":"Odottaa tunnistusta"):!live?"Ei tuoreita arvoja":s&&!canWrite()?"Vain luku":"Yhdistetty";
@@ -201,9 +248,9 @@ function render(){
   $("alarm").classList.toggle("fault",!!raw(45001));
   $("subtitle").textContent={
     overview:demo()?"Simuloidut mittaukset ja säädöt":source()+" · "+endpoint()+" · "+(s?"Päivitä mittaukset käsin":badge),
-    settings:demo()?"Muutokset vaikuttavat vain simulaattoriin.":s&&!state.can_write?"Vain luku. Säädöt voi sallia Yhteys-näkymässä.":"Lue arvo ennen säätöä. Muutos edellyttää erillisen vahvistuksen.",
+    settings:demo()?"Muutokset vaikuttavat vain simulaattoriin.":s&&!state.can_write?"Vain luku. Säädöt voi sallia Macin Yhteys-näkymässä.":"Lue arvo ennen säätöä. Muutos edellyttää erillisen vahvistuksen.",
     registers:(s?"S1255 · Modbus TCP":"F1355")+" · Open-HVACin rekisterikartta",journal:demo()?"Tämän demoistunnon muutokset":"Nykyinen istunto · Wi-Fi-muutokset tallentuvat myös paikalliseen lokiin.",
-    connect:"Paikallinen yhteys lämpöpumppuun"
+    connect:"Lähiverkko, VPN ja puhelinyhteys"
   }[page];
   warn(lastError||(state.blocked?errors.blocked:(!demo()&&!ready&&page!=="connect"?state.online&&!s?errors.identity:errors.offline:"")));
   if(page==="overview"){
@@ -306,7 +353,7 @@ function overview(){
   $("controls").innerHTML=editable().map(r=>`<div class="control"><div><b>${names[r]}</b><small>${descriptions[r][0]}</small></div>${editButton(r,true)}</div>`).join("");
   $("machine-title").textContent=sSeries()?"Kompressori ja pumput":"Kompressorit";
   if(sSeries()){
-    if(!state.can_write)$("controls").insertAdjacentHTML("beforeend",'<p class="readonly-note">Vain luku. Säädöt voi sallia Yhteys-näkymässä.</p>');
+    if(!state.can_write)$("controls").insertAdjacentHTML("beforeend",'<p class="readonly-note">Vain luku. Säädöt voi sallia Macin Yhteys-näkymässä.</p>');
     $("compressors").innerHTML=`<div class="machine-item"><div class="module-icon">${icon("motor")}</div>
       <div><b>Kompressori</b><small>Taajuus ${value(1046)}</small></div>
       <span class="tag ${raw(1100)===1?"":"idle"}">${value(1100)}</span></div>
@@ -472,6 +519,21 @@ $("s-ip").oninput=$("unit").oninput=resetPermission;
 $("allow-changes").onchange=()=>{
   $("s-join").textContent=$("allow-changes").checked?"Yhdistä ja salli säädöt":"Yhdistä lukutilassa";
 };
+$("s-ip").oninput=$("unit").oninput=()=>{
+  resetPermission();
+  $("route-result").hidden=true;
+};
+$("route").onclick=()=>act(async()=>{
+  const ip=$("s-ip").value.trim();
+  const box=$("route-result");
+  box.hidden=true;
+  const r=await request("route",{ip});
+  if(ip!==$("s-ip").value.trim())return;
+  box.textContent=ip+" · "+r.interface+" · "+(r.tunnel?
+    "Liikenne kulkee tunnelin kautta. Tarkista vielä oikea asiakaskohde. Reittitarkistus ei ota yhteyttä pumppuun.":
+    "Mac ei käytä utun-tunnelia tähän osoitteeseen. Jos olet muualla, varmista VPN-reitti ennen yhdistämistä.");
+  box.hidden=false;
+});
 $("s-pair").onsubmit=e=>{
   e.preventDefault();
   act(async()=>{

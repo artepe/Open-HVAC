@@ -36,7 +36,7 @@ The model is selected manually. A Modbus response cannot identify the pump.
    Check for overlapping address ranges before connecting to a remote site.
 3. Five readings are requested on connection. **Päivitä** requests those
    measurements and compressor and pump states. The app makes no periodic
-   Modbus requests. **Rekisterit** lists 21 selected points, including the
+   Modbus requests. **Rekisterit** lists 28 selected points, including the
    function code to distinguish the input and holding register spaces.
 4. With permission to adjust the actual pump, check the model, register list
    and destination on site, then opt into changes for this session. A lost
@@ -53,6 +53,24 @@ Measurements use FC04, holding register reads use FC03 and one confirmed
 write uses FC06 with a separate readback. See [NIBE Modbus S-Series, pages 7
 and 12](https://installer.nibe.eu/download/18.47aa975e18a8b43315f342c/1696946129027/Modbus%20S-Series.pdf)
 and the [S1255 installer manual](https://installer.nibe.eu/download/18.69d23679185eaf109d92e21/1676544182520/S1255-IHB-631735-2.pdf#page=64).
+
+## S1255 · Phone via Tailscale (Mac app)
+
+Keep the Mac awake, with access to the authorized pump. If the Mac is off site,
+arrange a [subnet route](https://tailscale.com/docs/features/subnet-routers)
+on the customer network limited to the pump IP and grant only the Mac TCP 502.
+Check **Tarkista verkon reitti**. A tunnel interface alone does not identify a site.
+The phone does not need Modbus access. Do not expose port 502 publicly.
+
+1. Connect the Mac and your phone to Tailscale. Try **S1255-demo** first.
+2. On the Mac open **Yhteys → Puhelinyhteys → Hae puhelimet** and choose your device.
+3. Leave read-only selected for commissioning. Writes need permission on the Mac
+   and a second opt-in for the phone. Select **Luo QR-koodi** and scan privately.
+4. The phone uses HTTP inside the encrypted Tailscale tunnel to a temporary port on
+   the Mac. The tailnet must permit this connection. The app checks peer IPv4,
+   session secret and current station. Scan again if the page is reloaded.
+5. Use **Sulje puhelinyhteys** to revoke. Changing pumps, quitting the app or
+   reaching 30 minutes ends sharing. An already dispatched write may still finish.
 
 ## F1355 · Connect a gateway
 

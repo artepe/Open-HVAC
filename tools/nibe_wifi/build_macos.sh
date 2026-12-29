@@ -55,8 +55,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleExecutable</key><string>Service</string>
     <key>CFBundleIdentifier</key><string>org.openhvac.nibe.servicepro</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.2.0</string>
-    <key>CFBundleVersion</key><string>2</string>
+    <key>CFBundleShortVersionString</key><string>0.3.0</string>
+    <key>CFBundleVersion</key><string>3</string>
     <key>CFBundleIconFile</key><string>Icon.icns</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
@@ -67,6 +67,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 PLIST
 swiftc -target "$(uname -m)-apple-macosx13.0" -parse-as-library -O "$root/macos/Service.swift" \
     -o "$app/Contents/MacOS/Service"
+swiftc -target "$(uname -m)-apple-macosx13.0" -O "$root/macos/PairQR.swift" -o "$app/Contents/MacOS/PairQR"
+codesign --force --sign - "$app/Contents/MacOS/PairQR"
 swift "$root/macos/icon.swift" "$stage/Icon.iconset"
 iconutil -c icns "$stage/Icon.iconset" -o "$resources/Icon.icns"
 codesign --force --sign - "$app"
