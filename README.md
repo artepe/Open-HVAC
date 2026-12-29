@@ -5,7 +5,7 @@
 
 Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia or Daikin.
 
 ## Install Open-HVAC
 
@@ -190,6 +190,14 @@ python -m tools.thermia record 127.0.0.1 demo.sqlite --port 15020
 
 Reading has been tested on two real pumps: a Mega M with Genesis 12.1, which answered at all 445 addresses, and a Mega S with Genesis 9.01. Changing settings is experimental. So far the heating curve has been changed on both pumps.
 
+## Daikin EWYE-CZ (experimental)
+
+The [read-only alarm recorder](tools/daikin/README.md) tracks two R454C circuits over Modbus RTU or TCP. It saves alarms, defrost and operating readings to CSV. Simulated replies only so far. Try it without hardware from the repository root:
+
+```sh
+python3 -m tools.daikin --demo
+```
+
 ## Repository layout
 
 ```
@@ -198,6 +206,7 @@ ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 fa
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
+tools/daikin/        Daikin EWYE-CZ alarm recorder (experimental)
 tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status

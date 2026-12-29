@@ -36,3 +36,6 @@ secrets.yaml
 dist/
 output/pdf/
 ouflex-results/
+
+# Local Daikin service recordings
+*.ewye.csv
