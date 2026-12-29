@@ -2,6 +2,20 @@
 
 Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
+## Whole applications
+
+Open **Ouflex application** to edit a design locally. The first run opens
+[three heating circuits](../../docs/ouman/ouflex/compiler/APPLICATION.md).
+Inspect the program groups, connections, alarms, display and Modbus map.
+Start a trial to follow the temperatures in the simulated plant. The example
+uses internal points and preliminary settings. It has only run in simulation.
+
+The editor keeps drafts and versions under
+`~/Library/Application Support/OpenHVAC Service Pro/Ouflex Designs`.
+Keep local controller files and generated packages private.
+The bench reports describe [a separate EK1 test](../../docs/ouman/ouflex/research/OMA-EK1-2026-12-29.md)
+on a physical controller.
+
 ## Ouflex bench compiler
 
 Use **Ouflex compiler → Open ClockSum** to simulate a one-minute cycle on the Mac.

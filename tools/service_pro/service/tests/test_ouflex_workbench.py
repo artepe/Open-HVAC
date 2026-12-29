@@ -140,7 +140,8 @@ class EditingTest(unittest.TestCase):
         bench, state = example()
         measures = bench.catalog()["measures"]
         for group in state["groups"]:
-            boxes = {b["name"]: (b["x"], b["y"], measures["head"] + measures["row"] * max(len(b["inputs"]), len(b["outputs"]))) for b in group["blocks"]}
+            boxes = {b["name"]: (b["x"], b["y"], measures["head"] + measures["row"] * (len(b["inputs"]) + len(b["outputs"]) + bool(b["hidden"])))
+                     for b in group["blocks"]}
             for name, (x, y, height) in boxes.items():
                 for other, (x2, y2, _) in boxes.items():
                     self.assertFalse(name != other and abs(x - x2) < measures["width"] and y <= y2 < y + height, (name, other))

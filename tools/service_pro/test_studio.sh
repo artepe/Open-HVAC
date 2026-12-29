@@ -21,7 +21,9 @@ else
     cp "$root/studio.py" tools/outool/ek1.py custom_components/ouman_ouflex/modbus.py \
         docs/ouman/ouflex/offline/summarize.py "$res/Studio/"
     mkdir -p "$res/Service"
-    cp "$root/service/"ouflex_{studio,compiler,model,verify}.py "$res/Service/"
+    cp "$root/service/"ouflex_{app,arm,base,blocks,compiler,model,objects,package,plant,runtime,studio,verify,workbench}.py \
+        "$root/service/ouflex_blocks.json" "$res/Service/"
+    cp docs/ouman/ouflex/compiler/three-circuits.json "$res/Studio/"
     "$runtime" -I -B "$root/catalog.py" > "$res/Studio/catalog.json"
 fi
 # The Python of the app has no pytest. These test files do not need it.

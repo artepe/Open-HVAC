@@ -27,7 +27,7 @@ from ouflex_package import build_package, starts
 from ouflex_plant import Plant, fits
 from ouflex_runtime import Simulation
 
-WIDTH, HEAD, ROW, GAP = 212, 50, 20, 28  # measures of a block on the canvas. Studio gets them from the catalogue
+WIDTH, HEAD, ROW, GAP = 212, 46, 20, 28  # measures of a block on the canvas, the same as in StudioDesign.swift
 HISTORY = 200
 NEW = dict(sensors=dict(value=0, unit="", enabled=False), settings=dict(value=0, preliminary=True, note=""), values={},
            outputs=dict(enabled=False), alarms=dict(entry=5, exit=5, priority=3, group=1),
@@ -255,6 +255,13 @@ def shown(block, ports):
             and not (alarm and name in ALARM_PINS)]
 
 
+def left_out(block, ports):
+    """The optional inputs that a block does not show, because nothing is connected to them."""
+    alarm, given = block.kind.endswith("Alarm"), block.data.get("inputs", {})
+    return [name for name, port in ports.items() if port.direction == "input" and port.optional and name not in given
+            and not (alarm and name in ALARM_PINS)]
+
+
 def arrange(design, group):
     """Places for the blocks of a group: columns in the direction of the wires, connected blocks side by side."""
     names = design.order.get(group) or design.groups[group]
@@ -270,8 +277,8 @@ def arrange(design, group):
             column[name] = max(column[name], min(column[then] for then in after[name]) - 1)
     places, height = {}, {}
     for name in names:
-        ports = PORTS[design.blocks[name].kind]
-        rows = max(len(shown(design.blocks[name], ports)), sum(port.direction == "output" for port in ports.values()))
+        block, ports = design.blocks[name], PORTS[design.blocks[name].kind]
+        rows = sum(port.direction == "output" for port in ports.values()) + len(shown(block, ports)) + bool(left_out(block, ports))
         height[name] = HEAD + ROW * rows + 8
     for index in sorted(set(column.values())):
         level, bottom = [], 0
@@ -405,8 +412,7 @@ class Workbench:
                 if block and block.group == name:
                     ports = PORTS[block.kind]
                     view |= dict(inputs=[self.wire(block, ports[pin], when) for pin in shown(block, ports)],
-                                 hidden=[pin for pin, port in ports.items() if port.direction == "input" and port.optional
-                                         and pin not in data.get("inputs", {}) and not (pin in ALARM_PINS and block.kind.endswith("Alarm"))],
+                                 hidden=left_out(block, ports),
                                  outputs=[dict(pin=pin, type=port.type, point=self.view.targets.get((block.name, pin)))
                                           for pin, port in ports.items() if port.direction == "output"])
                 blocks.append(view)

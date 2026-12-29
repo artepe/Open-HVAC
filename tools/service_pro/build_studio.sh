@@ -69,6 +69,7 @@ find "$res/Service" -name __pycache__ -type d -prune -exec rm -rf {} +
 cp "$root/studio.py" "$repo/tools/outool/ek1.py" \
     "$repo/custom_components/ouman_ouflex/modbus.py" \
     "$repo/docs/ouman/ouflex/offline/summarize.py" "$res/Studio/"
+cp "$repo/docs/ouman/ouflex/compiler/three-circuits.json" "$res/Studio/"
 maps=()
 if [[ -n "$c203" ]]; then maps+=(--c203 "$c203"); fi
 if [[ -n "$s203" ]]; then maps+=(--s203 "$s203"); fi

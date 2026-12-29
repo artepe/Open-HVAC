@@ -17,6 +17,15 @@ struct Tests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         let resources = URL(fileURLWithPath: CommandLine.arguments[1])
+        let design = DesignSession(resources: resources, folder: root.appendingPathComponent("Designs"))
+        try await design.begin()
+        try check(design.state?.name == "ThreeCircuits" && design.state?.problems.isEmpty == true &&
+                  design.state?.summary?.physical == 0, "Bundled example and isolated outputs")
+        try await design.start()
+        try await design.advance(2)
+        try check(design.snapshot?.elapsed == 2, "Three-circuit simulation through the Python worker")
+        await design.halt()
+        print("Three-circuit design opened and simulated locally")
         try graph()
         let demoSum = OuflexGraph.example()
         let internalGraph = try OuflexGraph(demoSum)
