@@ -174,6 +174,38 @@ def clock_graph():
                 blocks=[dict(name="Total", op="Add", inputs=["Seconds", "Offset"])])
 
 
+class TextObjectTest(unittest.TestCase):
+    def test_every_class(self):
+        for kind, layout in model.CLASSES.items():
+            with self.subTest(kind):
+                obj = model.TextObject.build((kind << 22) + 7, "Test.Name")
+                self.assertEqual((obj.oid, obj.name, int(obj.scalar(79))), ((kind << 22) + 7, b"Test.Name", kind))
+                self.assertEqual(len(obj.properties), len(layout.split()))
+                self.assertEqual(model.TextObject.parse(obj.encode()), obj)
+                self.assertEqual(model.TextObject.build(obj.oid, obj.name, **obj.fields()), obj)
+
+    def test_values(self):
+        alarm = model.TextObject.build(9 << 22, "Pump", texts=["Pumppu ei käy"], condition=(65, 5, 5, 11, 1, 1),
+                                       source=model.reference(549781957), usage=1024)
+        text = alarm.encode().decode()
+        self.assertIn("!586~I:1;\r\n{0;\r\n#Pumppu ei käy;", text)
+        self.assertIn("!78~T:0;\r\n{0;\r\n#106;\r\n#549781957;\r\n#85;\r\n#4294967295;", text)
+        self.assertEqual(alarm.fields()["condition"], (b"65", b"5", b"5", b"11", b"1", b"1"))
+        output = model.TextObject.build(1 << 22, "AO", value=2.5)
+        self.assertEqual((output.scalar(85), output.one(87).rows[15]), (b"2.5000", (15, [b"2", b"0.0000"])))
+        schedule = model.TextObject.build(17 << 22, "Week", value=("O", 1), targets=[model.reference(549781957)])
+        self.assertEqual((schedule.one(85).tag, schedule.scalar(85), schedule.one(54).extent), ("O", b"1", 1))
+        self.assertEqual((schedule.one(174).tag, schedule.one(174).rows, schedule.one(543).extent), ("0", [], -1))
+
+    def test_refused(self):
+        for values in (dict(description="a;b"), dict(description="a\nb"), dict(colour=1), dict(labels=["x"]),
+                       dict(value=1.5), dict(priorities=[("0",)] * 3)):
+            with self.subTest(values), self.assertRaises(ValueError):
+                model.TextObject.build(4 << 22, "Relay", **values)
+        with self.assertRaisesRegex(ValueError, "no layout"):
+            model.TextObject.build(8 << 22, "Device")
+
+
 class SoftpointTest(unittest.TestCase):
     def test_from_fields(self):
         for kind, value, word in [(8, -9.75, -975), (8, 21474836.47, 2147483647),

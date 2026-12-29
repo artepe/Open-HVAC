@@ -87,6 +87,62 @@ the observed exceptions by class in `check_property`.
 **A text must not contain `;`.** The controller's reader ends the value at the first
 semicolon, so it loads the original description `Sarjaportti 2 (A1;B1)` as `Sarjaportti 2 (A1`.
 
+### New text objects from fields
+
+`TextObject.build(id, name, **values)` in the [Python model](../../../../tools/service_pro/service/ouflex_model.py)
+writes a whole object from named values. The order, type and default of each property come from
+empty objects that the controller's own code creates and saves. Every class starts with 75, 77, 79,
+517, 518, 553, 560, 586 and 654. The other properties follow in this order:
+
+| Class | Properties |
+| --- | --- |
+| 0 analog input | 28 31 660 36 103 81 118 117 69 65 106 22 567 568 85 28 665 667 669. Property 28 is written twice |
+| 1 analog output | 87 28 111 31 660 36 103 81 104 117 69 65 106 22 85 |
+| 3 digital input | 85 28 31 660 36 103 81 46 4 84 |
+| 4 digital output | 87 28 31 660 111 36 103 81 46 4 84 66 67 104 85 |
+| 9 alarm | 28 37 72 83 78 36 35 0 17 130 538 617 539 540 541 613 618 635 638 640 639 660 |
+| 16 program | 92 90 111 81 28 561 563 |
+| 17 schedule | 85 28 32 604 588 543 174 54 593 88 111 103 81 535 |
+| 29 view | 28 207 208 211 210 566 |
+| 138 multiplexer | 85 111 54 582 |
+
+- All 334 different local originals of these classes come out the same after they have been taken
+  apart into fields and built again. One damaged file from an old test is the only exception.
+- The controller's code loads and saves a new object of every class without a change.
+- Values that the code leaves empty but every original has are set as in the originals: alarm
+  property 37 = 65, 35 = 0 = 255, program property 90 = 2, and `0` or `0.0000` at the last
+  priority of an output.
+
+The parts whose meaning is known from use in the two projects:
+
+| Class | Property | Content |
+| --- | --- | --- |
+| 9 | 78 | The watched property of another object: `106`, ID, property, `4294967295` |
+| 9 | 83 | The rule. First number 65, second the delay in seconds that also is in the block's input |
+| 9 | 613, 538, 617 | Alarm group, priority and category (7 sensor fault, 21 I/O bus) |
+| 9 | 638 | The object whose value the alarm message shows |
+| 9 | 586, 660 | Text of the alarm and its code |
+| 29 | 211, 210, 566 | One row of the menu page each: target, label and presentation |
+| 17 | 604, 588, 543 | Weekly program, special days and exceptions |
+| 138 | 54 | The points that get the value of property 85 |
+
+The presentation of a menu row is a list of `KEY=value` parts that begin and end with `{`:
+
+| Key | Meaning |
+| --- | --- |
+| `PT` | Kind of row: 1 submenu, 2 value, 3 editable value, 4 and 5 built-in pages, 7 command, 16 heading |
+| `PI` | Property of the target |
+| `MI`, `MA` | Limits of an editable value |
+| `UN` | Unit as an index to the text point `Units`: 0 °C, 1 %, 2 s, 3 min, 4 bar |
+| `DS` | Number of decimals |
+| `EN(…({` | Names of the states, `text#number`, separated by `$` |
+| `AL` | Access level that sees the row |
+| `VR`, `V2` | The row is shown when `ID\|property\|comparison\|value` is not true. 0 is "equal". `OP=1` joins two rules |
+
+`PT`, `PI`, limits, units, decimals and state names agree with all rows of both projects.
+The direction of `VR` follows from the sensor and actuator selections, which hide unused rows. It has
+not been tried on a display.
+
 ## Binary tables
 
 All three tables are concatenations of fixed-size records with no separate header

@@ -192,6 +192,8 @@ class ObjectFileTest(unittest.TestCase):
         stored = model.Record.decode(model.AV, code.reload(setting, writes=[(85, 8, 19.5)]))
         self.assertEqual((stored.value, stored.fields()["texts"]), (19.5, [b"A"]))
         code.check(model.Record.setting(21823600, b"Test.B", 1, b"B"))
+        for kind in model.CLASSES:
+            code.check(model.TextObject.build((kind << 22) + 900, "Test.Name"))
         faulty = bytearray(setting.raw)
         faulty[508:636] = bytes(128)  # the display text whose missing address stopped the bench test
         with self.assertRaises(ValueError):

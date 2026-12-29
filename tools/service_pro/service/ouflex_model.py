@@ -36,6 +36,40 @@ NO_WRITER = 255  # record word 142 (property 560) before any part of the control
 OUT_OF_SERVICE = 16  # status flag of a setting: a stored value and not the result of a program
 UNITS = {"°C": 62, "min": 72, "s": 73, "%": 98, "bar": 55, "": 95}
 FOLDERS = ("configurations", "objects", "primitivetypes", "logs")
+# Text objects: the properties of each class in file order, as number, type letter and default value.
+# A number after the letter is a fixed count of rows and * is a list. A value with ? is a pair of its type
+# letter and content, or None when it is missing.
+SHARED = "75N 77I 79O 517A 518C 553A 560A=255 586I* 654I* "
+CLASSES = {
+    0: SHARED + "28I 31I 660I 36O 103O 81P 118B 117O=95 69G 65G 106G 22G 567G 568G=1 85G 28I 665O 667G 669G",
+    1: SHARED + "87Q16 28I 111K8 31I 660I 36O 103O 81P 104G 117O=95 69G 65G 106G 22G 85G",
+    3: SHARED + "85O 28I 31I 660I 36O 103O 81P 46I 4I 84O",
+    4: SHARED + "87Q16 28I 31I 660I 111K8 36O 103O 81P 46I 4I 84O 66C 67C 104O 85O",
+    9: SHARED + "28I 37O=65 72O 83W 78T 36O 35K8=255 0K8=255 17B 130L3 538A=1 617A 539A 540A 541C 613C=1 618C 635O=1 "
+                "638C 640O 639O=1 660I",
+    16: SHARED + "92O 90O=2 111K8 81P 28I=PR 561B=65535 563B",
+    17: SHARED + "85O? 28I 32S 604X7 588X7 543Y* 174O? 54T* 593F 88A=1 111K8 103O 81P 535A",
+    29: SHARED + "28I 207I 208O 211Z* 210I* 566I*",
+    138: SHARED + "85O 111K8 54Z* 582A=1",
+}
+PROPERTIES = dict(
+    usage=518, persistent=553, writer=560, texts=586, description=28, device_type=31, code=660, event_state=36,
+    reliability=103, out_of_service=81, update_interval=118, unit=117, minimum=69, maximum=65, resolution=106,
+    increment=22, offset=567, gain=568, value=85, fault_alarm=665, high_fault=667, low_fault=669, priorities=87,
+    status=111, default=104, inactive_text=46, active_text=4, polarity=84, minimum_off=66, minimum_on=67,
+    condition=83, source=78, event_times=130, priority=538, category=617, group=613, sound=635, shown_object=638,
+    period=32, week=604, special_days=588, exceptions=543, schedule_default=174, targets=54, items=211,
+    labels=210, formats=566)
+PLAIN = "PABCDEFKNO"  # type letters of whole numbers
+OUTPUT_ROWS = {1: ("2", "0.0000"), 4: ("1", "0")}  # the last entry of the priority table of an unused output
+EMPTY_ROWS = {"Q": ("0",), "L": ("0",) * 13, "X": ("0",), "W": ("255",), "T": ("0",) * 4,
+              "S": ("65535", "255", "255", "255") * 2}
+ALL_INDEXES = 0xFFFFFFFF
+
+
+def reference(oid, prop=85):
+    """A property of another object, in the form of the reference types T and Z."""
+    return 106, oid, prop, ALL_INDEXES
 
 
 def application_dirs(names):
@@ -96,6 +130,21 @@ class Property:
     rows: list  # (index, [raw values]) in file order. Do not collapse repeated headers.
 
 
+def encode_value(tag, value):
+    """One value line of a text object."""
+    if isinstance(value, bytes):
+        data = value
+    elif tag == "G":
+        data = b"%.4f" % float(value)
+    elif tag in PLAIN:
+        require(int(value) == float(value), "expected a whole number")
+        data = b"%d" % int(value)
+    else:
+        data = str(value).encode("utf-8")
+    require(not set(data) & set(b";\r\n\0"), "a text cannot contain a semicolon or a line break")
+    return data
+
+
 @dataclass
 class TextObject:
     properties: list
@@ -129,6 +178,55 @@ class TextObject:
                 lines.append(f"{{{index};".encode())
                 lines.extend(b"#" + value + b";" for value in values)
         return self.newline.join(lines) + (self.newline if self.tail else b"")
+
+    @classmethod
+    def build(cls, oid, name, **values):
+        """A new object from named values. The other properties get the defaults of a fresh object."""
+        kind = oid >> 22
+        require(kind in CLASSES, f"no layout for object class {kind}")
+        require(values.keys() <= PROPERTIES.keys(), f"unknown properties {sorted(values.keys() - PROPERTIES.keys())}")
+        given = {PROPERTIES[key]: value for key, value in values.items()} | {75: oid, 77: name, 79: kind}
+        properties, seen = [], set()
+        for item in CLASSES[kind].split():
+            number, tag, form, default = re.fullmatch(r"(\d+)([A-Z])(\d*|[*?])(?:=(.*))?", item).groups()
+            number = int(number)
+            seen.add(number)
+            value = given.get(number)
+            if form == "?":
+                if value is None:
+                    properties.append(Property(number, "0", 0, []))
+                    continue
+                tag, value = value
+            single = form in ("", "?") or tag == "K"
+            if single:
+                items = [value if value is not None else default if default else
+                         "" if tag == "I" else EMPTY_ROWS.get(tag, 0)]
+            else:
+                items = list(value or ()) if form == "*" else list(value or [EMPTY_ROWS[tag]] * int(form))
+                if number == 87 and not value:
+                    items[15] = OUTPUT_ROWS[kind]
+                require(form == "*" or len(items) == int(form), f"property {number} needs {form} rows")
+            rows = [(i, [encode_value(tag, v) for v in item] if isinstance(item, tuple) else [encode_value(tag, item)])
+                    for i, item in enumerate(items)]
+            extent = (0 if tag != "K" else int(form)) if single else len(rows) or -1
+            properties.append(Property(number, tag, extent, rows))
+        require(given.keys() <= seen, f"object class {kind} has no property {sorted(given.keys() - seen)}")
+        return cls(properties, b"\r\n", True)
+
+    def fields(self):
+        """The named values of this object, as build() takes them."""
+        known, names, result = CLASSES[self.oid >> 22], {n: key for key, n in PROPERTIES.items()}, {}
+        for p in self.properties:
+            if p.number not in names:
+                continue
+            if f" {p.number}O?" in known:
+                value = (p.tag, p.rows[0][1][0]) if p.rows else None
+            elif p.extent == 0 or p.tag == "K":
+                value = tuple(p.rows[0][1]) if p.tag in EMPTY_ROWS else p.rows[0][1][0]
+            else:
+                value = [tuple(row) if p.tag in EMPTY_ROWS or p.tag in "YZ" else row[0] for _, row in p.rows]
+            result[names[p.number]] = value
+        return result
 
     def one(self, number):
         props = [p for p in self.properties if p.number == number]
