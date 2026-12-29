@@ -1,0 +1,244 @@
+{
+  "version": "0.3.0",
+  "period_ms": 1000,
+  "settings_C": {
+    "Meno": {
+      "initial": 42,
+      "minimum": 0,
+      "maximum": 70,
+      "step": 0.5,
+      "label": "Meno (sim.)"
+    },
+    "Paluu": {
+      "initial": 35,
+      "minimum": 0,
+      "maximum": 70,
+      "step": 0.5,
+      "label": "Paluu (sim.)"
+    },
+    "Ulko": {
+      "initial": -10,
+      "minimum": -30,
+      "maximum": 30,
+      "step": 0.5,
+      "label": "Ulko (sim.)"
+    },
+    "PohjaP": {
+      "initial": 43,
+      "minimum": 30,
+      "maximum": 55,
+      "step": 0.5,
+      "label": "Patt. perus"
+    },
+    "PohjaL": {
+      "initial": 27.5,
+      "minimum": 20,
+      "maximum": 35,
+      "step": 0.5,
+      "label": "Latt. perus"
+    }
+  },
+  "programs": [
+    {
+      "name": "OmaEro",
+      "blocks": [
+        {
+          "name": "Erotus",
+          "op": "Subtract",
+          "inputs": [
+            "Meno",
+            "Paluu"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "OmaLampo",
+      "constants": {
+        "KerroinP": -0.5,
+        "KerroinL": -0.25
+      },
+      "blocks": [
+        {
+          "name": "PatteriEro",
+          "op": "Multiply",
+          "inputs": [
+            "Ulko",
+            "KerroinP"
+          ]
+        },
+        {
+          "name": "Patteri",
+          "op": "Add",
+          "inputs": [
+            "PohjaP",
+            "PatteriEro"
+          ]
+        },
+        {
+          "name": "LattiaEro",
+          "op": "Multiply",
+          "inputs": [
+            "Ulko",
+            "KerroinL"
+          ]
+        },
+        {
+          "name": "Lattia",
+          "op": "Add",
+          "inputs": [
+            "PohjaL",
+            "LattiaEro"
+          ]
+        },
+        {
+          "name": "Rele",
+          "op": "LessThan",
+          "inputs": [
+            "Meno",
+            "Patteri"
+          ]
+        }
+      ]
+    }
+  ],
+  "pages": {
+    "OmaLämpö TESTI": [
+      "Ulko (sim.)",
+      "Patterit",
+      "Lattia",
+      "Rele (sim.)",
+      "Meno (sim.)",
+      "Patt. perus",
+      "Latt. perus"
+    ],
+    "OmaEro TESTI": [
+      "Meno (sim.)",
+      "Paluu (sim.)",
+      "Erotus"
+    ]
+  },
+  "samples": [
+    {
+      "Meno": 42.0,
+      "Paluu": 35.0,
+      "Ulko": -10.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 7.0,
+      "Patteri": 48.0,
+      "Lattia": 30.0,
+      "Rele": 1
+    },
+    {
+      "Meno": 42.0,
+      "Paluu": 35.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 7.0,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 0
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 35.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 6.5,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 1
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 33.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 8.5,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 1
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 33.0,
+      "Ulko": 2.0,
+      "PohjaP": 42.0,
+      "PohjaL": 27.5,
+      "Erotus": 8.5,
+      "Patteri": 41.0,
+      "Lattia": 27.0,
+      "Rele": 0
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 33.0,
+      "Ulko": 2.0,
+      "PohjaP": 42.0,
+      "PohjaL": 29.0,
+      "Erotus": 8.5,
+      "Patteri": 41.0,
+      "Lattia": 28.5,
+      "Rele": 0
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 33.0,
+      "Ulko": 2.0,
+      "PohjaP": 42.0,
+      "PohjaL": 27.5,
+      "Erotus": 8.5,
+      "Patteri": 41.0,
+      "Lattia": 27.0,
+      "Rele": 0
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 33.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 8.5,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 1
+    },
+    {
+      "Meno": 41.5,
+      "Paluu": 35.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 6.5,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 1
+    },
+    {
+      "Meno": 42.0,
+      "Paluu": 35.0,
+      "Ulko": 2.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 7.0,
+      "Patteri": 42.0,
+      "Lattia": 27.0,
+      "Rele": 0
+    },
+    {
+      "Meno": 42.0,
+      "Paluu": 35.0,
+      "Ulko": -10.0,
+      "PohjaP": 43.0,
+      "PohjaL": 27.5,
+      "Erotus": 7.0,
+      "Patteri": 48.0,
+      "Lattia": 30.0,
+      "Rele": 1
+    }
+  ]
+}

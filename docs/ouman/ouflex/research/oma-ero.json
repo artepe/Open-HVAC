@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "name": "OmaEro",
+  "variables": {
+    "Meno": 42,
+    "Paluu": 35
+  },
+  "blocks": [
+    {
+      "name": "Erotus",
+      "op": "Subtract",
+      "inputs": [
+        "Meno",
+        "Paluu"
+      ]
+    }
+  ]
+}
