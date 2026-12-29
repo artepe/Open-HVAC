@@ -17,10 +17,7 @@ struct DesignView: View {
                 HStack(spacing: 0) {
                     DesignLibrary(design: design)
                     Divider()
-                    VSplitView {
-                        DesignCanvas(design: design, group: group).id(group.name).frame(maxWidth: .infinity, minHeight: 220, maxHeight: .infinity).layoutPriority(1)
-                        DesignPanels(design: design).frame(maxWidth: .infinity, minHeight: 130, idealHeight: 270, maxHeight: .infinity)
-                    }
+                    PanelSplit { DesignCanvas(design: design, group: group).id(group.name) } bottom: { DesignPanels(design: design) }
                     Divider()
                     DesignInspector(design: design)
                 }
@@ -104,6 +101,32 @@ struct DesignView: View {
         panel.allowedContentTypes = [.json]
         panel.nameFieldStringValue = "\(design.state?.name ?? "Application").json"
         if panel.runModal() == .OK, let url = panel.url { design.perform { try await design.save(to: url) } }
+    }
+}
+
+/// Two views above each other. The border between them can be dragged.
+private struct PanelSplit<Top: View, Bottom: View>: View {
+    @ViewBuilder let top: Top
+    @ViewBuilder let bottom: Bottom
+    @AppStorage("design.panelHeight") private var height = 300.0
+    @State private var start: Double?
+
+    var body: some View {
+        GeometryReader { place in
+            let shown = min(max(height, 140), max(140, place.size.height - 240))
+            VStack(spacing: 0) {
+                top.frame(maxWidth: .infinity, maxHeight: .infinity)
+                Divider().overlay {
+                    Rectangle().fill(.clear).frame(height: 9).contentShape(Rectangle())
+                        .onHover { if $0 { NSCursor.resizeUpDown.push() } else { NSCursor.pop() } }
+                        .gesture(DragGesture(coordinateSpace: .global).onChanged { drag in
+                            if start == nil { start = shown }
+                            height = (start ?? shown) - drag.translation.height
+                        }.onEnded { _ in start = nil })
+                }.zIndex(1)
+                bottom.frame(height: shown)
+            }
+        }
     }
 }
 

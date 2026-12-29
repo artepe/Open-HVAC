@@ -63,13 +63,14 @@ struct DesignCanvas: View {
             .background(Color(nsColor: .windowBackgroundColor))
             Divider()
             HStack(spacing: 12) {
-                Text("\(group.blocks.count) blocks · every \(group.interval) ms").foregroundStyle(.secondary)
+                Text("\(group.blocks.count) blocks · every \(String(group.interval)) ms").foregroundStyle(.secondary)
                 if let lead { Text("\(lead.source) → drop on an input").foregroundStyle(Color.accentColor) }
                 Spacer()
                 Label("number", systemImage: "circle.fill").foregroundStyle(Color.signal("real"))
                 Label("on/off", systemImage: "circle.fill").foregroundStyle(Color.signal("binary"))
                 Label("previous round", systemImage: "line.diagonal").foregroundStyle(.orange)
                 Button { design.arrange() } label: { Label("Arrange", systemImage: "rectangle.3.group") }.disabled(design.simulating)
+                Button("Fit") { fit(shown) }.help("Show the whole group")
                 Button { scale = max(0.3, scale - 0.1) } label: { Image(systemName: "minus.magnifyingglass") }.help("Smaller")
                 Text("\(Int((scale * 100).rounded())) %").monospacedDigit()
                 Button { scale = min(1.6, scale + 0.1) } label: { Image(systemName: "plus.magnifyingglass") }.help("Larger")
@@ -77,6 +78,11 @@ struct DesignCanvas: View {
         }
         .focusable().focusEffectDisabled()
         .onDeleteCommand { if !design.selection.isEmpty { design.change("remove", ["names": .list(design.selection.map { .text($0) })]) } }
+    }
+
+    private func fit(_ blocks: [DesignState.Block]) {
+        guard let right = blocks.map(\.frame.maxX).max(), let low = blocks.map(\.frame.maxY).max(), viewport.width > 0 else { return }
+        scale = min(max(min(viewport.width / (right + 30), viewport.height / (low + 30)), 0.3), 1.2)
     }
 
     private func card(_ block: DesignState.Block) -> some View {
@@ -144,7 +150,9 @@ struct DesignWires: View {
     let lead: DesignCanvas.Lead?
 
     var body: some View {
-        let places = Dictionary(blocks.map { ($0.name, $0) }) { first, _ in first }
+        let places = Dictionary(blocks.map { ($0.name, $0) }) { first, _ in first }, frames = blocks.map(\.frame)
+        let outputs = blocks.flatMap { block in block.outputs.map { "\(block.name).\($0.pin)" } }
+        let lanes = Dictionary(uniqueKeysWithValues: Set(blocks.flatMap(\.inputs).filter(\.inGroup).compactMap(\.source)).sorted { outputs.firstIndex(of: $0) ?? 0 < outputs.firstIndex(of: $1) ?? 0 }.enumerated().map { ($1, $0) })
         Canvas { context, size in
             var dots = Path()
             for x in stride(from: 24.0, to: size.width, by: 24) {
@@ -159,30 +167,15 @@ struct DesignWires: View {
                     let value = design.value(source)
                     var color = earlier ? Color.orange : Color.signal(wire.type)
                     if design.simulating && wire.type == "binary" { color = value == 0 ? .secondary : .green }
-                    let path = Self.path(from: start, to: end, below: max(from.frame.maxY, block.frame.maxY) + 14)
+                    let path = WireRoute.path(from: start, to: end, around: frames, lane: lanes[source] ?? 0)
                     context.stroke(path, with: .color(color.opacity(chosen ? 1 : 0.5)),
                                    style: StrokeStyle(lineWidth: chosen ? 2.6 : 1.6, lineCap: .round, lineJoin: .round, dash: earlier ? [6, 4] : []))
                 }
             }
             if let lead {
-                context.stroke(Self.path(from: lead.start, to: lead.end, below: nil), with: .color(Color.signal(lead.type)), style: StrokeStyle(lineWidth: 2.4, dash: [5, 4]))
+                context.stroke(WireRoute.curve(from: lead.start, to: lead.end), with: .color(Color.signal(lead.type)), style: StrokeStyle(lineWidth: 2.4, dash: [5, 4]))
             }
         }
-    }
-
-    static func path(from start: CGPoint, to end: CGPoint, below: Double?) -> Path {
-        var path = Path()
-        path.move(to: start)
-        let gap = end.x - start.x
-        if gap > 24 || below == nil {
-            let bend = max(24, abs(gap) / 2)
-            path.addCurve(to: end, control1: CGPoint(x: start.x + bend, y: start.y), control2: CGPoint(x: end.x - bend, y: end.y))
-        } else if let below {  // back to the left: around the lower edge of both blocks
-            for point in [CGPoint(x: start.x + 16, y: start.y), CGPoint(x: start.x + 16, y: below), CGPoint(x: end.x - 16, y: below), CGPoint(x: end.x - 16, y: end.y), end] {
-                path.addLine(to: point)
-            }
-        }
-        return path
     }
 }
 
@@ -215,7 +208,7 @@ struct DesignCard: View {
             ForEach(block.outputs) { output in
                 HStack(spacing: 5) {
                     Text(design.reading("\(block.name).\(output.pin)", type: output.type) ?? output.point ?? "")
-                        .foregroundStyle(design.simulating ? Color.accentColor : .secondary).lineLimit(1).truncationMode(.middle)
+                        .foregroundStyle(design.simulating ? Color.reading : .secondary).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 2)
                     Text(output.pin)
                 }.modifier(PortRow(color: .signal(output.type), side: .trailing, filled: true, dimmed: lead != nil))
@@ -247,7 +240,7 @@ struct DesignCard: View {
     private var active: Bool { block.alarm != nil && design.snapshot?.alarms.first { $0.name == block.name }?.active == true }
 
     private func tint(_ wire: DesignState.Wire) -> Color {
-        if design.simulating { return .accentColor }
+        if design.simulating { return .reading }
         return wire.kind == "wrong" ? .red : wire.kind == "previous round" ? .orange : wire.kind == "default" ? .secondary.opacity(0.7) : .secondary
     }
 }
@@ -320,7 +313,7 @@ struct DesignLibrary: View {
                         Spacer(minLength: 0)
                         if design.snapshot?.held.keys.contains(point.name) == true { Image(systemName: "hand.raised.fill").foregroundStyle(.orange).font(.caption2) }
                         Text(design.reading(point.name, type: point.real == true ? "real" : "binary", unit: point.unit) ?? point.data["value"]?.label ?? "")
-                            .font(.caption.monospacedDigit()).foregroundStyle(design.simulating ? Color.accentColor : .secondary).lineLimit(1)
+                            .font(.caption.monospacedDigit()).foregroundStyle(design.simulating ? Color.reading : .secondary).lineLimit(1)
                     }.modifier(LibraryRow(chosen: design.selection.contains(point.name))).help(point.title)
                         .draggable("point:\(point.name)").onTapGesture { design.selection = [point.name] }
                 }

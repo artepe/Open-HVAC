@@ -105,8 +105,8 @@ private struct OrderPanel: View {
                 TableColumn("Block", value: \.name).width(min: 100, ideal: 150)
                 TableColumn("Type", value: \.type).width(min: 90, ideal: 130)
                 TableColumn("Runs after", value: \.before)
-                TableColumn("Uses the previous round of") { Text($0.earlier).foregroundStyle(.orange) }
-                TableColumn("Uses the last round of another group", value: \.other)
+                TableColumn("From the previous round") { Text($0.earlier).foregroundStyle(.orange) }
+                TableColumn("From other groups", value: \.other)
             }
         }
     }
@@ -157,15 +157,15 @@ private struct PlantPanel: View {
                     ForEach(plant.valves.keys.sorted(), id: \.self) { name in
                         HStack(spacing: 14) {
                             Text(name).bold().frame(width: 28, alignment: .leading)
-                            Text("valve \((plant.valves[name] ?? 0).formatted(.number.precision(.fractionLength(0)))) %").monospacedDigit().frame(width: 90, alignment: .leading)
-                            Text(plant.rooms[name].map { "room \($0.formatted(.number.precision(.fractionLength(1)))) °C" } ?? "").monospacedDigit().frame(width: 110, alignment: .leading)
+                            Text("valve \((plant.valves[name] ?? 0).fixed(0)) %").monospacedDigit().frame(width: 90, alignment: .leading)
+                            Text(plant.rooms[name].map { "room \($0.fixed(1)) °C" } ?? "").monospacedDigit().frame(width: 110, alignment: .leading)
                             Toggle("Pump broken", isOn: Binding(get: { plant.broken.contains(name) }, set: { broken in
                                 let names = broken ? plant.broken + [name] : plant.broken.filter { $0 != name }
                                 design.trial("process", ["broken": .list(names.map { .text($0) })])
                             }))
                         }
                     }
-                    Text("District heating supply \(plant.primary.formatted(.number.precision(.fractionLength(0)))) °C").foregroundStyle(.secondary)
+                    Text("District heating supply \(plant.primary.fixed(0)) °C").foregroundStyle(.secondary)
                     Text("A simple energy balance with round numbers. It describes no real building.").font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -197,7 +197,7 @@ private struct PlantSlider: View {
                     self.draft = nil
                 }
             }.accessibilityLabel(label)
-            Text((draft ?? value).formatted(.number.precision(.fractionLength(digits))) + " " + unit).monospacedDigit().frame(width: 76, alignment: .trailing)
+            Text((draft ?? value).fixed(digits) + " " + unit).monospacedDigit().frame(width: 76, alignment: .trailing)
         }.font(.callout)
     }
 }
@@ -247,7 +247,7 @@ private struct DisplayPanel: View {
 
     private var screen: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(page?.title ?? message).font(.system(.body, design: .monospaced).bold()).padding(.horizontal, 10).padding(.vertical, 6)
+            Text(page.map { $0.title.isEmpty ? "Start page" : $0.title } ?? message).font(.system(.body, design: .monospaced).bold()).padding(.horizontal, 10).padding(.vertical, 6)
                 .frame(maxWidth: .infinity, alignment: .leading).background(Color.primary.opacity(0.1))
             ScrollView {
                 VStack(spacing: 0) {
@@ -340,14 +340,17 @@ private struct DisplayPanel: View {
     }
 }
 
-struct GeneratedObject: Decodable, Identifiable {
+/// Rows that belong to a part of the application, such as the settings or the I/O card.
+protocol PartOfApplication { var role: String { get } }
+
+struct GeneratedObject: Decodable, Identifiable, PartOfApplication {
     let id: Int
     let kind, role, name, point, path, text, used: String
     var words: String { "\(id) \(kind) \(role) \(name) \(point) \(text)" }
 }
 
 /// A list that is asked from the session again when the design changes, with a search field above it.
-private struct SearchedList<Item: Decodable & Sendable, Content: View, Extra: View>: View {
+private struct SearchedList<Item: Decodable & Sendable & PartOfApplication, Content: View, Extra: View>: View {
     @ObservedObject var design: DesignSession
     let action: String
     let words: (Item) -> String
@@ -355,13 +358,18 @@ private struct SearchedList<Item: Decodable & Sendable, Content: View, Extra: Vi
     @ViewBuilder let content: ([Item]) -> Content
     @State private var items = [Item]()
     @State private var search = ""
+    @State private var role = ""
     @State private var message = ""
 
     var body: some View {
-        let found = search.isEmpty ? items : items.filter { words($0).localizedCaseInsensitiveContains(search) }
+        let found = items.filter { (role.isEmpty || $0.role == role) && (search.isEmpty || words($0).localizedCaseInsensitiveContains(search)) }
         VStack(spacing: 0) {
             HStack {
                 TextField("Search", text: $search).textFieldStyle(.roundedBorder).frame(width: 240)
+                Picker("Part", selection: $role) {
+                    Text("All parts").tag("")
+                    ForEach(Set(items.map(\.role)).sorted(), id: \.self) { Text($0).tag($0) }
+                }.labelsHidden().fixedSize()
                 Text("\(found.count) of \(items.count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 Spacer()
                 extra(items)
@@ -386,30 +394,30 @@ private struct ObjectPanel: View {
             Table(items) {
                 TableColumn("Object") { Text(String($0.id)).monospacedDigit() }.width(78)
                 TableColumn("Class", value: \.kind).width(min: 90, ideal: 120)
-                TableColumn("Made for", value: \.role).width(min: 80, ideal: 120)
+                TableColumn("Part", value: \.role).width(min: 80, ideal: 100)
                 TableColumn("Point", value: \.point).width(min: 100, ideal: 150)
                 TableColumn("Object name", value: \.name)
                 TableColumn("Display text", value: \.text)
-                TableColumn("Used by", value: \.used)
-                TableColumn("Folder", value: \.path)
+                TableColumn("Used by") { Text($0.used).help($0.used) }
+                TableColumn("Folder") { Text($0.path.replacingOccurrences(of: "objects/", with: "", options: .anchored)).truncationMode(.head).help($0.path) }
             }
         }
     }
 }
 
-struct ModbusRow: Decodable, Identifiable {
+struct ModbusRow: Decodable, Identifiable, PartOfApplication {
     let address, count, object, property, unit: Int
-    let form, name, text: String
+    let form, name, text, role, what: String
     let write: Bool
     var id: Int { address }
-    var words: String { "\(address) \(name) \(text) \(form)" }
+    var words: String { "\(address) \(name) \(text) \(what) \(form)" }
 
     static func csv(_ rows: [ModbusRow]) -> String {
         func cell(_ text: String) -> String { text.contains { ",\"\n".contains($0) } ? "\"\(text.replacingOccurrences(of: "\"", with: "\"\""))\"" : text }
         let lines = rows.map { row in
-            [String(row.unit), String(row.address), String(row.count), row.form, row.write ? "read/write" : "read", row.name, row.text, String(row.object), String(row.property)].map(cell).joined(separator: ",")
+            [String(row.unit), String(row.address), String(row.count), row.form, row.write ? "read/write" : "read", row.name, row.what, row.text, String(row.object), String(row.property)].map(cell).joined(separator: ",")
         }
-        return (["unit,register,count,format,access,point,text,object,property"] + lines).joined(separator: "\n") + "\n"
+        return (["unit,register,count,format,access,point,part,text,object,property"] + lines).joined(separator: "\n") + "\n"
     }
 }
 
@@ -424,7 +432,8 @@ private struct RegisterPanel: View {
                 TableColumn("Register") { Text(String($0.address)).monospacedDigit() }.width(64)
                 TableColumn("Format", value: \.form).width(min: 150, ideal: 190)
                 TableColumn("Access") { Text($0.write ? "read and write" : "read") }.width(96)
-                TableColumn("Point", value: \.name).width(min: 120, ideal: 170)
+                TableColumn("Point", value: \.name).width(min: 120, ideal: 160)
+                TableColumn("Shows", value: \.what).width(min: 80, ideal: 130)
                 TableColumn("Display text", value: \.text)
                 TableColumn("Object") { Text($0.object == 0 ? "–" : String($0.object)).monospacedDigit() }.width(84)
                 TableColumn("Property") { Text(String($0.property)).monospacedDigit() }.width(60)

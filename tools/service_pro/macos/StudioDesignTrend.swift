@@ -4,9 +4,11 @@ import SwiftUI
 extension Color {
     /// The colours of the trend in their fixed order, for a light and a dark background.
     /// The order keeps neighbours apart also for colour-blind readers. Names and values are always shown beside the lines.
-    static let series: [Color] = [(0x257de0, 0x338ced), (0xf47230, 0xe76624), (0x00b894, 0x00a888), (0xf2a600, 0xd28e05), (0xee7fac, 0xe24d8b), (0x008a17, 0x0aac23)].map(pair)
+    static let series: [Color] = [(0x257de0, 0x338ced), (0xf47230, 0xe76624), (0x00b894, 0x00a888), (0xf2a600, 0xd28e05), (0xee7fac, 0xe24d8b), (0x008a17, 0x0aac23)].map(adaptive)
+    /// Values of a running trial as text.
+    static let reading = adaptive(light: 0x0b5cd5, dark: 0x5aa9ff)
 
-    private static func pair(light: Int, dark: Int) -> Color {
+    static func adaptive(light: Int, dark: Int) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             let hex = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light
             let parts = [16, 8, 0].map { CGFloat(hex >> $0 & 255) / 255 }
@@ -54,7 +56,7 @@ struct TrendPanel: View {
                     ScrollView {
                         VStack(spacing: 6) {
                             ForEach(plots) { plot in
-                                TrendChart(plot: plot, origin: design.origin, span: Double(first)...Double(last), labels: plot.id == plots.last?.id, cursor: $cursor)
+                                TrendChart(plot: plot, origin: design.origin, span: Double(first)...Double(last), labels: !plot.binary || plot.id == plots.last?.id, cursor: $cursor)
                             }
                         }.padding(.vertical, 8)
                     }
@@ -95,7 +97,7 @@ struct TrendPanel: View {
     private func text(_ value: Double?, _ kind: (binary: Bool, unit: String)) -> String {
         guard let value else { return "–" }
         if kind.binary { return value == 0 ? "Off" : "On" }
-        return value.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) + (kind.unit.isEmpty ? "" : " " + kind.unit)
+        return value.figure() + (kind.unit.isEmpty ? "" : " " + kind.unit)
     }
 }
 
@@ -145,20 +147,20 @@ private struct TrendChart: View {
 
     @AxisContentBuilder private var times: some AxisContent {
         AxisMarks(values: .automatic(desiredCount: 6)) { _ in
-            AxisGridLine()
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color(nsColor: .separatorColor))
             if labels { AxisValueLabel(format: Self.clock(seconds: span.upperBound - span.lowerBound < 300)) }
         }
     }
 
     @AxisContentBuilder private var values: some AxisContent {
         AxisMarks(position: .leading, values: plot.binary ? .stride(by: 1) : .automatic(desiredCount: 4)) { mark in
-            AxisGridLine()
+            AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5)).foregroundStyle(Color(nsColor: .separatorColor))
             AxisValueLabel { Text(label(mark.as(Double.self) ?? 0)).monospacedDigit().frame(width: 38, alignment: .trailing) }
         }
     }
 
     private func label(_ value: Double) -> String {
-        plot.binary ? (value == 1 ? "On" : "Off") : value.formatted(.number.precision(.fractionLength(0...2)))
+        plot.binary ? (value == 1 ? "On" : "Off") : value.figure()
     }
 
     private func pointer(_ proxy: ChartProxy, _ place: GeometryProxy) -> some View {

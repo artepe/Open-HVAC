@@ -274,6 +274,8 @@ class TrialTest(unittest.TestCase):
         self.assertIn("a block", valve["used"])
         row = next(row for row in rows if row["name"] == "L1Supply")
         self.assertEqual((row["address"], row["count"], row["form"], row["write"]), (1002, 2, "signed 32 bits, high word first, × 10", True))
+        self.assertEqual(row["what"], "value")
+        self.assertTrue(any(r["name"] == "Controller" and r["role"] == "controller" for r in rows))
         self.assertEqual(rows, sorted(rows, key=lambda row: row["address"]))
 
 

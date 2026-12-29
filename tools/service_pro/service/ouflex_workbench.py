@@ -39,6 +39,10 @@ CLASS = {0: "Analog input", 1: "Analog output", 2: "Analog value", 3: "Digital i
 OPEN = {2, 5, 9, 16, 17, 29, 131}  # classes whose values may be shown. The others can hold codes and addresses
 MENU_UNITS = {str(number): unit for unit, number in base.MENU_UNITS.items()}
 
+PARTS = {85: "value", 81: "out of service", 87: "manual control", 604: "week", 588: "special days", 543: "exceptions", 100000: "alarm state",
+         56: "date", 57: "time", 671: "total memory", 672: "free memory", 673: "open files", 674: "restarts of the I/O card",
+         675: "acknowledge all alarms", 632: "acknowledge an alarm by its number", 688: "acknowledge a transfer by its number"}  # what a register shows
+
 
 def unique(name, taken):
     """A name that is not in use: Sum, Sum2, Sum3…"""
@@ -422,9 +426,9 @@ class Workbench:
     def wire(self, block, port, when):
         """One input: how it is written in the design, which output it comes from and when that was worked out."""
         given, link = block.data.get("inputs", {}), when.get(f"{block.name}.{port.name}")
-        text = given.get(port.name, int(port.default) if port.type != "real" else port.default)
+        text = given.get(port.name, bool(port.default) if port.type == "binary" else port.default)
         kind = "default" if port.name not in given else link["when"] if link else "constant" if port.name in block.inputs else "wrong"
-        return dict(pin=port.name, type=port.type, text=json.dumps(text) if not isinstance(text, str) else text, kind=kind,
+        return dict(pin=port.name, type=port.type, text=text if isinstance(text, str) else json.dumps(text).removesuffix(".0"), kind=kind,
                     source=link["source"] if link else None)
 
     def summary(self):
@@ -453,12 +457,14 @@ class Workbench:
     def registers(self):
         """The Modbus map with a readable form for each row."""
         application, rows = self.compiled(), []
-        names, objects = application.point_names, application.device.objects
+        names, objects, roles = application.point_names, application.device.objects, application.package.roles
         for oid, _, _, address, _, count, _, signed, prop, scale, write in sorted(application.device.mapping, key=lambda row: row[3]):
             form = f"{count} registers" if count > 2 else ("signed " if signed else "") + ("32 bits, high word first" if count == 2 else "16 bits")
+            whole = oid in (0, base.DEVICE)
             rows.append(dict(address=address, count=count, form=form + (f", × {scale}" if scale > 1 else ""), write=bool(write), object=oid,
-                             property=prop, name=names.get(oid) or (objects[oid].name.decode() if oid else "Acknowledge"),
-                             text=display_text(objects[oid]) if oid else "", unit=application.device.unit))
+                             property=prop, name="Controller" if whole else names.get(oid) or objects[oid].name.decode(),
+                             role="controller" if whole else roles[oid], what=PARTS.get(prop, ""),
+                             text="" if whole else display_text(objects[oid]), unit=application.device.unit))
         return rows
 
     def screen(self, number=base.VIEW + 31):
