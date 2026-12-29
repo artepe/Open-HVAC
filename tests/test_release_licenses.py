@@ -1,10 +1,14 @@
-"""Check the license and links delivered in every package."""
+"""Check the license, links and build metadata delivered in every package."""
+from hashlib import sha256
+import json
 from pathlib import Path
 import posixpath
+import subprocess
 from zipfile import ZipFile
 
 import pytest
 
+from tools.release import build_releases
 from tools.release.build_releases import COMPONENTS, RELATIVE_LINK, build, relink, tracked
 
 
@@ -34,10 +38,54 @@ def test_release_license(name, tmp_path):
         assert "(../LICENSE)" not in readme
         assert package.testzip() is None
         names = package.namelist()
+        metadata = f"{archive.stem}/BUILD.json"
+        manifest = json.loads(package.read(metadata))
+        assert manifest["component"] == name
+        assert manifest["version"] == COMPONENTS[name][0]
+        assert manifest["sha256"] == {
+            path.removeprefix(archive.stem + "/"): sha256(package.read(path)).hexdigest()
+            for path in names if path != metadata
+        }
         for page in (n for n in names if n.endswith(".md")):
             for link in RELATIVE_LINK.findall(package.read(page).decode("utf-8")):
                 target = posixpath.normpath(posixpath.join(posixpath.dirname(page), link))
                 assert any(n == target or n.startswith(target + "/") for n in names), (page, link)
+
+
+def test_build_revision_and_reproducibility(tmp_path, monkeypatch):
+    monkeypatch.setattr(build_releases, "ROOT", tmp_path)
+    monkeypatch.setitem(COMPONENTS, "demo", ("1", "guide.md", ["driver.py"]))
+    files = ["driver.py", "guide.md", "LICENSE"]
+    for path in files:
+        (tmp_path / path).write_text("example")
+
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
+
+    def metadata():
+        archive = build("demo", tmp_path, files)
+        with ZipFile(archive) as package:
+            return json.loads(package.read(f"{archive.stem}/BUILD.json")), archive.read_bytes()
+
+    exported, _ = metadata()
+    assert exported["commit"] is None and exported["tracked_dirty"] is None
+    with pytest.raises(SystemExit, match="Git checkout"):
+        tracked()
+
+    git("init", "-q")
+    git("add", *files)
+    git("-c", "user.name=Test", "-c", "user.email=test@example.org",
+        "commit", "--no-gpg-sign", "-qm", "Initial")
+    clean, first = metadata()
+    assert clean["commit"] == git("rev-parse", "HEAD")
+    assert clean["tracked_dirty"] is False
+    assert metadata()[1] == first
+    (tmp_path / "driver.py").write_text("changed")
+    dirty, _ = metadata()
+    assert dirty["commit"] == clean["commit"] and dirty["tracked_dirty"] is True
+    assert dirty["sha256"]["driver.py"] != clean["sha256"]["driver.py"]
+    git("add", "driver.py")
+    assert metadata()[0] == dirty
 
 
 def test_package_links():

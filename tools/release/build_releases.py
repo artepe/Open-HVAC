@@ -7,6 +7,8 @@ The release notes for GitHub are in docs/releases/<component>.md.
 """
 import argparse
 import fnmatch
+import hashlib
+import json
 import posixpath
 import re
 import subprocess
@@ -90,8 +92,24 @@ def ha_drivers(files):
 
 
 def tracked():
+    if not (ROOT / ".git").exists():
+        raise SystemExit("Build from a Git checkout to exclude untracked local files")
     out = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True)
     return out.stdout.splitlines()
+
+
+def source_revision():
+    """Do not attribute an exported source tree to a parent repository."""
+    if not (ROOT / ".git").exists():
+        return None, None
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT,
+                                         stderr=subprocess.DEVNULL, text=True).strip()
+        changes = subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=no"],
+                                          cwd=ROOT, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+    return commit, bool(changes)
 
 
 def files_for(patterns, files):
@@ -122,13 +140,19 @@ def build(name, out, files):
     target = out / (stem + ".zip")
     chosen = files_for(patterns, files)
     packed = [*chosen, "LICENSE"]
+    commit, dirty = source_revision()
+    hashes = {}
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
-        for f in chosen:
-            info = zipfile.ZipInfo("%s/%s" % (stem, f), date_time=(2026, 12, 15, 0, 0, 0))
+        def add(path, data, day=15):
+            info = zipfile.ZipInfo(f"{stem}/{path}", date_time=(2026, 12, day, 0, 0, 0))
             info.external_attr = 0o644 << 16
+            z.writestr(info, data, zipfile.ZIP_DEFLATED)
+            if path != "BUILD.json":
+                hashes[path] = hashlib.sha256(data).hexdigest()
+
+        for f in chosen:
             data = (ROOT / f).read_bytes()
-            z.writestr(info, relink(data, f, f, packed) if f.endswith(".md") else data,
-                       zipfile.ZIP_DEFLATED)
+            add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
         extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
         if name == "home-assistant":
             if __package__:
@@ -137,16 +161,15 @@ def build(name, out, files):
                 from guides import documents
             extra.extend(ha_drivers(files))
             for filename, pdf in documents():
-                info = zipfile.ZipInfo(f"{stem}/guides/{filename}", date_time=(2026, 12, 16, 0, 0, 0))
-                info.external_attr = 0o644 << 16
-                z.writestr(info, pdf, zipfile.ZIP_DEFLATED)
+                add(f"guides/{filename}", pdf, day=16)
         for src, dst in extra:
-            info = zipfile.ZipInfo("%s/%s" % (stem, dst), date_time=(2026, 12, 15, 0, 0, 0))
-            info.external_attr = 0o644 << 16
             data = (ROOT / src).read_bytes()
             if dst == "README.md":
                 data = relink(data, src, dst, packed).rstrip() + RELEASE_TERMS.encode("utf-8")
-            z.writestr(info, data, zipfile.ZIP_DEFLATED)
+            add(dst, data)
+        manifest = {"component": name, "version": version, "commit": commit,
+                    "tracked_dirty": dirty, "sha256": hashes}
+        add("BUILD.json", (json.dumps(manifest, indent=2, sort_keys=True) + "\n").encode("utf-8"))
     return target
 
 
