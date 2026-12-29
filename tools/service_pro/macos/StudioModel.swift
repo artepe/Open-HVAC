@@ -92,6 +92,7 @@ struct Mapping: Codable, Equatable {
 }
 
 enum BlockType: String, Codable, CaseIterable {
+    case seconds = "Seconds"
     case sensor = "Sensor", target = "Setpoint", difference = "Difference"
     case gain = "Gain", output = "Output", alarm = "High limit", imported = "CSV block"
 
@@ -101,7 +102,7 @@ enum BlockType: String, Codable, CaseIterable {
 
     /// Type names saved by Studio 0.9–0.11, whose interface was Finnish. Older projects still open.
     static let legacy: [String: Self] = [
-        "Mittaus": .sensor, "Asetusarvo": .target, "Erotus": .difference, "Vahvistus": .gain,
+        "Sekunnit": .seconds, "Mittaus": .sensor, "Asetusarvo": .target, "Erotus": .difference, "Vahvistus": .gain,
         "Lähtö": .output, "Yläraja": .alarm, "CSV-lohko": .imported, "Summa": .sum, "Tulo": .product,
         "Jakolasku": .divide, "Minimi": .minimum, "Maksimi": .maximum, "Suurempi kuin": .greater,
         "JA": .and, "TAI": .or, "EI": .not, "Valinta": .select, "Rajaus": .clamp,
@@ -120,7 +121,7 @@ enum BlockType: String, Codable, CaseIterable {
 
     var inputs: [String] {
         switch self {
-        case .sensor, .target, .imported: return []
+        case .sensor, .target, .seconds, .imported: return []
         case .difference: return ["A (+)", "B (−)"]
         case .sum, .product, .divide, .minimum, .maximum, .greater, .and, .or: return ["A", "B"]
         case .select: return ["Condition", "True", "False"]
@@ -144,6 +145,7 @@ enum BlockType: String, Codable, CaseIterable {
 
     var code: String {
         switch self {
+        case .seconds: return "SECOND"
         case .sensor: return "SENSOR"
         case .target: return "CONST"
         case .difference: return "SUB"
@@ -170,6 +172,7 @@ enum BlockType: String, Codable, CaseIterable {
 
     var hint: String {
         switch self {
+        case .seconds: return "Simulated seconds from 0 to 59. Wraps after one minute."
         case .sensor: return "The measurement varies ±2 around the mean."
         case .target: return "Local constant or setpoint."
         case .difference: return "A − B"
@@ -197,6 +200,7 @@ enum BlockType: String, Codable, CaseIterable {
     var symbol: String {
         switch self {
         case .sensor: return "thermometer.medium"
+        case .seconds: return "clock"
         case .target: return "scope"
         case .difference: return "minus.circle"
         case .gain, .product: return "multiply.circle"
@@ -218,7 +222,7 @@ enum BlockType: String, Codable, CaseIterable {
     }
 
     static let groups: [(String, [Self])] = [
-        ("Points", [.sensor, .target, .output, .alarm]),
+        ("Points", [.sensor, .target, .seconds, .output, .alarm]),
         ("Control", [.pi, .hysteresis, .delay, .clamp, .gain]),
         ("Arithmetic", [.sum, .difference, .product, .divide, .minimum, .maximum]),
         ("Logic", [.greater, .and, .or, .not, .select])

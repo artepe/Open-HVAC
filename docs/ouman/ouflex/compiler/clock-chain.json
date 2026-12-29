@@ -1,0 +1,10 @@
+{
+  "schema": 2,
+  "name": "ClockChain",
+  "variables": {"Seconds": "clock.second", "Center": 30, "Scale": 0.25, "Bias": -1.5},
+  "blocks": [
+    {"name": "Result", "op": "Add", "inputs": ["Scaled", "Bias"]},
+    {"name": "Scaled", "op": "Multiply", "inputs": ["Centered", "Scale"]},
+    {"name": "Centered", "op": "Subtract", "inputs": ["Seconds", "Center"]}
+  ]
+}

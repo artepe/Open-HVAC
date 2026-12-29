@@ -17,7 +17,46 @@ struct Tests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         let resources = URL(fileURLWithPath: CommandLine.arguments[1])
+        let design = DesignSession(resources: resources, folder: root.appendingPathComponent("Designs"))
+        try await design.begin()
+        try check(design.state?.name == "ThreeCircuits" && design.state?.problems.isEmpty == true &&
+                  design.state?.summary?.physical == 0, "Bundled example and isolated outputs")
+        try await design.start()
+        try await design.advance(2)
+        try check(design.snapshot?.elapsed == 2, "Three-circuit simulation through the Python worker")
+        await design.halt()
+        print("Three-circuit design opened and simulated locally")
         try graph()
+        let demoSum = OuflexGraph.example()
+        let internalGraph = try OuflexGraph(demoSum)
+        try check(internalGraph.variables == ["A": .number(7), "B": .number(11)] &&
+                  internalGraph.blocks.first?.inputs == ["A", "B"], "Ouflex graph wiring")
+        try check(try demoSum.diagrams[0].simulate(step: 0)[demoSum.diagrams[0].blocks[2].id] == 18,
+                  "Ouflex simulation")
+        try mustReject("hardware diagram") { _ = try OuflexGraph(.demo()) }
+        var incomplete = demoSum
+        incomplete.diagrams[0].blocks[2].inputs["B"] = nil
+        try mustReject("incomplete Add") { _ = try OuflexGraph(incomplete) }
+        let preview = try await StudioWorker(resources: resources).compileOuflex(
+            OuflexRequest(action: "simulate", graph: internalGraph, factory: "", ek1: "", output: "",
+                          host: "", bench: false, plan: nil, confirmed: nil))
+        try check(preview.simulated?["Total"] == 18, "Studio to Python compiler")
+        let clockDemo = OuflexGraph.clockExample()
+        let clockDiagram = clockDemo.diagrams[0]
+        let roundTrip = try Logic.compile(Logic.source(clockDiagram), into: clockDiagram)
+        let clockID = roundTrip.blocks[2].id
+        for step in [0, 1, 23, 59, 60, 61] {
+            try check(try roundTrip.simulate(step: step)[clockID] == Double(step % 60) + 7.25, "Clock scan")
+        }
+        let clock = try OuflexGraph(clockDemo)
+        try check(clock.schema == 2 && clock.variables["Seconds"] == .seconds, "Clock source")
+        let minute = try await StudioWorker(resources: resources).compileOuflex(
+            OuflexRequest(action: "simulate", graph: clock, factory: "", ek1: "", output: "",
+                          host: "", bench: false, plan: nil, confirmed: nil))
+        try check(minute.cycle?.count == 60 && minute.cycle?.last?["Total"] == 66.25, "Whole minute")
+        var twice = clockDemo
+        twice.diagrams[0].blocks[1].kind = .seconds
+        try mustReject("duplicate clock") { _ = try OuflexGraph(twice) }
         try transports()
         try programming()
         try editing(root, resources: resources)
@@ -148,7 +187,7 @@ struct Tests {
         var broken = heating
         broken.remove(heating.blocks[0].id)
         try check(broken.diagnostics.contains { !$0.warning }, "Pin diagnostics")
-        print("Logic compiler, text round trip, 20 block types, timers and PI OK")
+        print("Logic compiler, text round trip, clock, timers and PI OK")
     }
 
     @MainActor

@@ -15,21 +15,19 @@ and nothing here checks that the control logic does what it should.
 See docs/ouman/ouflex/loader/README.md.
 """
 import argparse
-import hashlib
-import io
 import ipaddress
 import json
-import re
 import secrets
 import socket
-import stat
 import sys
 import time
-import xml.etree.ElementTree as ET
-import zipfile
 from datetime import datetime
 from pathlib import Path
 
+import ouflex_model as model
+from ouflex_model import digest as sha, require
+from ouflex_package import (DEVICE_OBJECT, ETHERNET, application_names, build_package, check_contents, starts,
+                            unpack_package)
 from outool.rpc import PMAP, XDR, opaque, record, reply, words
 
 DEVICE = 0x20000004  # the file server's RPC program
@@ -39,23 +37,17 @@ APPLICATIONS = DEVICE_ROOT + "/configurations/applications.xml"
 PACKAGE = "/root/ftproot/new_application/app.zip"  # the only file written to the controller
 UPDATE_LOG = "/root/ftproot/lastupdate.txt"  # the update thread's account of the last exchange
 START_LOG = "/root/errordebug.txt"  # begins anew at every start of the control program
+START_PROPERTIES = {116, 154}  # the only properties of the device object that a start changes
 STARTED, START_FAILED = b"MASTER INIT SUCCEEDED", b"System initialization failed"
 IO_FAILED = b"IO board configure failed"  # repeated for as long as the I/O board cannot be set up
 
 # The folders the controller exchanges and backs up. Anything else in the zip would be unpacked over
 # the platform's own files, so nothing else is packed.
-APP_FOLDERS = ("configurations", "objects", "primitivetypes", "logs")
-# EthernetPort: address, gateway and DHCP. The controller's own object replaces the package's.
-ETHERNET = "objects/basicobjects/configurationobjects/Object562888704"
-# At start the control program opens these for every application in applications.xml and gives up at
-# the first one that is missing, so the package needs them even when they are empty.
-APP_CATEGORIES = ("objects", "alarmobjects", "shadowobjects/realobjects")
-BASIC_CATEGORIES = ("alarmobjects", "configurationobjects/first", "fileobjects", "processobjects",
-                    "programobjects", "shadowobjects/realobjects")
+APP_FOLDERS = model.FOLDERS
+UNFINISHED = ".ofh"  # the controller writes an object to such a file first and then renames it
+PROFILE = dict(device="2.3.3", firmware="1.0.10", platform="1.8.6")
 FACTORY = "90d7cbb88b077a91f6844cc49dbf887e554c6671fa398f04e093e71695e5aef1"
 
-DIR_ATTR = (stat.S_IFDIR | 0o755) << 16 | 0x10
-FILE_ATTR = (stat.S_IFREG | 0o644) << 16
 ERRORS = (OSError, ValueError)
 
 REFUSED = "The controller refused the package. Its application was not changed."
@@ -66,12 +58,12 @@ NO_IO = ("The control program started, but it cannot set up the I/O board, so in
 OLD = "The control program started with the old application. The package was not taken into use."
 
 
-def sha(data):
-    return hashlib.sha256(data).hexdigest()
-
-
 class NoAnswer(OSError):
     """The request was sent in full, but its answer never came."""
+
+
+class BeingWritten(ValueError):
+    """The controller was saving an object while its folder was read."""
 
 
 class LoaderClient:
@@ -144,14 +136,6 @@ class LoaderClient:
         return [e for e in entries[1:] if e["name"] not in (".", "..")]
 
 
-def application_names(xml):
-    try:
-        found = ET.fromstring(xml).findall("application")
-    except ET.ParseError as error:
-        raise ValueError(f"applications.xml cannot be read: {error}") from None
-    return [a.get("name") for a in found if a.get("name")]
-
-
 def identify(client):
     """The controller's current application and versions. Reads only."""
     xml = client.download_file(APPLICATIONS)
@@ -160,7 +144,8 @@ def identify(client):
                application="BindingApplication (factory)" if sha(xml) == FACTORY else "Other application",
                applications=names, application_count=len(names))
     for label, path in (("device", "/root/ftproot/deviceversion.txt"),
-                        ("firmware", "/root/fwversion/firmwareversion.txt")):
+                        ("firmware", "/root/fwversion/firmwareversion.txt"),
+                        ("platform", DEVICE_ROOT + "/version/swversion.txt")):
         try:
             out[label] = client.download_file(path).decode("latin1").strip()
         except ERRORS:
@@ -174,8 +159,14 @@ def read_ethernet(client):
 
 
 def _walk(client, path, rel, files):
+    require(rel.count("/") <= 12, "unexpected directory depth")
+    seen = set()
     for entry in client.list_dir(path):
-        child = "/" + entry["name"]
+        child = "/" + model.safe_name(entry["name"])
+        if child.endswith(UNFINISHED):
+            raise BeingWritten(f"the controller is still writing {rel + child}")
+        require(child not in seen and entry["kind"] in (1, 2), f"unexpected directory entry {child}")
+        seen.add(child)
         if entry["kind"] == 1:
             _walk(client, path + child, rel + child, files)
         else:
@@ -185,82 +176,21 @@ def _walk(client, path, rel, files):
 def backup_device(client):
     """The controller's application folders as {relative path: bytes}.
 
-    A read error stops the copy, so a partial one never passes for a backup.
+    A read error stops the copy, so a partial one never passes for a backup. If the controller is
+    just saving an object, the copy begins again.
     """
-    files = {}
-    for folder in APP_FOLDERS:
-        _walk(client, DEVICE_ROOT + "/" + folder, folder, files)
-    _check_contents(files, "the controller's copy")
-    return files
-
-
-def _check_contents(files, where):
-    if "configurations/applications.xml" not in files:
-        raise ValueError(f"configurations/applications.xml is missing from {where}")
-    if not any(f.startswith("objects/") for f in files):
-        raise ValueError(f"objects/ is empty in {where}")
-    if not any(f.startswith("primitivetypes/") and f.endswith(".so") for f in files):
-        raise ValueError(f"primitivetypes/ has no .so files in {where}")
-
-
-def _check_io_points(files):
-    """The I/O board cannot be set up if its list names a point that the application does not have."""
-    names = {path.rsplit("/", 1)[-1] for path in files}
-    for path, data in files.items():
-        if path.startswith("configurations/ioextensionbus/"):
-            points = [p.decode() for p in re.findall(rb"^(\d+);", data, re.MULTILINE)]
-            missing = [p for p in points if f"Object{p}" not in names]
-            if missing:
-                raise ValueError(f"{path} belongs to another application: objects/ does not have its "
-                                 f"I/O points {', '.join(missing)}")
-
-
-def build_package(device_dir, keep_ethernet=None):
-    """Zip a compiled Device/ folder for the controller. Returns (zip bytes, report).
-
-    keep_ethernet is the controller's own EthernetPort object. Other top-level folders and hidden
-    files such as .DS_Store are left out and named in the report.
-    """
-    root = Path(device_dir)
-    files, dirs, ignored = {}, set(APP_FOLDERS), set()
-    for path in root.rglob("*"):
-        rel = path.relative_to(root)
-        if rel.parts[0] not in APP_FOLDERS:
-            ignored.add(rel.parts[0])
-        elif any(part.startswith(".") for part in rel.parts):
-            ignored.add(rel.as_posix())
-        elif path.is_dir():
-            dirs.add(rel.as_posix())
+    for attempt in range(5):
+        files = {}
+        try:
+            for folder in APP_FOLDERS:
+                _walk(client, DEVICE_ROOT + "/" + folder, folder, files)
+        except BeingWritten:
+            if attempt == 4:
+                raise
+            time.sleep(10)
         else:
-            files[rel.as_posix()] = path.read_bytes()
-    _check_contents(files, str(root))
-    _check_io_points(files)
-    names = application_names(files["configurations/applications.xml"])
-    if keep_ethernet is not None:
-        files[ETHERNET] = keep_ethernet
-    dirs.add("objects/deviceobject")
-    dirs.update(f"objects/{name}/{category}" for name in names for category in APP_CATEGORIES)
-    dirs.update(f"objects/basicobjects/{category}" for category in BASIC_CATEGORIES)
-    for path in [*files, *dirs]:
-        parts = path.split("/")
-        dirs.update("/".join(parts[:i]) for i in range(1, len(parts)))
-
-    buffer = io.BytesIO()
-    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as z:
-        for path in sorted(dirs):
-            info = zipfile.ZipInfo(f"Device/{path}/")
-            info.external_attr = DIR_ATTR
-            z.writestr(info, b"")
-        for path in sorted(files):
-            info = zipfile.ZipInfo(f"Device/{path}")
-            info.external_attr, info.compress_type = FILE_ATTR, zipfile.ZIP_DEFLATED
-            z.writestr(info, files[path])
-    data = buffer.getvalue()
-    return data, dict(
-        files=len(files), dirs=len(dirs), bytes=len(data), sha256=sha(data), applications=names,
-        applications_sha256=sha(files["configurations/applications.xml"]),
-        primitives=sum(f.startswith("primitivetypes/") and f.endswith(".so") for f in files),
-        keeps_address=keep_ethernet is not None, ignored=sorted(ignored))
+            check_contents(files, "the controller's copy")
+            return files
 
 
 def _lines(log):
@@ -292,29 +222,97 @@ def wait_for_start(client, old_log, poll=10, deadline=300):
     return None
 
 
-def deploy(client, device_dir, backup_dir, say=lambda text: None):
-    """Back up, send and wait for the control program to start.
+def check_version(info):
+    require(all(info.get(k) == v for k, v in PROFILE.items()),
+            "missing or unsupported version, expected device 2.3.3, firmware 1.0.10, platform 1.8.6")
 
-    report["ok"] is true only if the program's own log says that it started and does not complain
-    about the I/O board, and its application list is the one that was sent. Errors before anything
-    is sent are raised.
-    """
-    build_package(device_dir)  # an unusable folder stops here
-    report = dict(ok=False, before=identify(client))
-    ethernet, old_log = read_ethernet(client), client.download_file(START_LOG)
+
+def verify_backup(path, hashes):
+    files, _, ignored = model.read_files(path)
+    require(not ignored and model.manifest(files) == hashes, "backup files have changed")
+    model.Device(files).audit()
+    package, report = build_package(path)
+    require(report["hashes"] == hashes and unpack_package(package) == files, "restore rehearsal failed")
+    return report["sha256"]
+
+
+def plan_path(backup):
+    return backup.with_name(backup.name + ".plan.json")
+
+
+def confirmation(report):
+    """Bind the human review to the target, previous application, maps and exact outgoing zip."""
+    return dict(before=report["before"], maps=report["modbus"], package=report["package"]["sha256"],
+                board=report["backup"]["hashes"][model.BOARD])
+
+
+def prepare(client, device_dir, backup_dir, say=lambda text: None):
+    """No controller writes. Rehearse restoring the backup before preparing a transfer."""
+    package, meta = build_package(device_dir)
+    target = model.Device(unpack_package(package))
+    target.audit()
+    recovery = plan_path(Path(device_dir))
+    if recovery.is_file():
+        saved = json.loads(recovery.read_text())
+        require(verify_backup(device_dir, saved["backup"]["hashes"]) == saved["rollback"]["sha256"],
+                "the selected restore folder no longer matches the original plan")
+    sidecar = Path(device_dir).parent / "build.json"
+    if sidecar.exists() and Path(device_dir).name == "Device":
+        build = json.loads(sidecar.read_text())
+        require(build["generated"]["hashes"] == meta["hashes"], "compiled files changed since build")
+    before = identify(client)
+    check_version(before)
+    old_log = client.download_file(START_LOG)
+    require(STARTED in old_log and START_FAILED not in old_log and IO_FAILED not in old_log.split(STARTED)[-1],
+            "controller has no clean start")
     files = backup_device(client)
-    if sha(files["configurations/applications.xml"]) != report["before"]["application_sha256"]:
-        raise ValueError("the application changed while it was being copied")
-    backup_dir = Path(backup_dir)
-    backup_dir.mkdir(mode=0o700, parents=True)  # it can hold passwords and phone numbers
+    original = model.Device(files)
+    original.audit()
+    require(sha(files[model.XML]) == before["application_sha256"], "application changed during backup")
+    require(ETHERNET in files and read_ethernet(client) == files[ETHERNET], "Ethernet object changed")
+    backup = Path(backup_dir)
+    backup.mkdir(mode=0o700, parents=True)
     for rel, data in files.items():
-        target = backup_dir / rel
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
-    report["backup"] = dict(dir=str(backup_dir), files=len(files))
-    say(f"Backup: {backup_dir} ({len(files)} files)")
+        dest = backup / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_bytes(data)
+    hashes = model.manifest(files)
+    restore = verify_backup(backup, hashes)
+    say(f"Verified backup: {backup} ({len(files)} files)")
+    package, final = build_package(device_dir, keep_ethernet=files[ETHERNET])
+    require(final["hashes"] == {**meta["hashes"], ETHERNET: hashes[ETHERNET]},
+            "source files changed during backup")
+    effective = model.Device(unpack_package(package))
+    effective.audit()
+    faulty = effective.empty_texts() - original.empty_texts()
+    if recovery.is_file() and faulty:  # a verified backup must always go back
+        say(f"The backup has {len(faulty)} values with an empty display text. Do not write to them.")
+    else:
+        require(not faulty, f"values {sorted(faulty)} have an empty display text, which can stop the control "
+                            "program at the next write. Compile the application again")
+    report = dict(before=before, package=final, modbus=model.compare_maps(original, effective),
+                  backup=dict(dir=str(backup.resolve()), files=len(files), hashes=hashes, starts=starts(files)),
+                  rollback=dict(sha256=restore, automatic=False,
+                                action="Keep power on. Check startup and outputs. Review the saved folder "
+                                       "with preflight and confirm a separate restore only on the isolated bench."))
+    path = plan_path(backup)
+    report["plan"] = str(path.resolve())
+    with path.open("x") as stream:
+        json.dump(report, stream, indent=2)
+    saved = json.loads(path.read_text())
+    require(saved == json.loads(json.dumps(report)), "failed to verify the recovery plan")
+    return saved, package, old_log
 
-    package, report["package"] = build_package(device_dir, keep_ethernet=ethernet)
+
+def deploy(client, device_dir, backup_dir, say=lambda text: None, *, approved):
+    """Run a fresh read-only preflight. Only send the package reviewed by the operator."""
+    report, package, old_log = prepare(client, device_dir, backup_dir, say)
+    require(confirmation(approved) == confirmation(report), "the reviewed deployment has changed")
+    require(identify(client) == report["before"] and _lines(client.download_file(START_LOG))[:1]
+            == _lines(old_log)[:1], "the target changed after backup")
+    require(verify_backup(backup_dir, report["backup"]["hashes"]) == report["rollback"]["sha256"],
+            "the recovery package changed")
+    report["ok"] = False
     try:
         say("Sending the application and waiting for it to start. This takes a few minutes.")
         if client.send_package(package):
@@ -335,7 +333,27 @@ def deploy(client, device_dir, backup_dir, say=lambda text: None):
     elif IO_FAILED in log.split(STARTED, 1)[1]:
         report["message"] = NO_IO
     else:
-        report["ok"] = True
+        try:
+            live = backup_device(client)
+            model.Device(live).audit()
+            actual = model.manifest(live)
+            expected = report["package"]["hashes"]
+            changed = sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
+            report["readback"] = dict(hashes=actual, changed=changed)
+            count = None
+            if DEVICE_OBJECT in changed and DEVICE_OBJECT in expected and DEVICE_OBJECT in actual:
+                sent = unpack_package(package)
+                old, new = (model.TextObject.parse(tree[DEVICE_OBJECT]).properties for tree in (sent, live))
+                different = {p.number for p in old if p not in new} | {p.number for p in new if p not in old}
+                report["readback"]["device_properties_changed"] = sorted(different)
+                if different <= START_PROPERTIES and starts(live) and starts(sent) is not None:
+                    count = report["readback"]["starts"] = starts(live) - starts(sent)
+            # The controller can start a second time by itself. Fewer than one start means another kind of change.
+            report["ok"] = all(k.startswith("logs/") or k == DEVICE_OBJECT and count and count > 0 for k in changed)
+            if not report["ok"]:
+                report["message"] = "The program started but application files differ. Review readback."
+        except ERRORS as error:
+            report["message"] = f"The program started but readback failed ({error})."
     return report
 
 
@@ -348,26 +366,42 @@ def main(argv=None):
     command.add_argument("host")
     command = commands.add_parser("preview", help="show what would be sent (no connection)")
     command.add_argument("folder", help="compiled Device/ folder")
-    command = commands.add_parser("deploy", help="back up, send and wait for the start")
-    command.add_argument("host")
-    command.add_argument("folder", help="compiled Device/ folder")
-    command.add_argument("--yes", action="store_true",
-                         help="confirm that the controller's application is replaced")
+    command = commands.add_parser("verify-backup", help="verify a backup against its original restore plan")
+    command.add_argument("plan")
+    for action in ("preflight", "deploy"):
+        command = commands.add_parser(action, help="check and back up" if action == "preflight"
+                                      else "confirm the reviewed plan, back up again and send once")
+        command.add_argument("host")
+        command.add_argument("folder", help="compiled Device/ folder")
+    command.add_argument("--plan", help="plan JSON from preflight")
+    command.add_argument("--yes", action="store_true", help="confirm replacing the application")
     args = parser.parse_args(argv)
     try:
         if args.command == "preview":
             report = build_package(args.folder)[1]
+        elif args.command == "verify-backup":
+            saved = json.loads(Path(args.plan).read_text())
+            backup = saved["backup"]
+            restore = verify_backup(backup["dir"], backup["hashes"])
+            require(restore == saved["rollback"]["sha256"], "recovery package digest mismatch")
+            report = dict(ok=True, files=len(backup["hashes"]), sha256=restore)
         elif args.command == "identify":
             report = identify(LoaderClient(args.host))
-        elif not args.yes:
+        elif args.command == "deploy" and (not args.yes or not args.plan):
             print("Nothing was sent. deploy replaces the controller's application. "
-                  "Add --yes to confirm.", file=sys.stderr)
+                  "Review preflight first and add --plan PATH --yes to confirm.", file=sys.stderr)
             return 2
         else:
             client, folder = LoaderClient(args.host), Path(args.folder).resolve()
             backup = folder.parent / f"backup-{client.host}-{datetime.now():%Y%m%d-%H%M%S}"
-            report = deploy(client, folder, backup, lambda text: print(text, file=sys.stderr, flush=True))
-    except ERRORS as error:
+            def say(text):
+                print(text, file=sys.stderr, flush=True)
+            if args.command == "preflight":
+                report = prepare(client, folder, backup, say)[0]
+            else:
+                plan = json.loads(Path(args.plan).read_text())
+                report = deploy(client, folder, backup, say, approved=plan)
+    except (OSError, ValueError, KeyError, TypeError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
     print(json.dumps(report, ensure_ascii=False, indent=2))

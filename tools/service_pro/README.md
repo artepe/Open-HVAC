@@ -2,6 +2,33 @@
 
 Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
+## Whole applications
+
+Open **Ouflex application** to edit a design locally. The first run opens
+[three heating circuits](../../docs/ouman/ouflex/compiler/APPLICATION.md).
+Inspect the program groups, connections, alarms, display and Modbus map.
+Start a trial to follow the temperatures in the simulated plant. The example
+uses internal points and preliminary settings. It has only run in simulation.
+
+The editor keeps drafts and versions under
+`~/Library/Application Support/OpenHVAC Service Pro/Ouflex Designs`.
+Keep local controller files and generated packages private.
+The bench reports describe [a separate EK1 test](../../docs/ouman/ouflex/research/OMA-EK1-2026-12-29.md)
+on a physical controller.
+
+## Ouflex bench compiler
+
+Use **Ouflex compiler → Open ClockSum** to simulate a one-minute cycle on the Mac.
+The [offline clock example](../../docs/ouman/ouflex/compiler/CLOCK.md) uses local
+block libraries and checks the calculation again from the generated files.
+
+Use **Ouflex compiler → Open InternalSum** for the earlier arithmetic example.
+The [compiler guide](../../docs/ouman/ouflex/compiler/README.md) covers private
+template selection, offline checks, compilation and the separate, explicitly
+confirmed Loader workflow. This target replaces the application on a disconnected
+test bench. Review the [failed input write](../../docs/ouman/ouflex/compiler/BENCH.md)
+before using it. Other blocks and I/O mappings remain outside this target.
+
 ## Programming
 
 **Projects → Add pump summer stop** creates a new application in the current project. Open **Testing**, set a test value of 13 for the outdoor temperature and choose **Step** four times. The first observation is at time 0. After the three-second delay the request changes to 1. Next, try the values 17, 15 and 13. Going above the high limit stops the pump, the band in between keeps summer mode, and the low limit starts a new delay. Stopping removes the test values. The last samples stay visible until you reset the run, edit the diagram or start a new run.

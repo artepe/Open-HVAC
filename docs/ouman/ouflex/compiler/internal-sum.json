@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "name": "InternalSum",
+  "variables": {"A": 7, "B": 11},
+  "blocks": [
+    {"name": "Total", "op": "Add", "inputs": ["A", "B"]}
+  ]
+}

@@ -11,51 +11,69 @@ manufacturer's Ouflex Tool. The loader is experimental and has been tried on one
 The project's [write rules](../../../../CONTRIBUTING.md#rules-for-write-paths) forbid file commands.
 They make an exception for this tool and list its limits.
 
-It does not:
-
-- create or compile applications. You need a compiled `Device/` folder, such as a backup made with
-  this tool. OpenHVAC Studio cannot make one. Settings and wires in such a folder can be
-  [changed by hand](../research/STATUS-2026-12-28.md#own-changes-to-ek1).
-- check that the control logic does what it should.
-- support the Ouflex A, which is another generation and is programmed with the Ouflex BA Tool.
+The loader accepts the observed 2.3.3 device, 1.8.6 platform and 1.0.10 firmware
+combination. Other versions stop before transfer. The [bench compiler](../compiler/README.md)
+can now produce an internal arithmetic application in Studio. The previous
+[manual EK1 edits](../research/STATUS-2026-12-28.md#own-changes-to-ek1) are
+a different workflow. Neither the file checks nor a successful initialization
+establishes that a control program is correct. Ouflex A is outside this profile.
 
 ## Use
 
-Run it from the root of the repository with Python 3.10 or newer. It has no other requirements.
+Run from the root of the repository with Python 3.10 or newer. Keep all plans
+and backups private. They can contain credentials, phone numbers and network
+settings. Use only a trusted local application tree.
 
+```sh
+umask 077
+export PYTHONPATH=tools
+loader=tools/service_pro/service/ouflex_loader.py
+python3 "$loader" preview path/to/Device
+python3 "$loader" identify 192.0.2.10
+python3 "$loader" preflight 192.0.2.10 path/to/Device
 ```
-PYTHONPATH=tools python3 tools/service_pro/service/ouflex_loader.py identify 192.0.2.10
-PYTHONPATH=tools python3 tools/service_pro/service/ouflex_loader.py preview path/to/Device
-PYTHONPATH=tools python3 tools/service_pro/service/ouflex_loader.py deploy 192.0.2.10 path/to/Device --yes
+
+`preview` builds and verifies the local archive. `identify` and `preflight` only
+read the controller. Preflight checks both graphs, required objects, referenced
+libraries, program names, board rows, register references and device versions.
+It saves the application in a new private folder, reads it back and rehearses
+reconstructing the recovery archive. It preserves EthernetPort, compares both
+Modbus maps and saves a sibling `.plan.json` with SHA-256 for every file,
+the planned ZIP hash and a recovery procedure. A preparation error blocks sending.
+
+Review the reported plan, especially unit ID, removed and added rows, target and
+package hash. Use the actual plan path for this transfer. Only after explicit
+approval for that controller and application, run once on the isolated bench.
+
+```sh
+python3 "$loader" deploy 192.0.2.10 path/to/Device --plan path/to/backup.plan.json --yes
 ```
 
-`identify` shows the controller's application and versions. `preview` shows what would be sent,
-without a connection. `deploy` takes two to four minutes and does this:
-
-1. Copies the controller's application to `backup-<address>-<time>/` next to your folder.
-2. Packs your folder. The controller's own network settings replace the ones in the folder, so its
-   address does not change.
-3. Sends the package.
-4. Waits until the controller's own log says that the control program has started again, and checks
-   that the log does not go on to complain about the I/O board.
-5. Compares the controller's application list with the one that was sent.
-
-It ends with a JSON report and exit code 0 only if every step succeeded. If one fails, it stops and
-says what to check. It never sends anything twice.
+Deployment repeats preflight with a fresh backup and checks the approved target,
+existing application XML, board, maps and exact outgoing ZIP. It sends once and
+waits for a fresh successful start without continuing I/O board errors. It then
+reads all application files back. Changed logs are listed. Every start changes two properties
+of the device object, and one of them [counts the starts](../compiler/BENCH.md#a-start-counter-in-the-stored-files).
+The loader accepts exactly that change and reports the number of starts. Any other difference
+causes a failure for review, even if the application has started. If the controller is saving an
+object while it is read, the copy begins again. Inspect the
+controller before any further action. A missing reply does not authorize a retry.
 
 ### Going back
 
-The backup has the layout of a `Device/` folder, so `deploy` also restores it:
+Retain the backup and plan together. Verify the saved recovery package offline.
 
+```sh
+python3 "$loader" verify-backup path/to/backup.plan.json
 ```
-PYTHONPATH=tools python3 tools/service_pro/service/ouflex_loader.py deploy 192.0.2.10 path/to/backup-192.0.2.10-<time> --yes
-```
 
-This should also work when a new application does not start, because the controller's file server is
-a separate program.
-
-Keep backups private and out of the repository. They can hold passwords, phone numbers and network
-settings.
+Keep power connected and check application startup, controller identity, the saved
+map and the physical isolation of the bench. Select the verified backup directory
+as the input to a **new preflight**. Compare the reverse map change and obtain
+separate approval for the restore before deploying with the **new** plan. Recovery
+never runs automatically. If the running tree is unreadable, startup is not clean
+or the file service is unavailable, the guarded loader stops. A successful local
+rehearsal does not guarantee recovery from a damaged installation.
 
 ## How the controller takes a new application
 

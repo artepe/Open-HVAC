@@ -3,15 +3,17 @@ import SwiftUI
 struct StudioView: View {
     @ObservedObject var studio: StudioSession
     @StateObject private var launcher = ToolSession()
+    @StateObject private var design = DesignSession()
     @Environment(\.openWindow) private var openWindow
     @State private var appName = ""
     @State private var help = false
+    @State private var compiler = false
     @State private var naming = false
     @State private var removing = false
     @State private var newProject = false
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development build"
     private let icons: [StudioPage: String] = [
-        .graph: "square.3.layers.3d", .debug: "play.square.stack", .catalog: "books.vertical", .monitor: "waveform.path.ecg",
+        .design: "flowchart", .graph: "square.3.layers.3d", .debug: "play.square.stack", .catalog: "books.vertical", .monitor: "waveform.path.ecg",
         .alarms: "bell", .project: "clock.arrow.circlepath", .tool: "macwindow"
     ]
 
@@ -23,28 +25,12 @@ struct StudioView: View {
                     .frame(width: 39, height: 39).background(LinearGradient(colors: [.teal, .blue], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Service Pro Studio").font(.title3.bold())
-                    Text(studio.project.name + (studio.dirty ? "  •" : "")).foregroundStyle(.secondary).lineLimit(1)
+                    Text(studio.page == .design ? design.state?.name ?? "" : studio.project.name + (studio.dirty ? "  •" : "")).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                if studio.mode == .idle {
-                    Button { studio.coding = true } label: { Label("Program", systemImage: "chevron.left.forwardslash.chevron.right") }
-                        .keyboardShortcut("e", modifiers: [.command, .shift]).help("Edit as text")
-                    Button { studio.checking = true } label: { Label("Check", systemImage: "checkmark.circle") }
-                        .keyboardShortcut("b")
-                    Button { studio.start(.simulation) } label: { Label("Simulate", systemImage: "play.fill") }
-                        .keyboardShortcut("r").tint(.teal).help("Local simulation")
-                } else {
-                    if studio.mode == .simulation {
-                        Button { studio.pause() } label: { Label("Pause", systemImage: "pause.fill") }
-                    } else if studio.mode == .paused {
-                        Button { studio.step() } label: { Label("Step", systemImage: "forward.frame") }
-                        Button { studio.start(.simulation) } label: { Label("Continue", systemImage: "play.fill") }
-                    }
-                    Button { studio.stop() } label: { Label("Stop", systemImage: "stop.fill") }.tint(.orange)
+                if studio.page != .design { actions } else if studio.mode != .idle {
+                    Button { studio.stop() } label: { Label("Stop · \(studio.mode.rawValue)", systemImage: "stop.fill") }.tint(.orange)
                 }
-                Button { studio.attempt { try studio.save() } } label: {
-                    Label("Save", systemImage: "square.and.arrow.down")
-                }.keyboardShortcut("s").buttonStyle(.borderedProminent)
                 Button { openWindow(id: "service") } label: { Label("Service", systemImage: "rectangle.on.rectangle") }
             }.controlSize(.large).padding(.horizontal, 18).padding(.vertical, 13)
             Divider()
@@ -53,6 +39,7 @@ struct StudioView: View {
                 Divider()
                 Group {
                     switch studio.page {
+                    case .design: DesignView(design: design)
                     case .graph: StudioGraph(studio: studio)
                     case .debug: StudioDebug(studio: studio)
                     case .catalog: StudioCatalog(studio: studio)
@@ -65,22 +52,11 @@ struct StudioView: View {
             }
             Divider()
             HStack(spacing: 10) {
-                Circle().fill(studio.mode == .idle ? Color.secondary : studio.mode == .live ? .orange : .teal)
-                    .frame(width: 8, height: 8)
-                Text(studio.mode.rawValue).bold()
-                if studio.mode == .idle && studio.latest != nil { Text("Last sample · " + studio.source) }
-                if studio.mode == .simulation || studio.mode == .paused {
-                    Text("Step \(studio.tick)  ·  No device connection").monospacedDigit()
-                }
-                if !studio.overrides.isEmpty {
-                    Text("Test values \(studio.overrides.count)").bold().foregroundStyle(.orange)
-                }
-                if !studio.failures.isEmpty { Text("\(studio.failures.count) read errors").foregroundStyle(.orange) }
-                Spacer()
-                Text(studio.dirty ? "Unsaved changes" : studio.notice)
+                if studio.page == .design { DesignStatus(design: design) } else { status }
                 Text("·  Local  /  \(version)").foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal, 16).padding(.vertical, 9)
         }
+        .sheet(isPresented: $compiler) { StudioCompiler(studio: studio) }
         .sheet(isPresented: $help) { StudioHelp() }
         .sheet(isPresented: $studio.coding) { StudioCode(studio: studio) }
         .sheet(isPresented: $studio.checking) { StudioDiagnostics(studio: studio) }
@@ -128,8 +104,51 @@ struct StudioView: View {
         }
     }
 
+    /// The commands of the diagram and the testing pages.
+    @ViewBuilder private var actions: some View {
+        if studio.mode == .idle {
+            Button { studio.coding = true } label: { Label("Program", systemImage: "chevron.left.forwardslash.chevron.right") }
+                .keyboardShortcut("e", modifiers: [.command, .shift]).help("Edit as text")
+            Button { studio.checking = true } label: { Label("Check", systemImage: "checkmark.circle") }
+                .keyboardShortcut("b")
+            Button { studio.start(.simulation) } label: { Label("Simulate", systemImage: "play.fill") }
+                .keyboardShortcut("r").tint(.teal).help("Local simulation")
+        } else {
+            if studio.mode == .simulation {
+                Button { studio.pause() } label: { Label("Pause", systemImage: "pause.fill") }
+            } else if studio.mode == .paused {
+                Button { studio.step() } label: { Label("Step", systemImage: "forward.frame") }
+                Button { studio.start(.simulation) } label: { Label("Continue", systemImage: "play.fill") }
+            }
+            Button { studio.stop() } label: { Label("Stop", systemImage: "stop.fill") }.tint(.orange)
+        }
+        Button { studio.attempt { try studio.save() } } label: {
+            Label("Save", systemImage: "square.and.arrow.down")
+        }.keyboardShortcut("s").buttonStyle(.borderedProminent)
+    }
+
+    @ViewBuilder private var status: some View {
+        Circle().fill(studio.mode == .idle ? Color.secondary : studio.mode == .live ? .orange : .teal)
+            .frame(width: 8, height: 8)
+        Text(studio.mode.rawValue).bold()
+        if studio.mode == .idle && studio.latest != nil { Text("Last sample · " + studio.source) }
+        if studio.mode == .simulation || studio.mode == .paused {
+            Text("Step \(studio.tick)  ·  No device connection").monospacedDigit()
+        }
+        if !studio.overrides.isEmpty {
+            Text("Test values \(studio.overrides.count)").bold().foregroundStyle(.orange)
+        }
+        if !studio.failures.isEmpty { Text("\(studio.failures.count) read errors").foregroundStyle(.orange) }
+        Spacer()
+        Text(studio.dirty ? "Unsaved changes" : studio.notice)
+    }
+
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 5) {
+            Button { compiler = true } label: {
+                Label("Ouflex compiler", systemImage: "cpu")
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }.disabled(studio.mode != .idle)
             Menu {
                 Button("New project…") { appName = ""; newProject = true; naming = true }
                 Button("Heating example") {

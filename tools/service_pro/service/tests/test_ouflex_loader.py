@@ -28,23 +28,44 @@ finally:
         if _module is not None:
             sys.modules[_name] = _module
 
-OLD_XML = b'<applications><application name="basicobjects"/><application name="Old"/></applications>'
-NEW_XML = (b'<applications><application name="basicobjects"/><application name="Heating"/>'
-           b'<application name="Or2"/></applications>')
-OLD = {
-    "configurations/applications.xml": OLD_XML,
-    "configurations/modbus/map.txt": b"map",
-    "objects/Old/objects/Object1": b"\x01",
-    loader.ETHERNET: b"address of this controller",
-    "primitivetypes/libOld.so": b"ELF",
-    "logs/log.txt": b"",
-}
-NEW = {
-    "configurations/applications.xml": NEW_XML,
-    "objects/Heating/objects/Object42": b"\x00\x01\x02\x03",
-    loader.ETHERNET: b"address of another controller",
-    "primitivetypes/libPid.so": b"ELF",
-}
+def obj(oid, name, extra=b""):
+    return (f"!75~N:0;\n{{0;\n#{oid};\n!77~I:0;\n{{0;\n#{name};\n"
+            f"!79~O:0;\n{{0;\n#{oid >> 22};\n").encode() + extra
+
+
+def fixture_tree(name, unit):
+    model = loader.model
+    root = model.ET.Element("applications")
+    names = ["basicobjects", "Heating", "Or2"] if name == "Heating" else [name]
+    model.ET.SubElement(root, "number_of_applications").text = str(len(names))
+    programs = {}
+    for i, group in enumerate(names):
+        oid = 67436544 + i
+        programs[f"objects/basicobjects/programobjects/Object{oid}"] = obj(oid, group)
+        if group != name:
+            model.ET.SubElement(root, "application", name=group, priority="0", execution_interval="1000",
+                                number_of_primitives="0")
+    app = model.ET.SubElement(root, "application", name=name, priority="0", execution_interval="1000",
+                              number_of_primitives="1")
+    model.ET.SubElement(app, "primitive", name=name + ".Test", filename="libTest", number_of_pins="0")
+    root[:] = [root[0]] + sorted(root[1:], key=lambda x: names.index(x.get("name")))
+    return {
+        model.XML: model.xml_bytes(root),
+        model.BOARD: b"Header;OUMANIO;0000;\n",
+        model.MAP: b"Header;0000;\n",
+        "configurations/modbus/DUMMY.txt": b"Header;DUMMY;0000;\n",
+        "configurations/modbus2/DUMMY.txt": b"Header;DUMMY;0000;\n",
+        loader.ETHERNET: obj(562888704, name),
+        "objects/basicobjects/configurationobjects/Object592248832":
+            obj(model.UNIT, "Bus", b"!677~A:0;\n{0;\n#" + str(unit).encode() + b";\n"),
+        **programs,
+        "primitivetypes/libTest.so": b"\x7fELF\x01\x01" + b"\0" * 12 + b"\x28\x00",
+        "logs/log.txt": b"",
+    }
+
+
+OLD = fixture_tree("Old", 9)
+NEW = fixture_tree("Heating", 1)
 
 
 def write_tree(root, files):
@@ -126,6 +147,9 @@ class Controller:
         if not self.online:
             raise ConnectionRefusedError("restarting")
         logs = {loader.START_LOG: self.log, loader.UPDATE_LOG: self.update_log}
+        logs.update({"/root/ftproot/deviceversion.txt": b"2.3.3",
+                     "/root/fwversion/firmwareversion.txt": b"1.0.10",
+                     loader.DEVICE_ROOT + "/version/swversion.txt": b"1.8.6"})
         if path in logs:
             return logs[path]
         try:
@@ -187,16 +211,132 @@ class PackageTest(TempCase):
             self.build(tree)
         self.build({**tree, point.replace("851968", "851981"): b"UI 14"})
 
+    def test_a_draft_without_the_settings_of_a_controller_is_refused(self):
+        self.build({**NEW, loader.DEVICE_OBJECT: obj(33554538, "Ouflex")})
+        with self.assertRaisesRegex(ValueError, "is a draft"):
+            self.build({**NEW, loader.DEVICE_OBJECT: obj(33554538, "Draft")})
+
 
 class DeployTest(TempCase):
     def deploy(self, controller):
         write_tree(self.tmp / "Device", NEW)
         with mock.patch.object(loader, "time", controller):
-            return loader.deploy(controller, self.tmp / "Device", self.tmp / "backup")
+            plan, _, _ = loader.prepare(controller, self.tmp / "Device", self.tmp / "review")
+            return loader.deploy(controller, self.tmp / "Device", self.tmp / "backup", approved=plan)
 
     def saved(self):
         root = self.tmp / "backup"
         return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+    def test_an_empty_display_text_is_refused_except_in_a_backup(self):
+        path = "objects/basicobjects/processobjects/" + loader.model.AV
+        faulty = bytearray(loader.model.Record.setting(9240832, b"Test.A", 1, b"A").raw)
+        faulty[508:636] = bytes(128)
+        controller, said = Controller(), []
+        bad = write_tree(self.tmp / "Bad", {**NEW, path: bytes(faulty)})
+        with self.assertRaisesRegex(ValueError, "9240832.*empty display text"):
+            loader.prepare(controller, bad, self.tmp / "review")
+        controller.files[path] = bytes(faulty)
+        loader.prepare(controller, write_tree(self.tmp / "Device", NEW), self.tmp / "old")
+        controller.files = dict(NEW)
+        loader.prepare(controller, self.tmp / "old", self.tmp / "restore", said.append)
+        self.assertIn("1 values with an empty display text", " ".join(said))
+        self.assertEqual(controller.sent, [])
+
+    def test_prepare_is_read_only_and_compares_units(self):
+        controller = Controller()
+        plan, _, _ = loader.prepare(controller, write_tree(self.tmp / "Device", NEW), self.tmp / "review")
+        self.assertEqual(controller.sent, [])
+        self.assertEqual((plan["modbus"]["unit_before"], plan["modbus"]["unit_after"]), (9, 1))
+        self.assertEqual(plan["backup"]["hashes"], loader.model.manifest(OLD))
+        self.assertFalse(plan["rollback"]["automatic"])
+        self.assertEqual(json.loads(Path(plan["plan"]).read_text()), plan)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(loader.main(["verify-backup", plan["plan"]]), 0)
+        (self.tmp / "review" / loader.ETHERNET).write_bytes(obj(562888704, "Modified"))
+        with self.assertRaisesRegex(ValueError, "changed"):
+            loader.prepare(controller, self.tmp / "review", self.tmp / "bad")
+        with self.assertRaisesRegex(ValueError, "changed"):
+            loader.verify_backup(self.tmp / "review", plan["backup"]["hashes"])
+
+    def test_unknown_profile_aborts_before_upload(self):
+        controller = Controller()
+        with mock.patch.object(loader, "identify", return_value={"device": "2.3.3"}):
+            with self.assertRaisesRegex(ValueError, "unsupported version"):
+                self.deploy(controller)
+        self.assertEqual(controller.sent, [])
+
+    def test_changed_files_are_not_approved(self):
+        controller = Controller()
+        device = write_tree(self.tmp / "Device", NEW)
+        plan = loader.prepare(controller, device, self.tmp / "review")[0]
+        (device / "logs/log.txt").write_bytes(b"not reviewed")
+        with self.assertRaisesRegex(ValueError, "reviewed deployment"):
+            loader.deploy(controller, device, self.tmp / "backup", approved=plan)
+        self.assertEqual(controller.sent, [])
+
+    def test_missing_dependency(self):
+        controller = Controller()
+        for path, data in [("primitivetypes/libTest.so", b"bad"),
+                           (loader.model.MAP, b"Header;0001;\n1;0;0;0;0;1;3;0;85;1;0\n"),
+                           (loader.model.XML, NEW[loader.model.XML].replace(b'number_of_pins="0"',
+                                                                            b'number_of_pins="1"'))]:
+            with self.subTest(path), self.assertRaises(ValueError):
+                loader.prepare(controller, write_tree(self.tmp / "Device", {**NEW, path: data}),
+                               self.tmp / "backup")
+        self.assertEqual(controller.sent, [])
+
+    def test_non_log_difference_requires_review(self):
+        controller = Controller()
+        exchange = controller.exchange
+
+        def change(data):
+            exchange(data)
+            controller.files[loader.ETHERNET] = obj(562888704, "Different")
+
+        controller.exchange = change
+        report = self.deploy(controller)
+        self.assertFalse(report["ok"])
+        self.assertEqual(report["readback"]["changed"], [loader.ETHERNET])
+        self.assertEqual(len(controller.sent), 1)
+
+    def test_a_start_changes_the_counter_of_the_device_object(self):
+        def device(starts, extra=b""):
+            rows = b"".join(b"{%d;\n#%d;\n" % (i, n) for i, n in enumerate([*range(starts, 0, -1), 0xFFFFFFFF]))
+            return obj(33554538, "Device", extra + b"!154~N:%d;\n" % (starts + 1) + rows)
+
+        path = loader.DEVICE_OBJECT
+        for after, ok, counted in ((device(4), True, 1), (device(5), True, 2), (device(2), False, -1),
+                                   (device(4, b"!12~I:0;\n{0;\n#other;\n"), False, None)):
+            with self.subTest(counted=counted), tempfile.TemporaryDirectory() as folder:
+                controller, self.tmp = Controller(), Path(folder)
+                controller.files[path] = device(9)
+                exchange = controller.exchange
+                controller.exchange = lambda data: (exchange(data), controller.files.update({path: after}))
+                with mock.patch.dict(NEW, {path: device(3)}):
+                    report = self.deploy(controller)
+                self.assertEqual((report["ok"], report["readback"].get("starts")), (ok, counted), report.get("message"))
+                self.assertEqual(report["backup"]["starts"], 9)
+
+    def test_an_object_that_is_being_saved_is_waited_for(self):
+        for looks, ok in ((2, True), (99, False)):
+            with self.subTest(looks=looks), tempfile.TemporaryDirectory() as folder:
+                controller, self.tmp = Controller(), Path(folder)
+                exchange, listing = controller.exchange, controller.list_dir
+
+                def list_dir(path):
+                    entries = listing(path)
+                    if controller.looks and path.endswith("/configurationobjects"):
+                        controller.looks -= 1
+                        entries.append(dict(kind=2, name="Object562888704.ofh"))
+                    return entries
+
+                controller.looks, controller.list_dir = 0, list_dir
+                controller.exchange = lambda data: (exchange(data), setattr(controller, "looks", looks))
+                report = self.deploy(controller)
+                self.assertEqual(report["ok"], ok, report.get("message"))
+                if not ok:
+                    self.assertIn("still writing", report["message"])
 
     def test_a_complete_backup_exists_before_the_package_is_sent(self):
         controller, seen = Controller(), []

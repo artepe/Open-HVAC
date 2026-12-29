@@ -1,5 +1,9 @@
 # Ouflex EK1 bench notes
 
+The [application compiler](compiler/README.md) generated a new internal sum on the same
+bench after the EK1 tests. See [measurements and restart limitations](compiler/BENCH.md)
+before attempting a transfer.
+
 These observations are from one EK1 1.1.2 application on device 2.3.3 and
 platform 1.8.6. Check the installed map before applying them to another site.
 The [interim research status](research/STATUS-2026-12-14.md) lists what is
@@ -13,7 +17,15 @@ and a failed calendar clear that returned a success status. The
 without the manufacturer's Ouflex Tool, then with our own settings and one changed wire, and it
 controlled three circuits with simulated sensors. It also warns what EK1 does when a DHW sensor is
 missing. The [29 December follow-up](research/LIVE-2026-12-29.md) covers
-all ten alarm groups and the RPC alarm menus on a unit now running InternalSum. The
+all ten alarm groups and the RPC alarm menus while the unit ran InternalSum.
+
+Later the same day the controller ran [OmaLampo](research/OMALAMPO-2026-12-29.md),
+[two small programs together](research/OMAERO-2026-12-29.md) and
+[Oma EK1 TESTI](research/OMA-EK1-2026-12-29.md). The last test used simulated inputs
+and internal valve commands. It took two starts. The [full three-circuit design](compiler/APPLICATION.md)
+was tested in simulation only.
+
+The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on

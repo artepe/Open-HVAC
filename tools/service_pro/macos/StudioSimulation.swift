@@ -87,6 +87,7 @@ struct Simulation {
             let old = memory[b.id] ?? 0
             switch b.kind {
             case .sensor: v = overrides[b.id] ?? (b.parameter + 2 * sin(Double(step) / 6))
+            case .seconds: v = Double(step % 60)
             case .target: v = overrides[b.id] ?? b.parameter
             case .difference: v = inputs[0] - inputs[1]
             case .sum: v = inputs[0] + inputs[1]

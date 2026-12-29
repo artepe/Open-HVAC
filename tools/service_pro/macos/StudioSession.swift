@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 enum StudioPage: String, CaseIterable {
-    case graph = "Diagram", debug = "Testing", catalog = "Point library", monitor = "I/O and trends", alarms = "Alarms"
+    case design = "Ouflex application", graph = "Diagram", debug = "Testing", catalog = "Point library", monitor = "I/O and trends", alarms = "Alarms"
     case project = "Versions", tool = "OuflexTool"
 }
 
