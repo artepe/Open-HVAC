@@ -24,6 +24,11 @@ All IDs and payload offsets below are decimal unless marked as hex. Offsets
 start at zero after the two address bytes. Temperatures are in °C, except
 where a raw value or scale is specified. DHW means domestic hot water.
 
+**29 December follow-up.** [Four clock fields went backwards](followup-20261229.md#four-clock-fields-went-backwards)
+and the [room input swap](room-20261229.md) left different corrections
+on the two circuits even at zero room error. See the [pump indication](followup-20261229.md#pump-indication-within-a-minute)
+and [reply status](status-20261229.md) for updated timing evidence.
+
 ## Coverage and restoration
 
 | Series | Reads | Write attempts including restores | Negative replies | Total pairs | ID 15 samples |
@@ -68,9 +73,17 @@ In the [manufacturer's later 2.18c manual, page 44](https://kauppa.ouman.fi/wp-c
 a chip appears to carry the NEC logo. Counting the repeated lead positions on
 the four edges of the photographed package suggests 30 + 30 + 20 + 20 = 100
 pins. That photo is from a different manual revision. Its marking is incomplete
-and the actual board in this test was not inspected. A microcontroller is
-plausible. The processor model, memory type, presence of an RTOS, bare-metal
-operation and Linux support all remain undetermined.
+and the board was not inspected in the initial serial experiments.
+
+Later [board photographs](i2c-20261222.md#what-the-board-showed) show
+D78070AGF at N28. The [Renesas data sheet, section 7](https://www.renesas.com/en/document/dst/upd78070a-data-sheet#page=36)
+specifies external ROM for this processor. The socketed N24 is marked
+[AT27C020](https://www.microchip.com/en-us/product/at27c020), a 256 KiB
+one-time programmable EPROM. This makes N24 a candidate for the program
+store. Neither the wiring nor its contents or bank layout were verified.
+The separate 24C08WP at N30 is a 1 KiB EEPROM. No bytes have been
+reliably mapped in the [passive captures](status-20261229.md#additional-bus-capture).
+The runtime environment and any firmware update path remain unknown.
 
 The serial work established access to application data. No shell, filesystem,
 boot log or controller executable was obtained. No matching public firmware
@@ -375,7 +388,7 @@ Sample times delimit the interval in which the change was observed.
 From the repository root with the development dependencies installed, run
 
 ```sh
-python -m pytest -q tests/test_eh203_calculation_216.py tests/test_eh203_evidence_216.py tests/test_eh203_write_evidence_216.py
+python -m pytest -q tests/test_eh203_calculation_216.py tests/test_eh203_evidence_216.py tests/test_eh203_write_evidence_216.py tests/test_eh203_followup_216.py
 ```
 
 The tests use the published tables and synthetic frames. No adapter is needed.

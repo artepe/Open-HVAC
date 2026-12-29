@@ -46,6 +46,12 @@ order offsets 2, 3, 5, 8 and 12 would be the E-compensation, the S-compensation,
 pre-increase, the half-speed exhaust fan and the district heating output limit of
 L1. They were always 0 here, so this is a candidate reading only.
 
+**Use the target bytes even when no limit is active.** In the
+[29 December room experiment](2.16/room-20261229.md), 41 successive L2
+replies had a curve of 42 °C, a room term of −5 °C and a target of
+38 °C. All other terms were zero. The sum of the signed terms can differ
+from the reported target.
+
 **Offset 15 followed L2's curve** even with the L1 target held at 70.
 For example, reducing the L2 centre point from 42 to 37 changed offset
 15 to 37 and offset 26 to 39. The Trend mapping of this byte to the L1

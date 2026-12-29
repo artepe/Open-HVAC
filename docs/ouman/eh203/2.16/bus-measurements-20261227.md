@@ -110,7 +110,9 @@ The room term is ID 15 [1] for L1 and [16] for L2. Both setpoints were 21.5 °C 
 | 23.5 °C | −4 °C |
 
 One degree changed the target by 4 °C, as the ratio says. But the term would be zero at
-22.5 °C, one degree above the setpoint. The reason is not known yet.
+22.5 °C, one degree above the setpoint, for this series. The
+[29 December crossover](room-20261229.md) instead gave −4 °C on L1
+and −2 °C on L2 at the setpoint. The offset can change.
 
 * **The room delay works like the outdoor delay.** With 0.5 h in ID 12 [20], a time
   constant of 7.5 minutes gives all 21 minute values after a change from 21.5 to 19.5 °C.
@@ -129,7 +131,8 @@ might have been shown, stayed at 0.
 The size of the wind effect is a setting, 0 °C from the factory, and its place is not
 known. Bytes 6, 17 and 18 of ID 12 and bytes 6, 13 and 14 of ID 14 are zero and have no
 name. Each was set to 4 in turn, for wind and for sun, without any effect. The roles of
-IDs 30 and 32 therefore stay open.
+IDs 30 and 32 therefore stay open. The later [register comparison](followup-20261229.md#register-comparison)
+places possible gain bytes elsewhere. They stayed zero throughout these tests.
 
 One hint for the next attempt: on a 2.15 unit ID 30 held
 [13961](https://github.com/ollavarma-create/ouman-eh203/blob/6e98af6f923d75d446fed39fa24db09e35cc5ba0/tests/fixtures/eh203_215/pre_reset_pass1.json)
@@ -142,18 +145,23 @@ without any source. 1396.1 ends with the same digits, so the unit may be 0.1 m/s
 Relay 1 was set to control the heating pump: 5 in ID 44 [10], and the outdoor limit in
 ID 44 [8]. ID 45 [1] bit 3 was set while the pump would have been stopped.
 
-* **The pump stops at once.** With a limit of 19 °C it ran at 19.0 °C, and it stopped
-  about two seconds after 19.1 °C was written. One wrong value from the client is enough
-  to stop the pump.
-* **It starts more than 1 °C below the limit, at a minute update.** With a limit of
-  19 °C, 18.0 °C did not start it and 17.9 °C did. With 17 °C the values were 16.0 and
-  15.9 °C.
-* **The outdoor delay does not matter.** With a 2 h delay 25 °C stopped the pump in two
-  seconds. With the average still at 25 °C, 10 °C started it at the next minute update.
-  The [manual](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=23) says that
-  the average controls the pump, but on this unit it did not.
+* **The stop indication appeared quickly.** With a 19 °C limit, the bit
+  still indicated run at 19.0 °C. It indicated stop about two seconds
+  after the client supplied 19.1 °C.
+* **The run indication returned more than 1 °C below the limit.** With
+  a 19 °C limit it remained stopped at 18.0 °C and indicated run at
+  17.9 °C. With a 17 °C limit those values were 16.0 and 15.9 °C.
+* **The outdoor delay did not prevent the change.** With a 2 h delay,
+  25 °C produced a stop indication within two seconds. With the average
+  still at 25 °C, an input of 10 °C produced a run indication at the
+  next minute update. The [manual](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=23)
+  describes control by the average.
 
-These rules give all 2,071 readings of the bit in five tests.
+The [timing review of all 2,071 readings](followup-20261229.md#pump-indication-within-a-minute)
+found two returns to run separated by a stop within a single minute.
+The threshold evidence still holds, but the indication can return to
+run more than once a minute. Physical relay contacts and motor operation
+were not measured.
 
 ## A wrong route makes the controller restart
 
