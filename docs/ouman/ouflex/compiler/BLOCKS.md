@@ -63,6 +63,9 @@ These hold for all 2092 pins of EK1:
 - An input without a source has object 0 and property 0. Blocks leave out only the inputs that the
   catalogue marks as optional. Other inputs without a source keep their default.
 
+The factory application uses one more library, `libouman_helpers.PointTransferAnalog`. It copies `InputPoint` to
+`OutputPoint`. With `Mode` on it also copies a change of `OutputPoint` back. The compiler does not use it.
+
 ## The blocks
 
 `?` marks an input that the block leaves out when nothing is connected. `!` marks an input whose value the

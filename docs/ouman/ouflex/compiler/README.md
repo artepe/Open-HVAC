@@ -81,6 +81,12 @@ either the library folder or the EK1 backup and choose **Compile on Mac**.
 The plot now shows the outputs reconstructed from the generated files. Scrub
 the minute or advance one second at a time. Clock graphs have no transfer controls.
 
+## JSON schema 3, a whole application
+
+Schema 3 describes a complete application with names instead of object IDs: points, all function blocks,
+alarms, schedules, menus and the Modbus map. See [the design format and the three-circuit example](APPLICATION.md).
+It runs offline only and has no physical inputs or outputs.
+
 ## Engineering Studio for schema 1
 
 1. Stop live monitoring. Select **Ouflex compiler → Open InternalSum**. The project
@@ -109,7 +115,7 @@ from the chosen factory backup. The factory board still initializes at startup.
 The [file model](FORMAT.md) documents the known fields, opaque regions and validation
 limits. The [function blocks](BLOCKS.md) page has the catalogue of all 46 blocks, our simulation
 models of them and the wiring rules. The [application base](BASE.md) page tells what an application needs
-besides its program and which parts come from a backup. The [bench record](BENCH.md) includes unsuccessful experiments. Tests in
+besides its program and which parts come from a backup. [A whole application](APPLICATION.md) describes schema 3. The [bench record](BENCH.md) includes unsuccessful experiments. Tests in
 `tools/service_pro/service/tests/test_ouflex_compiler.py` and
 `test_ouflex_loader.py` use synthetic records. `tools/service_pro/test_studio.sh`
 also checks the diagram, Swift simulation and Python bridge with no controller.
