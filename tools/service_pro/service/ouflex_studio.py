@@ -16,14 +16,22 @@ import ouflex_model as model
 def run(request):
     action = request["action"]
     graph = request["graph"]
+    if action == "simulate":
+        return compiler.simulate(graph, request.get("second", 0))
     _, _, values = compiler.validate(graph)
     result = dict(simulated=values)
-    if action == "simulate":
-        return result
     factory, ek1, output = (Path(request[key]) for key in ("factory", "ek1", "output"))
     if action == "compile":
         report = compiler.build(graph, factory, ek1, output)
-        return dict(**result, count=report["generated"]["files"])
+        replay = {}
+        if graph["schema"] == 2:
+            # Show only what can be reconstructed from the finished files.
+            cycle = compiler.verify_tree(model.read_files(output / "Device")[0],
+                                         hashes=report["generated"]["hashes"])["cycle"]
+            prefix = graph["name"] + "."
+            replay["cycle"] = [{key.removeprefix(prefix): n for key, n in row.items()} for row in cycle]
+        return dict(**result, count=report["generated"]["files"], **replay)
+    model.require(graph["schema"] == 1, "internal clock graphs are offline only")
     model.require(action in ("preflight", "deploy") and request.get("bench") is True,
                   "confirm isolation and disconnected loads first")
     # Regenerate before each network operation. A hand-edited build folder cannot change the diagram.

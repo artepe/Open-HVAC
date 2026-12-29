@@ -9,11 +9,16 @@ observations from the open questions. This is unsuitable for a heating installat
 
 The compiler runs locally in Python 3.10+ without Ouflex Tool, BA Tool or Wine.
 It builds new program wiring and new objects from a JSON graph. Two local inputs are required.
-Use a legacy factory BindingApplication backup and an original EK1 backup from the same
+For schema 1, use a factory BindingApplication backup and an EK1 backup from the same
 profile. The compiler checks their XML fingerprints and the digest of each required
 primitive. The existing ARM implementations of the arithmetic blocks, device settings
 and opaque record fields come from these private inputs. The repository contains no
 controller image, executable library, vendor project or personal backup.
+
+The [ClockSum experiment](CLOCK.md) keeps the factory profile and uses only local
+primitive libraries as the second input. It creates internal records from fields
+and checks a full minute of results by reading the generated files. It has only
+been tested on the Mac.
 
 ## Offline use
 
@@ -65,7 +70,18 @@ An unresolved reference, feedback loop, additional key, duplicate name, hardware
 reference or simulated result outside −100…100 stops the build. These are limits
 of this bench compiler. They do not establish controller limits.
 
-## Engineering Studio
+## JSON schema 2 and Studio clock
+
+[ClockSum](clock-sum.json) introduces internal constants in signed hundredths
+and an optional seconds source. See the [build and verification steps](CLOCK.md).
+In Studio, select **Ouflex compiler → Open ClockSum**. Edit the graph or use
+`SECOND()` as a source in the text editor. Reopen the compiler and choose
+**Validate and simulate** to inspect the diagram. Select the factory tree and
+either the library folder or the EK1 backup and choose **Compile on Mac**.
+The plot now shows the outputs reconstructed from the generated files. Scrub
+the minute or advance one second at a time. Clock graphs have no transfer controls.
+
+## Engineering Studio for schema 1
 
 1. Stop live monitoring. Select **Ouflex compiler → Open InternalSum**. The project
    switch uses Studio's ordinary save and undo rules. Edit the two setpoints and

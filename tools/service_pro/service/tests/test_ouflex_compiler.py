@@ -137,6 +137,135 @@ class CompilerTest(unittest.TestCase):
                 self.assertEqual(manifest["generated"]["hashes"], model.manifest(files))
 
 
+def clock_graph():
+    return dict(schema=2, name="ClockSum", variables={"Seconds": "clock.second", "Offset": 7.25},
+                blocks=[dict(name="Total", op="Add", inputs=["Seconds", "Offset"])])
+
+
+class SoftpointTest(unittest.TestCase):
+    def test_from_fields(self):
+        for kind, value, word in [(8, -9.75, -975), (8, 21474836.47, 2147483647),
+                                  (8, -21474836.48, -2147483648), (29, 1, 1), (10, b"Units", 0)]:
+            with self.subTest(kind=kind, value=value):
+                point = model.Record.softpoint(compiler.SOFT_START, b"Internal", kind, value)
+                self.assertEqual(len(point.raw), 280)
+                self.assertEqual(struct.unpack_from("<4H", point.raw, 140), (0, 255, 5, kind))
+                self.assertEqual(struct.unpack_from("<i", point.raw, 276), (word,))
+                self.assertEqual(point.stored_text if kind == 10 else point.stored_scalar, value)
+                self.assertEqual(point.reconstruct_softpoint().raw, point.raw)
+        buffer = model.Record.softpoint(compiler.SOFT_START, b"History", 8, 1.25, field140=1, field142=12)
+        self.assertEqual(buffer.reconstruct_softpoint().raw, buffer.raw)
+        for kind, value in [(8, True), (8, 0.001), (8, 21474836.48), (8, -21474836.49), (29, 2),
+                            (10, b"t\0"), (10, b"x" * 128), (2, 0)]:
+            with self.subTest(kind=kind, value=value), self.assertRaises(ValueError):
+                model.Record.softpoint(compiler.SOFT_START, b"Bad", kind, value)
+
+    def test_clock_constraints(self):
+        graph = clock_graph()
+        for bad in (42, "clock.second", True, float("nan"), -0.001, -101):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                compiler.validate({**graph, "variables": {**graph["variables"], "Offset": bad}})
+        for bad in (60, -1, True):
+            with self.assertRaises(ValueError):
+                compiler.simulate(graph, bad)
+        with self.assertRaises(ValueError):
+            compiler.validate({**graph, "schema": 1})
+        for action in ("preflight", "deploy"):
+            with self.assertRaisesRegex(ValueError, "offline"):
+                studio.run(dict(action=action, graph=graph, bench=True, factory="", ek1="", output=""))
+
+    def setUp(self):
+        self.factory = synthetic("BindingApplication")
+        self.lib = "primitivetypes/libOumanComponents.DateTime.so"
+        self.donor = {compiler.ADD: self.factory[compiler.ADD], self.lib: self.factory[compiler.ADD] + b"clock"}
+        operations = {op: (*spec[:2], model.digest(self.donor[compiler.ADD]))
+                      for op, spec in compiler.OPERATIONS.items()}
+        for name in ("Multiply", "Subtract"):
+            self.donor[f"primitivetypes/libOumanComponents.{name}.so"] = self.donor[compiler.ADD]
+        patcher = patch.multiple(compiler, FACTORY_XML=model.digest(self.factory[model.XML]),
+                                 CLOCK_HASH=model.digest(self.donor[self.lib]), OPERATIONS=operations)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_clock_files_only(self):
+        graph = clock_graph()
+        simulation = studio.run(dict(action="simulate", graph=graph, second=59))
+        self.assertEqual(simulation["simulated"]["Total"], 66.25)
+        files, report = compiler.generate(graph, self.factory, self.donor)
+        self.assertEqual(report["physical_pins"], 0)
+        self.assertEqual(report["verification"]["seconds"], 60)
+        device = model.Device(files)
+        self.assertEqual(len(device.pins), 17)
+        self.assertEqual(device.check_softpoints(), {"records": 9, "tables": 1, "types": {8: 9}})
+        bad = {**files, self.lib: self.donor[self.lib] + b"bad"}
+        with self.assertRaisesRegex(ValueError, "manifest"):
+            compiler.verify_tree(bad, hashes=report["generated"]["hashes"])
+        self.assertEqual(len(device.tables["objects/ClockSum/objects/" + model.SOFT]), 9)
+        self.assertFalse(any(path.endswith(model.AV) for path in files))
+        self.assertEqual(device.objects[report["ids"]["Offset"]].stored_word, 725)
+        self.assertEqual(device.objects[report["ids"]["Total"]].stored_word, 0)
+        self.assertEqual(compiler.verify_tree(files)["cycle"], [{"ClockSum.Total": s + 7.25} for s in range(60)])
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            for sub, inputs in (("factory", self.factory), ("donor", self.donor)):
+                for path, data in inputs.items():
+                    dest = root / sub / path
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    dest.write_bytes(data)
+            folder = root / "donor" / "primitivetypes"
+            self.assertEqual(set(compiler.local_donor(graph, folder)), {compiler.ADD, self.lib})
+            response = studio.run(dict(action="compile", graph=graph, factory=root / "factory",
+                                       ek1=folder, output=root / "build"))
+            self.assertEqual(response["cycle"], [{"Total": s + 7.25} for s in range(60)])
+            self.assertEqual(model.read_files(root / "build" / "Device")[0], files)
+            (root / "donor" / self.lib).unlink()
+            with self.assertRaisesRegex(ValueError, "DateTime"):
+                compiler.local_donor(graph, root / "donor")
+        with self.assertRaisesRegex(ValueError, "DateTime"):
+            compiler.generate(graph, self.factory, {**self.donor, self.lib: b"incorrect"})
+
+    def test_static_chain(self):
+        graph = dict(schema=2, name="Math", variables={"A": -1.25, "B": 2},
+                     blocks=[dict(name="Out", op="Multiply", inputs=["Diff", "B"]),
+                             dict(name="Diff", op="Subtract", inputs=["A", "B"])])
+        files, _ = compiler.generate(graph, self.factory, self.donor)
+        self.assertNotIn(self.lib, files)
+        self.assertNotIn(compiler.ADD, files)
+        self.assertEqual(compiler.verify_tree(files)["cycle"][0], {"Math.Diff": -3.25, "Math.Out": -6.5})
+
+    def test_reject_inconsistent_serialized_graph(self):
+        files, report = compiler.generate(clock_graph(), self.factory, self.donor)
+        root = model.ET.fromstring(files[model.XML])
+        clock, add = root.find("application")
+        ids = report["ids"]
+        wiring = [("ClockSum.Total", "Add", ids["Seconds"], ids["Offset"], ids["Total"])]
+        # Reversing two Add inputs would be invisible in the arithmetic results.
+        add[0].set("object_id", str(ids["Offset"]))
+        add[1].set("object_id", str(ids["Seconds"]))
+        with self.assertRaisesRegex(ValueError, "connections"):
+            compiler.verify_tree({**files, model.XML: model.xml_bytes(root)}, wiring=wiring)
+        add[1].set("object_id", clock[0].get("object_id"))
+        with self.assertRaisesRegex(ValueError, "unavailable input"):
+            compiler.verify_tree({**files, model.XML: model.xml_bytes(root)})
+        add[1].set("object_id", str(compiler.PROGRAM))
+        with self.assertRaises(ValueError):
+            compiler.verify_tree({**files, model.XML: model.xml_bytes(root)})
+        path = "objects/ClockSum/objects/" + model.SOFT
+        table = bytearray(files[path])
+        struct.pack_into("<i", table, 7 * 280 + 276, 724)
+        with self.assertRaisesRegex(ValueError, "differs at second 0"):
+            compiler.verify_tree({**files, path: bytes(table)}, expected=[{"ClockSum.Total": 7.25}] * 60)
+        with self.assertRaisesRegex(ValueError, "constants"):
+            compiler.verify_tree({**files, path: bytes(table)}, constants={ids["Offset"]: ("ClockSum.Offset", 7.25)})
+        table[139] = 1
+        with self.assertRaisesRegex(ValueError, "reconstruction"):
+            model.Device({**files, path: bytes(table)}).check_softpoints()
+        table[139] = 0
+        table[140] = 1
+        with self.assertRaisesRegex(ValueError, "layout"):
+            compiler.verify_tree({**files, path: bytes(table)})
+
+
 def synthetic(name):
     def obj(oid, label, extra=""):
         return (f"!75~N:0;\n{{0;\n#{oid};\n!77~I:0;\n{{0;\n#{label};\n"

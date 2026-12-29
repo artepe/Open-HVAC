@@ -4,7 +4,11 @@ Studio is a local macOS module. The [technical report and experiments](../../doc
 
 ## Ouflex bench compiler
 
-Use **Ouflex compiler → Open InternalSum** for a one-diagram arithmetic example.
+Use **Ouflex compiler → Open ClockSum** to simulate a one-minute cycle on the Mac.
+The [offline clock example](../../docs/ouman/ouflex/compiler/CLOCK.md) uses local
+block libraries and checks the calculation again from the generated files.
+
+Use **Ouflex compiler → Open InternalSum** for the earlier arithmetic example.
 The [compiler guide](../../docs/ouman/ouflex/compiler/README.md) covers private
 template selection, offline checks, compilation and the separate, explicitly
 confirmed Loader workflow. This target replaces the application on a disconnected

@@ -1,0 +1,8 @@
+{
+  "schema": 2,
+  "name": "ClockSum",
+  "variables": {"Seconds": "clock.second", "Offset": 7.25},
+  "blocks": [
+    {"name": "Total", "op": "Add", "inputs": ["Seconds", "Offset"]}
+  ]
+}

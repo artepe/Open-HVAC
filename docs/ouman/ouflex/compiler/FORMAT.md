@@ -16,7 +16,7 @@ the meaning of every property, native memory field or alarm rule.
 | `configurations/modbus/DUMMY.txt`, `modbus2/DUMMY.txt` | Two master bus placeholders with zero channel rows in these samples | Preserve both |
 | `objects/deviceobject/deviceobject` | Device identity and mutable device properties | Preserve the base object, compare after startup |
 | `objects/basicobjects/configurationobjects/` | Ports, network services, user settings, bus configuration, units | Preserve including `first/`. Replace EthernetPort with the current controller's object |
-| `objects/basicobjects/processobjects/` | Physical points and shared process value tables | Keep channel definitions. Set neutral priorities in the private copy and add analog value records |
+| `objects/basicobjects/processobjects/` | Physical points and shared process value tables | Keep channel definitions. Set neutral priorities in the private copy and add analog value records for schema 1 |
 | `objects/basicobjects/programobjects/Object*` | Class 16 program objects, one name per application | Match property 77 to the group name |
 | `objects/basicobjects/alarmobjects/`, `fileobjects/`, `shadowobjects/realobjects/` | Shared alarm, file and remote object storage | Preserve originals and create required empty directories |
 | `objects/<group>/objects/` | Group-specific point records and softpoints | Generate the output table for the new group |
@@ -95,6 +95,45 @@ Its significance remains unknown. No checksum field had to be recalculated to
 start the tested graph. This does not exclude other integrity checks. ZIP CRCs
 and external SHA-256 manifests belong to the transport and verification layers.
 
+## Softpoint fields
+
+The optional `audit --reconstruct-softpoints` path starts with an empty
+280-byte buffer per record and packs the decoded fields. It compares all
+bytes, including reserved space. The regular reader continues to preserve
+opaque bytes. Counts here are from one local EK1 backup compared by object
+ID to the corresponding project file.
+
+| Offset | Width | Observed encoding |
+| ---: | ---: | --- |
+| 0, 4, 132 | 4, 128, 4 | Common ID, name and class 131 |
+| 136 | 4 | Zero in the sample |
+| 140 | 2 | Word 0 or 1. Meaning unconfirmed |
+| 142 | 2 | Word 255, or 8 and 12 on two groups of 26 numeric buffer points |
+| 144 | 2 | Word 5 in these softpoints |
+| 146 | 2 | Data type 8, 29 or 10 |
+| 148 | 128 | Zero for numeric and binary records. One type 10 record held a NUL-padded byte string |
+| 276 | 4 | Signed little-endian word. Hundredths for type 8, 0 or 1 for type 29 and zero in the text sample |
+
+All 856 type 8, 284 type 29 and one type 10 records were reproduced from
+these fields. Of 804 numeric points with word 255 at offset 142, 800 agreed
+exactly with the project value times 100. Four more agreed after rounding.
+Tie handling is unknown. The compiler rejects inputs with excess precision.
+Of the other 52 numeric points, 36 differed from their project defaults and
+16 agreed. The file value can reflect runtime state. The reader exposes
+`stored_scalar` separately from the live present value.
+
+All 253 available binary project values matched the unscaled word. The
+remaining 31 lacked a project value. For type 10, only the Units string
+was observed. Its internal grammar and other uses are unknown. Generated
+[ClockSum](CLOCK.md) points use only type 8 and words 0, 255 and 5 at
+140, 142 and 144. This variant accounted for 562 exact EK1 matches.
+
+For comparison, in the 104 analog and 16 binary value records the word at
+144 matched the project access level in all 120. Offset 140 agreed with
+the out-of-service field in 119. At offset 499 the analog unit word agreed
+in 103 of 104 records. Preserve exceptions and avoid inferring universal
+semantics from these correspondences.
+
 ## Execution and references
 
 The XML declaration, two-space indentation, CRLF and absent final newline reproduce
@@ -111,7 +150,7 @@ scalar. An original nonzero object with property 0 is possible. Pin types 2 and
 4 occur on bindings and internal state in the originals. The compiler does not
 infer a universal direction for those types.
 
-Analog IDs begin at 0x008D0100 in sorted variable order. Result IDs begin at
+For schema 1, analog IDs begin at 0x008D0100 in sorted variable order. Result IDs begin at
 0x20C50800 in dependency order. A checked program object names the new group.
 There are no XML references to board points and no Modbus rows for the new IDs.
 The result is a softpoint with no precomputed sum stored in the output table.

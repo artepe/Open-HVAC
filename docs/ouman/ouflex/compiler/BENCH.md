@@ -115,6 +115,21 @@ produce a new startup marker. The entire previous 1493-byte log remained equal.
 Read-only checks continued to return 7, 11 and 18. This evidence cannot distinguish
 a cold boot from continued operation. No further writes or restore were performed.
 
+## Offline follow-up on 29 December
+
+The archived analog-table hashes allow a check without contacting the
+controller. Starting with the generated table, the A record with byte 142
+set to 3 and both float fields at 286 and 482 set to 19.5 reproduced all
+three available snapshot digests for that interval. Keeping byte 142 at 3
+and restoring the original floats to 7 reproduced both pre-cycle digests
+and the final digest. In all six comparisons the entire B record was left
+at its original bytes. This is consistent with no persistent change to B
+in those observations. It cannot exclude a transient change between
+observations or determine the cause of the restart.
+
+The next [offline experiment](CLOCK.md) uses a clock source and an internal
+constant so that a future test could vary an input without a property write.
+
 ## Open work
 
 - Establish a reliable, independent boot indicator. Verify cold-start behavior

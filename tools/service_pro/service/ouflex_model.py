@@ -6,6 +6,7 @@ import struct
 import xml.etree.ElementTree as ET
 from collections import Counter
 from dataclasses import dataclass
+from decimal import Decimal
 from pathlib import Path
 
 XML = "configurations/applications.xml"
@@ -165,6 +166,60 @@ class Record:
             return struct.unpack_from("<H", self.raw, 146)[0]
         return 8 if self.kind == AV else 29
 
+    @property
+    def stored_word(self):
+        require(self.kind == SOFT, "expected a softpoint")
+        return struct.unpack_from("<i", self.raw, 276)[0]
+
+    @property
+    def stored_scalar(self):
+        """On-disk value, which can differ from the runtime property."""
+        if self.kind != SOFT:
+            return self.value
+        if self.datatype == 8:
+            return self.stored_word / 100
+        if self.datatype == 29:
+            return self.stored_word
+        return None
+
+    @property
+    def stored_text(self):
+        require(self.kind == SOFT and self.datatype == 10, "expected a text softpoint")
+        return self.raw[148:276].partition(b"\0")[0]
+
+    @classmethod
+    def softpoint(cls, oid, name, datatype, value, *, field140=0, field142=255):
+        """Reconstruct only the observed layouts. Preserve unknown flag words explicitly."""
+        require(type(oid) is int and oid >> 22 == 131, "wrong softpoint ID class")
+        require(isinstance(name, bytes) and 0 < len(name) < 128 and b"\0" not in name, "bad softpoint name")
+        require(type(datatype) is int and datatype in (8, 29, 10), "unsupported softpoint type")
+        require(type(field140) is int and type(field142) is int and
+                ((field140 in (0, 1) and field142 == 255 and (datatype != 10 or field140 == 0))
+                 or (field140 == 1 and field142 in (8, 12) and datatype == 8)), "unknown softpoint flags")
+        data = bytearray(LAYOUT[SOFT][0])
+        struct.pack_into("<I128sI", data, 0, oid, name, 131)
+        struct.pack_into("<4H", data, 140, field140, field142, 5, datatype)
+        if datatype == 8:
+            require(type(value) in (int, float) and -21474836.48 <= value <= 21474836.47,
+                    "softpoint outside signed hundredths")
+            hundredths = Decimal(str(value)) * 100
+            require(hundredths == int(hundredths), "softpoint constants need at most two decimal places")
+            struct.pack_into("<i", data, 276, int(hundredths))
+        elif datatype == 29:
+            require(type(value) is int and value in (0, 1), "expected a binary softpoint")
+            struct.pack_into("<i", data, 276, value)
+        else:
+            require(isinstance(value, bytes) and len(value) < 128 and b"\0" not in value, "bad text softpoint")
+            data[148:148 + len(value)] = value
+        return cls.decode(SOFT, bytes(data))
+
+    def reconstruct_softpoint(self):
+        """Build a fresh record from decoded fields for comparison with the lossless path."""
+        require(self.kind == SOFT, "expected a softpoint")
+        first, second = struct.unpack_from("<HH", self.raw, 140)
+        value = self.stored_text if self.datatype == 10 else self.stored_scalar
+        return self.softpoint(self.oid, self.name, self.datatype, value, field140=first, field142=second)
+
     def priorities(self):
         require(self.kind != SOFT, "softpoint has no stored priority table")
         start = 298 if self.kind == AV else 287
@@ -304,7 +359,15 @@ class Device:
                             instance=obj.oid & 0x3fffff, name=obj.name.decode("utf-8", "replace"))
                 if isinstance(obj, Record):
                     size = LAYOUT[obj.kind][0]
-                    item.update(offset=index * size, size=size, datatype=obj.datatype)
+                    item.update(offset=index * size, size=size, datatype=obj.datatype,
+                                field140=struct.unpack_from("<H", obj.raw, 140)[0],
+                                field142=struct.unpack_from("<H", obj.raw, 142)[0],
+                                access_level=struct.unpack_from("<H", obj.raw, 144)[0])
+                    if obj.kind == SOFT:
+                        item.update(storage="hundredths" if obj.datatype == 8 else
+                                    "integer" if obj.datatype == 29 else "opaque")
+                    elif obj.kind == AV:
+                        item.update(unit=struct.unpack_from("<H", obj.raw, 499)[0])
                 else:
                     item["properties"] = [
                         dict(id=p.number, tag=p.tag, extent=p.extent, rows=[(i, len(v)) for i, v in p.rows])
@@ -315,6 +378,20 @@ class Device:
                     pins=[dict(block=b, name=p, type=t, object=oid, property=prop, index=index)
                           for b, p, t, oid, prop, index in self.pins],
                     board=self.board, mapping=self.mapping, unit=self.unit)
+
+    def check_softpoints(self):
+        """Compare every byte to a fresh field-based encoding, including padding."""
+        counts = Counter()
+        tables = 0
+        for path, rows in self.tables.items():
+            if not path.endswith("/" + SOFT):
+                continue
+            tables += 1
+            for index, row in enumerate(rows):
+                require(row.reconstruct_softpoint().raw == row.raw,
+                        f"softpoint reconstruction mismatch in {path} record {index}")
+                counts[row.datatype] += 1
+        return dict(tables=tables, records=sum(counts.values()), types=dict(counts))
 
     def regenerate(self):
         files = dict(self.files)
