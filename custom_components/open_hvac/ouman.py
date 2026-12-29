@@ -272,7 +272,7 @@ def poll(data):
 def comparable(data):
     """Settings whose value can be checked on the panel before changes are allowed: key -> name.
 
-    None when the controller has nothing to change, empty when there are only switches and lists.
+    Prefer numeric settings. For a switch or list, show the codes to enter alongside its name.
     """
     profile = data["profile"]
     if profile == "eh800":
@@ -280,7 +280,15 @@ def comparable(data):
     if profile == "ouflex":
         session = ouflex_session({**data, "allow_writes": True})
         settings = [p for p in session.points.values() if ouflex_setting(session, p)]
-        return {p.key: f"{p.name} ({p.address})" for p in settings if p.entity == "number"} if settings else None
+        numbers = {p.key: f"{p.name} ({p.address})" for p in settings if p.entity == "number"}
+        if numbers:
+            return numbers
+        choices = {}
+        for p in settings:
+            codes = p.enums or {"0": "Off", "1": "On"}
+            legend = ", ".join(f"{code} = {label}" for code, label in codes.items())
+            choices[p.key] = f"{p.name} ({p.address}) · {legend}"
+        return choices or None
     return {p.key: p.name for p in ouman_203.settings(profile, data["firmware"])}
 
 
@@ -291,7 +299,14 @@ def reading(data, key):
         number, scale = eh800_property(key)
         return signed(OumanUSB(data["device"]).get_property(number)[4]) / scale
     if data["profile"] == "ouflex":
-        return ouflex_session(data).read(key)[1]
+        session = ouflex_session(data)
+        point = session.permitted(key)
+        raw, value = session.read(key)
+        if point.entity == "select" and int(value) != value:
+            raise ValueError("Invalid selection on controller")
+        if pointmap.encode(value, point) != raw:
+            raise ValueError("Invalid setting on controller")
+        return value
     return poll(data)[key].value
 
 

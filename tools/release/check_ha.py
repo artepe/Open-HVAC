@@ -273,6 +273,23 @@ async def check_controls(root):
                 assert entry.options["allow_writes"] is False
                 assert not states("number") and not states("select") and not states("switch")
                 assert states("sensor") == {"Setpoint": "9.0", "Mode": "0.0", "Outdoor": "-12.3"}
+
+                # With no numeric setting, a checkbox alone used to enable changes.
+                for key in ("p3_switch", "p3_select"):
+                    await configure(entry, {"next_step_id": "points"}, {"selected_points": [key]})
+                    result = await configure(entry, {"next_step_id": "controls"})
+                    allow = {"allow_writes": True, "confirmed": True, "setting": key}
+                    missing = await options.async_configure(result["flow_id"], allow)
+                    assert missing["errors"]["base"] == "confirm_panel", missing
+                    wrong = await options.async_configure(result["flow_id"], {**allow, "panel_value": 1})
+                    assert wrong["errors"]["base"] == "panel_mismatch", wrong
+                    assert entry.options["allow_writes"] is False
+                    matched = await options.async_configure(result["flow_id"], {**allow, "panel_value": 0})
+                    assert matched["type"] == "create_entry", matched
+                    await settle(entry)
+                    assert entry.options["allow_writes"] is True
+                    await configure(entry, {"next_step_id": "controls"}, {"allow_writes": False})
+                await configure(entry, {"next_step_id": "read_map"}, {})
         with patch.object(entry.runtime_data.logger, "error") as log:
             await entry.runtime_data.async_refresh()
             await entry.runtime_data.async_refresh()

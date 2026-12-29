@@ -76,15 +76,14 @@ async def ask_controls(flow, step, data, user_input, *, default, lock=None):
     """
     profile, errors = data["profile"], {}
     choices = await flow.hass.async_add_executor_job(ouman.comparable, data)
-    if choices is None:
+    if not choices:
         return None
     if user_input is not None:
         if user_input["allow_writes"] is not True:
             return False
-        if user_input.get("confirmed") is not True or choices and "panel_value" not in user_input:
+        if (user_input.get("confirmed") is not True or "panel_value" not in user_input
+                or user_input.get("setting") not in choices):
             errors["base"] = "confirm_panel"
-        elif not choices:
-            return True
         else:
             try:
                 async with lock or nullcontext():
@@ -98,9 +97,8 @@ async def ask_controls(flow, step, data, user_input, *, default, lock=None):
                 errors["base"] = "panel_mismatch"
     fields = {vol.Required("allow_writes", default=default): bool,
               vol.Optional("confirmed", default=False): bool}
-    if choices:  # An Ouflex map can have switches and lists only.
-        fields[vol.Optional("setting", default=next(iter(choices)))] = choose(choices)
-        fields[vol.Optional("panel_value")] = vol.Coerce(float)
+    fields[vol.Optional("setting", default=next(iter(choices)))] = choose(choices)
+    fields[vol.Optional("panel_value")] = vol.Coerce(float)
     form = vol.Schema(fields)
     if user_input is not None:
         form = flow.add_suggested_values_to_schema(form, user_input)
