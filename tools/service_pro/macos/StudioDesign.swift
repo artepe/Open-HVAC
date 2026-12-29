@@ -1,6 +1,16 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension Double {
+    /// A number for the screen. The whole page uses a point and no grouping, like the design files.
+    func figure(_ digits: Int = 2) -> String {
+        formatted(.number.grouping(.never).precision(.fractionLength(0...digits)).locale(Locale(identifier: "en_US_POSIX")))
+    }
+    func fixed(_ digits: Int) -> String {
+        formatted(.number.grouping(.never).precision(.fractionLength(digits)).locale(Locale(identifier: "en_US_POSIX")))
+    }
+}
+
 /// Any JSON value. The parts of a design hold numbers, switches, texts and lists side by side.
 enum JSON: Codable, Equatable, ExpressibleByStringLiteral, ExpressibleByFloatLiteral, ExpressibleByIntegerLiteral,
            ExpressibleByBooleanLiteral, ExpressibleByNilLiteral {
@@ -54,7 +64,7 @@ enum JSON: Codable, Equatable, ExpressibleByStringLiteral, ExpressibleByFloatLit
         switch self {
         case .null: return ""
         case .bool(let x): return x ? "true" : "false"
-        case .number(let x): return x.formatted(.number.grouping(.never).precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US_POSIX")))
+        case .number(let x): return x.figure(4)
         case .text(let x): return x
         case .list(let x): return x.map(\.label).joined(separator: " ")
         case .object: return "…"
@@ -160,6 +170,12 @@ struct DesignState: Decodable {
     func block(_ name: String) -> Block? { groups.lazy.flatMap(\.blocks).first { $0.name == name } }
     func point(_ name: String) -> Point? { points.first { $0.name == name } }
     func group(of block: String) -> Group? { groups.first { $0.blocks.contains { $0.name == block } } }
+
+    /// Whether a name is a point or an output such as "L1Control.Output".
+    func has(_ name: String) -> Bool {
+        let parts = name.split(separator: ".", maxSplits: 1).map(String.init)
+        return point(name) != nil || parts.count == 2 && block(parts[0])?.outputs.contains { $0.pin == parts[1] } == true
+    }
 }
 
 /// The values of a trial at one moment of simulated time.
@@ -279,7 +295,7 @@ final class DesignSession: ObservableObject {
         case objects = "Objects", registers = "Modbus map", packages = "Packages"
     }
     struct Track: Identifiable, Equatable {
-        let id: String
+        var id: String
         let slot: Int  // the place of its colour, which stays when other tracks go away
         var points = [CGPoint]()  // simulated seconds and value
 
@@ -360,6 +376,7 @@ final class DesignSession: ObservableObject {
         state = next
         if !next.groups.contains(where: { $0.name == group }) { group = next.groups.first?.name ?? "" }
         selection = selection.filter { next.block($0) != nil || next.point($0) != nil }
+        tracks.removeAll { !next.has($0.id) }
         try? keep(next.text, at: draft)
     }
 
@@ -419,6 +436,11 @@ final class DesignSession: ObservableObject {
     func edit(_ op: String, _ values: [String: JSON] = [:]) async throws {
         await halt()
         let next: DesignState = try await ask("edit", values.merging(["op": .text(op)]) { $1 })
+        if op == "rename", let old = values["name"]?.string, let new = values["new"]?.string {
+            for index in tracks.indices where tracks[index].id == old || tracks[index].id.hasPrefix(old + ".") {
+                tracks[index].id = new + tracks[index].id.dropFirst(old.count)
+            }
+        }
         show(next)
         if let name = next.made?.string, next.block(name) != nil || next.point(name) != nil { selection = [name] }
         else if let names = next.made?.items.compactMap(\.string), !names.isEmpty { selection = Set(names) }
@@ -578,14 +600,14 @@ final class DesignSession: ObservableObject {
 
     func reading(_ name: String?, type: String, unit: String = "") -> String? {
         guard let x = value(name) else { return nil }
-        if type != "real" { return x == 0 ? "Off" : type == "binary" ? "On" : x.formatted(.number.grouping(.never)) }
-        return x.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) + (unit.isEmpty ? "" : " " + unit)
+        if type != "real" { return type != "binary" ? x.figure() : x == 0 ? "Off" : "On" }
+        return x.figure() + (unit.isEmpty ? "" : " " + unit)
     }
 
     /// The value that an input of a block gets in the trial.
     func reading(_ wire: DesignState.Wire) -> String? {
         guard simulating else { return nil }
         if let source = wire.source { return reading(source, type: wire.type) }
-        return wire.type == "binary" ? (wire.text == "1" || wire.text == "true" ? "On" : "Off") : wire.text
+        return wire.type == "binary" ? (["1", "true"].contains(wire.text) ? "On" : "Off") : Double(wire.text)?.figure() ?? wire.text
     }
 }

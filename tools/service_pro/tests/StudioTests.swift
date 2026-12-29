@@ -17,6 +17,15 @@ struct Tests {
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: root) }
         let resources = URL(fileURLWithPath: CommandLine.arguments[1])
+        let obstacle = CGRect(x: 90, y: 30, width: 120, height: 80)
+        let left = CGPoint(x: 10, y: 70), right = CGPoint(x: 290, y: 70)
+        let route = WireRoute.points(from: left, to: right, around: [obstacle])
+        try check(route.first == left && route.last == right, "Connection endpoints")
+        for (a, b) in zip(route, route.dropFirst()) {
+            let segment = CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
+                                 width: max(0.5, abs(b.x - a.x)), height: max(0.5, abs(b.y - a.y)))
+            try check(!segment.intersects(obstacle), "Wire crosses the intervening block")
+        }
         let design = DesignSession(resources: resources, folder: root.appendingPathComponent("Designs"))
         try await design.begin()
         try check(design.state?.name == "ThreeCircuits" && design.state?.problems.isEmpty == true &&
