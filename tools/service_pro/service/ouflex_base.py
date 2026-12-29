@@ -29,6 +29,7 @@ PHYSICAL = 0, 1, 3, 4  # ID classes of the points on the I/O card
 OWN = DEVICE, ETHERNET, SMS, *range(USER, USER + 4)  # objects that a finished application takes from a backup
 CODES = 587, 608, 609  # access codes of the services
 LISTENS = 502, 503, 504, 505  # TCP ports of the Modbus map and of the three gateways
+MODBUS_BUSES = (("modbus", 262144, 2, SERIAL + 2), ("modbus2", 524288, 3, SERIAL + 3))
 
 FOLDERS = {**dict.fromkeys(range(6), "processobjects"), 9: "alarmobjects", 16: "programobjects", 135: "configurationobjects/first", 137: "configurationobjects/first",
            140: "configurationobjects/first"}  # others are in configurationobjects
@@ -200,9 +201,9 @@ class Package:
         files[XML] = xml_bytes(self.root)
         files[BOARD] = card_file(self.card)
         files[MAP] = map_file(self.registers)
-        for bus in ("modbus", "modbus2"):
+        for bus, _, port, _ in MODBUS_BUSES:
             files[f"configurations/{bus}/DUMMY.txt"] = lines("# device type, points, serial, address, port, reset register, name",
-                                                             "Header;DUMMY;0000;00;255;02;00;DUMMY")
+                                                             f"Header;DUMMY;0000;00;255;{port:02d};00;DUMMY")
         kinds = {block.get("filename").removeprefix(PREFIX) for app in self.root[1:] for block in app}
         if self.libraries is not None:
             files.update({library_path(kind): library(self.libraries, kind) for kind in kinds & CATALOG.keys()})
@@ -276,8 +277,7 @@ def network(p, unit):
              ("UsbSerialPort", "USB modem|USB-modeemi", "/dev/ttyUSB0", 9600, SMS))
     for i, (name, text, port, speed, owner) in enumerate(ports):
         p.add("network", SERIAL + i, name, usage=4, persistent=1, description=text, port=port, speed=speed, parity=78, owner=owner)
-    buses = (("ioextensionbus", 131072, 4, SERIAL + 1), ("modbus", 262144, 2, SERIAL + 2), ("modbus2", 524288, 3, SERIAL + 3),
-             ("tcpclient", 4194304, 0, 0))
+    buses = (("ioextensionbus", 131072, 4, SERIAL + 1), *MODBUS_BUSES, ("tcpclient", 4194304, 0, 0))
     for i, (name, usage, number, port) in enumerate(buses):
         p.add("network", BUS + i, name, {594: number, 610: 100, 680: 1000}, usage=usage, persistent=1, writer=1, enabled=1,
               serial_port=port)

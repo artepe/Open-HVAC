@@ -31,6 +31,14 @@ class BaseTest(unittest.TestCase):
         for device in (english, finnish):
             self.assertFalse(any("|" in label for rows in pages(device).values() for _, _, label, _ in rows))
 
+    def test_dummy_headers_match_the_two_modbus_ports(self):
+        files, device = draft().build()
+        for index, (bus, port) in enumerate((("modbus", 2), ("modbus2", 3)), start=1):
+            with self.subTest(bus=bus):
+                header = files[f"configurations/{bus}/DUMMY.txt"].splitlines()[-1]
+                self.assertEqual(header, f"Header;DUMMY;0000;00;255;{port:02d};00;DUMMY".encode())
+                self.assertEqual(int(device.objects[base.BUS + index].scalar(594)), port)
+
     def test_every_class_has_its_own_folder(self):
         package = draft()
         for oid in (9240834, 21823746):

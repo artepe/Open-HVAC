@@ -34,6 +34,10 @@ signal across blocks. The experimental [application loader](loader/README.md) se
 finished application to a test controller. The [Python helpers](../../../tools/outool/ek1.py) work
 on data already obtained locally. They perform no network or device writes.
 
+The [Nelipiiri 3+1 bench test](research/NELIPIIRI-2026-12-29.md) covers three heating
+loops and domestic hot water on real sensor inputs, with the physical outputs isolated.
+It explains why a successful start can still hide an error on the second Modbus master.
+
 ## Reading saved data
 
 Run from the repository root with Python 3. Keep site files and message text
