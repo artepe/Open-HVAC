@@ -224,13 +224,28 @@ def test_ouflex_panel_check_and_pasted_description(bundle, ouflex):
     monitoring = {**ouflex.data, "allow_writes": False}
     assert bundle.ouman.comparable(monitoring) == {"setpoint": "Setpoint (0)"}
     assert bundle.ouman.reading(monitoring, "setpoint") == 7
-    for only, choices in (["pump"], {}), (["alarm"], None):
-        assert bundle.ouman.comparable({**monitoring, "selected_points": only}) == choices
+    assert bundle.ouman.comparable({**monitoring, "selected_points": ["alarm", "hand"]}) is None
     doc, points = bundle.profiles.ouflex_map(bundle.profiles.pasted_map("\ufeff " + OUNET))
     assert doc["identity"]["firmware"] == "unknown" and points
     for text in ("<html/>", "{}", "[]", ""):
         with pytest.raises(ValueError):
             bundle.profiles.pasted_map(text)
+
+
+@pytest.mark.parametrize("key, legend", [("pump", "Pump (3) · 0 = Off, 1 = On"),
+                                        ("mode", "Mode (3) · 0 = Off, 1 = Auto")])
+def test_ouflex_panel_check_without_numbers(ouflex, key, legend):
+    data = {**ouflex.data, "allow_writes": False, "selected_points": [key, "alarm"]}
+    assert ouflex.driver.comparable(data) == {key: legend}
+    for value in (0, 1):
+        ouflex.model.holding[3] = value
+        assert ouflex.driver.reading(data, key) == value
+    ouflex.model.holding[3] = 2  # Neither a switch state nor a documented mode.
+    with pytest.raises(ValueError):
+        ouflex.driver.reading(data, key)
+    with pytest.raises(ValueError):
+        ouflex.driver.reading(data, "alarm")
+    assert not writes(ouflex.model) and not ouflex.journal.exists()
 
 
 class EH800:
