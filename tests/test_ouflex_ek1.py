@@ -2,9 +2,49 @@ import struct
 import unittest
 
 from tools.outool import ek1
+from tools.outool.alarm_menu import alarm_rows
+from tools.outool.rpc import opaque, words
 
 
 class EK1Tests(unittest.TestCase):
+    def test_alarm_group_bench_words(self):
+        # Unit 1, register 305, 27 and 29 December 2026.
+        observed = (0x24, 0x44, 0x64, 0x84, 0xa4, 0xc4, 0xe4, 0x104, 0x124, 0x144)
+        for group, word in enumerate(observed, 1):
+            with self.subTest(group=group):
+                self.assertEqual(ek1.alarm(word), (False, False, 1, group))
+
+    def test_empty_alarm_menus(self):
+        refs = words(2, 1, 30) + bytes(20)
+        empty = words(2, 1, 10)
+        self.assertEqual(alarm_rows(refs, empty, empty, refs), [])
+        for data in [refs[:-1], refs + b"x", words(1, 0), words(0, 0)]:
+            with self.assertRaises(ValueError):
+                alarm_rows(data, empty, empty, refs)
+
+    def test_alarm_menu_keeps_repeated_ids_in_order(self):
+        def strings(*rows):
+            return words(1) + b"".join(words(1, 10) + opaque(s + b"junk") + words(len(s))
+                                       for s in rows) + words(0)
+
+        obj = 38600704
+        ref = words(1, 30, 106, obj, 75, 0xffffffff)
+        refs = words(1) + ref * 2 + words(0)
+        labels = strings("Lämpö".encode(), b"Second")
+        details = strings(b"a\xa3\xa3b", b"c\xa3d")
+        self.assertEqual(alarm_rows(refs, labels, details, refs),
+                         [(0, obj, "Lämpö", ("a", "", "b")), (1, obj, "Second", ("c", "d"))])
+        one = words(1) + ref + words(0)
+        changed = refs.replace(words(obj), words(obj + 1))
+        invalid = words(1, 1, 10) + opaque(b"x") + words(2, 0)
+        for first, text, last in [(refs, labels, changed), (one, labels, one),
+                                  (refs, strings(b"short"), refs), (refs, invalid, refs),
+                                  (refs, labels[:-1], refs), (refs, labels + b"junk", refs),
+                                  (refs, strings(b"bad\0text", b"ok"), refs),
+                                  (refs.replace(words(75), words(85)), labels, refs)]:
+            with self.subTest(length=len(text)), self.assertRaises(ValueError):
+                alarm_rows(first, text, details, last)
+
     def test_alarm_masks(self):
         self.assertEqual(ek1.alarm(0x28), (False, False, 2, 1))
         self.assertEqual(ek1.alarm(0x2d), (True, False, 3, 1))
