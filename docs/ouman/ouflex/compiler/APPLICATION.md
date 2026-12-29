@@ -100,8 +100,8 @@ overheating, safety thermostat, low pressure, freezing, a break in district heat
 
 | Level | What it covers |
 | --- | --- |
-| Physical controller | Nothing of this application. Separate bench tests have run small internal applications of our own: [InternalSum](BENCH.md), and on 29 December another one with a clock, five arithmetic blocks and a menu page of its own on the display |
-| Original files | All 23 block types, the kinds of connections, alarm rules, menu rows, constants and program intervals occur in the EK1 project, with the exceptions below |
+| Physical controller | Nothing of this application. Smaller internal applications have run: [InternalSum](BENCH.md), and in separate bench tests on 29 December two groups with six arithmetic and comparison blocks, five settings and menu pages. [Their settings, points, program objects and pages](BENCH.md#generated-parts-that-have-run-on-a-controller) came from the same code |
+| Original files | All 23 block types, the kinds of connections, alarm rules, menu rows, constants, program intervals and folders occur in the EK1 project, with the exceptions below. No text, page or group is larger than in EK1 |
 | Offline | The controller's own object code loads all objects but the device object, and saves them unchanged. Only a schedule fills in its present value. The user's own block libraries and our models give the same value at every point in three minutes of closed loop |
 | Assumption | See the list below |
 

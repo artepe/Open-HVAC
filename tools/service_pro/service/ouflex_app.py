@@ -109,12 +109,16 @@ def is_real(value):
 
 
 class Design:
-    """A checked design. Raises DesignError with every problem that was found."""
+    """A checked design. Raises DesignError with every problem that was found.
 
-    def __init__(self, data):
-        self.problems, self.data = [], data
+    An editor also has to show an unfinished design. It turns `strict` off and gets the parts that are in order.
+    """
+
+    def __init__(self, data, *, strict=True):
+        self.problems, self.data, self.pages = [], data, []
         self.points, self.section, self.blocks, self.groups = {}, {}, {}, {}
         self.targets, self.real, self.links = {}, {}, []  # output pin: point; point: whether it holds a number
+        self.order, self.alarms, self.defaults, self.approximate = {}, {}, [], []
         if self.shape("design", "design", data):
             self.name, self.title = data["name"], data.get("title", data["name"])
             self.pages = data.get("pages", [])
@@ -124,7 +128,7 @@ class Design:
             for step in (self.read_points, self.read_blocks, self.read_targets, self.read_inputs, self.read_order,
                          self.read_alarms, self.read_pages):
                 step()
-        if self.problems:
+        if self.problems and strict:
             raise DesignError(self.problems)
 
     # Small checks
@@ -495,7 +499,7 @@ class Application:
         design, objects = self.design, self.device.objects
         settings = [(name, data) for name, data in design.points.items() if design.section[name] in ("settings", "schedules")]
         return dict(
-            name=design.name, title=design.title, draft=self.package.draft,
+            name=design.name, title=design.title, language=self.package.language, draft=self.package.draft,
             objects=base.describe(self.package, self.device), blocks=len(design.blocks),
             order=design.order, links=Counter(link["when"] for link in design.links),
             previous=[f"{link['source']} → {link['target']}" for link in design.links if link["when"] == "previous round"],
@@ -786,8 +790,34 @@ def save(application, output):
     return report
 
 
+def parse(text):
+    return json.loads(text, object_pairs_hook=unique_keys)
+
+
 def load(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+    return parse(Path(path).read_text(encoding="utf-8"))
+
+
+def dumps(design):
+    """The text of a design file: one line for each point, block and menu row, so that changes are easy to compare."""
+    def line(value):
+        return json.dumps(value, ensure_ascii=False)
+
+    parts = []
+    for key, value in design.items():
+        if isinstance(value, dict) and value:
+            text = "{\n" + ",\n".join(f"    {line(name)}: {line(item)}" for name, item in value.items()) + "\n  }"
+        elif key in ("groups", "pages") and value:
+            inner, items = "blocks" if key == "groups" else "rows", []
+            for item in value:
+                first = "".join(f"{line(k)}: {line(v)}, " for k, v in item.items() if k != inner)
+                rows = ",\n".join(f"      {line(row)}" for row in item[inner])
+                items.append(f"    {{{first}{line(inner)}: [" + (f"\n{rows}\n    " if rows else "") + "]}")
+            text = "[\n" + ",\n".join(items) + "\n  ]"
+        else:
+            text = line(value)
+        parts.append(f"  {line(key)}: {text}")
+    return "{\n" + ",\n".join(parts) + "\n}\n"
 
 
 def value(text):

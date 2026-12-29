@@ -36,7 +36,7 @@ Without a backup the result is a draft. It runs in the simulation, its device ob
 
 | Level | What it covers |
 | --- | --- |
-| Physical controller | **Nothing yet.** The controller has only started applications that stand on a copied factory base |
+| Physical controller | **Nothing of the base yet.** The controller has only started applications that stand on a copied factory base. Settings, internal points, program objects and menu pages from the same code [have run on one](BENCH.md#generated-parts-that-have-run-on-a-controller) |
 | Original files | The Modbus map has the same 130 rows as the factory application and the I/O card the same 35 rows. All other objects have the same fields. The differences are listed below |
 | Offline | The controller's own object code loads 98 of the 99 objects and saves them unchanged. The device object belongs to the main program and cannot be checked. Every reference leads to an object, and every page can be opened from the start page |
 | Assumption | That the main program needs nothing more. Its code is not available here |
@@ -65,3 +65,11 @@ because the main program may look for them by itself.
 
 `Package.build()` stops at a register or an ID that is used twice, at a page or a block that refers to a missing
 object, at an unknown pin and at an empty display text.
+
+The report also names every part that is larger than in the two original projects, such as a long display text or a page with many
+rows. The controller may have a limit there that nobody has found yet. EK1 has 211 blocks in 18 groups, 299 Modbus rows and 71 menu pages.
+Its longest display text is 38 bytes, menu label 67 and page title 27.
+
+Each object class has its own folder. Points of the I/O card, analog and on/off values and the schedules that control blocks are in
+`processobjects`. Until 29 December our values went to `configurationobjects`, which no original project does. A comparison of all
+folders with the originals now belongs to the private tests.

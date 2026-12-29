@@ -380,6 +380,12 @@ class ThreeCircuitTest(unittest.TestCase):
         files = model.read_files(os.environ["OUFLEX_DEVICE"])[0]
         application = app.compile_design(self.design, language="fi", own=base.kept_objects(files), libraries=files)
         self.assertFalse(application.package.draft)
+        # Every object is in a folder where the original project keeps objects of its class.
+        original = model.Device(files, libraries=False)
+        places = [{(obj.oid >> 22, "group" if path.split("/")[1] in groups else path.split("/")[1], *path.split("/")[2:-1])
+                   for path, found in device.tables.items() for obj in found}
+                  for device in (original, application.device) for groups in [{app.get("name") for app in device.root[1:]}]]
+        self.assertLessEqual(places[1], places[0])
         code = objects.ObjectCode(os.environ["OUFLEX_FIRMWARE"], odd="correct")
         _, other = code.check_device(application.device)
         # Only the schedule works out its present value when it is loaded.

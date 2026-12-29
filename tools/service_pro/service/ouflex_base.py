@@ -30,9 +30,15 @@ OWN = DEVICE, ETHERNET, SMS, *range(USER, USER + 4)  # objects that a finished a
 CODES = 587, 608, 609  # access codes of the services
 LISTENS = 502, 503, 504, 505  # TCP ports of the Modbus map and of the three gateways
 
-FOLDERS = {0: "processobjects", 1: "processobjects", 3: "processobjects", 4: "processobjects", 9: "alarmobjects",
-           16: "programobjects", 135: "configurationobjects/first", 137: "configurationobjects/first",
+FOLDERS = {**dict.fromkeys(range(6), "processobjects"), 9: "alarmobjects", 16: "programobjects", 135: "configurationobjects/first", 137: "configurationobjects/first",
            140: "configurationobjects/first"}  # others are in configurationobjects
+
+COUNTED = {2: "analog values", 5: "on/off values", 9: "alarms", 17: "schedules", 29: "menu pages", 131: "internal points"}
+# The largest of each kind in two original projects for this controller. Larger ones may work, but nobody has tried them.
+KNOWN = {"object name": 62, "display text of a value": 38, "display text of an alarm": 48, "display text of a schedule": 14, "menu title": 27,
+         "menu label": 67, "form of a menu row": 216, "rows on a menu page": 37, "menu pages": 71, "analog values": 104, "on/off values": 16,
+         "alarms": 21, "schedules": 12, "internal points": 1141, "groups": 18, "blocks": 211, "blocks in a group": 83, "pins in a group": 848,
+         "Modbus rows": 299}
 
 # Texts are written "English|Finnish". A text without the line is the same in both.
 ON_OFF = {0: "Off|Pois", 1: "On|Päällä"}
@@ -478,13 +484,54 @@ def references(device):
     return {oid: sorted(kinds) for oid, kinds in found.items() if oid}
 
 
+def sizes(device):
+    """How large the parts of an application are: the size of the largest one of each kind and its name."""
+    found = {}
+
+    def note(what, size, name):
+        if size > found.get(what, (0, ""))[0]:
+            found[what] = size, name
+
+    counts = Counter()
+    for oid, obj in device.objects.items():
+        kind, name = oid >> 22, obj.name.decode("utf-8", "replace")
+        counts[COUNTED.get(kind)] += 1
+        note("object name", len(obj.name), name)
+        if isinstance(obj, Record):
+            if obj.kind != model.SOFT:
+                note("display text of a value", max(map(len, obj.fields()["texts"]), default=0), name)
+        elif kind in (9, 17):
+            note("display text of an alarm" if kind == 9 else "display text of a schedule", max((len(v[0]) for _, v in obj.one(586).rows), default=0), name)
+        elif kind == 29:
+            note("menu title", len(obj.scalar(28)), name)
+            note("rows on a menu page", len(obj.one(210).rows), name)
+            note("menu label", max((len(v[0]) for _, v in obj.one(210).rows), default=0), name)
+            note("form of a menu row", max((len(v[0]) for _, v in obj.one(566).rows), default=0), name)
+    for what, count in counts.items():
+        if what:
+            note(what, count, "")
+    for group in device.root.findall("application"):
+        note("blocks in a group", len(group), group.get("name"))
+        note("pins in a group", sum(map(len, group)), group.get("name"))
+    note("groups", len(device.root) - 1, "")
+    note("blocks", len(device.blocks), "")
+    note("Modbus rows", len(device.mapping), "")
+    return found
+
+
+def beyond(device):
+    """What is larger than in the original projects."""
+    return [f"{what}: {size}, at most {KNOWN[what]} in the original projects" + (f" ({name})" if name else "")
+            for what, (size, name) in sizes(device).items() if size > KNOWN[what]]
+
+
 def describe(package, device):
-    """The report of a build: how many objects each role has and which ones nothing refers to."""
+    """The report of a build: how many objects each role has, which ones nothing refers to and what is unusually large."""
     found = references(device)
     free = [f"{oid} {obj.name.decode()}" for oid, obj in sorted(device.objects.items())
             if oid not in found and oid >> 22 not in (8, 16)]
     return dict(draft=package.draft, objects=dict(Counter(package.roles.values())), registers=len(device.mapping),
-                card=len(device.board), pages=len(package.pages), without_reference=free)
+                card=len(device.board), pages=len(package.pages), without_reference=free, beyond=beyond(device))
 
 
 def main():

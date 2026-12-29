@@ -31,6 +31,14 @@ class BaseTest(unittest.TestCase):
         for device in (english, finnish):
             self.assertFalse(any("|" in label for rows in pages(device).values() for _, _, label, _ in rows))
 
+    def test_every_class_has_its_own_folder(self):
+        package = draft()
+        for oid in (9240834, 21823746):
+            package.put("setting", base.Record.setting(oid, b"One", 1, b"One"))
+        package.build()
+        folders = {path.split("/")[-2] for oid, path in package.paths.items() if oid >> 22 < 6}
+        self.assertEqual(folders, {"processobjects"})  # the same as in the original projects
+
     def test_the_outputs_are_neutral(self):
         device = draft().build()[1]
         for oid in base.OUTPUTS:

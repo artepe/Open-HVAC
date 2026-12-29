@@ -188,6 +188,27 @@ not depend on the unsynchronized clock. It cannot tell a cold start from a resta
 The loader now reads the counter before and after an exchange. It accepts exactly these two changes and
 reports the number of starts. Any other difference still needs a review.
 
+### Generated parts that have run on a controller
+
+Separate bench tests on 29 December, recorded as OmaLampo and OmaEro in another branch, built their own applications with
+`Record.setting`, `Record.softpoint` and `TextObject.build` of this repository. We had no contact with the controller. We
+compared their local packages and readbacks with the present code.
+
+| Part | In the two packages of OmaEro | Present code |
+| --- | --- | --- |
+| Analog settings with limits, unit and display text | 2 and 5 | The same bytes |
+| Internal points | 1 number, then 7 numbers and one on/off value | The same bytes |
+| Program objects | 1 and 2. The two groups ran at the same time, each every second | The same bytes |
+| Menu pages and the start page | 2 and 3, with links, settings, results and on/off texts | The same bytes |
+
+The bench record reports that the controller started both packages, calculated right after every one of 14 setting changes
+and showed the pages. An operator saw the page of the earlier OmaLampo on the display. In the 14 saved tables
+only three fields differ from what we wrote: the value, its copy in priority slot 16 and the last writer, which goes from 255 to 3.
+
+**Settings with a display text can be written again and again without the failure of 28 December.** This agrees with the likely
+cause above. It is not a proof, because the applications and their records were different. The generated [base](BASE.md),
+applications of [schema 3](APPLICATION.md) and on/off values of class 5 have not run on a controller.
+
 The next [offline experiment](CLOCK.md) uses a clock source and an internal
 constant so that a future test could vary an input without a property write.
 

@@ -14,6 +14,10 @@ from datetime import datetime
 from ouflex_app import Trial, compile_design, load
 from ouflex_blocks import SENSOR_FAULT
 
+CIRCUITS = "L1", "L2", "LV"
+COMMANDS = {f"{circuit}{name}" for circuit in CIRCUITS for name in ("Valve", "Pump")}  # what the plant reads
+SENSORS = {f"{circuit}{name}" for circuit in CIRCUITS for name in ("Supply", "PumpRuns")} | \
+    {"Outdoor", "PrimarySupply", "PrimaryReturn", "LVCirculation", "L1Room", "L1Return", "L2Return", "L1Pressure", "L2Pressure"}
 CP = 4.19  # kJ/(kg K), water
 AROUND = 20.0  # °C in the plant room
 
@@ -36,6 +40,11 @@ def exchanged(primary, hot, secondary, cold, conductance):
         decay = math.exp(-units * (1 - ratio))
         share = (1 - decay) / (1 - ratio * decay)
     return share * small * (hot - cold)
+
+
+def fits(design):
+    """Whether a design has the points that the plant needs."""
+    return all(design.section.get(name) == "sensors" for name in SENSORS) and all(name in design.real for name in COMMANDS)
 
 
 @dataclass
