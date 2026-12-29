@@ -3,7 +3,7 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
 Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Thermia.
 
@@ -34,6 +34,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
 | [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
+| [NIBE Service Pro](tools/nibe_wifi/README.md) | S1255 Modbus TCP or F1355 via NibeGW | Finnish macOS and browser dashboard, register search, change log and S1255 phone sharing over Tailscale | Experimental. Demo and loopback tests only. Live connections start read-only. |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
 | [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12. Heating curve changed on two real pumps |
 
