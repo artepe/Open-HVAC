@@ -13,10 +13,19 @@ factory application, which the unit ran from that day until 2026-12-28. The
 [27 December bench results](research/LIVE-2026-12-27.md) cover the
 base I/O alarm, direct RPC schedule writes, persistence across restart
 and a failed calendar clear that returned a success status. The
-[2026-12-28 update](research/STATUS-2026-12-28.md) reports how EK1 was sent back to the unit
+[2026-12-28 update](research/STATUS-2026-12-28.md) describes how EK1 was sent back to the unit
 without the manufacturer's Ouflex Tool, then with our own settings and one changed wire, and it
 controlled three circuits with simulated sensors. It also warns what EK1 does when a DHW sensor is
-missing. The
+missing. The [29 December follow-up](research/LIVE-2026-12-29.md) covers
+all ten alarm groups and the RPC alarm menus while the unit ran InternalSum.
+
+Later the same day the controller ran [OmaLampo](research/OMALAMPO-2026-12-29.md),
+[two small programs together](research/OMAERO-2026-12-29.md) and
+[Oma EK1 TESTI](research/OMA-EK1-2026-12-29.md). The last test used simulated inputs
+and internal valve commands. It took two starts. The [full three-circuit design](compiler/APPLICATION.md)
+was tested in simulation only.
+
+The
 [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
@@ -51,6 +60,8 @@ print(len(slots))
 
 [Changing group and priority separately](research/LIVE-2026-12-27.md#alarm-group-and-priority)
 on one inactive alarm confirmed that `0x40` contributes 2 to the group number.
+The [remaining groups](research/LIVE-2026-12-29.md#base-io-alarm) confirmed
+that `0x80` contributes 4 and `0x100` contributes 8. Keep the high byte.
 
 Testing bit 3 alone counted ten active alarms when five were active. Bits
 `0x08` and `0x20` belong to the priority and group fields (`0x2D` is active,
@@ -69,7 +80,9 @@ Two message log samples each contained six 272-byte slots. The object ID
 is little-endian at byte 8. UTF-8 text starts at byte 25 and ends at the
 first NUL. Preserve repeated events and discard trailing stale bytes.
 Slot order does not establish chronology. The RPC history is a separate
-source. Its timestamps can span controller clock corrections.
+source. Its timestamps can span controller clock corrections. The
+[RPC menu decoder](research/LIVE-2026-12-29.md#active-alarms-and-history)
+preserves repeated references and checks that the columns align.
 
 ## Calendar comparison
 

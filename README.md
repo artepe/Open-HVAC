@@ -135,7 +135,9 @@ New installations from the current source select mapped controls by default. Ver
 
 The [RPC client](tools/outool/README.md) reads and writes controller properties over the native ONC RPC protocol, and decodes the engineering project stored on the controller. EK1 bench results, alarm bits and helper examples are in [docs/ouman/ouflex](docs/ouman/ouflex/README.md).
 
-**Experimental:** the [application loader](docs/ouman/ouflex/loader/README.md) sends an application to a legacy Ouflex over the network, without the manufacturer's Ouflex Tool. On a test controller, EK1 with our own settings and one changed wire controlled three circuits with simulated sensors, also after a restart. It is not for a controller that heats a building. The [latest status](docs/ouman/ouflex/research/STATUS-2026-12-28.md) tells what works and what is still missing.
+**Experimental:** the [application loader](docs/ouman/ouflex/loader/README.md) sends an application to a legacy Ouflex over the network, without the manufacturer's Ouflex Tool. On a test controller, EK1 with our own settings and one changed wire controlled three circuits with simulated sensors, also after a restart. It is not for a controller that heats a building. The [bench notes](docs/ouman/ouflex/README.md) include [the 29 December EK1 test](docs/ouman/ouflex/research/OMA-EK1-2026-12-29.md) and the additional startup it required.
+
+The [Ouflex application compiler](docs/ouman/ouflex/compiler/README.md) builds internal graphs and can simulate [a three-circuit heating application](docs/ouman/ouflex/compiler/APPLICATION.md) on the Mac. The complete generated design has only run in simulation.
 
 ## C203 and S203
 
