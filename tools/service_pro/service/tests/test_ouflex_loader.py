@@ -295,6 +295,44 @@ class DeployTest(TempCase):
         self.assertEqual(report["readback"]["changed"], [loader.ETHERNET])
         self.assertEqual(len(controller.sent), 1)
 
+    def test_a_start_changes_the_counter_of_the_device_object(self):
+        def device(starts, extra=b""):
+            rows = b"".join(b"{%d;\n#%d;\n" % (i, n) for i, n in enumerate([*range(starts, 0, -1), 0xFFFFFFFF]))
+            return obj(33554538, "Device", extra + b"!154~N:%d;\n" % (starts + 1) + rows)
+
+        path = loader.DEVICE_OBJECT
+        for after, ok, counted in ((device(4), True, 1), (device(5), True, 2), (device(2), False, -1),
+                                   (device(4, b"!12~I:0;\n{0;\n#other;\n"), False, None)):
+            with self.subTest(counted=counted), tempfile.TemporaryDirectory() as folder:
+                controller, self.tmp = Controller(), Path(folder)
+                controller.files[path] = device(9)
+                exchange = controller.exchange
+                controller.exchange = lambda data: (exchange(data), controller.files.update({path: after}))
+                with mock.patch.dict(NEW, {path: device(3)}):
+                    report = self.deploy(controller)
+                self.assertEqual((report["ok"], report["readback"].get("starts")), (ok, counted), report.get("message"))
+                self.assertEqual(report["backup"]["starts"], 9)
+
+    def test_an_object_that_is_being_saved_is_waited_for(self):
+        for looks, ok in ((2, True), (99, False)):
+            with self.subTest(looks=looks), tempfile.TemporaryDirectory() as folder:
+                controller, self.tmp = Controller(), Path(folder)
+                exchange, listing = controller.exchange, controller.list_dir
+
+                def list_dir(path):
+                    entries = listing(path)
+                    if controller.looks and path.endswith("/configurationobjects"):
+                        controller.looks -= 1
+                        entries.append(dict(kind=2, name="Object562888704.ofh"))
+                    return entries
+
+                controller.looks, controller.list_dir = 0, list_dir
+                controller.exchange = lambda data: (exchange(data), setattr(controller, "looks", looks))
+                report = self.deploy(controller)
+                self.assertEqual(report["ok"], ok, report.get("message"))
+                if not ok:
+                    self.assertIn("still writing", report["message"])
+
     def test_a_complete_backup_exists_before_the_package_is_sent(self):
         controller, seen = Controller(), []
         controller.before_send = lambda: seen.append(self.saved())

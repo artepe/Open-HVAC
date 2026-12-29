@@ -59,7 +59,8 @@ The parser preserves raw bytes and fails a round trip if normalization changes t
 | 75, 77, 79 | Object ID, name and declared class |
 | 81, 85, 87 | Out of service, present value, priority array |
 | 104, 111 | Relinquish default and status flags |
-| 116, 154 | Two mutable device properties observed to change on initial startup. Their exact update rules are unknown |
+| 154 | On the device object a counter of the starts of the control program: `N, …, 2, 1, 4294967295` |
+| 116 | On the device object a row that every second start writes and the next one removes. See the [bench record](BENCH.md#a-start-counter-in-the-stored-files) |
 | 661 | Manual state exposed by the runtime for outputs |
 | 677 on 592248832 | Modbus unit ID |
 

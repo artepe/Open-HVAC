@@ -158,16 +158,46 @@ in memory filled with old data. A physical test needs a new authorization.
 **The program that was last sent to the bench controller has the faulty records.
 Do not write to its inputs.**
 
+### A start counter in the stored files
+
+The two device properties that change at a start follow a simple rule. It was found on 29 December by
+comparing the saved device objects of the bench controller and the original projects.
+
+- **Property 154 counts the starts of the control program.** Its rows are `N, …, 2, 1, 4294967295`, and
+  every start adds the next number to the beginning.
+- **Property 116 alternates.** It has a row in all copies with an odd N and none in copies with an even
+  N. A start that finds the row removes it, and the next start writes one again. Its content looks like
+  leftover memory.
+- All other properties of the object are equal in the copies of one application.
+
+| Stored copy | N | Starts in between, from the start logs |
+| --- | ---: | --- |
+| InternalSum package | 12 | – |
+| After its first start | 13 | One, log from 11:00:22 |
+| After the failed write | 14 | One, log from 11:04:43 |
+| After the reported power cycles | 14 | None, the log was unchanged |
+| Next day, after the controller had been disconnected | 15 | One |
+| Own EK1 package with six settings | 195 | – |
+| After loading it and one commanded restart | 197 | Two, 10:22 and 10:29:21 |
+
+The third and fourth copies are known by their SHA-256 only. The original file with 15 rows and
+without property 116 gives exactly that digest. **So the control program did start again after the failed
+write, once, and the reported power cycles did not start it.** The counter agrees with the start log and does
+not depend on the unsynchronized clock. It cannot tell a cold start from a restart of the program.
+
+The loader now reads the counter before and after an exchange. It accepts exactly these two changes and
+reports the number of starts. Any other difference still needs a review.
+
 The next [offline experiment](CLOCK.md) uses a clock source and an internal
 constant so that a future test could vary an input without a property write.
 
 ## Open work
 
-- Establish a reliable, independent boot indicator. Verify cold-start behavior
-  and both variable updates before considering wider use.
+- Verify cold-start behavior and both variable updates before considering wider use. The counter
+  shows a start but not its kind.
 - Confirm the likely cause of the second input failure with the corrected records.
-- Explain the mutable device properties. Preserve the failed comparison and never
-  silently ignore a changed file.
+- Preserve a failed comparison and never silently ignore a changed file. The two device properties
+  that every start changes are explained above.
 - Validate execution periods and additional block families. Keep the hardware I/O
   and heating applications outside this arithmetic experiment.
 - The recovery package was reconstructed and checked locally. A physical rollback

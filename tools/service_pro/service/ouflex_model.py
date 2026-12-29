@@ -267,6 +267,16 @@ class TextObject:
     def name(self):
         return self.scalar(77)
 
+    @property
+    def starts(self):
+        """How many times the control program has started with this device object.
+
+        Each start adds a number to the beginning of property 154: N, …, 2, 1, 4294967295.
+        """
+        numbers = [int(row[0]) for _, row in self.one(154).rows]
+        require(numbers == [*range(len(numbers) - 1, 0, -1), ALL_INDEXES], "unknown list of starts")
+        return len(numbers) - 1
+
 
 @dataclass
 class Record:

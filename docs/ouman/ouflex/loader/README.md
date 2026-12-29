@@ -52,9 +52,11 @@ python3 "$loader" deploy 192.0.2.10 path/to/Device --plan path/to/backup.plan.js
 Deployment repeats preflight with a fresh backup and checks the approved target,
 existing application XML, board, maps and exact outgoing ZIP. It sends once and
 waits for a fresh successful start without continuing I/O board errors. It then
-reads all application files back. Changed logs are listed. Any other difference
-causes a failure for review, even if the application has started. The
-[InternalSum trial](../compiler/BENCH.md) shows this distinction. Inspect the
+reads all application files back. Changed logs are listed. Every start changes two properties
+of the device object, and one of them [counts the starts](../compiler/BENCH.md#a-start-counter-in-the-stored-files).
+The loader accepts exactly that change and reports the number of starts. Any other difference
+causes a failure for review, even if the application has started. If the controller is saving an
+object while it is read, the copy begins again. Inspect the
 controller before any further action. A missing reply does not authorize a retry.
 
 ### Going back

@@ -40,6 +40,7 @@ APPLICATIONS = DEVICE_ROOT + "/configurations/applications.xml"
 PACKAGE = "/root/ftproot/new_application/app.zip"  # the only file written to the controller
 UPDATE_LOG = "/root/ftproot/lastupdate.txt"  # the update thread's account of the last exchange
 START_LOG = "/root/errordebug.txt"  # begins anew at every start of the control program
+START_PROPERTIES = {116, 154}  # the only properties of the device object that a start changes
 STARTED, START_FAILED = b"MASTER INIT SUCCEEDED", b"System initialization failed"
 IO_FAILED = b"IO board configure failed"  # repeated for as long as the I/O board cannot be set up
 
@@ -48,6 +49,8 @@ IO_FAILED = b"IO board configure failed"  # repeated for as long as the I/O boar
 APP_FOLDERS = model.FOLDERS
 # EthernetPort: address, gateway and DHCP. The controller's own object replaces the package's.
 ETHERNET = "objects/basicobjects/configurationobjects/Object562888704"
+DEVICE_OBJECT = "objects/deviceobject/deviceobject"
+UNFINISHED = ".ofh"  # the controller writes an object to such a file first and then renames it
 PROFILE = dict(device="2.3.3", firmware="1.0.10", platform="1.8.6")
 FACTORY = "90d7cbb88b077a91f6844cc49dbf887e554c6671fa398f04e093e71695e5aef1"
 
@@ -65,6 +68,10 @@ OLD = "The control program started with the old application. The package was not
 
 class NoAnswer(OSError):
     """The request was sent in full, but its answer never came."""
+
+
+class BeingWritten(ValueError):
+    """The controller was saving an object while its folder was read."""
 
 
 class LoaderClient:
@@ -172,6 +179,8 @@ def _walk(client, path, rel, files):
     seen = set()
     for entry in client.list_dir(path):
         child = "/" + model.safe_name(entry["name"])
+        if child.endswith(UNFINISHED):
+            raise BeingWritten(f"the controller is still writing {rel + child}")
         require(child not in seen and entry["kind"] in (1, 2), f"unexpected directory entry {child}")
         seen.add(child)
         if entry["kind"] == 1:
@@ -183,13 +192,29 @@ def _walk(client, path, rel, files):
 def backup_device(client):
     """The controller's application folders as {relative path: bytes}.
 
-    A read error stops the copy, so a partial one never passes for a backup.
+    A read error stops the copy, so a partial one never passes for a backup. If the controller is
+    just saving an object, the copy begins again.
     """
-    files = {}
-    for folder in APP_FOLDERS:
-        _walk(client, DEVICE_ROOT + "/" + folder, folder, files)
-    _check_contents(files, "the controller's copy")
-    return files
+    for attempt in range(5):
+        files = {}
+        try:
+            for folder in APP_FOLDERS:
+                _walk(client, DEVICE_ROOT + "/" + folder, folder, files)
+        except BeingWritten:
+            if attempt == 4:
+                raise
+            time.sleep(10)
+        else:
+            _check_contents(files, "the controller's copy")
+            return files
+
+
+def starts(files):
+    """How many starts of the control program the device object has counted, or None."""
+    try:
+        return model.TextObject.parse(files[DEVICE_OBJECT]).starts
+    except (KeyError, ValueError):
+        return None
 
 
 def _check_contents(files, where):
@@ -355,7 +380,7 @@ def prepare(client, device_dir, backup_dir, say=lambda text: None):
         require(not faulty, f"values {sorted(faulty)} have an empty display text, which can stop the control "
                             "program at the next write. Compile the application again")
     report = dict(before=before, package=final, modbus=model.compare_maps(original, effective),
-                  backup=dict(dir=str(backup.resolve()), files=len(files), hashes=hashes),
+                  backup=dict(dir=str(backup.resolve()), files=len(files), hashes=hashes, starts=starts(files)),
                   rollback=dict(sha256=restore, automatic=False,
                                 action="Keep power on. Check startup and outputs. Review the saved folder "
                                        "with preflight and confirm a separate restore only on the isolated bench."))
@@ -404,13 +429,16 @@ def deploy(client, device_dir, backup_dir, say=lambda text: None, *, approved):
             expected = report["package"]["hashes"]
             changed = sorted(k for k in actual.keys() | expected.keys() if actual.get(k) != expected.get(k))
             report["readback"] = dict(hashes=actual, changed=changed)
-            device_object = "objects/deviceobject/deviceobject"
-            if device_object in changed and device_object in expected and device_object in actual:
-                old = model.TextObject.parse(unpack_package(package)[device_object]).properties
-                new = model.TextObject.parse(live[device_object]).properties
-                report["readback"]["device_properties_changed"] = sorted(
-                    {p.number for p in old if p not in new} | {p.number for p in new if p not in old})
-            report["ok"] = all(k.startswith("logs/") for k in changed)
+            count = None
+            if DEVICE_OBJECT in changed and DEVICE_OBJECT in expected and DEVICE_OBJECT in actual:
+                sent = unpack_package(package)
+                old, new = (model.TextObject.parse(tree[DEVICE_OBJECT]).properties for tree in (sent, live))
+                different = {p.number for p in old if p not in new} | {p.number for p in new if p not in old}
+                report["readback"]["device_properties_changed"] = sorted(different)
+                if different <= START_PROPERTIES and starts(live) and starts(sent) is not None:
+                    count = report["readback"]["starts"] = starts(live) - starts(sent)
+            # The controller can start a second time by itself. Fewer than one start means another kind of change.
+            report["ok"] = all(k.startswith("logs/") or k == DEVICE_OBJECT and count and count > 0 for k in changed)
             if not report["ok"]:
                 report["message"] = "The program started but application files differ. Review readback."
         except ERRORS as error:
