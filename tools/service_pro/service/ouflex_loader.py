@@ -348,6 +348,12 @@ def prepare(client, device_dir, backup_dir, say=lambda text: None):
             "source files changed during backup")
     effective = model.Device(unpack_package(package))
     effective.audit()
+    faulty = effective.empty_texts() - original.empty_texts()
+    if recovery.is_file() and faulty:  # a verified backup must always go back
+        say(f"The backup has {len(faulty)} values with an empty display text. Do not write to them.")
+    else:
+        require(not faulty, f"values {sorted(faulty)} have an empty display text, which can stop the control "
+                            "program at the next write. Compile the application again")
     report = dict(before=before, package=final, modbus=model.compare_maps(original, effective),
                   backup=dict(dir=str(backup.resolve()), files=len(files), hashes=hashes),
                   rollback=dict(sha256=restore, automatic=False,

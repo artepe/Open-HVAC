@@ -127,6 +127,37 @@ at its original bytes. This is consistent with no persistent change to B
 in those observations. It cannot exclude a transient change between
 observations or determine the cause of the restart.
 
+### Likely cause of the failed write
+
+The controller's own analog value code was run on the computer with the two generated
+records (see [the checks](FORMAT.md#checks-with-the-controllers-own-code)). A property write makes the
+controller save the whole record, and that is where the generated records were faulty:
+
+1. The compiler had cleared the display text of its records but left the number of texts at 1.
+2. When the code loads such a record, it reserves eight bytes for the address and length of
+   the text and leaves them undefined, because an empty text is skipped.
+3. When the code saves the record, it copies up to 127 bytes from that undefined address.
+
+| Content of new memory | Saving A = 19.5 | Saving B = 6.25 |
+| --- | --- | --- |
+| Zeros | Works. The table is byte for byte the one that the real controller saved | Works |
+| Old data (0xCD) | Reads outside the memory | Reads outside the memory |
+
+None of the 120 original records has an empty text inside its list. All generated
+ones had. This fits every observation: A was saved, the reply to B broke off, B's record
+was never changed, the property service was gone while the file service still answered,
+and the control program started again about a minute later.
+
+It is still an inference. The contents of the controller's memory at that moment are
+unknown, and it is not known why B failed and A did not. In a simple imitation of the
+memory handling both undefined addresses were zero. The compiler now builds its records
+from fields with a real text, and the loader refuses a package with an empty one.
+Both corrected records load and save without a change in the controller's code, also
+in memory filled with old data. A physical test needs a new authorization.
+
+**The program that was last sent to the bench controller has the faulty records.
+Do not write to its inputs.**
+
 The next [offline experiment](CLOCK.md) uses a clock source and an internal
 constant so that a future test could vary an input without a property write.
 
@@ -134,10 +165,10 @@ constant so that a future test could vary an input without a property write.
 
 - Establish a reliable, independent boot indicator. Verify cold-start behavior
   and both variable updates before considering wider use.
-- Explain the second input failure and mutable device properties using offline
-  fixtures. Preserve the failed comparison and never silently ignore a changed file.
-- Validate execution periods, inactive priorities, the meaning of opaque regions
-  and additional block families. Keep the hardware I/O and heating applications
-  outside this arithmetic experiment.
+- Confirm the likely cause of the second input failure with the corrected records.
+- Explain the mutable device properties. Preserve the failed comparison and never
+  silently ignore a changed file.
+- Validate execution periods and additional block families. Keep the hardware I/O
+  and heating applications outside this arithmetic experiment.
 - The recovery package was reconstructed and checked locally. A physical rollback
   of this specific test would require separate authorization.

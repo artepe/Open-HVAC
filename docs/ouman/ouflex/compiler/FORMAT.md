@@ -64,14 +64,28 @@ The parser preserves raw bytes and fails a round trip if normalization changes t
 | 661 | Manual state exposed by the runtime for outputs |
 | 677 on 592248832 | Modbus unit ID |
 
-Tags include `N` for IDs, `I` for text, `O` for enumerations, `P` for booleans,
-`K` for bit fields and `Q` for priorities. Numeric and compound tags are preserved.
+The controller's own file code gives the letter of each data type:
+
+| Letter | Type | Letter | Type | Letter | Type |
+| --- | --- | --- | --- | --- | --- |
+| `P` | 1 boolean | `G` | 8 real | `V`, `X`, `Y` | 17, 19, 20 |
+| `A` | 2 unsigned, 8 bits | `H` | 9 double | `S`, `T` | 21, 22 |
+| `B` | 3 unsigned, 16 bits | `I` | 10 text | `Q` | 23 priority table |
+| `C` | 4 unsigned, 32 bits | `J` | 11 | `W`, `U` | 24, 25 |
+| `D` | 5 signed, 8 bits | `K` | 12 bits | `R` | 27 |
+| `E` | 6 signed, 16 bits | `L` | 14 date | `N` | 28 object ID |
+| `F` | 7 signed, 32 bits | `M` | 16 | `O` | 29 enumeration |
+| `0` | 0 no value | `1` | 26 null | `Z` | 30 references |
+
 The reader records the tag per occurrence. It does not convert an arbitrary compound
 value into a scalar. Priority rows use zero-based indexes, with slot 15 corresponding
 to priority 16. In the observed outputs the first value 0 denotes an unused slot,
 1 a binary payload and 2 an analog payload. These are storage tags, distinct from RPC
 types. Some pin and register properties exist at runtime only. The reader lists
 the observed exceptions by class in `check_property`.
+
+**A text must not contain `;`.** The controller's reader ends the value at the first
+semicolon, so it loads the original description `Sarjaportti 2 (A1;B1)` as `Sarjaportti 2 (A1`.
 
 ## Binary tables
 
@@ -80,20 +94,49 @@ in these samples. Integers and binary32 floats use little-endian order. The comm
 prefix comprises the ID at 0, 128 name bytes at 4 and the class at 132. A new
 name is NUL-padded. Unchanged records retain the original padding.
 
-| File | Stride | Additional fields |
-| --- | ---: | --- |
-| `OBJECT_ANALOG_VALUE.bin` | 1276 | Float at 286, high and low template limits at 290 and 294, priority table at 298. Slot 15 has a 32-bit tag at 478 and float at 482 |
-| `OBJECT_BINARY_VALUE.bin` | 1278 | Byte at 286, priority table at 287, final tag at 467 and value at 471 |
-| `OBJECT_SOFTPOINT.bin` | 280 | 16-bit type code at 146. Observed 8, 29 and 10. Type 8 produced an RPC real-valued result |
+| File | Stride | Class |
+| --- | ---: | ---: |
+| `OBJECT_ANALOG_VALUE.bin` | 1276 | 2 |
+| `OBJECT_BINARY_VALUE.bin` | 1278 | 5 |
+| `OBJECT_SOFTPOINT.bin` | 280 | 131 |
 
-Priority entries are 12 bytes. Inactive payload bytes may be nonzero and are
-retained. Two fixed regions at 508 and 1148 in the selected analog donor held old
-labels. The generator clears the first and replaces the last with the new name.
-The remaining opaque fields come from the donor, including offset 142. In the
-physical experiment that byte in A changed from 255 to 3 after a scalar write.
-Its significance remains unknown. No checksum field had to be recalculated to
-start the tested graph. This does not exclude other integrity checks. ZIP CRCs
-and external SHA-256 manifests belong to the transport and verification layers.
+The map of the value records was made by changing every byte of an original record
+and letting the controller's own object code load it (see [Checks](#checks-with-the-controllers-own-code)).
+
+| Analog | Binary | Width | Field |
+| ---: | ---: | --- | --- |
+| 0, 4, 132 | same | 4, 128, 2 | ID (property 75), name (77), class (79) |
+| 134, 136 | same | 2, 4 | Properties 517 and 518, zero in all samples |
+| 140 | same | 2 | Property 553, 1 for a value that is kept in the file |
+| 142 | same | 2 | Property 560, the last writer. 255 none, 3 the property service |
+| 144 | same | 2 | Access level of the object |
+| 146–157 | same | 12 | Leftover memory addresses. Loading ignores them |
+| 158 | same | 128 | Description (28) |
+| 286 | 286 | float / 1 | Present value (85) |
+| 290, 294 | – | float | Maximum (65) and minimum (69) |
+| 298 | 287 | 192 | Priority table (87), 16 entries of 12 bytes: a 32-bit tag and the value |
+| 490, 491, 492 | 479, 480, 481 | 1 | Status flags (111), reliability (103), out of service (81) |
+| 493 | 482 | float / 1 | Relinquish default (104) |
+| 497 | 483 | 1 | Event state (36) |
+| 499 | – | 2 | Unit (117) |
+| 501 | – | float | Smallest reported change (22) |
+| 505 | 507 | 2 | Access level for writes while out of service |
+| **507** | **509** | 1 | Number of display texts (586) |
+| 508 | 510 | 5 × 128 | The display texts |
+| 1148 | 1150 | 128 | Code text (660) |
+
+The binary record has further bytes at 484–506. The controller never uses 484–496 and
+498–505. Bytes 497 and 506 are 1 in all samples. All 120 analog and 18 binary original
+records of the local copies are equal byte for byte after they have been taken apart
+into these fields and packed again, except for the leftover addresses in six records.
+The compiler builds its settings from the fields (`Record.setting`) and copies no
+original record. No checksum field had to be recalculated to start the tested graph.
+ZIP CRCs and external SHA-256 manifests belong to the transport and verification layers.
+
+**Every text inside the list must have content.** When the controller loads a record it
+reserves memory for the list but skips an empty text without setting its address. The
+next save reads from that undefined address. The first compiler version left the number
+at 1 and cleared the text. See the [bench record](BENCH.md#likely-cause-of-the-failed-write).
 
 ## Softpoint fields
 
@@ -107,9 +150,9 @@ ID to the corresponding project file.
 | ---: | ---: | --- |
 | 0, 4, 132 | 4, 128, 4 | Common ID, name and class 131 |
 | 136 | 4 | Zero in the sample |
-| 140 | 2 | Word 0 or 1. Meaning unconfirmed |
-| 142 | 2 | Word 255, or 8 and 12 on two groups of 26 numeric buffer points |
-| 144 | 2 | Word 5 in these softpoints |
+| 140 | 2 | Property 553, 1 for block state that is kept in the file |
+| 142 | 2 | Property 560, the last writer. 255, or 8 and 12 on the buffer points of two heating groups |
+| 144 | 2 | Access level, 5 in these softpoints |
 | 146 | 2 | Data type 8, 29 or 10 |
 | 148 | 128 | Zero for numeric and binary records. One type 10 record held a NUL-padded byte string |
 | 276 | 4 | Signed little-endian word. Hundredths for type 8, 0 or 1 for type 29 and zero in the text sample |
@@ -117,7 +160,9 @@ ID to the corresponding project file.
 All 856 type 8, 284 type 29 and one type 10 records were reproduced from
 these fields. Of 804 numeric points with word 255 at offset 142, 800 agreed
 exactly with the project value times 100. Four more agreed after rounding.
-Tie handling is unknown. The compiler rejects inputs with excess precision.
+The controller multiplies the 32-bit float by 100 in 32-bit precision and drops the
+decimals. So −2.37 is saved as −236. This rule gave the result of the controller's
+code for all 2175 tried numbers. The compiler rejects inputs with excess precision.
 Of the other 52 numeric points, 36 differed from their project defaults and
 16 agreed. The file value can reflect runtime state. The reader exposes
 `stored_scalar` separately from the live present value.
@@ -129,10 +174,53 @@ was observed. Its internal grammar and other uses are unknown. Generated
 140, 142 and 144. This variant accounted for 562 exact EK1 matches.
 
 For comparison, in the 104 analog and 16 binary value records the word at
-144 matched the project access level in all 120. Offset 140 agreed with
-the out-of-service field in 119. At offset 499 the analog unit word agreed
-in 103 of 104 records. Preserve exceptions and avoid inferring universal
-semantics from these correspondences.
+144 matched the project access level in all 120. At offset 499 the analog unit
+word agreed in 103 of 104 records. An earlier version of this page linked offset 140
+to the out-of-service field, because the two agreed in 119 records. That was wrong:
+out of service has its own byte at 492 or 481.
+
+### Properties 553 and 560
+
+Each part of the control program has a number, and an object keeps the number of the
+part that wrote it last in property 560. Number 3 is the property service: after an RPC
+write on the bench controller the point `HotWaterControl.DHWAnticipationSensorSel` had
+changed from 255 to 3. The other numbers follow from where they occur in the copies.
+8 and 12 are on the points of the two heating groups, 9, 11 and 13 on their alarms,
+5 on sensor fault alarms, 1 on bus configuration objects and 2 on network services.
+None of the object libraries makes a decision from the number.
+
+Property 553 is 1 for settings and for block state that must survive, and 0 for results
+and I/O. The analog value code changes the property when it is written: 255 after a write
+at another priority than 16, unless it is 1. That 1 means "saved when it changes" is an
+interpretation. The part that reads it is in the main program, which is not available here.
+
+## Checks with the controller's own code
+
+`ouflex_objects.py` runs the object libraries of a local firmware copy on the computer.
+[ouflex_arm.py](../../../../tools/service_pro/service/ouflex_arm.py) translates their ARM code to Python,
+and the files exist in memory only. The check loads each object of an application and
+lets the controller's code save it again:
+
+```sh
+python3 tools/service_pro/service/ouflex_objects.py "$FIRMWARE" "$DEVICE"
+```
+
+`$FIRMWARE` is a private folder with `lib/default` and `objecttypes`. Of the 1444 objects of
+the tested EK1 application 1403 are saved with the same content. The other 41 have known causes:
+
+| Objects | What the controller saves differently |
+| ---: | --- |
+| 11 | A schedule that has never run gets its first present value |
+| 2 | The two serial port descriptions with `;` are cut |
+| 27 | A softpoint in hundredths drops by 0.01 because of the rounding rule |
+| 1 | The BACnet object gets two empty text lists |
+
+In other local copies, outputs with status flag 2 lose the flag, and a digital output
+with an empty priority table gets its present value at priority 16.
+New memory is filled with old data during the check, and guard bytes around each block
+reveal a write outside it. Two kinds of digital point texts are read from odd addresses.
+The result is the same whether the processor turns such a word around or the operating
+system corrects it.
 
 ## Execution and references
 

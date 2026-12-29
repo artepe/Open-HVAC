@@ -11,8 +11,8 @@ The compiler runs locally in Python 3.10+ without Ouflex Tool, BA Tool or Wine.
 It builds new program wiring and new objects from a JSON graph. Two local inputs are required.
 For schema 1, use a factory BindingApplication backup and an EK1 backup from the same
 profile. The compiler checks their XML fingerprints and the digest of each required
-primitive. The existing ARM implementations of the arithmetic blocks, device settings
-and opaque record fields come from these private inputs. The repository contains no
+primitive. The existing ARM implementations of the arithmetic blocks and the device
+settings come from these private inputs. The repository contains no
 controller image, executable library, vendor project or personal backup.
 
 The [ClockSum experiment](CLOCK.md) keeps the factory profile and uses only local

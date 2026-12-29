@@ -86,14 +86,45 @@ class CompilerTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 model.unpack_objects(kind, b"\0" * len(raw))
 
-    def test_analog_generation(self):
-        kind = model.AV
-        template = model.Record.decode(kind, binary(kind, 9240584, "Source"))
-        data = compiler.variable(template, compiler.AV_START, b"Test.A", 19.5)
-        obj = model.Record.decode(kind, data)
+    def test_settings(self):
+        obj = model.Record.setting(compiler.AV_START, b"Test.A", 19.5, "Lämpö".encode(), unit="°C", maximum=60)
+        fields = obj.fields()
         self.assertEqual((obj.name, obj.oid, obj.value), (b"Test.A", compiler.AV_START, 19.5))
+        self.assertEqual((fields["maximum"], fields["unit"], fields["persistent"], fields["writer"]), (60, 62, 1, 255))
+        self.assertEqual((fields["text_count"], fields["texts"], fields["code"]), (1, ["Lämpö".encode()], b"Test.A"))
+        self.assertEqual([t for t, _ in obj.priorities()], [0] * 15 + [2])
         self.assertEqual(struct.unpack_from("<f", obj.priorities()[15][1])[0], obj.value)
-        self.assertEqual(template.value, 21)
+        self.assertEqual(model.Record.build(model.AV, **fields).raw, obj.raw)
+        switch = model.Record.setting(5 << 22, b"Test.On", 1, b"On")
+        self.assertEqual((switch.kind, switch.value, switch.priorities()[15][0]), (model.BV, 1, 1))
+        self.assertEqual(model.Record.build(model.BV, **switch.fields()).raw, switch.raw)
+        for bad in (dict(value=61, maximum=60), dict(value=float("nan")), dict(text=b""), dict(text=b"x" * 128),
+                    dict(name=b""), dict(unit="mile"), dict(oid=1), dict(oid=5 << 22, value=2)):
+            with self.subTest(bad), self.assertRaises(ValueError):
+                model.Record.setting(**{**dict(oid=compiler.AV_START, name=b"Test.A", value=1, text=b"A"), **bad})
+        with self.assertRaisesRegex(ValueError, "unknown fields"):
+            model.Record.build(model.AV, colour=1)
+
+    def test_residue_is_not_a_difference(self):
+        obj = model.Record.setting(compiler.AV_START, b"Test.A", 1, b"A")
+        raw = bytearray(obj.raw)
+        raw[146:158] = b"\xAA" * 12
+        self.assertEqual(obj.differences(bytes(raw)), [])
+        raw[286] ^= 1
+        self.assertEqual(obj.differences(bytes(raw)), [286])
+
+    def test_empty_display_texts_are_found(self):
+        files = synthetic("BindingApplication")
+        good = model.Record.setting(compiler.AV_START, b"Test.A", 1, b"A")
+        bad = bytearray(model.Record.setting(compiler.AV_START + 1, b"Test.B", 1, b"B").raw)
+        bad[508:636] = bytes(128)
+        path = "objects/basicobjects/processobjects/" + model.AV
+        device = model.Device({**files, path: good.raw})
+        self.assertEqual((device.empty_texts(), device.check_values()), (set(), {model.AV: 1}))
+        device = model.Device({**files, path: good.raw + bytes(bad)})
+        self.assertEqual(device.empty_texts(), {compiler.AV_START + 1})
+        with self.assertRaisesRegex(ValueError, "display texts"):
+            device.check_values()
 
     def test_studio_cannot_skip_isolation(self):
         for action in ("preflight", "deploy"):
@@ -125,6 +156,7 @@ class CompilerTest(unittest.TestCase):
             self.assertEqual(device.objects[compiler.PROGRAM].name, b"InternalSum")
             self.assertEqual([p[3] for p in device.pins if p[3]], [9240832, 9240833, 549783552])
             self.assertEqual(device.objects[549783552].name, b"InternalSum.Total.Output")
+            self.assertEqual([device.objects[i].fields()["texts"] for i in (9240832, 9240833)], [[b"A"], [b"B"]])
             self.assertNotIn(b"BindingApplication", b"".join(files.values()))
             self.assertEqual(device.objects[17629184].scalar(85), b"0")
             self.assertEqual(model.Device(factory).objects[17629184].scalar(85), b"1")

@@ -223,6 +223,21 @@ class DeployTest(TempCase):
         root = self.tmp / "backup"
         return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
+    def test_an_empty_display_text_is_refused_except_in_a_backup(self):
+        path = "objects/basicobjects/processobjects/" + loader.model.AV
+        faulty = bytearray(loader.model.Record.setting(9240832, b"Test.A", 1, b"A").raw)
+        faulty[508:636] = bytes(128)
+        controller, said = Controller(), []
+        bad = write_tree(self.tmp / "Bad", {**NEW, path: bytes(faulty)})
+        with self.assertRaisesRegex(ValueError, "9240832.*empty display text"):
+            loader.prepare(controller, bad, self.tmp / "review")
+        controller.files[path] = bytes(faulty)
+        loader.prepare(controller, write_tree(self.tmp / "Device", NEW), self.tmp / "old")
+        controller.files = dict(NEW)
+        loader.prepare(controller, self.tmp / "old", self.tmp / "restore", said.append)
+        self.assertIn("1 values with an empty display text", " ".join(said))
+        self.assertEqual(controller.sent, [])
+
     def test_prepare_is_read_only_and_compares_units(self):
         controller = Controller()
         plan, _, _ = loader.prepare(controller, write_tree(self.tmp / "Device", NEW), self.tmp / "review")

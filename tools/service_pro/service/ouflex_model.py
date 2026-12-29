@@ -17,6 +17,24 @@ AV = "OBJECT_ANALOG_VALUE.bin"
 BV = "OBJECT_BINARY_VALUE.bin"
 SOFT = "OBJECT_SOFTPOINT.bin"
 LAYOUT = {AV: (1276, 2), BV: (1278, 5), SOFT: (280, 131)}
+# Where the controller's own object code finds each field of a value record: offset and format.
+COMMON = dict(oid=(0, "I"), name=(4, "128s"), object_class=(132, "H"), field517=(134, "H"), field518=(136, "I"),
+              persistent=(140, "H"), writer=(142, "H"), access=(144, "H"), description=(158, "128s"))
+FIELDS = {
+    AV: dict(COMMON, value=(286, "f"), maximum=(290, "f"), minimum=(294, "f"), priorities=(298, "192s"),
+             status=(490, "B"), reliability=(491, "B"), out_of_service=(492, "B"), default=(493, "f"),
+             event_state=(497, "B"), unit=(499, "H"), increment=(501, "f"), service_access=(505, "H"),
+             text_count=(507, "B"), texts=(508, "640s"), code=(1148, "128s")),
+    BV: dict(COMMON, value=(286, "B"), priorities=(287, "192s"), status=(479, "B"), reliability=(480, "B"),
+             out_of_service=(481, "B"), default=(482, "B"), event_state=(483, "B"), field497=(497, "B"),
+             field506=(506, "B"), service_access=(507, "H"), text_count=(509, "B"), texts=(510, "640s"),
+             code=(1150, "128s")),
+}
+# Memory addresses and timers that the controller saves with a record and never uses again.
+RESIDUE = {AV: set(range(146, 158)), BV: {*range(146, 158), *range(484, 497), *range(498, 506)}, SOFT: set()}
+NO_WRITER = 255  # record word 142 (property 560) before any part of the controller has written the point
+OUT_OF_SERVICE = 16  # status flag of a setting: a stored value and not the result of a program
+UNITS = {"°C": 62, "min": 72, "s": 73, "%": 98, "bar": 55, "": 95}
 FOLDERS = ("configurations", "objects", "primitivetypes", "logs")
 
 
@@ -220,6 +238,60 @@ class Record:
         value = self.stored_text if self.datatype == 10 else self.stored_scalar
         return self.softpoint(self.oid, self.name, self.datatype, value, field140=first, field142=second)
 
+    @classmethod
+    def build(cls, kind, **values):
+        """Pack a value record from its fields. Everything that is not given is zero."""
+        layout, data = FIELDS[kind], bytearray(LAYOUT[kind][0])
+        require(values.keys() <= layout.keys(), f"unknown fields {sorted(values.keys() - layout.keys())}")
+        for key, value in values.items():
+            offset, code = layout[key]
+            size = struct.calcsize(code)
+            if key == "texts":
+                # The controller leaves the address of an empty text undefined and reads it on the next save.
+                require(1 <= len(value) <= 5 and all(value), "a value needs one to five display texts, none empty")
+                require(values.get("text_count", len(value)) == len(value), "wrong number of display texts")
+                require(all(len(text) < 128 and b"\0" not in text for text in value), "display text too long")
+                struct.pack_into("<B", data, layout["text_count"][0], len(value))
+                value = b"".join(text.ljust(128, b"\0") for text in value)
+            elif isinstance(value, bytes) and key != "priorities":
+                require(len(value) < size and b"\0" not in value, f"{key} is too long")
+            struct.pack_into("<" + code, data, offset, value)
+        return cls.decode(kind, bytes(data))
+
+    @classmethod
+    def setting(cls, oid, name, value, text, *, unit="", minimum=0, maximum=100, increment=0.5, code=b"", access=5):
+        """A user setting that the controller keeps over a restart: analog for ID class 2, binary for class 5."""
+        kind = {2: AV, 5: BV}.get(oid >> 22) if type(oid) is int else None
+        require(kind and 0 < len(name) and text, "a setting needs a value class ID, a name and a display text")
+        shared = dict(oid=oid, name=name, object_class=oid >> 22, persistent=1, writer=NO_WRITER, access=access,
+                      status=OUT_OF_SERVICE, out_of_service=1, service_access=3, texts=[text], code=code or name)
+        if kind == BV:
+            require(value in (0, 1), "expected a binary setting")
+            slot = struct.pack("<IB7x", 1, value)
+            return cls.build(kind, **shared, value=int(value), priorities=bytes(180) + slot, field497=1, field506=1)
+        require(type(value) in (int, float) and minimum <= value <= maximum, f"{name.decode()} is outside its limits")
+        require(unit in UNITS, f"unknown unit {unit}")
+        slot = struct.pack("<If4x", 2, value)
+        return cls.build(kind, **shared, value=value, priorities=bytes(180) + slot, minimum=minimum, maximum=maximum,
+                         unit=UNITS[unit], increment=increment)
+
+    def fields(self):
+        """All named fields of a value record. Texts end at their first zero byte."""
+        result = {}
+        for key, (offset, code) in FIELDS[self.kind].items():
+            value, = struct.unpack_from("<" + code, self.raw, offset)
+            if key == "texts":
+                value = [value[i:i + 128].partition(b"\0")[0] for i in range(0, 640, 128)][:result["text_count"]]
+            elif isinstance(value, bytes) and key != "priorities":
+                value = value.partition(b"\0")[0]
+            result[key] = value
+        return result
+
+    def differences(self, raw):
+        """Places where other bytes differ from this record, apart from the residue of the controller."""
+        require(len(raw) == len(self.raw), "wrong record size")
+        return [i for i, (a, b) in enumerate(zip(self.raw, raw)) if a != b and i not in RESIDUE[self.kind]]
+
     def priorities(self):
         require(self.kind != SOFT, "softpoint has no stored priority table")
         start = 298 if self.kind == AV else 287
@@ -392,6 +464,25 @@ class Device:
                         f"softpoint reconstruction mismatch in {path} record {index}")
                 counts[row.datatype] += 1
         return dict(tables=tables, records=sum(counts.values()), types=dict(counts))
+
+    def check_values(self):
+        """Build every analog and binary value again from its named fields and compare the bytes."""
+        counts = Counter()
+        for obj in self.objects.values():
+            if isinstance(obj, Record) and obj.kind != SOFT:
+                changed = obj.differences(Record.build(obj.kind, **obj.fields()).raw)
+                require(not changed, f"record {obj.oid} has unknown content at {changed[:5]}")
+                counts[obj.kind] += 1
+        return dict(counts)
+
+    def empty_texts(self):
+        """Values with an empty text in their list of display texts.
+
+        The controller's object code leaves the address of such a text undefined when it loads the value and
+        reads from it when it stores the value again, so a write can stop the control program.
+        """
+        return {obj.oid for obj in self.objects.values()
+                if isinstance(obj, Record) and obj.kind != SOFT and not all(obj.fields()["texts"])}
 
     def regenerate(self):
         files = dict(self.files)

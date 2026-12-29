@@ -96,19 +96,6 @@ def validate(graph, *, second=0):
     return order, ids, evaluate(graph, order, second)
 
 
-def variable(template, oid, name, value):
-    require(isinstance(template, Record) and template.kind == AV and
-            struct.unpack_from("<ff", template.raw, 290) == (100.0, 0.0) and
-            [t for t, _ in template.priorities()] == [0] * 15 + [2], "unknown analog template")
-    data = bytearray(template.raw)
-    struct.pack_into("<f", data, 286, value)
-    struct.pack_into("<f", data, 482, value)
-    # Two fixed text fields in the donor retain the old project labels.
-    data[508:636] = b"\0" * 128
-    data[1148:1276] = name.ljust(128, b"\0")
-    return Record(AV, oid, name, bytes(data)).encode()
-
-
 def neutral_outputs(device, *, initialize):
     """Only touches the private parsed copy. Never issue an I/O command."""
     require({o for o in device.objects if o >> 22 in (1, 4)} == OUTPUTS and
@@ -222,11 +209,12 @@ def generate(graph, factory, donor):
         ek1 = Device(donor)
         templates = ek1.audit()
         require(digest(donor[XML]) == EK1_XML, "expected the reference EK1 profile")
-        av, soft = ek1.objects.get(9240584), ek1.objects.get(549781688)
+        soft = ek1.objects.get(549781688)
         require(isinstance(soft, Record) and soft.kind == SOFT and soft.datatype == 8,
                 "missing real-valued Add output")
         files["objects/basicobjects/processobjects/" + AV] = b"".join(
-            variable(av, ids[key], f"{name}.{key}".encode(), values[key]) for key in sorted(graph["variables"]))
+            Record.setting(ids[key], f"{name}.{key}".encode(), values[key], key.encode()).raw
+            for key in sorted(graph["variables"]))
         outputs = []
         for key, op, left, right in order:
             _, template, expected = OPERATIONS[op]
@@ -247,6 +235,7 @@ def generate(graph, factory, donor):
         files[f"objects/{name}/objects/{SOFT}"] = b"".join(outputs)
     files[XML] = xml_bytes(root)
     result = Device(files)
+    result.check_values()
     neutral_outputs(result, initialize=False)
     require(result.mapping == source.mapping and result.board == source.board and
             not set(ids.values()).intersection(r[0] for r in result.mapping), "external mapping changed")
