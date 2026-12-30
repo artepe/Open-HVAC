@@ -82,7 +82,8 @@ def thermia(before, after):
         row = registers[key]
         label = f"FC{key[0]:02}/{key[1]}"
         points.append(dict(key=label, name=f"{row['name']} · {label}", unit=row["unit"],
-                           value=value, before=start[key], alert=key in alarms and bool(value)))
+                           value=value, before=start[key], alert=key in alarms and bool(value),
+                           beforeAlert=key in alarms and bool(start[key])))
     return device("thermia", f"Thermia Mega · Genesis {version}", points)
 
 
@@ -132,6 +133,6 @@ def daikin(stream):
               for k, (name, unit) in DAIKIN_POINTS.items()]
     for label in sorted(seen):
         points.append(dict(key=label, name=label + " · Seen in recording", before=label in initial,
-                           value=label in active, alert=label in active))
+                           value=label in active, alert=label in active, beforeAlert=label in initial))
     title = "Demo recording" if source == "demo" else "Recorded scans"
     return device("daikin", f"Daikin EWYE-CZ · {title}", points)

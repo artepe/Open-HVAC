@@ -28,11 +28,11 @@ RELEASE_TERMS = (
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
-    "home-assistant": ("1.1.0", "docs/HOME_ASSISTANT.md", [
+    "home-assistant": ("1.1.1", "docs/HOME_ASSISTANT.md", [
         "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
-    "service-desk": ("1.1.0", "docs/SERVICE_DESK.md", [
+    "service-desk": ("1.1.1", "docs/SERVICE_DESK.md", [
         "tools/service_desk/*.py", "tools/service_desk/index.html", "tools/service_desk/demo.js",
         "tools/release/desk.py", "custom_components/open_hvac/desk/desk.js",
         "tools/fidelix/__init__.py", "tools/thermia/__init__.py", "tools/thermia/points.py",

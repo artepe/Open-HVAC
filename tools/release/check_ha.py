@@ -306,11 +306,12 @@ async def check_panel(hass, entry, bus, words, port):
     """Use the installed panel commands and an A203 Modbus simulator."""
     from contextlib import AsyncExitStack
     from itertools import count
+    import threading
 
     import aiohttp
     from homeassistant.auth.const import GROUP_ID_ADMIN
     from homeassistant.components import frontend
-    from custom_components.open_hvac import panel
+    from custom_components.open_hvac import coordinator as coordinator_module, ouman, panel
 
     assert hass.data[frontend.DATA_PANELS][panel.PANEL].require_admin
     url = f"http://127.0.0.1:{port}"
@@ -355,6 +356,30 @@ async def check_panel(hass, entry, bus, words, port):
         assert "controller.local" not in json.dumps(snapshot)
         await send("prepare", "review", **{**action, "expected": 21.3})
         await send("prepare", "review", **{**action, "target": 21.45})
+        # A confirmation that arrives during a slow poll must still be valid
+        # when the lock becomes available.
+        coordinator = entry.runtime_data
+        waiting = asyncio.Event()
+        acquire = coordinator.lock.acquire
+
+        async def queued():
+            waiting.set()
+            return await acquire()
+
+        preview = await send("prepare", **action)
+        async with coordinator.lock:
+            with patch.object(coordinator.lock, "acquire", queued):
+                task = asyncio.create_task(send("confirm", "expired", device=device, token=preview["token"]))
+                await asyncio.wait_for(waiting.wait(), timeout=5)
+                coordinator.visit.expire(preview["token"])
+        await task
+        # A busy executor can also start work after the preview window closes.
+        preview = await send("prepare", **action)
+        deadline = coordinator.visit.pending.until
+        with patch.object(coordinator_module, "time") as clock:
+            clock.monotonic.return_value = deadline
+            await send("confirm", "expired", device=device, token=preview["token"])
+        assert not coordinator.visit.writing and len(coordinator.visit.history) == 1
         preview = await send("prepare", **action)
         assert bus.read.call_count == old_reads and bus.write.call_count == 1
         confirm = dict(device=device, token=preview["token"])
@@ -362,6 +387,9 @@ async def check_panel(hass, entry, bus, words, port):
         assert await send("confirm", **confirm) == {"confirmed": True}
         await send("confirm", "expired", **confirm)
         assert words[817] == 215 and bus.write.call_count == 2
+        assert coordinator.visit.history[-1]["followup"] == "waiting"
+        await coordinator.async_refresh()
+        assert coordinator.visit.history[-1]["followup"] == "matched"
 
         preview = await send("prepare", **{**action, "expected": 21.5, "target": 21.6})
         words[817] = 214  # External change on the controller, after preparing.
@@ -371,7 +399,56 @@ async def check_panel(hass, entry, bus, words, port):
         assert bus.write.call_count == 2 and entry.runtime_data.data["l1_room_target"].value is None
         assert [r["confirmed"] for r in entry.runtime_data.visit.history] == [True, True, False]
         await entry.runtime_data.async_refresh()
-    print("Service Desk sidebar, admin permissions, preview, single write, stale value and replay passed")
+
+        # Losing the caller cannot release a live worker's lock or trigger a retry.
+        started, finish = asyncio.Event(), threading.Event()
+
+        def delayed(*args):
+            hass.loop.call_soon_threadsafe(started.set)
+            assert finish.wait(timeout=5)
+            return 21.5
+
+        with patch.object(ouman, "write", side_effect=delayed) as driver:
+            task = asyncio.create_task(coordinator.async_write(action["key"], 21.5))
+            try:
+                await asyncio.wait_for(started.wait(), timeout=5)
+                task.cancel()
+                await asyncio.sleep(0)
+                assert coordinator.lock.locked() and coordinator.visit.writing
+                await send("prepare", "review", **action)
+            finally:
+                finish.set()
+            outcome, = await asyncio.gather(task, return_exceptions=True)
+            assert isinstance(outcome, asyncio.CancelledError)
+            driver.assert_called_once()
+            assert coordinator.visit.history[-1]["confirmed"] and not coordinator.visit.writing
+        await coordinator.async_refresh()
+        assert coordinator.visit.history[-1]["followup"] == "different"
+        # A cancelled read still occupies the serial connection until the worker returns.
+        started.clear()
+        finish.clear()
+        preview = await send("prepare", **action)
+        with patch.object(coordinator, "_read", side_effect=delayed):
+            task = asyncio.create_task(coordinator._async_update_data())
+            try:
+                await asyncio.wait_for(started.wait(), timeout=5)
+                task.cancel()
+                await asyncio.sleep(0)
+                assert coordinator.lock.locked()
+            finally:
+                finish.set()
+            outcome, = await asyncio.gather(task, return_exceptions=True)
+            assert isinstance(outcome, asyncio.CancelledError)
+        assert coordinator.visit.state(coordinator) == "stale"
+        await coordinator.async_refresh()
+        await send("confirm", "expired", device=device, token=preview["token"])
+        with patch.object(ouman, "write", return_value=21.4) as driver:
+            preview = await send("prepare", **action)
+            await send("confirm", "unconfirmed", device=device, token=preview["token"])
+            driver.assert_called_once()
+            assert not coordinator.visit.history[-1]["confirmed"]
+        await coordinator.async_refresh()
+    print("Service Desk admin checks, queued expiry, cancellation, readback and follow-up passed")
 
 
 async def check(root):

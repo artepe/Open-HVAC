@@ -2,7 +2,7 @@
 (() => {
   const started=Date.now();
   function point(name,before,value,unit=null,control=null,flags={}) {
-    const p={key:name,name,before,value,unit,control,...flags};
+    const p={key:name,name,before,value,unit,control,beforeAlert:false,...flags};
     if(unit==="°C" && value!=null && !control) {
       p.samples=Array.from({length:60},(_,i)=>({
         t:started-(60-i)*5000, v:Math.round((before+(value-before)*i/60+Math.sin(i/3)*0.18+Math.sin(i/7)*0.35)*10)/10,
@@ -52,7 +52,7 @@
     if(msg.type!=="open_hvac/confirm"||!preview||preview.device!==d.id||msg.token!==preview.token||Date.now()>=preview.until)
       throw {code:"expired"};
     const p=d.points.find(p=>p.key===preview.key);
-    d.history.push({at:Date.now()/1000,key:p.key,before:p.value,requested:preview.target,confirmed:true});
+    d.history.push({at:Date.now()/1000,key:p.key,before:p.value,requested:preview.target,confirmed:true,followup:"matched"});
     d.history=d.history.slice(-50);
     p.value=preview.target;
     preview=null;

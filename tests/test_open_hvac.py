@@ -676,3 +676,40 @@ def test_visit_ouflex_control_types(bundle):
     select = bundle.profiles.Setting(1, 5, 1, "select", {"1": "Auto", "5": "Off"})
     assert service.accepts(switch, 0) and not service.accepts(switch, 0.5)
     assert service.accepts(select, 5) and not service.accepts(select, 2)
+
+
+def test_followup_requires_independent_observation_and_never_promotes_a_failed_write(bundle):
+    c = service_controller(bundle, "eh800")
+    visit = c.visit
+    visit.record("target", 21, 21.3, True)
+    frozen = visit.snapshot(c)
+    visit.observe(c.data, set())  # EH-800 settings reused during a measurement-only poll
+    assert visit.history[-1]["followup"] == "waiting"
+    visit.observe(c.data, {"target"})
+    assert visit.history[-1]["followup"] == "matched"
+    assert frozen["history"][-1]["followup"] == "waiting"
+    visit.record("target", 21.3, 21.5, True)
+    visit.observe(c.data, {"target"})
+    visit.record("target", 21.3, 21.7, True)
+    visit.record("target", 21.7, 21.3, False)
+    visit.observe(c.data, {"target"})
+    assert [r["followup"] for r in visit.history] == ["matched", "different", "superseded", "unconfirmed"]
+
+
+def test_visit_rejects_recovered_or_renamed_preview(bundle):
+    c = service_controller(bundle)
+    owner = object()
+    token = c.visit.prepare(c, owner, "target", 21.3, 22)["token"]
+    c.visit.observe({"target": bundle.profiles.Point("target", "Setpoint", 22.5,
+                                                     setting=c.data["target"].setting)}, {"target"})
+    c.visit.observe(c.data, {"target"})
+    with pytest.raises(ValueError):
+        c.visit.consume(c, owner, token)
+    token = c.visit.prepare(c, owner, "target", 21.3, 22)["token"]
+    c.config_entry.title = "Renamed"
+    with pytest.raises(ValueError):
+        c.visit.consume(c, owner, token)
+    c.visit.writing = True
+    assert c.visit.snapshot(c)["restriction"]
+    with pytest.raises(ValueError):
+        c.visit.prepare(c, owner, "target", 21.3, 22)

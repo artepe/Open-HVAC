@@ -4,13 +4,13 @@ Use one screen to check readings, review alarm indicators and compare a controll
 
 ## Try it in a minute
 
-Open **Service-Desk.html** from either extracted 1.1.0 ZIP. From a Git checkout, open [tools/service_desk/index.html](../tools/service_desk/index.html) locally. The demo has no network connection. Reload it to undo all simulated changes.
+Open **Service-Desk.html** from either extracted 1.1.1 ZIP. From a Git checkout, open [tools/service_desk/index.html](../tools/service_desk/index.html) locally. The demo has no network connection. Reload it to undo all simulated changes.
 
 1. Choose **Airfi Model 60** and **New baseline**. Replace the sample baseline.
 2. Open **Controls**, edit the reported fan level, select **4 - Boost**, then choose **Review change** and **Simulate change**.
 3. Choose **Changed**. Check the original level, the new value and the readback in **Recent changes**.
 4. Choose **NIBE F1345 → Attention** for a missing sensor. Open **Ouman Ouflex A → Attention** for an active alarm that is also waiting for acknowledgement.
-5. Choose **Save report**. The text file summarizes models and counts. Check it before sharing.
+5. Choose **Service report**. Review the summary and try **Save text** or **Print / PDF**.
 
 ## Connect controllers
 
@@ -31,11 +31,19 @@ The screen reads the integration cache every five seconds while visible. Updatin
 
 ## Compare and change one setting
 
-1. Choose **Set baseline** to remember the displayed values for all controllers in this tab. Choose a reading to plot it. Missing readings are excluded from numeric comparisons.
+1. Choose **Set baseline** to remember the displayed values for online controllers in this tab. Choose a reading to plot it. Missing readings are excluded from numeric comparisons.
 2. Open **Controls** on the exact controller. Select **Edit** beside a permitted setting. The desk offers the limits or choices from that connection.
 3. Check the controller name, setting and old and new values. **Review change** prepares one operation for this administrator connection. It expires in 45 seconds. A new preview for the same controller replaces the previous one.
-4. **Send once** applies the existing driver checks, including a current-value comparison, and requests readback. A changed value, lost permission, reload or expired preview stops the operation. A communication failure may leave the result unknown. Inspect the controller before any further changes.
-5. Compare the next poll with the panel. **Changed** shows differences from the baseline. **Recent changes** shows up to 50 attempts through this integration since the connection loaded, including ordinary Home Assistant controls. A later differing reading is marked **Changed again**. A matching readback confirms a register value only.
+4. **Send once** rechecks the preview after any poll in progress. A changed reading, failed poll, renamed controller, lost permission, reload or expired preview can stop the operation. The driver checks the current value and requests readback. A change already sent can finish even if the browser disconnects. Check the physical panel before any further changes if the result is uncertain.
+5. Compare the next reading with the panel. **Changed** shows differences from the baseline. **Recent changes** shows up to 50 attempts through this integration since the connection loaded, including ordinary Home Assistant controls. Select the controller again after a reload.
+
+| Recent changes | Meaning |
+| --- | --- |
+| Unconfirmed | The driver could not confirm the requested value. The controller may have applied it. |
+| Read back · Awaiting next reading | Immediate readback matched. The desk is waiting for a fresh read of that setting. Cached EH-800 settings do not count. |
+| Next reading matched or differed | The first subsequent usable reading agreed or disagreed with the request. A match cannot establish physical operation. |
+| Now different | A later reading of the most recently changed setting differs after an initial match. |
+| Superseded before next reading | Another attempt on the same setting arrived before the follow-up reading. |
 
 Only the original Ouflex, the EH-800 family, the six Ouman Modbus setpoint profiles and Airfi Model 60 have optional changes here. For Airfi, check for active alarms or special modes. For the EH-800, a change is saved to flash immediately. The manual position can move a real valve. There is no batch write, alarm acknowledgement, automatic retry or automatic rollback.
 
@@ -56,4 +64,12 @@ python3 -m tools.service_desk --thermia ../before.json ../after.json --alarms ..
 | [Thermia Mega](../tools/thermia/README.md#commands) | Two JSON files from **scan** for the same unit, in chronological order. The register map and selection must match. Labels, units and scaling come from the included map. Failed readings stay missing. Verify the unit and order yourself because scans carry no device identity or time. |
 | [Daikin EWYE-CZ](../tools/daikin/README.md#capture-a-fault) | One recorder CSV. Compare the first and last complete scans. The chart uses the latest 180 observations. Each alarm seen in the recording has a row, even if it cleared before the final scan. |
 
-These files never open a connection. Keep the generated HTML private because it contains readings. **Save report** produces a separate summary with model labels and counts only. Controller titles, addresses, point labels, timestamps and individual readings are omitted from this text export. Indicator counts can overlap and never establish that equipment is safe.
+These files never open a connection. Keep the generated HTML private because it contains readings.
+
+## Share a service report
+
+Choose **Service report** to capture the current view of all controllers. **Save text** and **Print / PDF** use the same snapshot. Close and reopen the preview for a newer sample. The report includes model names, connection status and counts. It omits controller titles, addresses, point names, timestamps and individual readings.
+
+Read **Indicator changes** alongside **Availability**. A missing reading does not count as a cleared alarm. Fidelix rows show totals from the supplied lists. Activity and acknowledgement can overlap. Check the controller before concluding that a fault has cleared.
+
+To make a PDF, choose **Print / PDF**, then select the browser's PDF destination. Turn off browser headers and footers, which can add a local path, address or date. Check the finished file before sharing it.

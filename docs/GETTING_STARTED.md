@@ -1,26 +1,26 @@
 # Install Open-HVAC step by step
 
-To try Open-HVAC without hardware, [download Service-Desk.html](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/Service-Desk.html) and open it locally. All devices in the demo are simulated. For a real connection, first check your controller model, firmware and connection type.
+To try Open-HVAC without hardware, [download Service-Desk.html](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/Service-Desk.html) and open it locally. All devices in the demo are simulated. For a real connection, first check your controller model, firmware and connection type.
 
 ## 1. Choose what you want to install
 
 | What you want | Start here |
 | --- | --- |
-| Use Service Desk, Airfi Model 60 or Ouflex A | [Home Assistant 1.1.0 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) |
-| Compare saved Thermia, Daikin or Fidelix records | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-service-desk-1.1.0.zip) · [Guide](SERVICE_DESK.md) |
+| Use Service Desk, Airfi Model 60 or Ouflex A | [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) |
+| Compare saved Thermia, Daikin or Fidelix records | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Guide](SERVICE_DESK.md) |
 | Review saved Fidelix data | [Run the offline example](../tools/fidelix/README.md#try-it) |
 | See heating data in Home Assistant with a released profile | [Download the Home Assistant integration ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) |
 | Try the EH-203 heating display on your computer, even without a controller | [Download the EH-203 browser panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip) |
 | Read a controller with a command-line tool | [Choose a controller-specific download](#controller-specific-downloads) |
 | Use the service or engineering application on macOS | [Service Pro and Studio guide](../tools/service_pro/README.md) |
 
-A ZIP is a compressed folder. Download it, extract it using your computer's file manager and open the extracted folder. The 1.1.0 preview was exercised with simulated devices. See [all releases](https://github.com/artepe/Open-HVAC/releases) for newer packages.
+A ZIP is a compressed folder. Download it, extract it using your computer's file manager and open the extracted folder. The 1.1.1 preview was exercised with simulated devices. See [all releases](https://github.com/artepe/Open-HVAC/releases) for newer packages.
 
 ## 2. Install in Home Assistant
 
 **You need:** an existing running Home Assistant installation, access to its configuration files and a controller supported by one of the [connection profiles](HOME_ASSISTANT.md#select-a-connection). If you are new to Home Assistant itself, start with the [Home Assistant installation guide](https://www.home-assistant.io/installation/).
 
-1. Download the [1.1.0 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) for all 17 profiles or choose the [earlier package](https://github.com/artepe/Open-HVAC/releases/tag/home-assistant-v1.0.1). Extract the ZIP. Both include the required drivers and illustrated PDF guides.
+1. Download the [1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) for all 17 profiles or choose the [earlier package](https://github.com/artepe/Open-HVAC/releases/tag/home-assistant-v1.0.1). Extract the ZIP. Both include the required drivers and illustrated PDF guides.
 2. In the extracted folder, open `guides/Open-HVAC-Installation.pdf` and select the sheet for your model and connection. Identify the controller using the model name and firmware version shown on its display.
 3. Open Home Assistant's configuration folder using your existing file manager, such as a configured Samba share or the Studio Code Server add-on. Create `custom_components` inside the configuration directory if needed.
 4. Copy the complete `open_hvac` folder from the extracted `custom_components` directory into Home Assistant's `custom_components` directory. When finished, the following files should exist (shown for a system with `/config` as its configuration folder):

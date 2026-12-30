@@ -82,12 +82,15 @@ async def confirm(hass, connection, msg):
     try:
         if coordinator is None:
             raise ValueError
-        change = coordinator.visit.consume(coordinator, connection, msg["token"])
+        async with coordinator.lock:
+            # A slow poll may have consumed the entire preview window. Check
+            # the loaded entry, token and permissions immediately before I/O.
+            if find(hass, msg["device"]) is not coordinator:
+                raise ValueError
+            change = coordinator.visit.consume(coordinator, connection, msg["token"])
+            await coordinator.async_write_locked(coordinator.data[change.key], change.target, until=change.until)
     except ValueError:
         connection.send_error(msg["id"], "expired", "Review the latest reading before making a change.")
-        return
-    try:
-        await coordinator.async_write(change.key, change.target, expected=change.expected)
     except HomeAssistantError:
         connection.send_error(msg["id"], "unconfirmed", "Check the device panel before any further changes.")
     else:

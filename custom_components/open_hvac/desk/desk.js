@@ -108,6 +108,13 @@ footer { margin:24px 0; font-size:12px; color:var(--dim) }
 dialog { border:none; border-radius:18px; padding:26px; color:var(--ink); width:min(450px,94%);
   box-shadow:0 20px 110px #03253338 }
 dialog::backdrop { background:#0b283c80 }
+#review { width:min(770px,96%); padding:16px }
+#review iframe { display:block; width:100%; height:min(62vh,700px); margin-top:12px;
+  border:1px solid var(--line); border-radius:10px; background:white }
+#review .actions { margin-top:12px; gap:7px }
+#review .actions button { font-size:13px; padding:8px 10px }
+#review h2 { margin:0 }
+#choose { padding:24px }
 dialog h2 { margin:10px 0 }
 dialog input,dialog select { display:block; width:100%; margin:8px 0 }
 dialog label { display:block; font-weight:600; margin-top:18px }
@@ -209,6 +216,113 @@ function plot(samples) {
   </div>`;
 }
 
+// Only the latest attempt on a setting can be compared with its current value.
+function changedAgain(device) {
+  const latest = new Map(device.history.map(e=>[e.key,e]));
+  const drift = new Set();
+  for(const p of device.points) {
+    const e=latest.get(p.key);
+    if(e?.followup==="matched" && p.value!=null && p.value!==e.requested) drift.add(e);
+  }
+  return drift;
+}
+
+// Build the text and print versions from one snapshot. Include catalog models and
+// counts only. Controller titles, addresses, register keys and values stay out.
+function reportFor(devices, baseline, mode) {
+  const title = {live:"HOME ASSISTANT",demo:"OFFLINE DEMO",saved:"SAVED DATA"}[mode];
+  const cards = devices.map((d,i)=>{
+    const base=baseline.get(d.id);
+    const compared=d.points.filter(p=>p.value!=null && base?.get(p.key)?.value!=null);
+    const available=d.points.filter(p=>p.value!=null);
+    const flags=available.filter(p=>p.alert).length;
+    const pending=available.filter(p=>p.pending).length;
+    const different=compared.filter(p=>changed(p,base.get(p.key))).length;
+    const lost=d.points.filter(p=>p.value==null && base?.get(p.key)?.value!=null).length;
+    const recovered=available.filter(p=>base?.has(p.key) && base.get(p.key).value==null).length;
+    const appeared=compared.filter(p=>p.alert && base.get(p.key).alert===false).length;
+    const cleared=compared.filter(p=>!p.alert && base.get(p.key).alert===true).length;
+    const count=status=>d.history.filter(e=>e.followup===status).length;
+    const unconfirmed=d.history.filter(e=>!e.confirmed).length;
+    const drift=changedAgain(d).size;
+    const rows=[
+      ["Readings",`${available.length} of ${d.points.length} available`],
+      ["Indicators",available.length ? `${flags} active · ${pending} awaiting acknowledgement` : "No usable sample"],
+      ["Comparison",compared.length ? `${different} changed of ${compared.length} comparable` :
+        base?.size ? "No comparable readings" : "No baseline"],
+    ];
+    if(mode==="saved" && d.profile==="fidelix") {
+      // These points are list totals. A single flagged point may represent many alarms.
+      const labels=new Map([
+        ["alarms","Alarm rows"],["active","Active alarms"],["ack","Pending acknowledgements"],
+        ["normal","Normal, awaiting acknowledgement"],["both","Active and acknowledged"],
+        ["points","Compared measurements"],["values","Values changed"],["modes","Control modes changed"],
+      ]);
+      rows.length=0;
+      for(const p of d.points) {
+        if(labels.has(p.key) && Number.isSafeInteger(p.value) && p.value>=0) {
+          rows.push([labels.get(p.key),String(p.value)]);
+        }
+      }
+    }
+    if(base?.size) rows.push(["Availability",`${lost} lost · ${recovered} recovered`]);
+    if(compared.some(p=>typeof base.get(p.key).alert==="boolean")) {
+      rows.push(["Indicator changes",`${appeared} newly active · ${cleared} cleared`]);
+    }
+    if(mode!=="saved") {
+      rows.push(["Recent changes",`${d.history.length-unconfirmed} confirmed · ${unconfirmed} unconfirmed`]);
+      if(d.history.some(e=>e.confirmed)) {
+        rows.push(["Next reading",`${count("matched")} matched · ${count("different")} differed · ${count("waiting")} waiting · ${count("superseded")} superseded`]);
+        if(drift) rows.push(["Now different",`${drift} changed after a matching reading`]);
+      }
+    }
+    const checks=[];
+    if(!available.length || available.length<d.points.length) checks.push("Check missing readings and connection status.");
+    if(flags || pending) checks.push("Review indicators at the controller.");
+    if(unconfirmed || count("different") || drift) checks.push("Inspect settings at the panel before further changes.");
+    if(count("waiting") || d.writing) checks.push("Wait for the next controller reading.");
+    return {heading:`${i+1}. ${d.model} — ${lines[d.state]}`,rows,checks};
+  });
+  const note="Counts cover displayed points and up to 50 recent attempts per connection. A readback cannot establish physical operation. Missing values are excluded from comparisons.";
+  const text=["Open-HVAC  |  Service report",title,"Model names and counts only.",""];
+  for(const card of cards) {
+    text.push(card.heading,...card.rows.map(([label,val])=>`   ${label}  ${val}`),...card.checks,"");
+  }
+  text.push(note);
+  const html=`<!doctype html><html lang="en"><head><meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+    <title>Open-HVAC service report</title>
+    <style>
+      *{box-sizing:border-box}body{color:#152d39;font:14px/1.45 system-ui,sans-serif;margin:0;padding:24px}
+      header{color:#07655a;font-weight:650;letter-spacing:.04em;border-bottom:2px solid;padding-bottom:10px}
+      h1{font-size:24px;letter-spacing:-.03em;margin:12px 0} h2{font-size:16px;margin:0 0 8px}
+      article{border:1px solid #cbd9df;border-radius:12px;padding:15px;margin-bottom:12px;break-inside:avoid}
+      div{display:grid;grid-template-columns:34% 1fr;gap:10px;padding:4px 0;border-top:1px solid #e6eaed}
+      p{font-size:13px;font-weight:550;margin:8px 0 0;color:#91430d}
+      footer,span{color:#506575}footer{font-size:12px;margin:16px 0}
+      @media(max-width:480px){body{padding:10px;font-size:12px}article{padding:10px}div{grid-template-columns:40% 1fr}}
+      @page{size:auto;margin:15mm}
+      @media print{body{padding:0;font-size:10pt}article{padding:12px}h1{font-size:18pt}}
+    </style></head><body>
+    <header>OPEN-HVAC &nbsp; / &nbsp; ${title}</header><h1>Service report</h1>
+    ${cards.map(card=>`<article><h2>${esc(card.heading)}</h2>
+      ${card.rows.map(([label,val])=>`<div><span>${esc(label)}</span><b>${esc(val)}</b></div>`).join("")}
+      ${card.checks.map(line=>`<p>${esc(line)}</p>`).join("")}</article>`).join("")}
+    <footer>${esc(note)}</footer></body></html>`;
+  return {text:text.join("\n")+"\n",html};
+}
+
+function followupLabel(e) {
+  if(!e.confirmed) return "Unconfirmed";
+  return {
+    waiting:"Read back · Awaiting next reading",
+    matched:"Read back · Next reading matched",
+    different:"Read back · Next reading differed",
+    superseded:"Read back · Superseded before next reading",
+  }[e.followup] || "Read back";
+}
+
+
 class Desk extends HTMLElement {
   constructor() {
     super();
@@ -233,6 +347,7 @@ class Desk extends HTMLElement {
     clearInterval(this.countdown);
     this.timer = null;
     this.$("dialog")?.close();
+    this.$("review")?.close();
     this.loading = false;
   }
   start() {
@@ -251,7 +366,7 @@ class Desk extends HTMLElement {
         <div class="actions">
           <button id="refresh" aria-label="Update view" title="Update view" ${this.saved?"hidden":""}>${icon("refresh")}</button>
           <button id="baseline" ${this.saved?"hidden":""}>${icon("baseline")} Set baseline</button>
-          <button class="primary" id="report">${icon("report")} Save report</button>
+          <button class="primary" id="report">${icon("report")} Service report</button>
         </div>
       </div>
       <div id="notice" role="status" class="note" hidden></div>
@@ -261,6 +376,7 @@ class Desk extends HTMLElement {
           <div class="sideinfo"><span class="label">${this.saved?"Archive":"Session notes"}</span><p id="notes"></p></div>
         </aside>
         <div style="min-width:0">
+          <div class="box" id="choose" role="status" hidden>The previous connection ended. Select a controller to continue.</div>
           <section class="box" id="device">
             <div class="section" id="identity"></div>
             <div id="plot"></div>
@@ -276,11 +392,27 @@ class Desk extends HTMLElement {
       <footer>${this.demo?"Synthetic data. All changes stay in this tab.":this.saved?"Offline · No device connection.":"Live view · Reads Home Assistant’s cache every five seconds."}
         Reports contain model names and counts only. Check the controller panel before relying on any reading.</footer>
     </main>
-    <dialog id="dialog" aria-labelledby="modalHeading"></dialog>`;
+    <dialog id="dialog" aria-labelledby="modalHeading"></dialog>
+    <dialog id="review" aria-labelledby="reviewTitle">
+      <h2 id="reviewTitle">Report preview</h2>
+      <small>Model names and counts only</small>
+      <iframe id="paper" title="Service report preview"></iframe>
+      <div class="actions">
+        <button id="closeReport">Close</button>
+        <button id="download">Save text</button>
+        <button class="primary" id="print" disabled>Print / PDF</button>
+      </div>
+    </dialog>`;
     this.$("menu")?.addEventListener("click",()=>this.dispatchEvent(new CustomEvent("hass-toggle-menu",{bubbles:true,composed:true})));
-    this.$("dialog").onclose=()=>clearInterval(this.countdown);
+    this.$("dialog").onclose=()=>{clearInterval(this.countdown); this.editing=null;};
     this.$("refresh").onclick = () => this.update();
-    this.$("report").onclick = () => this.export();
+    this.$("report").onclick = () => this.reviewReport();
+    this.$("closeReport").onclick=()=>this.$("review").close();
+    this.$("print").onclick=()=>this.$("paper").contentWindow.print();
+    this.$("review").onclose=()=>{
+      this.$("download").onclick=null;
+      this.$("paper").removeAttribute("srcdoc");
+    };
     this.$("baseline").onclick = () => {
       if (!this.baselineAt) return this.capture();
       this.dialog("Replace baseline?", "<p>This will replace the previous readings for all controllers in this tab.</p>", "Replace baseline", ()=>this.capture());
@@ -334,6 +466,7 @@ class Desk extends HTMLElement {
       if(this.lost) this.notice("Connection restored. Review the current values.");
       this.lost=false;
       this.devices=result;
+      this.checkEditor();
       this.collect();
       this.draw();
     } catch {
@@ -341,6 +474,7 @@ class Desk extends HTMLElement {
       this.lost=true;
       this.devices=[];
       this.$("dialog").close();
+      this.$("review").close();
       this.traces.clear();
       this.notice("Connection lost. Readings and changes are unavailable. Check the panel if a change was in progress.",true);
       this.draw();
@@ -353,6 +487,8 @@ class Desk extends HTMLElement {
     const now=Date.now();
     const available=new Set(this.devices.map(d=>d.id));
     for(const id of this.traces.keys()) if(!available.has(id)) this.traces.delete(id);
+    for(const id of this.base.keys()) if(!available.has(id)) this.base.delete(id);
+    if(!this.base.size) this.baselineAt=null;
     for(const d of this.devices) {
       if (!this.traces.has(d.id)) this.traces.set(d.id,new Map());
       const traces=this.traces.get(d.id);
@@ -368,13 +504,15 @@ class Desk extends HTMLElement {
         if(samples.length>180) samples.splice(0,samples.length-180);
       }
       if(this.saved || (this.demo && !this.baselineAt)) {
-        this.base.set(d.id,new Map(d.points.filter(p=>"before" in p).map(p=>[p.key,{value:p.before}])));
+        this.base.set(d.id,new Map(d.points.filter(p=>"before" in p).map(p=>[p.key,{value:p.before,alert:p.beforeAlert}])));
       }
     }
     if(this.demo && !this.baselineAt) this.baselineAt=now-300000;
   }
   capture() {
-    this.base=new Map(this.devices.map(d=>[d.id,new Map(d.points.map(p=>[p.key,{value:p.value}]))]));
+    this.base=new Map(this.devices.filter(d=>d.state==="online").map(d=>[
+      d.id,new Map(d.points.map(p=>[p.key,{value:p.value,alert:Boolean(p.alert)}])),
+    ]));
     this.baselineAt=Date.now();
     this.draw();
     this.$("dialog").close();
@@ -399,15 +537,16 @@ class Desk extends HTMLElement {
     this.$("baseline").disabled=!online;
     this.$("baseline").innerHTML=icon("baseline")+(this.baselineAt?"New baseline":"Set baseline");
     this.$("notes").textContent=this.saved?"Only saved observations are shown. No controls are available.":"Choose a reading to plot it. The baseline and chart stay in this tab. Attention includes fault indicators, pending acknowledgements and unavailable readings.";
-    this.current=ds.find(d=>d.id===this.selected)||ds[0];
+    this.current=this.selected ? ds.find(d=>d.id===this.selected) : ds[0];
     const d=this.current;
     this.$("device").hidden=!d;
     this.$("log").hidden=true;
-    if(!d) {
+    this.$("choose").hidden=!ds.length||Boolean(d);
+    if(!ds.length) {
       this.$("devices").innerHTML=`<div class="empty">${this.lost?"Waiting for connection…":"Add a controller under Settings → Devices & services → Open HVAC."}</div>`;
       return;
     }
-    this.selected=d.id;
+    if(d) this.selected=d.id;
     this.$("devices").innerHTML=ds.map((dev,i)=>{
       const name=dev.model.split(" · ")[0], label=dev.title!==dev.model?dev.title:lines[dev.state];
       const symbol=dev.profile==="airfi60"?"fan":name.startsWith("Ouman")?"heat":"pump";
@@ -415,6 +554,7 @@ class Desk extends HTMLElement {
         <span class="symbol">${icon(symbol,22)}</span><span>${esc(name)}<small>${esc(label)} · ${dev.points.length} points</small></span>
         ${counts(dev.points)?`<span class="issue warn">${counts(dev.points)}</span>`:""}</button>`;
     }).join("");
+    if(!d) return;
     const [model,transport]=d.model.split(" · ");
     const subtitle=[transport,titles[d.access],d.age!=null?`Last poll ${d.age}s ago`:""].filter(Boolean);
     const hints={
@@ -436,15 +576,16 @@ class Desk extends HTMLElement {
       this.$("table").querySelector(`.${cls}[data-index="${+focus.dataset.index}"]`)?.focus({preventScroll:true});
     }
     if(d.history.length) {
+      const drift=changedAgain(d);
       this.$("log").hidden=false;
       this.$("log").innerHTML=`<h3>Recent changes</h3><small>Since this connection loaded · Up to 50 attempts</small>`+
         d.history.slice().reverse().map(e=>{
           const p=d.points.find(r=>r.key===e.key);
           if(!p) return "";
-          const state=!e.confirmed?"Unconfirmed":p.value==null?"Read back · Now unavailable":p.value!==e.requested?"Read back · Changed again":"Read back";
+          const state=followupLabel(e)+(drift.has(e)?" · Now different":"");
           return `<div class="event"><small>${time(e.at*1000)}</small><b>${esc(p.name)}</b>
             <span>${esc(format(p,e.before))} → ${esc(format(p,e.requested))}</span>
-            <span class="badge right ${state==="Read back"?"":"warn"}">${state}</span></div>`;
+            <span class="badge right ${!e.confirmed||e.followup==="different"||drift.has(e)?"warn":""}">${state}</span></div>`;
         }).join("");
     }
   }
@@ -471,12 +612,15 @@ class Desk extends HTMLElement {
         ${flags.length?`<span class="flag">${flags.join(" · ")}</span>`:""}</td>
         <td class="muted">${esc(format(r,b?.value))}</td><td><b>${esc(format(r,r.value))}</b></td>
         <td class="delta">${esc(delta(r,b))}</td>
-        <td>${r.control&&d.access==="enabled"&&!this.saved?`<button class="edit" aria-label="Edit ${esc(r.name)}" data-index="${i}" ${r.value==null||d.restriction||d.state!=="online"?"disabled":""}>Edit</button>`:""}</td></tr>`;
+        <td>${r.control&&d.access==="enabled"&&!this.saved?`<button class="edit" aria-label="Edit ${esc(r.name)}" data-index="${i}" ${r.value==null||this.sending||d.restriction||d.state!=="online"?"disabled":""}>Edit</button>`:""}</td></tr>`;
     }).join("");
     let empty="No matching points.";
     if(!query) {
-      if(this.tab==="attention") empty="No flagged points in this sample. Verify alarms on the controller.";
-      if(this.tab==="changed") empty=this.base.has(d.id)?"No differences among comparable readings.":"Set a baseline for this connection first.";
+      if(this.tab==="attention") empty=d.points.length?"No flagged points in this sample. Verify alarms on the controller.":"No sample available.";
+      if(this.tab==="changed") {
+        const comparable=d.points.some(p=>p.value!=null&&this.before(d,p)?.value!=null);
+        empty=comparable?"No differences among comparable readings.":this.saved||this.base.has(d.id)?"No comparable readings.":"Set a baseline for this connection first.";
+      }
       if(this.tab==="control") empty=d.access==="locked"?"Verify a setting against the controller panel in Open HVAC → Configure to enable controls.":"No controls available on this connection.";
     }
     this.$("table").innerHTML=rows?`<table><thead><tr><th>Point</th><th>Before</th><th>${this.saved?"After":"Current"}</th><th>Change</th><th></th></tr></thead><tbody>${rows}</tbody></table>`:`<div class="empty">${empty}</div>`;
@@ -502,8 +646,18 @@ class Desk extends HTMLElement {
     if(!dlg.open) dlg.showModal();
     (this.$("value") || this.$("cancel")).focus();
   }
+  checkEditor() {
+    if(!this.editing || !this.$("dialog").open) return;
+    const {id,key,value,title}=this.editing;
+    const d=this.devices.find(dev=>dev.id===id);
+    const p=d?.points.find(point=>point.key===key);
+    if(d?.state==="online" && d.access==="enabled" && !d.restriction && d.title===title && p?.control && p.value===value) return;
+    this.$("dialog").close();
+    this.notice("The connection, permissions or reading changed. Review the current controller before editing.",true);
+  }
   edit(d,p) {
-    if(this.saved || d.restriction || d.state!=="online" || p.value==null || !p.control) return;
+    if(this.sending || this.saved || d.restriction || d.state!=="online" || p.value==null || !p.control) return;
+    this.editing={id:d.id,key:p.key,value:p.value,title:d.title};
     const c=p.control;
     const choices=c.control==="switch"?{"0":"Off","1":"On"}:c.choices;
     const field=choices?`<select id="value" required>${Object.entries(choices).map(([v,n])=>
@@ -534,13 +688,17 @@ class Desk extends HTMLElement {
           <div class="note warn">${esc(warning)}</div><p>Preview expires in <span id="seconds">${esc(preview.seconds)}</span> seconds.</p>`;
         this.dialog("Confirm change",details,this.demo?"Simulate change":"Send once",async ()=>{
           this.$("dialog").close();
+          this.sending=true;
+          this.rows();
           this.notice("Checking the result. Do not retry.");
           try {
             const answer=await this.api.callWS({type:"open_hvac/confirm",device:d.id,token:preview.token});
             if(answer.confirmed!==true) throw new Error();
-            this.notice(this.demo?"Simulated change confirmed. Open Changed to compare readings.":"Readback matched. Verify the effect on the controller.");
+            if(!this.lost) this.notice(this.demo?"Simulated change confirmed. Open Changed to compare readings.":"Readback matched. See Recent changes for the next controller reading.");
           } catch(error) {
             this.notice(error?.code==="expired"?"Preview expired or changed. Review the current reading.":"Change unconfirmed. Inspect the controller before any further changes.",true);
+          } finally {
+            this.sending=false;
           }
           await this.update();
         });
@@ -558,19 +716,18 @@ class Desk extends HTMLElement {
         },250);
       });
   }
-  export() {
-    // Whitelist the report fields. Site names, mapped labels and readings stay in this tab.
-    const rows=["Open-HVAC  |  Service report",this.demo?"OFFLINE DEMO":this.saved?"SAVED DATA":"HOME ASSISTANT",
-      "Model names and counts only. Unavailable readings are excluded from comparisons.",""];
-    this.devices.forEach((d,i)=>{
-      const comparable=d.points.filter(p=>p.value!=null&&this.before(d,p)?.value!=null);
-      rows.push(`${i+1}. ${d.model} — ${lines[d.state]}`,`   Available readings  ${d.points.filter(p=>p.value!=null).length} / ${d.points.length}`,
-        `   Active indicators  ${d.points.filter(p=>p.alert).length}   Pending acknowledgement  ${d.points.filter(p=>p.pending).length}`,
-        `   Different readings  ${comparable.filter(p=>changed(p,this.before(d,p))).length} / ${comparable.length} comparable`,
-        `   Recent changes  ${d.history.filter(e=>e.confirmed).length} confirmed   ${d.history.filter(e=>!e.confirmed).length} unconfirmed`,"");
-    });
-    rows.push("Counts describe displayed points. They do not prove equipment operation or absence of alarms.");
-    const url=URL.createObjectURL(new Blob([rows.join("\n")+"\n"],{type:"text/plain;charset=utf-8"}));
+  reviewReport() {
+    if(!this.devices.length || this.lost) return;
+    const report=reportFor(this.devices,this.base,this.mode);
+    const dialog=this.$("review"), frame=this.$("paper");
+    this.$("print").disabled=true;
+    frame.onload=()=>{ this.$("print").disabled=false; };
+    frame.srcdoc=report.html;
+    this.$("download").onclick=()=>this.download(report.text);
+    dialog.showModal();
+  }
+  download(text) {
+    const url=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
     const a=document.createElement("a");
     a.href=url;
     a.download="Open-HVAC-"+this.mode+"-report.txt";

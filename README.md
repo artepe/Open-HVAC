@@ -5,9 +5,9 @@
 
 Check heating, heat pumps and ventilation from one local workspace. **Service Desk** brings Ouman, Airfi and NIBE readings into Home Assistant. For a service visit without a live connection, compare saved Thermia, Daikin and Fidelix records in your browser.
 
-**[Download the offline demo](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/Service-Desk.html)** · [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) · [Service Desk guide](docs/SERVICE_DESK.md) · [Control comparison](docs/CONTROL_COMPARISON.md)
+**[Download the offline demo](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/Service-Desk.html)** · [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) · [Service Desk guide](docs/SERVICE_DESK.md) · [Control comparison](docs/CONTROL_COMPARISON.md)
 
-Open the downloaded HTML file in a browser. Try a simulated fan change, compare readings and save a summary. No account, controller or installation is required.
+Open the downloaded HTML file in a browser. Try a simulated fan change, check the next reading and choose **Service report** to save a text summary or print a PDF. No account, controller or installation is required.
 
 ![Open-HVAC Service Desk with four simulated controllers, a supply temperature trend and before-and-after readings](docs/service-desk.png)
 
@@ -16,7 +16,7 @@ Open the downloaded HTML file in a browser. Try a simulated fan change, compare 
 | I want to… | Start here |
 | --- | --- |
 | Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then choose the [right ZIP](#home-assistant) |
-| Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-service-desk-1.1.0.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
+| Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
 | See which settings I can change | [Control comparison](docs/CONTROL_COMPARISON.md) · [Supported controllers](#supported-controllers) |
 | Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
 | Inspect alarms or compare measurements | [Fidelix offline](#fidelix-fx-3000-c-offline) · [Daikin demo](#daikin-ewye-cz-experimental) · [Thermia recorder](#thermia-mega) |
@@ -28,7 +28,7 @@ Open the downloaded HTML file in a browser. Try a simulated fan change, compare 
 
 | Build | When to use it |
 | --- | --- |
-| [1.1.0 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) | Service Desk, Airfi Model 60, Ouflex A and optional controls on nine of the 17 profiles. Tested with simulated equipment. |
+| [1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) | Service Desk, Airfi Model 60, Ouflex A and optional controls on nine of the 17 profiles. Tested with simulated equipment. |
 | [Home Assistant 1.0.1 ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) | Ready to install for the [released profiles](docs/GETTING_STARTED.md). EH-800 and Ouflex monitoring is included. |
 | [Build from main](docs/HOME_ASSISTANT.md#build-from-source) | Build locally to try changes since the latest package. |
 

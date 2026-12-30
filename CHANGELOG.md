@@ -4,6 +4,12 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Service Desk and Home Assistant 1.1.1 preview
+
+- Recheck the single-use preview after waiting for a poll. If the caller disconnects during a write, finish tracking that attempt before allowing another operation.
+- Separate immediate readback from the next fresh reading of the same setting. Highlight later differences and require a new selection when a controller reloads.
+- Preview a service report, save it as text or print to PDF. The summary includes indicator changes, missing and recovered readings, Fidelix list totals and follow-up checks. It omits site labels and individual measurements.
+
 ### Service Desk and Home Assistant 1.1.0 preview
 
 - Added an administrator sidebar for 17 profiles, session trends, attention indicators, baseline comparisons and summary reports.

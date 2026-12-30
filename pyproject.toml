@@ -1,6 +1,6 @@
 [project]
 name = "open-hvac"
-version = "1.1.0"
+version = "1.1.1"
 description = "Local heating, heat pump and ventilation tools with Home Assistant integrations and offline diagnostics"
 readme = "README.md"
 license = { file = "LICENSE" }
