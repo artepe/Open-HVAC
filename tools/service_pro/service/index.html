@@ -28,6 +28,24 @@ button,.ox-railbtn,.rs-tools button{transition:background-color .16s ease,border
 .oxp-live{font-weight:600;color:#3cb371}
 @media(max-width:800px){.oxp-grid{grid-template-columns:1fr}}
 </style>
+<style>
+.ox-card button.ox-big,.ox-card button.eh-save,.ox-card button.e3-save,
+[data-workspace=ouflexc] .oc-groups button.on {background:#65d5fc;color:#092332;border-color:transparent}
+:root[data-theme=light] .ox-card button.ox-big,:root[data-theme=light] .ox-card button.eh-save,
+:root[data-theme=light] .ox-card button.e3-save,:root[data-theme=light] [data-workspace=ouflexc] .oc-groups button.on {
+    background:#006799;color:white
+}
+#scadaShell :is(button,input,select,textarea,summary):focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
+#scadaShell .ox-chip{font-variant-numeric:tabular-nums}
+#scadaNav .nav-primary{line-height:1.4}
+#scadaNav .nav-primary[aria-current=page]{box-shadow:inset 3px 0 currentColor}
+#ehIntro{font-size:14px;max-width:76ch;line-height:1.6}
+#ehConnect{width:auto;min-width:145px;flex:0 0 auto;margin:0}
+#ehMsg:empty{display:none}
+#ehConnection{gap:20px;align-items:center;flex-wrap:wrap}
+#ehConnection label{flex:0 1 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
 </head><body><header><div class="rs-brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M3 25V7h5v18m6 0V12h5v13m6 0V3h5v22"/></svg><h1>OpenHVAC <span>Service Pro</span></h1></div><div class="header-actions"><button id="themeToggle" type="button" class="theme-toggle" aria-pressed="false">Dark mode: on</button><div class="pill" id="status">Not connected</div></div></header><main><aside><h2>Device connection</h2><label>Device / protocol</label><select id="mode"><option value="demo">Simulation (no device)</option><option value="ouman">Ouman EH-800 · USB</option><option value="thermia">Thermia Genesis 12/14 · TCP</option><option value="nibe_tcp">NIBE S series · Modbus TCP</option><option value="nibe">NIBE F1355-28 · EMMY USB</option><option value="tcp">Generic Modbus TCP · RJ45</option><option value="mango" selected>Mango R290 · Modbus Mirror / HA / Modbus TCP</option><option value="waveshare">Waveshare / USR-IOT · Modbus TCP</option><option value="rtu">Generic Modbus RTU · USB RS485</option></select><div id="mangoConnection" class="hidden">
 <label for="mangoTransport">Mango connection</label><select id="mangoTransport">
 <option value="ha">Home Assistant WebSocket</option><option value="mirror">Modbus Mirror HTTP</option><option value="modbus">Direct Modbus TCP</option></select>
@@ -484,10 +502,10 @@ reset()
 </style>
 <section class="ox-card">
 <div class="workspace-bar"><h3>Ouman EH-800 · USB service port</h3><span class="ox-chip" id="ehChip">Not connected</span></div>
-<p class="muted" id="ehIntro">Connect an EH-800 or EH-800B with a USB cable. The tool shows measurements and settings in plain language and lets you change settings, display names and background images. Every change is read back from the device and recorded in the change log, from which it can be undone. The image is backed up before writing.</p>
-<div class="row"><button class="ox-big" id="ehConnect">Connect</button>
+<p class="muted" id="ehIntro">Connect an EH-800 or EH-800B by USB to read measurements and settings. To edit settings, labels or images, select “Allow changes”. Studio checks each change on the controller and records it in the change log. Images are backed up before writing.</p>
+<div class="row" id="ehConnection"><button class="ox-big" id="ehConnect">Connect</button>
 <label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="ehAuth" style="width:18px;height:18px">Allow changes</label></div>
-<p id="ehMsg" class="muted" style="white-space:pre-wrap"></p>
+<p id="ehMsg" role="status" class="muted" style="white-space:pre-wrap"></p>
 </section>
 <section class="ox-card" id="ehInfoCard" hidden><h3>Device</h3><div id="ehInfo" class="eh-sub"></div></section>
 <section class="ox-card" id="ehMeasCard" hidden><div class="workspace-bar"><h3>Measurements</h3><button id="ehMeasRefresh" style="width:auto;margin:0">Refresh</button></div><div id="ehMeas" class="eh-metrics"></div></section>
@@ -536,7 +554,7 @@ reset()
 <div class="workspace-bar"><h3>Ouman EH-203 · RS-232</h3><span class="ox-chip" id="e3Chip">Not connected</span></div>
 <div class="row"><select id="e3Port" style="width:auto;margin:0"></select>
 <button id="e3Ports" style="width:auto;margin:0">Find ports</button>
-<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="e3Writes" style="width:18px;height:18px" checked>Allow setting changes</label>
+<label style="display:inline-flex;gap:8px;align-items:center;width:auto;margin:0;color:var(--fg)"><input type="checkbox" id="e3Writes" style="width:18px;height:18px" autocomplete="off">Allow setting changes</label>
 <button id="e3Connect" class="primary" style="width:auto;margin:0">Connect</button><button id="e3Read" style="width:auto;margin:0" hidden>Read now</button><button id="e3Disconnect" style="width:auto;margin:0" hidden>Disconnect</button></div>
 <div id="e3Msg" role="status" class="e3-help"></div>
 </section>
@@ -723,7 +741,7 @@ reset()
 <label>Ouflex address <input id="oxsHost" value="" placeholder="192.0.2.10" autocomplete="off"></label>
 <button class="ox-big" id="oxsConnect">Connect</button>
 <button id="oxMapOpen">Point map and instructions</button><span id="oxsChip" class="ox-chip">Not connected</span>
-<label class="ox-switch"><input type="checkbox" id="oxsAllow" checked> Allow changes</label>
+<label class="ox-switch"><input type="checkbox" id="oxsAllow" autocomplete="off"> Allow changes</label>
 </div><p id="oxsMsg" class="ox-hint" role="status">Choose a view on the left. Connect to the controller when you want to read its values.</p></div>
 <div class="rs-tools"><button id="rsLogic" aria-expanded="false">Program structure</button><button id="rsArt" aria-expanded="false">Display and images</button><button id="rsLinks" aria-expanded="false">Menu references</button></div>
 <div id="rsStart">

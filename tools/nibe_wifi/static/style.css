@@ -173,3 +173,21 @@ body.waiting button{pointer-events:none;opacity:.6}
 #remote{padding:10px 16px;text-align:center;background:#d9f7ee;color:#07534c;font-weight:600}
 body.phone [data-go=connect]{display:none}
 @media(max-width:590px){aside{padding-bottom:env(safe-area-inset-bottom)}}
+
+/* Startup, keyboard navigation and compact windows. */
+#startup{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px 24px 24px calc(var(--rail) + 24px)}
+#startup p{max-width:36em}
+#warning{overflow-wrap:anywhere}
+nav button.active{box-shadow:inset 3px 0 var(--mint)}
+nav button:focus-visible{outline-color:var(--mint)}
+#context .tag:before{content:"";width:6px;height:6px;background:currentColor;border-radius:50%;margin-right:5px}
+#context .tag{white-space:nowrap}
+#device,.metric b,#count,td b{font-variant-numeric:tabular-nums}
+#count{white-space:nowrap}
+#results button{min-height:32px}
+#results tr:focus-within{background:#edf8f7}
+#results .empty p{margin:6px auto 12px}
+#tools button{white-space:nowrap}
+@media(min-width:1011px) and (max-height:760px){.brand{height:68px}nav{margin-top:5px;gap:3px}nav button{padding-block:10px}.sidefoot{padding-top:15px}}
+@media(max-width:590px){nav button.active{box-shadow:inset 0 3px var(--mint)}#startup{padding-bottom:115px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

@@ -142,11 +142,28 @@ function warn(text){
   $("warning").textContent=text;
 }
 async function request(path,data={}){
-  const res=await fetch("/api/"+path,{method:"POST",headers:{"X-Session":token,"Content-Type":"application/json"},
-    body:JSON.stringify({session:state?.session,...data})});
-  const reply=await res.json();
-  if(!res.ok) throw new Error(errors[reply.error]||reply.detail||"Pyyntö epäonnistui.");
-  return reply;
+  // Bound waiting for dashboard state only. Never cancel and replay a command.
+  const controller=path==="state"?new AbortController():null;
+  const timer=controller&&setTimeout(()=>controller.abort(),9000);
+  try{
+    const res=await fetch("/api/"+path,{method:"POST",headers:{"X-Session":token,"Content-Type":"application/json"},
+      signal:controller?.signal,body:JSON.stringify({session:state?.session,...data})});
+    const reply=await res.json();
+    if(!res.ok) throw new Error(errors[reply.error]||reply.detail||"Pyyntö epäonnistui.");
+    return reply;
+  }catch(err){
+    if(controller&&(err.name==="AbortError"||err instanceof TypeError||err instanceof SyntaxError))
+      throw new Error("Yhteys palveluun katkesi. Tarkista yhteys ja yritä uudelleen.");
+    throw err;
+  }finally{if(timer)clearTimeout(timer);}
+}
+function unavailable(err){
+  lastError=err.message;
+  if(state){
+    state={...state,samples:{},identity:null,online:false,can_write:false};
+    render();
+  }
+  warn(lastError);
 }
 async function refresh(){
   if(loading||busy||$("modal").open) return;
@@ -154,15 +171,13 @@ async function refresh(){
   const old=state;
   try{
     const next=await request("state");
-    if(!busy&&!$("modal").open&&state===old){
+    if(!busy&&!$("modal").open&&state===old&&!document.body.classList.contains("cl-busy")){
       state=next;
       lastError="";
       render();
     }
   }catch(err){
-    lastError=err.message;
-    if(state&&!busy){state={...state,samples:{},identity:null,online:false};render();}
-    warn(lastError);
+    if(state===old&&!busy&&!$("modal").open&&!document.body.classList.contains("cl-busy"))unavailable(err);
   }finally{loading=false;}
 }
 async function act(job){
@@ -176,7 +191,7 @@ async function act(job){
     render();
   }catch(err){
     if($("modal").open)$("modal").close();
-    try{state=await request("state");render();}catch(e){lastError=e.message;warn(lastError);}
+    try{state=await request("state");lastError="";render();}catch(e){unavailable(e);}
     toast(err.message);
   }finally{
     clearTimeout(timer);
@@ -202,7 +217,10 @@ function go(name){
   $("toast").hidden=true;
   page=name;
   for(const key of Object.keys(pages)) $(key).hidden=key!==name;
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.go===page));
+  document.querySelectorAll("nav button").forEach(b=>{
+    b.classList.toggle("active",b.dataset.go===page);
+    if(b.dataset.go===page)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+  });
   $("page-title").textContent=pages[name];
   $("tools").innerHTML=page==="registers"?`<button id="export">${icon("download")}Vie CSV</button>`:"";
   if(page==="connect"){
@@ -237,8 +255,8 @@ function render(){
   if(!canWrite())$("permit").checked=false;
   const ready=!!state.identity;
   const live=Object.keys(state.samples).some(fresh);
-  const badge=demo()?"Demo":!state.online?"Ei yhteyttä":!ready?(s?"Ei yhteyttä":"Odottaa tunnistusta"):!live?"Ei tuoreita arvoja":s&&!canWrite()?"Vain luku":"Yhdistetty";
-  const tag=`<span class="tag ${demo()?"demo":(!ready||!live?"idle":"")}">${badge}</span>`;
+  const badge=lastError?"Ei yhteyttä":demo()?"Demo":!state.online?"Ei yhteyttä":!ready?(s?"Ei yhteyttä":"Odottaa tunnistusta"):!live?"Ei tuoreita arvoja":s&&!canWrite()?"Vain luku":"Yhdistetty";
+  const tag=`<span class="tag ${lastError?"idle":demo()?"demo":(!ready||!live?"idle":"")}">${badge}</span>`;
   const detail=demo()?"Simulaattori":s?"Modbus TCP · käsivalinta":ready?"Ohjelmisto "+state.firmware:"NibeGW · Wi-Fi";
   $("device").innerHTML=`${icon("pump")}<strong>NIBE ${model}</strong><small>${detail}</small>`;
   $("context").innerHTML=`<span>Lämpöpumppu</span><i>/</i> NIBE ${model} ${tag}`;
@@ -247,7 +265,7 @@ function render(){
   $("alarm").innerHTML=s?"":icon("alarm")+(raw(45001)==null?"Hälytystieto puuttuu":raw(45001)?"Hälytys "+raw(45001):"Ei hälytyksiä");
   $("alarm").classList.toggle("fault",!!raw(45001));
   $("subtitle").textContent={
-    overview:demo()?"Simuloidut mittaukset ja säädöt":source()+" · "+endpoint()+" · "+(s?"Päivitä mittaukset käsin":badge),
+    overview:demo()?"Simuloidut arvot · Muutokset eivät vaikuta pumppuun":source()+" · "+endpoint()+" · "+(s?"Päivitä mittaukset käsin":badge),
     settings:demo()?"Muutokset vaikuttavat vain simulaattoriin.":s&&!state.can_write?"Vain luku. Säädöt voi sallia Macin Yhteys-näkymässä.":"Lue arvo ennen säätöä. Muutos edellyttää erillisen vahvistuksen.",
     registers:(s?"S1255 · Modbus TCP":"F1355")+" · Open-HVACin rekisterikartta",journal:demo()?"Tämän demoistunnon muutokset":"Nykyinen istunto · Wi-Fi-muutokset tallentuvat myös paikalliseen lokiin.",
     connect:"Lähiverkko, VPN ja puhelinyhteys"
@@ -375,20 +393,21 @@ function settings(){
     <div class="actions">${fresh(r)&&canWrite()?`<button data-read="${r}" aria-label="Päivitä ${names[r]}">${icon("refresh")}</button>`:""}${editButton(r)}</div></div></article>`).join("");
 }
 function filtered(){
-  const q=$("filter").value.trim().toLowerCase(),group=$("group").value;
+  const terms=$("filter").value.toLocaleLowerCase("fi").trim().split(/\s+/),group=$("group").value;
   return Object.keys(points).map(Number).filter(r=>
     (group==="all"||(group==="present"&&fresh(r))||(group==="edit"&&points[r].edit))&&
-    [r,names[r],points[r].title].join(" ").toLowerCase().includes(q));
+    terms.every(term=>[r,names[r],points[r].title,unit(r)].join(" ").toLocaleLowerCase("fi").includes(term)));
 }
 function registers(){
   const list=filtered();
+  $("export").disabled=!list.length;
   $("count").textContent=list.length+" / "+Object.keys(points).length;
   $("results").innerHTML=list.map(r=>{
     const p=points[r], sample=state.samples[r];
     return `<tr><td>${r}</td><td title="${p.title}">${names[r]||p.title}</td><td><code>${p.fc?"FC0"+p.fc+" · ":""}${p.size}</code></td>
       <td><b>${value(r)}</b></td><td>${sample?fresh(r)?sample[1]+" s":"Vanhentunut":"—"}</td><td>
       ${p.edit&&fresh(r)&&canWrite()?editButton(r):""}<button data-read="${r}" ${disabled(!state.identity)}>Lue</button></td></tr>`;
-  }).join("")||'<tr><td colspan="6"><div class="empty">Ei vastaavia rekistereitä.</div></td></tr>';
+  }).join("")||'<tr><td colspan="6"><div class="empty"><h2>Ei osumia</h2><p>Kokeile toista nimeä tai rekisterinumeroa.</p><button data-clear-search>Tyhjennä suodattimet</button></div></td></tr>';
 }
 function exportCSV(){
   const lines=[["Tila","Aika","Rekisteri","Nimi","Raaka-arvo","Arvo","Yksikkö","Ikä (s)"]];
@@ -472,6 +491,7 @@ document.addEventListener("click",event=>{
   if(!b||busy||b.disabled||!state)return;
   const data=b.dataset;
   if(data.go)go(data.go);
+  if("clearSearch" in data){$("filter").value="";$("group").value="all";registers();$("filter").focus();}
   if(data.model)selectModel(data.model);
   if(data.minutes){
     minutes=Number(data.minutes);
@@ -552,8 +572,34 @@ $("quick-icon").innerHTML=icon("settings");
 document.querySelector("nav").innerHTML=Object.entries(pages).map(([key,title])=>
   `<button data-go="${key}" aria-label="${title}" title="${title}">${icon(key)}<span>${title}</span></button>`).join("");
 window.addEventListener("resize",()=>{if(state&&page==="overview")chart();});
-(async()=>{
-  state=await request("state");
-  go("overview");
-  setInterval(refresh,3000);
-})().catch(err=>warn(err.message));
+// A failed first read keeps the recovery button usable. Start one poller on success.
+async function startDashboard(){
+  if(loading||state)return;
+  loading=true;
+  $("retry").hidden=true;
+  $("startup-message").textContent="Avataan näkymää…";
+  try{
+    state=await request("state");
+    document.querySelector(".workspace").hidden=false;
+    go("overview");
+    $("startup").hidden=true;
+    document.querySelector("aside").removeAttribute("inert");
+    if(!state.cloud_only)setInterval(refresh,3000);
+  }catch(err){
+    document.querySelector(".workspace").hidden=true;
+    $("startup").hidden=false;
+    state=undefined;
+    $("startup-message").textContent=err.message;
+    $("retry").hidden=false;
+  }finally{loading=false;}
+}
+$("retry").onclick=startDashboard;
+document.addEventListener("keydown",event=>{
+  if(!state||state.cloud_only||busy||$("modal").open||document.body.classList.contains("cl-busy"))return;
+  if(!(event.metaKey||event.ctrlKey)||event.altKey||event.shiftKey||event.key.toLowerCase()!=="f")return;
+  if(page!=="registers")return;
+  event.preventDefault();
+  $("filter").focus();
+  $("filter").select();
+});
+startDashboard();

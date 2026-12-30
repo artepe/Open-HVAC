@@ -129,6 +129,10 @@ The local model calculates the connections once a second in dependency order. A 
 
 **Export backup** produces a single-version `.ohstudio` file (JSON, version 1, at most 16 MB). **Open backup** gives it a new project identifier. The copy contains the diagram, the ports and the point definitions. The event log, earlier versions and trends are not included. The first start copies the earlier history into the new folder `~/Library/Application Support/OpenHVAC Service Pro/Engineering Studio 0.9/`. After that, the 0.8 and 0.9 projects evolve separately. Version 0.8 cannot open all the new block types. Projects saved with Finnish block names by earlier builds still open. Protect the folder like any other site-specific data.
 
+### Switching between workspaces
+
+Use ⌥⌘2 to open the service window and ⌥⌘1 to return to Studio. In the point library, ⌘F focuses the search field. You can combine a group, a name and a unit in the same query. Changing the Ouflex address or switching serial ports clears the corresponding edit permission. EH-203 and Ouflex start in monitoring mode.
+
 ### The original OuflexTool
 
 Open **OuflexTool** and, if needed, choose Wine, the Wine prefix and the installed program's `ProjectManager.exe`. Detection looks in the usual Ouman folders of Studio's own prefix and of `~/.wine`. It checks where the files are and some of the files that come with the program. Check the program's origin and licence yourself. **Open .flprj** asks Wine to use the program associated with that file extension. Both actions need the user's confirmation. Use only trusted projects. The Windows installation of OuflexTool did not complete on the tested M1 Mac.
@@ -145,12 +149,17 @@ tools/service_pro/test_studio.sh "dist/Studio.app"
 
 `test_studio.sh` tests the built app with its own Python. Without an argument it tests the sources of the checkout with `python3` and needs only Swift and `pyserial`.
 
-Everything after the target path of the build is optional:
+To update an existing Studio without losing its private point library, pass `--keep-catalog` instead of supplying maps. This copies the existing library exactly. Keep the resulting app private. Run `test_studio.sh` on it before replacing your previous build.
+
+If Studio cannot open the recovery draft it saves the original bytes under **Versions** before trying the example. If this fails it leaves the draft in place. A warning in the status bar means you should use **Save as…** to save a separate file.
+
+These options follow the target path.
 
 | Argument | Adds |
 | --- | --- |
 | a third path, or `--c203 FILE` | The C203 1.5.4 map: Modbus and USB points in the library, names in the service view |
 | `--s203 FILE` | The S203 3.0.10 map: USB points in the library, names in the service view |
+| `--keep-catalog` | The complete existing Studio catalog from the template |
 | `--ouflex FILE` | The point map read from your own Ouflex (`mbslave.json`) |
 | `--eh203 FOLDER` | The EH-203 RS-232 workspace from an Open-HVAC checkout, usually `.` |
 

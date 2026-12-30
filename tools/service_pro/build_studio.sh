@@ -3,7 +3,7 @@
 set -euo pipefail
 
 usage() {
-    echo 'Usage: build_studio.sh SERVICE_PRO.app NEW_OUTPUT.app [c203.json] [--c203 FILE] [--s203 FILE] [--ouflex mbslave.json] [--eh203 PANEL_REPO]' >&2
+    echo 'Usage: build_studio.sh SERVICE_PRO.app NEW_OUTPUT.app [c203.json] [--c203 FILE] [--s203 FILE] [--ouflex mbslave.json] [--eh203 PANEL_REPO] [--keep-catalog]' >&2
     exit 2
 }
 if [[ $# -lt 2 ]]; then usage; fi
@@ -12,7 +12,7 @@ repo="$(cd "$root/../.." && pwd)"
 template="$1/Contents"
 output="$2"
 shift 2
-c203="" s203="" ouflex="" eh203=""
+c203="" s203="" ouflex="" eh203="" keep_catalog=false
 if [[ $# -gt 0 && "$1" != --* ]]; then c203="$1"; shift; fi
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -20,10 +20,15 @@ while [[ $# -gt 0 ]]; do
         --s203) [[ $# -ge 2 ]] || usage; s203="$2"; shift 2 ;;
         --ouflex) [[ $# -ge 2 ]] || usage; ouflex="$2"; shift 2 ;;
         --eh203) [[ $# -ge 2 ]] || usage; eh203="$2"; shift 2 ;;
+        --keep-catalog) keep_catalog=true; shift ;;
         *) usage ;;
     esac
 done
 if [[ -n "$eh203" && ! -f "$eh203/tools/eh203_panel/__main__.py" ]]; then echo "EH-203 panel not found in: $eh203" >&2; exit 2; fi
+if $keep_catalog && [[ -n "$c203$s203$ouflex" || ! -f "$template/Resources/Studio/catalog.json" || -L "$template/Resources/Studio/catalog.json" ]]; then
+    echo 'Choose an existing Studio catalog or provide new maps, not both.' >&2
+    exit 2
+fi
 for map in "$c203" "$s203" "$ouflex"; do
     if [[ -n "$map" && ! -f "$map" ]]; then echo "Map not found: $map" >&2; exit 2; fi
 done
@@ -74,12 +79,28 @@ maps=()
 if [[ -n "$c203" ]]; then maps+=(--c203 "$c203"); fi
 if [[ -n "$s203" ]]; then maps+=(--s203 "$s203"); fi
 if [[ -n "$ouflex" ]]; then maps+=(--ouflex "$ouflex"); fi
-"$template/Resources/Python/bin/python3.12" -I -B "$root/catalog.py" ${maps[@]+"${maps[@]}"} > "$stage/catalog.json"
+if $keep_catalog; then
+    cp "$template/Resources/Studio/catalog.json" "$stage/catalog.json"
+    "$template/Resources/Python/bin/python3.12" -I -B - "$stage/catalog.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+points = json.loads(Path(sys.argv[1]).read_bytes())
+if not isinstance(points, list) or not points or not all(
+    isinstance(p, dict) and isinstance(p.get("mapping"), dict)
+    and all(isinstance(p.get(k), str) for k in ("profile", "name", "key", "group", "unit"))
+    for p in points
+):
+    raise SystemExit("Invalid Studio point library")
+PY
+else
+    "$template/Resources/Python/bin/python3.12" -I -B "$root/catalog.py" ${maps[@]+"${maps[@]}"} > "$stage/catalog.json"
+fi
 mv "$stage/catalog.json" "$res/Studio/catalog.json"
 swiftc -O -whole-module-optimization -parse-as-library "$root"/macos/*.swift -o "$contents/MacOS/OpenHVAC Service Pro"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.openhvac.servicepro.studio' \
     -c 'Set :CFBundleDisplayName OpenHVAC Service Pro Studio' \
-    -c 'Set :CFBundleShortVersionString 0.12.0' -c 'Set :CFBundleVersion 14' \
+    -c 'Set :CFBundleShortVersionString 0.13.0' -c 'Set :CFBundleVersion 17' \
     -c 'Set :CFBundleName OpenHVAC Service Pro Studio' "$contents/Info.plist"
 codesign --force --deep --sign - "$stage/Studio.app"
 codesign --verify --deep --strict "$stage/Studio.app"

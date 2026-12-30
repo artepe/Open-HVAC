@@ -21,6 +21,15 @@ struct DesignView: View {
                     Divider()
                     DesignInspector(design: design)
                 }
+            } else if design.refusals > 0 {
+                ContentUnavailableView {
+                    Label("Could not open the design", systemImage: "doc.badge.ellipsis")
+                } description: {
+                    Text("Check the recovery folder and try again. Your original draft is still on disk.")
+                } actions: {
+                    Button("Show folder") { NSWorkspace.shared.activateFileViewerSelecting([design.folder]) }
+                    Button("Try again") { design.perform { try await design.begin() } }
+                }
             } else { ProgressView("Opening the design…").frame(maxWidth: .infinity, maxHeight: .infinity) }
         }
         .task { design.perform { try await design.begin() } }
@@ -143,6 +152,10 @@ struct DesignStatus: View {
         }
         if problems > 0 { Text("\(problems) problem\(problems == 1 ? "" : "s")").bold().foregroundStyle(.orange) }
         Spacer()
-        Text(design.state?.changed == true ? "Unsaved changes" : design.notice)
+        if let error = design.draftError {
+            Label("Draft not saved", systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(error)
+        } else {
+            Text(design.state?.changed == true ? "Unsaved changes" : design.notice)
+        }
     }
 }

@@ -4,6 +4,9 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Service Pro Studio 0.13.0 preserves damaged drafts, warns on failed autosave and retains the selected point profile. EH-203 and Ouflex open with edits disabled.
+- NIBE Service Pro 0.3.1 adds startup recovery, keyboard search and zoom. It clears stale readings when the dashboard loses contact with the service.
+
 - Open HVAC and standalone Ouflex diagnostics report failures as counts. They omit point identifiers, raw errors and controller-provided identity fields.
 - ZIP builds verify the new archive before replacing the old one. Package builders reject linked inputs, and HACS checks files and destinations before removing an earlier integration.
 - Added offline checks for guide links, JSON data and accidental local identifiers in tracked text.

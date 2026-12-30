@@ -24,16 +24,23 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
         let menu = NSMenu()
         let appMenu = NSMenu()
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = appMenu
-        appMenu.addItem(withTitle: "Quit NIBE Service Pro", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        let edit = NSMenu(title: "Edit")
+        appMenu.addItem(withTitle: "Lopeta NIBE Service Pro", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Muokkaa")
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = edit
-        for (title, action, key) in [("Cut", "cut:", "x"), ("Copy", "copy:", "c"),
-                                     ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] {
+        for (title, action, key) in [("Leikkaa", "cut:", "x"), ("Kopioi", "copy:", "c"),
+                                     ("Sijoita", "paste:", "v"), ("Valitse kaikki", "selectAll:", "a")] {
             edit.addItem(withTitle: title, action: Selector(action), keyEquivalent: key)
         }
-        let windowMenu = NSMenu(title: "Window")
+        let view = NSMenu(title: "Näytä")
+        menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = view
+        for (title, key, step) in [("Suurenna", "+", 1), ("Pienennä", "-", -1), ("Todellinen koko", "0", 0)] {
+            let item = view.addItem(withTitle: title, action: #selector(zoom(_:)), keyEquivalent: key)
+            item.target = self
+            item.tag = step
+        }
+        let windowMenu = NSMenu(title: "Ikkuna")
         menu.addItem(withTitle: "", action: nil, keyEquivalent: "").submenu = windowMenu
-        windowMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        windowMenu.addItem(withTitle: "Sulje", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         NSApp.mainMenu = menu
 
         let config = WKWebViewConfiguration()
@@ -56,9 +63,14 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
         startService()
     }
 
+    @objc private func zoom(_ item: NSMenuItem) {
+        let next = browser.pageZoom + CGFloat(item.tag) / 10
+        browser.pageZoom = item.tag == 0 ? 1 : min(1.6, max(0.8, next))
+    }
+
     private func startService() {
         guard let script = Bundle.main.url(forResource: "server", withExtension: "py", subdirectory: "service") else {
-            return fail("The local service files are missing. Rebuild the app.")
+            return fail("Palvelun tiedostoja puuttuu. Asenna sovellus uudelleen.")
         }
         child.executableURL = URL(fileURLWithPath: "/usr/bin/python3")
         child.arguments = ["-B", "-u", script.path, "--app"]
@@ -67,7 +79,7 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
         child.standardInput = input
         child.standardOutput = output
         child.terminationHandler = { [weak self] _ in
-            DispatchQueue.main.async { self?.fail("The local Python service stopped. Check that /usr/bin/python3 is available.") }
+            DispatchQueue.main.async { self?.fail("Paikallinen palvelu pysähtyi. Tarkista Macin Python 3 -asennus.") }
         }
         do { try child.run() } catch { return fail(error.localizedDescription) }
 
@@ -86,7 +98,7 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
             while !reader.availableData.isEmpty {}  // Keep the child from blocking on stdout.
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in
-            if self?.port == nil { self?.fail("The local service did not start in time.") }
+            if self?.port == nil { self?.fail("Paikallinen palvelu ei käynnistynyt ajoissa.") }
         }
     }
 
@@ -94,7 +106,7 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
         guard !stopping else { return }
         guard line.range(of: #"^http://127\.0\.0\.1:[0-9]{1,5}/#[A-Za-z0-9_-]+$"#, options: .regularExpression) != nil,
               let url = URL(string: line), let port = url.port, (1024...65535).contains(port) else {
-            return fail("The local service returned an invalid address.")
+            return fail("Paikallisen palvelun osoite ei kelpaa.")
         }
         self.port = port
         browser.load(URLRequest(url: url))
@@ -112,11 +124,11 @@ final class Service: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKSc
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-        if (error as NSError).code != NSURLErrorCancelled { fail("Could not open the local service.") }
+        if (error as NSError).code != NSURLErrorCancelled { fail("Paikallisen palvelun avaaminen epäonnistui.") }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        fail("The dashboard closed unexpectedly. Reopen the app to start a new session.")
+        fail("Näkymä sulkeutui odottamatta. Aloita uusi istunto avaamalla sovellus uudelleen.")
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

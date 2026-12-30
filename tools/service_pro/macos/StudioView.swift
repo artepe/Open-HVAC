@@ -3,7 +3,7 @@ import SwiftUI
 struct StudioView: View {
     @ObservedObject var studio: StudioSession
     @StateObject private var launcher = ToolSession()
-    @StateObject private var design = DesignSession()
+    @ObservedObject var design: DesignSession
     @Environment(\.openWindow) private var openWindow
     @State private var appName = ""
     @State private var help = false
@@ -32,6 +32,7 @@ struct StudioView: View {
                     Button { studio.stop() } label: { Label("Stop · \(studio.mode.rawValue)", systemImage: "stop.fill") }.tint(.orange)
                 }
                 Button { openWindow(id: "service") } label: { Label("Service", systemImage: "rectangle.on.rectangle") }
+                    .keyboardShortcut("2", modifiers: [.command, .option]).help("Open the service dashboard")
             }.controlSize(.large).padding(.horizontal, 18).padding(.vertical, 13)
             Divider()
             HStack(spacing: 0) {
