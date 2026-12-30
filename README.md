@@ -207,6 +207,8 @@ The [Fidelix list reader](tools/fidelix/README.md) counts active and unacknowled
 python3 -m tools.fidelix --demo
 ```
 
+The [offline Python helpers](tools/fidelix/README.md#saved-register-words) decode saved Modbus words and check whether a point returned to its original displayed value and control mode. They require no controller connection.
+
 ## Repository layout
 
 ```
@@ -217,7 +219,7 @@ tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
 tools/airfi/         Airfi Model 60 monitoring and optional fan control
 tools/daikin/        Daikin EWYE-CZ alarm recorder (experimental)
-tools/fidelix/       Offline alarm and measurement summaries for Fidelix FX-3000-C
+tools/fidelix/       Offline Fidelix alarm summaries, register decoding and measurement checks
 tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status

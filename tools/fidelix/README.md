@@ -64,6 +64,54 @@ Both formats require one nonempty point key per row with no duplicates.
 The tool rejects incomplete rows, unknown states, changed units and
 unordered measurement times. If either input fails, no JSON is emitted.
 
+## Saved register words
+
+The Python helpers work on values you already have. The CSV command above
+continues to print aggregate counts only. For raw words, look up the type
+and multiplier in the site's IEC application. Never apply this conversion
+to a reading already scaled by the operator interface.
+
+```python
+from tools.fidelix.values import ValueFormat
+
+temperature = ValueFormat("REAL", multiplier=10)
+assert temperature.decode([0xffff, 0xff85]) == -12.3
+assert ValueFormat("REAL", multiplier=0).decode([0x41ac, 0]) == 21.5
+```
+
+Pass one unsigned 16-bit word for `INT` or `WORD`, or two words in register
+order for `DINT`, `DWORD` or `REAL`. The high word comes first. The signed
+integer types are `INT` and `DINT`. A `REAL` with multiplier zero uses IEEE
+754 binary32. A positive multiplier up to 32767 scales a signed 32-bit
+integer. See the [Fidelix Modbus server guide](https://support.fidelix.com/en/knowledge/modbus_server_slave_introduction).
+
+`temperature.open_hvac_format()` returns read-only sensor fields compatible
+with the Open-HVAC integer point map. It returns `None` for binary32 and for
+scales other than 1, 10, 100, 1000 or 10000. It supplies no addresses or units.
+
+## Compare three observations
+
+Use numeric observations of one point in the same unit. Record the value
+as a `Decimal`, the mode as `auto`, `program` or `manual`, and the time with
+a UTC offset. Mark unreliable readings with `valid=False`.
+
+```python
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from tools.fidelix.observations import Sample, compare_return
+
+t = datetime(2000, 1, 1, tzinfo=timezone.utc)
+before = Sample("X", Decimal("21.0"), "program", t)
+during = Sample("X", Decimal("21.1"), "manual", t + timedelta(seconds=1))
+after = Sample("X", Decimal("21.0"), "manual", t + timedelta(seconds=2))
+assert compare_return(before, during, after, Decimal("21.1")) == "control_mode_changed"
+```
+
+`observations_match` requires three ordered observations, a distinct target
+seen in the middle and a final value and mode equal to the originals.
+The result describes only those observations. It cannot confirm actuator
+position or establish what caused a change.
+
 ## What has been verified
 
 The import was checked privately against manually recorded lists from a
