@@ -5,7 +5,7 @@
 
 Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia or Daikin.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia, Daikin or Fidelix.
 
 ## Install Open-HVAC
 
@@ -198,6 +198,14 @@ The [read-only alarm recorder](tools/daikin/README.md) tracks two R454C circuits
 python3 -m tools.daikin --demo
 ```
 
+## Fidelix FX-3000-C (offline)
+
+The [Fidelix list reader](tools/fidelix/README.md) counts active and unacknowledged alarms separately and compares displayed measurements and control modes. It works with locally recorded lists and prints aggregate counts only. Try the fictional example from the repository root.
+
+```sh
+python3 -m tools.fidelix --demo
+```
+
 ## Repository layout
 
 ```
@@ -207,6 +215,7 @@ ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
 tools/daikin/        Daikin EWYE-CZ alarm recorder (experimental)
+tools/fidelix/       Offline alarm and measurement summaries for Fidelix FX-3000-C
 tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status

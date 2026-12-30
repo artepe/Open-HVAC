@@ -4,6 +4,7 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Added an [offline Fidelix FX-3000-C reader](tools/fidelix/README.md) for Finnish operator lists. It distinguishes active alarms from pending acknowledgements and reports changes in measurements and control modes.
 - Open-HVAC is available under the [MIT License](LICENSE) again. The packages of 1.0.1 contain the earlier Open-HVAC Noncommercial License 1.0. The contributor license agreement has been removed.
 - Added an experimental [Ouflex console tool](tools/ouflex_console/README.md): USB and serial port detection, receive-only boot log capture, boot log analysis and allow-listed shell inspection. Not yet tested on a controller. [Console notes](docs/ouman/ouflex/console/README.md) list what is known from vendor update packages, the operating system and services read over the network read-only (the RPC file server serves the whole root filesystem, a login runs on the `ttyS0` console, the network has only FTP, and the boot services are listed), and that Ouman's documented USB connection is the Ouflex BA Tool over a network link, not a serial console.
 - Added an experimental [application loader for the legacy Ouflex](docs/ouman/ouflex/loader/README.md). It backs up the controller's application, sends a finished one and waits until it has started. It does not create applications, and it is for test controllers only.
