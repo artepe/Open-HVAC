@@ -9,6 +9,10 @@ matched after each test. The clock and the weekday were left at the right time.
 The DHW drive in ID 51 is not a setting, and it [did not come
 back](#a-dhw-boost-did-not-end-at-its-off-event).
 
+[Later read-only tests](followup-20261229.md#four-clock-fields-went-backwards)
+show the timestamp falling by 1–3 s near minute boundaries without a clock
+write. Keep the host receipt order when comparing replies.
+
 ## Setting the clock
 
 A write to ID 2 sets the date and time: year (two bytes), month, day, hour,

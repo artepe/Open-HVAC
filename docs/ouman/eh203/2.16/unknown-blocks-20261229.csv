@@ -1,0 +1,8 @@
+id,payload_bytes,v215,v216_earlier,v218,v216_recheck,total,pattern
+29,2,2,54,3,4,63,all_zero
+31,2,2,54,3,4,63,all_zero
+53,2,2,66,3,4,75,00ff
+55,1,2,110,3,4,119,all_zero
+62,31,2,35,3,4,44,all_zero
+100,31,2,43,3,4,52,all_zero
+101,31,2,55,3,4,64,all_zero

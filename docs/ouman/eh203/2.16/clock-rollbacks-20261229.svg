@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 502" font-family="system-ui, sans-serif" fill="#18384b" font-size="13" role="img" aria-labelledby="title description">
+<title id="title">EH-203 reported seconds around four minute boundaries</title>
+<desc id="description">In each of four separate runs the reported seconds reach 59, drop by one to three seconds, then reach 59 again. Horizontal positions indicate host elapsed time from the first reply of each run.</desc>
+<rect width="820" height="502" fill="white"/>
+<text x="16" y="23" font-size="16" font-weight="600">Controller seconds</text>
+<text x="804" y="23" fill="#9e341b" text-anchor="end">Orange marks a step backwards</text>
+<g transform="translate(12 36)">
+<rect width="394" height="210" rx="8" fill="#f3f8f8"/>
+<text x="15" y="25" font-size="16" font-weight="bold">ID 2</text>
+<text x="377" y="25" font-size="16" font-weight="bold" text-anchor="end" fill="#9e341b">−2 s</text>
+<path d="M48 172h330" stroke="#d0dfdf"/><text x="35" y="176" text-anchor="end">52</text>
+<path d="M48 136h330" stroke="#d0dfdf"/><text x="35" y="140" text-anchor="end">56</text>
+<path d="M48 109h330" stroke="#d0dfdf"/><text x="35" y="113" text-anchor="end">59</text>
+<path d="M48 82h330" stroke="#d0dfdf"/><text x="35" y="86" text-anchor="end">02</text>
+<path d="M48 46h330" stroke="#d0dfdf"/><text x="35" y="50" text-anchor="end">06</text>
+<text x="48" y="196" text-anchor="middle">0 s</text>
+<text x="153" y="196" text-anchor="middle">5 s</text>
+<text x="258" y="196" text-anchor="middle">10 s</text>
+<text x="363" y="196" text-anchor="middle">15 s</text>
+<polyline points="48.00,163 61.36,163 74.78,154 88.22,145 101.68,145 115.07,136 128.49,127 141.93,127 155.35,118 168.83,109 182.32,109 195.74,127 209.05,127 222.62,118 235.97,109 249.45,109 262.81,100 276.31,91 289.77,82 303.11,82 316.63,73 329.97,64 343.41,64 356.89,55" fill="none" stroke="#096c68" stroke-width="2"/>
+<polyline points="182.32,109 195.74,127" stroke="#b53f1d" stroke-width="4"/>
+<circle cx="48.00" cy="163" r="3.5" fill="#096c68"/>
+<circle cx="61.36" cy="163" r="3.5" fill="#096c68"/>
+<circle cx="74.78" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="88.22" cy="145" r="3.5" fill="#096c68"/>
+<circle cx="101.68" cy="145" r="3.5" fill="#096c68"/>
+<circle cx="115.07" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="128.49" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="141.93" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="155.35" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="168.83" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="182.32" cy="109" r="3.5" fill="#b53f1d"/>
+<circle cx="195.74" cy="127" r="3.5" fill="#b53f1d"/>
+<circle cx="209.05" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="222.62" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="235.97" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="249.45" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="262.81" cy="100" r="3.5" fill="#096c68"/>
+<circle cx="276.31" cy="91" r="3.5" fill="#096c68"/>
+<circle cx="289.77" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="303.11" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="316.63" cy="73" r="3.5" fill="#096c68"/>
+<circle cx="329.97" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="343.41" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="356.89" cy="55" r="3.5" fill="#096c68"/>
+</g>
+<g transform="translate(414 36)">
+<rect width="394" height="210" rx="8" fill="#f3f8f8"/>
+<text x="15" y="25" font-size="16" font-weight="bold">ID 3</text>
+<text x="377" y="25" font-size="16" font-weight="bold" text-anchor="end" fill="#9e341b">−3 s</text>
+<path d="M48 172h330" stroke="#d0dfdf"/><text x="35" y="176" text-anchor="end">52</text>
+<path d="M48 136h330" stroke="#d0dfdf"/><text x="35" y="140" text-anchor="end">56</text>
+<path d="M48 109h330" stroke="#d0dfdf"/><text x="35" y="113" text-anchor="end">59</text>
+<path d="M48 82h330" stroke="#d0dfdf"/><text x="35" y="86" text-anchor="end">02</text>
+<path d="M48 46h330" stroke="#d0dfdf"/><text x="35" y="50" text-anchor="end">06</text>
+<text x="48" y="196" text-anchor="middle">0 s</text>
+<text x="153" y="196" text-anchor="middle">5 s</text>
+<text x="258" y="196" text-anchor="middle">10 s</text>
+<text x="363" y="196" text-anchor="middle">15 s</text>
+<polyline points="48.00,163 63.50,154 76.88,154 90.36,145 103.82,136 117.28,136 130.70,127 144.14,118 157.56,118 170.91,109 184.44,136 197.79,127 211.23,127 224.72,118 238.13,109 251.53,109 265.01,100 278.48,91 292.21,82 305.61,82 319.09,73 332.53,64 345.86,64 359.41,55" fill="none" stroke="#096c68" stroke-width="2"/>
+<polyline points="170.91,109 184.44,136" stroke="#b53f1d" stroke-width="4"/>
+<circle cx="48.00" cy="163" r="3.5" fill="#096c68"/>
+<circle cx="63.50" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="76.88" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="90.36" cy="145" r="3.5" fill="#096c68"/>
+<circle cx="103.82" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="117.28" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="130.70" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="144.14" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="157.56" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="170.91" cy="109" r="3.5" fill="#b53f1d"/>
+<circle cx="184.44" cy="136" r="3.5" fill="#b53f1d"/>
+<circle cx="197.79" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="211.23" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="224.72" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="238.13" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="251.53" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="265.01" cy="100" r="3.5" fill="#096c68"/>
+<circle cx="278.48" cy="91" r="3.5" fill="#096c68"/>
+<circle cx="292.21" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="305.61" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="319.09" cy="73" r="3.5" fill="#096c68"/>
+<circle cx="332.53" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="345.86" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="359.41" cy="55" r="3.5" fill="#096c68"/>
+</g>
+<g transform="translate(12 254)">
+<rect width="394" height="210" rx="8" fill="#f3f8f8"/>
+<text x="15" y="25" font-size="16" font-weight="bold">ID 36</text>
+<text x="377" y="25" font-size="16" font-weight="bold" text-anchor="end" fill="#9e341b">−1 s</text>
+<path d="M48 172h330" stroke="#d0dfdf"/><text x="35" y="176" text-anchor="end">52</text>
+<path d="M48 136h330" stroke="#d0dfdf"/><text x="35" y="140" text-anchor="end">56</text>
+<path d="M48 109h330" stroke="#d0dfdf"/><text x="35" y="113" text-anchor="end">59</text>
+<path d="M48 82h330" stroke="#d0dfdf"/><text x="35" y="86" text-anchor="end">02</text>
+<path d="M48 46h330" stroke="#d0dfdf"/><text x="35" y="50" text-anchor="end">06</text>
+<text x="48" y="196" text-anchor="middle">0 s</text>
+<text x="153" y="196" text-anchor="middle">5 s</text>
+<text x="258" y="196" text-anchor="middle">10 s</text>
+<text x="363" y="196" text-anchor="middle">15 s</text>
+<polyline points="48.00,172 62.11,163 76.22,154 90.29,154 104.36,145 118.25,136 132.25,127 146.03,127 159.80,118 173.64,109 187.73,109 201.78,118 215.62,118 229.71,109 243.51,109 257.52,109 271.63,91 285.74,91 299.89,82 314.01,73 328.01,73 341.90,64 355.92,55 370.10,46" fill="none" stroke="#096c68" stroke-width="2"/>
+<polyline points="187.73,109 201.78,118" stroke="#b53f1d" stroke-width="4"/>
+<circle cx="48.00" cy="172" r="3.5" fill="#096c68"/>
+<circle cx="62.11" cy="163" r="3.5" fill="#096c68"/>
+<circle cx="76.22" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="90.29" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="104.36" cy="145" r="3.5" fill="#096c68"/>
+<circle cx="118.25" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="132.25" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="146.03" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="159.80" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="173.64" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="187.73" cy="109" r="3.5" fill="#b53f1d"/>
+<circle cx="201.78" cy="118" r="3.5" fill="#b53f1d"/>
+<circle cx="215.62" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="229.71" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="243.51" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="257.52" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="271.63" cy="91" r="3.5" fill="#096c68"/>
+<circle cx="285.74" cy="91" r="3.5" fill="#096c68"/>
+<circle cx="299.89" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="314.01" cy="73" r="3.5" fill="#096c68"/>
+<circle cx="328.01" cy="73" r="3.5" fill="#096c68"/>
+<circle cx="341.90" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="355.92" cy="55" r="3.5" fill="#096c68"/>
+<circle cx="370.10" cy="46" r="3.5" fill="#096c68"/>
+</g>
+<g transform="translate(414 254)">
+<rect width="394" height="210" rx="8" fill="#f3f8f8"/>
+<text x="15" y="25" font-size="16" font-weight="bold">ID 38</text>
+<text x="377" y="25" font-size="16" font-weight="bold" text-anchor="end" fill="#9e341b">−2 s</text>
+<path d="M48 172h330" stroke="#d0dfdf"/><text x="35" y="176" text-anchor="end">52</text>
+<path d="M48 136h330" stroke="#d0dfdf"/><text x="35" y="140" text-anchor="end">56</text>
+<path d="M48 109h330" stroke="#d0dfdf"/><text x="35" y="113" text-anchor="end">59</text>
+<path d="M48 82h330" stroke="#d0dfdf"/><text x="35" y="86" text-anchor="end">02</text>
+<path d="M48 46h330" stroke="#d0dfdf"/><text x="35" y="50" text-anchor="end">06</text>
+<text x="48" y="196" text-anchor="middle">0 s</text>
+<text x="153" y="196" text-anchor="middle">5 s</text>
+<text x="258" y="196" text-anchor="middle">10 s</text>
+<text x="363" y="196" text-anchor="middle">15 s</text>
+<polyline points="48.00,163 62.15,154 75.87,154 89.69,145 103.69,136 117.53,136 131.64,127 145.67,118 159.76,118 173.66,109 187.67,127 201.47,118 215.22,109 229.31,109 243.45,109 257.60,100 271.67,91 285.72,82 299.85,82 313.99,73 327.72,64 341.90,64 356.01,55 369.97,46" fill="none" stroke="#096c68" stroke-width="2"/>
+<polyline points="173.66,109 187.67,127" stroke="#b53f1d" stroke-width="4"/>
+<circle cx="48.00" cy="163" r="3.5" fill="#096c68"/>
+<circle cx="62.15" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="75.87" cy="154" r="3.5" fill="#096c68"/>
+<circle cx="89.69" cy="145" r="3.5" fill="#096c68"/>
+<circle cx="103.69" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="117.53" cy="136" r="3.5" fill="#096c68"/>
+<circle cx="131.64" cy="127" r="3.5" fill="#096c68"/>
+<circle cx="145.67" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="159.76" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="173.66" cy="109" r="3.5" fill="#b53f1d"/>
+<circle cx="187.67" cy="127" r="3.5" fill="#b53f1d"/>
+<circle cx="201.47" cy="118" r="3.5" fill="#096c68"/>
+<circle cx="215.22" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="229.31" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="243.45" cy="109" r="3.5" fill="#096c68"/>
+<circle cx="257.60" cy="100" r="3.5" fill="#096c68"/>
+<circle cx="271.67" cy="91" r="3.5" fill="#096c68"/>
+<circle cx="285.72" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="299.85" cy="82" r="3.5" fill="#096c68"/>
+<circle cx="313.99" cy="73" r="3.5" fill="#096c68"/>
+<circle cx="327.72" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="341.90" cy="64" r="3.5" fill="#096c68"/>
+<circle cx="356.01" cy="55" r="3.5" fill="#096c68"/>
+<circle cx="369.97" cy="46" r="3.5" fill="#096c68"/>
+</g>
+<text x="410" y="490" text-anchor="middle" font-size="15">Host time since the first reply in each run</text>
+</svg>

@@ -9,6 +9,7 @@ or a physical output measurement.
 | [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 RS-232 survey](2.16/survey-20261229.md) | [256 parameter IDs](2.16/ids-20261229.csv), [1,282 payload positions](2.16/bytes-20261229.csv), proposed fields and event timing |
+| [2.16 follow-up](2.16/followup-20261229.md) | [Room input swap](2.16/room-20261229.md), clock rollbacks, pump timing, open fields and [reply status](2.16/status-20261229.md) |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
 | [2.16 clock, weekday and schedules](2.16/clock-schedules-20261227.md) | Setting the time and the weekday, what a schedule does and when, relay timers |
 | [2.16 temperatures from the serial line](2.16/bus-measurements-20261227.md) | Giving the controller an outdoor or room temperature over RS-232, what it does with it, and what survives a restart |
@@ -26,7 +27,10 @@ or a physical output measurement.
 
 * **Use ID 15 offsets 14 and 26 for the calculated targets on the tested 2.16 build.**
   Offset 15 tracked the L2 curve contribution. The reported terms can differ from
-  the target by a degree after limiting.
+  the target by a degree even with no visible limiting. This happened
+  in [41 consecutive L2 replies](2.16/room-20261229.md#later-observations-without-writes).
+* **Keep the host's capture order.** [All four serial clock fields](2.16/followup-20261229.md#four-clock-fields-went-backwards)
+  went backwards near a minute boundary. Controller timestamps can repeat.
 * **Read both curves after a mode change.** A change in one circuit affected
   the other. The intermediate temperatures changed later than the mode flags.
 * **Allow time for the calculation to settle.** A single response can contain
@@ -53,8 +57,10 @@ or a physical output measurement.
 * **The outdoor and room temperatures can come from the serial line.** Write the value to
   ID 19, 22 or 28 and then route the measurement with `0B` in ID 17. The controller [does
   not notice when the values stop](2.16/bus-measurements-20261227.md#an-old-value-stays-in-use),
-  and one outdoor value above the summer limit [stops the heating
-  pump](2.16/bus-measurements-20261227.md#summer-stop-of-the-pump) in about two seconds.
+  and one outdoor value above the summer limit produced a [pump stop
+  indication](2.16/bus-measurements-20261227.md#summer-stop-of-the-pump) in about two seconds.
+  Two [returns to run](2.16/followup-20261229.md#pump-indication-within-a-minute)
+  can occur within the same minute.
 * **Never route a DHW measurement that way.** The controller [restarted every 11
   seconds](2.16/bus-measurements-20261227.md#a-wrong-route-makes-the-controller-restart) until ID 17
   was put back.
@@ -72,7 +78,7 @@ or a physical output measurement.
 
 ## Write status by block
 
-One isolated EH-203, 2.16, build `Sep 16 10`, 18–27 December 2026. IDs, offsets
+One isolated EH-203, 2.16, build `Sep 16 10`, 18–29 December 2026. IDs, offsets
 and mode codes are decimal. Override codes are hexadecimal. In the test series
 every accepted change was read back and restored, except the clock and the
 weekday, which were left at the right time. No physical output was measured.
@@ -84,7 +90,7 @@ weekday, which were left at the right time. No physical output was measured.
 | 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic. On and off timers were accepted. The on timers [ran to the end](2.16/clock-schedules-20261227.md#relay-timers). | No |
 | 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
 | 17 | Input routing (partial) | Offsets 8, 9, 11 and 19. Code `0B`, the serial line, at offsets 1, 3, 8, 11 and 12. **At offset 5 or 6 it makes the controller [restart](2.16/bus-measurements-20261227.md#a-wrong-route-makes-the-controller-restart).** | No |
-| 19, 22, 28 | Outdoor, L1 room and L2 room temperature from the serial line | [Written and used by the controller](2.16/bus-measurements-20261227.md) | No |
+| 19, 22, 28 | Outdoor, L1 room and L2 room temperature from the serial line | [Written and used by the controller](2.16/bus-measurements-20261227.md), [room inputs swapped and restored](2.16/room-20261229.md) | No |
 | 30, 32 | Probably wind and sun from the serial line | Written, no effect seen | No |
 | 8–11 | Relay schedules | 16 events: slots 1–10 of IDs 8 and 9 and slots 1–6 of IDs 10 and 11. **A write that also filled slots 11–14 was not stored as sent.** | No |
 | 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Night reductions were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). A DHW boost started, but [its "off" event did not end it](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). | No |
