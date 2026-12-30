@@ -1,0 +1,90 @@
+<!doctype html>
+<html {{lang="fi"|lang="en"}}>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EH-800B · {{Venttiilin seuranta|Valve trace}}</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1060px;margin:34px auto;padding:0 18px;font:15px/1.53 -apple-system,system-ui,sans-serif;background:#f1f5f4;color:#172f39;font-variant-numeric:tabular-nums}
+header{color:#00695e;font-size:13px;font-weight:650;letter-spacing:.07em}
+h1{font-size:clamp(26px,4vw,36px);letter-spacing:-.03em;line-height:1.16;margin:14px 0}
+h2{font-size:19px;margin:0}p{margin:8px 0;max-width:95ch;color:#466167}
+section{margin:16px 0;background:white;border-radius:14px;padding:20px;border:1px solid #d5e0df}
+.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 18px}
+.legend{display:flex;flex-wrap:wrap;gap:5px 16px;font-weight:600;font-size:14px}
+.legend b:before{display:inline-block;width:10px;height:10px;background:currentColor;border-radius:10px;margin-right:6px;content:""}
+canvas{width:100%;height:230px;display:block;margin:10px 0 0}
+input{width:100%;accent-color:#09695e;margin:12px 0}
+a,output{color:#00675e;font-weight:600}
+@media(max-width:600px){body{margin:20px auto;padding:0 10px}section{padding:14px}canvas{height:185px}}
+</style>
+<header>OPEN HVAC &nbsp; / &nbsp; EH-800B &nbsp; / &nbsp; L1</header>
+<h1>{{Menovesi ja venttiilin asento|Supply temperature and valve position}}</h1>
+<p id="info"></p>
+<p>{{Vertailu perustuu tallennettuihin mittauksiin. Kuvaajat eivät ohjaa säädintä. Säädin ilmoittaa venttiilille kaksi prosenttilukua. Kumpikaan ei yksin vahvista mekaanista asentoa.|These charts use recorded samples and have no control function. Neither of the two valve percentages reported by the controller establishes the actual mechanical position.}}</p>
+<section>
+<div class="row"><label for="point"><b>{{Tarkasteltava näyte|Selected sample}}</b></label><output id="selected"></output></div>
+<input type="range" min="0" step="1" id="point">
+<div class="row"><h2>{{Menovesi|Supply water}}</h2><div class="legend" id="temps"></div></div>
+<canvas id="water" aria-label="{{Menoveden mittaus ja tavoite|Measured supply and target}}"></canvas>
+<div class="row"><h2>{{Venttiili|Valve}}</h2><div class="legend" id="valves"></div></div>
+<canvas id="motion" aria-label="{{Ilmoitettu asento, laskettu asento ja PI-vertailu|Reported position, calculated position and PI estimate}}"></canvas>
+</section>
+<section>
+<h2>{{PI-mallin tarkkuus|PI model accuracy}}</h2>
+<p id="accuracy"></p>
+<p>{{Alkuarvo on ensimmäinen ilmoitettu asento. Laskenta käyttää tavoitteen ja mitatun menoveden erotusta. Se arvioi, kuinka paljon asento muuttuisi, jos virhettä korjattaisiin jatkuvasti. Näytteiden välinen virhe oletetaan lineaariseksi. Malli ei tunne moottorin pulsseja, kalibrointia, viiveitä, säätörajoja tai tilanvaihtoja.|The model starts at the first reported position. It estimates continuous correction of the difference between target and measured supply, assuming linear error between samples. It omits motor pulses, calibration, delays, limits and mode changes.}}</p>
+<p><a href="samples.csv">{{Mittaukset|Measurements}}</a> · <a href="comparison.csv">{{Vertailuluvut|Comparison}}</a> · <a href="eh800_pi.h">{{C99-koodi|C99 code}}</a> · <a href="https://ouman.fi/wp-content/uploads/2021/11/XM1198B_EH-800-kayttoohje_v.3.1.3_FIN_PRINT.pdf#page=54">{{Oumanin käyttöohje, s. 54|Ouman manual, p. 54}}</a></p>
+</section>
+<script>
+"use strict";
+const [info,rows]=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const fmt=(x,n=1)=>x.toFixed(n).replace(".","{{,|.}}");
+const stamp=t=>Math.floor(t/60)+" min "+String(Math.floor(t%60)).padStart(2,"0")+" s";
+const range=el("point"),stop=rows.at(-1)[0];
+range.max=rows.length-1;range.value=range.max;
+el("info").textContent=info.count+" {{näytettä|samples}} · "+stamp(stop)+" · {{P-alue|P band}} "+info.p_band_C+" °C · {{I-aika|I time}} "+info.i_time_s+" s · {{D:n raaka-arvo 0|D raw value 0}}";
+el("accuracy").textContent="{{Ero ilmoitettuun asentoon ensimmäisen näytteen jälkeen oli keskimäärin |After the initial sample, the mean absolute difference from the reported position was }}"+fmt(info.position_mae_pp,2)+" {{prosenttiyksikköä ja enimmillään|percentage points and the largest difference was}} "+fmt(info.max_error_pp,2)+" {{prosenttiyksikköä.|percentage points.}}"+(info.outside_range?" {{Arvio ylitti alueen 0–100 % yhteensä |The estimate was outside 0–100 % for }}"+info.outside_range+" {{näytteessä.|samples.}}":"");
+const titles=["","{{Tavoite|Target}}","{{Mitattu|Measured}}","{{Säätimen laskema|Controller calculation}}","{{Ilmoitettu|Reported}}","{{PI-malli|PI model}}"];
+const colors=["","#1b709c","#c1542d","#788ba1","#006b5d","#9952b0"];
+function plot(id,legend,series,unit,index){
+  const node=el(id), w=node.clientWidth,h=node.clientHeight,scale=window.devicePixelRatio||1;
+  node.width=w*scale;node.height=h*scale;
+  const ctx=node.getContext("2d");ctx.scale(scale,scale);ctx.font="12px system-ui";
+  const values=rows.flatMap(r=>series.map(i=>r[i]));
+  const low=Math.floor(Math.min(...values)-.4),high=Math.ceil(Math.max(...values)+.4);
+  const x=t=>42+(w-58)*t/stop,y=v=>12+(h-40)*(high-v)/(high-low);
+  for(let n=0;n<=4;n++){
+    const v=low+(high-low)*n/4,at=y(v);
+    ctx.strokeStyle="#dde6e7";ctx.beginPath();ctx.moveTo(x(0),at);ctx.lineTo(x(stop),at);ctx.stroke();
+    ctx.fillStyle="#476369";ctx.textAlign="right";ctx.fillText(fmt(v),38,at+4);
+  }
+  ctx.textAlign="left";ctx.fillText("0 s",x(0),h-4);
+  ctx.textAlign="right";ctx.fillText(stamp(stop),x(stop),h-4);
+  const now=rows[index];
+  ctx.strokeStyle="#a5b2b8";ctx.beginPath();ctx.moveTo(x(now[0]),12);ctx.lineTo(x(now[0]),h-28);ctx.stroke();
+  const labels=el(legend);labels.replaceChildren();
+  for(const i of series){
+    const swatch=document.createElement("b");swatch.style.color=colors[i];
+    swatch.textContent=titles[i]+" "+fmt(now[i])+" "+unit;labels.append(swatch);
+    ctx.strokeStyle=ctx.fillStyle=colors[i];ctx.lineWidth=i===3?1.4:2.1;
+    ctx.setLineDash(i===5||i===1?[6,4]:[]);ctx.beginPath();
+    for(const r of rows)ctx.lineTo(x(r[0]),y(r[i]));
+    ctx.stroke();ctx.beginPath();ctx.arc(x(now[0]),y(now[i]),3.4,0,Math.PI*2);ctx.fill();
+  }
+  node.onpointerdown=e=>{
+    const t=(e.clientX-node.getBoundingClientRect().left-42)*stop/(w-58);
+    range.value=rows.reduce((best,row,n)=>Math.abs(row[0]-t)<Math.abs(rows[best][0]-t)?n:best,0);
+    render();
+  };
+}
+function render(){
+  const n=Number(range.value);
+  el("selected").textContent=stamp(rows[n][0])+" · "+(n+1)+" / "+rows.length;
+  plot("water","temps",[1,2],"°C",n);
+  plot("motion","valves",[3,4,5],"%",n);
+}
+range.oninput=render;window.addEventListener("resize",render);render();
+</script>
+</html>

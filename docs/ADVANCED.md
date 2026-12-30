@@ -94,6 +94,8 @@ Use one tool at a time for each bus, port and controller. Stop Home Assistant po
 
 ### EH-800B service settings
 
+For offline curve editing, weekly files, C99 export and trend replay, see [EH-800B L1 projects](../tools/eh800/README.md). The separate `eh800-display` command edits local B2 copies, previews the original font and compares language entries. Use `eh800-verify` to check a local 33-file USB export byte for byte and `eh800-pi` for read-only observation. A write to manual position 92 can cause delayed valve motion even after restoring the setting.
+
 Connect one EH-800B 3.1.3 Mini USB port on macOS. Identify `PORT` with `python -m serial.tools.list_ports -v`. These commands connect to the device, including `list`. Choose a heating property from that list. Depending on the controller, it can also include room, setback, away and supply settings on L1 and L2. Use whole **raw integers**. Check the [protocol and scaling](EH800B_USB_PROTOCOL.md#properties) before using any value. The tool checks both the catalogue and live range. Each change writes to flash. Never schedule repeated writes.
 
 ```sh

@@ -94,6 +94,8 @@ Home Assistantin 17 profiilista 12 voi ohjata tuettuja asetuksia. Eri yhteystava
 | Mango R290 | Edellyttää valmiita Mango Adaptive- tai Tuya Local -entiteettejä. Käytä `python advanced.py mango list HA_OSOITE`. Syötä Home Assistantin käyttöavain vain piilotettuun kyselyyn. Muutettavissa ovat tuetut Adaptive-asetukset ja rajatut käyttäjäryhmän 0 parametrit. Tarkista tulos myös pumpulta. |
 | Daikin EWYE-CZ ja Fidelix FX-3000-C | Daikinin lukutallennus ja Fidelixin tallennettujen tietojen vertailu. Näille ei ole varmennettua kirjoitustukea. |
 
+L1-käyrän ja viikko-ohjelman paikallinen editori, C99-malli ja trendivertailu ovat [EH-800B-työkalussa](../tools/eh800/README.md). Samassa ohjeessa on näyttöeditori, joka käsittelee säätimen B2-kuvia, kirjasinta ja kielitiedostoja paikallisesti. Komento `eh800-verify` tarkistaa USB-viennin 33 paikallista tiedostoa tavuittain. Lukukomento `eh800-pi` näyttää venttiilin asennon ja menoveden muutokset. Käsiajon asetuksen 92 kirjoitus voi käynnistää venttiilin liikkeen vielä arvon palauttamisen jälkeen.
+
 Katso ZIPin `README.md` tai [mallikohtaiset komennot](https://github.com/artepe/Open-HVAC/blob/main/docs/ADVANCED.md#controller-guide). C203 vaatii valmistajan kaksi alkuperäistä XML-tiedostoa. S203:n kartta sisältyy pakettiin. Pysäytä muu sarjaliikenne ennen huoltotyökalun käyttöä. Kirjoituskomento voi muuttaa oikean laitteen asetusta heti.
 
 ## 5. Palaa normaaliin versioon

@@ -22,6 +22,25 @@ Afterwards the reported position was out of step with the real valve for a while
 
 In this test the PID writes on their own didn't cause that, so an earlier report that changing the PID values upset the valve may have had the same cause.
 
+## Separate simulated-heating bench run on 30 December
+
+The controller was real. The heating load was simulated. The three
+tuning settings were changed one step each and restored. Service Pro now
+shows the P band in °C and the I time in seconds according to
+[Ouman's manual, page 54](https://ouman.fi/wp-content/uploads/2021/11/XM1198B_EH-800-kayttoohje_v.3.1.3_FIN_PRINT.pdf#page=54).
+The D time scale is unconfirmed and its value is shown raw. No tuning
+change was left in place and the control algorithm was unchanged.
+
+A one-step change and restoration of 92 left the immediate reported
+position unchanged. The recorded position rose about 49 percentage
+points several minutes later. Control mode 59 and motor direction 94 were left untouched.
+The measured supply rose above its target before returning to it.
+The cause and actual shaft position were not established. The
+[read-only comparison](../tools/eh800/README.md#observe-the-valve-and-compare-a-pi-model)
+starts from the first reported position. Across 59 samples the remaining
+58 estimates differed from the reported position by 5.23 percentage
+points on average and 8.84 at most. This trace cannot diagnose a PID fault.
+
 ## What this means
 
 - Change the PID values in small steps and watch the supply water for a few minutes after each change.

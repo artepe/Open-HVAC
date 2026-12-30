@@ -99,8 +99,11 @@ EXPLAIN = {
     "L1_PALUUVEDEN_MAKSIMIRAJA":
         "Highest allowed return water temperature. Limits heat recovery or the district heating return.",
     "L1_MENOVEDEN_MAKS_MUUTOSNOPEUS":
-        "How fast the supply water may change (°C per hour). Slower is smoother, "
-        "faster reacts more quickly.",
+        "Maximum rise in the supply water target in °C per minute after a temperature reduction.",
+    "L2_MENOVEDEN_MAKS_MUUTOSNOPEUS":
+        "Maximum rise in the supply water target in °C per minute after a temperature reduction.",
+    "L1_KASIAJO_ASENTO":
+        "Writing the manual position may cause delayed valve movement even after restoring the old value.",
     "L1_MENOVEDEN_MAKS_POIKKEAMA":
         "Largest allowed deviation from the supply water target before the controller corrects.",
     "L1_SYYSKUIVAUS_ULKOL_RAJA":
@@ -165,6 +168,8 @@ def explain_of(raw_name: str) -> str:
 GROUPS = [
     (r"^L1_.*HAL$|^L1_.*JAATYMIS", "Heating L1 – alarm limits"),
     (r"^L1_", "Heating L1"),
+    (r"^L2_.*HAL$|^L2_.*JAATYMIS", "Heating L2 – alarm limits"),
+    (r"^L2_", "Heating L2"),
     (r"VARAAJA|KATTILA|AURINKO", "Tank / boiler / solar"),
     (r"^HB_", "Cooling / pump (HB)"),
     (r"^RELE", "Relay controls"),
@@ -197,6 +202,19 @@ def group_of(raw_name: str) -> str:
 def scale_hint(raw_name: str, mn, mx):
     """Return (scale, unit, decimals) display hint. Raw value * scale = shown."""
     n = raw_name.upper()
+    # EH-800/EH-800B 3.1.3 Finnish guide pp. 35, 54 and the observed
+    # 600 s interval in the trend export. Prefer exact names to substrings.
+    circuit = re.sub(r"^L[12]_", "", n)
+    if circuit == "SAATIMEN_P_ALUE":
+        return 1.0, "°C", 0
+    if circuit in {"SAATIMEN_I_AIKA", "MOOTTORIN_AJOAIKA", "TRENDI_PAIVITYS_JAKSO"}:
+        return 1.0, "s", 0
+    if circuit == "MENOVEDEN_MAKS_MUUTOSNOPEUS":
+        return 0.1, "°C/min", 1
+    if circuit == "MP_SUUNNANVAIHTO_VALYS":
+        return 0.1, "%", 1
+    if circuit == "SAATIMEN_D_AIKA":
+        return 1.0, "", 0  # no confirmed time scale for this field
     is_temp = any(k in n for k in TEMP_HINTS)
     if is_temp and mx is not None and mx > 100:
         return 0.1, "°C", 1
@@ -635,6 +653,24 @@ class EH800:
                 rows.append(dict(id=pid, label=label, name="", text=None, error="No response"))
         return dict(rows=rows)
 
+    @staticmethod
+    def _check_name_store(dev):
+        # Even a one-word SET can turn pre-existing XModem padding into
+        # extra overrides. Ignore padding *outside* the stored file only.
+        listing = dev.list_files()
+        files = listing["files"]
+        count = re.match(r"(\d+) files", listing.get("summary", ""))
+        if not files or (count and int(count[1]) != len(files)):
+            raise ValueError("Incomplete file list. Check the display names before editing.")
+        for item in files:
+            if not item["name"].lower().endswith(".edt") or not item["size"]:
+                continue
+            data = dev.download_from_device(item["name"])
+            size = item["size"]
+            if len(data) < size or b"\x1a" in data[:size]:
+                raise ValueError("The display name file is incomplete or contains stored transfer padding. "
+                                 "A rename could alter unrelated labels. Check the overrides on the controller.")
+
     def do_rename(self, d):
         if d.get("authorized") is not True:
             raise ValueError("Allow changes first.")
@@ -647,6 +683,7 @@ class EH800:
         if d.get("expected") is None:
             raise ValueError("Read the current name before changing it.")
         dev = self._dev(d)
+        self._check_name_store(dev)
         before = dev.get_text(pid)
         if d["expected"] != before["text"]:
             raise ValueError(f"The name changed on the device (now “{before['text']}”). Read the names again.")
@@ -677,6 +714,7 @@ class EH800:
         if not TEXT_OK.match(word):
             raise ValueError("The previous name cannot be written back through this interface.")
         dev = self._dev(d)
+        self._check_name_store(dev)
         before = dev.get_text(pid)
         self._undoable(target, before["text"], previous)
         whole = word == previous
