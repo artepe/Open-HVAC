@@ -24,6 +24,10 @@ python3 -m tools.service_desk --example --out Recorded-Visit.html
 
 ## Install Open-HVAC
 
+**[Open-HVAC Advanced 1.2.0 ZIP](https://github.com/artepe/Open-HVAC/releases/download/advanced-v1.2.0/open-hvac-advanced-1.2.0.zip)** · [SHA-256](https://github.com/artepe/Open-HVAC/releases/download/advanced-v1.2.0/open-hvac-advanced-1.2.0.zip.sha256) · [Installation and model guide](docs/ADVANCED.md) · [Asennus suomeksi](docs/ADVANCED_FI.md)
+
+The experimental Advanced package includes Ouflex Studio, local service tools and an optional manual Home Assistant installation with controls on 12 of 17 connection profiles. Start the offline editor with `python3 advanced.py studio` in the extracted folder. The Advanced integration shares the `open_hvac` domain with Marketplace. Install only one edition in Home Assistant.
+
 | I want to… | Start here |
 | --- | --- |
 | Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then [install from Marketplace or a ZIP](#home-assistant) |

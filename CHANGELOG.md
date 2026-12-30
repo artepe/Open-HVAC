@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Open-HVAC Advanced 1.2.0 (experimental)
+
+- Added [Ouflex Studio](docs/ADVANCED.md#ouflex-studio) for local editing, simulation, alarms and CSV export, with a three-circuit example. The package excludes the live program loader and private project files.
+- Added optional H1 and H2 room targets on C203 1.5.4 USB/RTU and S203 16M 3.0.10 USB for the Advanced integration. New Advanced connections start with writes disabled.
+- Packaged the controller-specific service tools, including mapped C203, S203 and F1345 settings and site-reviewed Ouflex points. See [installation and limits](docs/ADVANCED.md) or [asennusohje suomeksi](docs/ADVANCED_FI.md).
+
 ## Open HVAC 1.2.0 for Home Assistant Marketplace
 
 - [Install Open HVAC](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration) with its drivers and Service Desk on Home Assistant 2026.11 or later. The [distribution repository](https://github.com/artepe/open-hvac-marketplace) contains just the Open HVAC integration.

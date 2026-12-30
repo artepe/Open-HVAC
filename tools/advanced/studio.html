@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ouflex Studio · Open-HVAC Advanced</title>
+<style>
+:root{color-scheme:dark;--bg:#101619;--card:#182125;--line:#344248;--ink:#eef3f1;--muted:#a9bbbd;--mint:#83ebc3;--amber:#f6bf7d}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif}
+body,button,input,textarea,select{font-family:system-ui,sans-serif}
+main,header{width:min(1480px,94%);margin:auto}header,.row,.tabs,.actions,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{padding:21px 0;border-bottom:1px solid var(--line);justify-content:space-between}
+.brand{font-size:18px;letter-spacing:-.6px;font-weight:720;display:flex;align-items:center;gap:10px}
+.logo{width:26px;height:26px;border:6px solid var(--mint);border-radius:8px 50%;transform:rotate(45deg);margin:0 6px}
+small,.small,.muted{color:var(--muted);font-size:13px}
+.tag,code,.num,.label{font:12px/1.35 ui-monospace,monospace;letter-spacing:.02em}
+.tag,.label{letter-spacing:.1em;text-transform:uppercase}.tag{color:var(--mint);border:1px solid #3b715c;padding:6px 9px;border-radius:4px}
+h1{font-size:clamp(29px,3vw,49px);line-height:1.04;margin:0 0 11px;letter-spacing:-.05em}
+h2{font-size:18px;font-weight:650;letter-spacing:-.4px;margin:0}p{margin:5px 0}
+button,.btn,input,select{border:1px solid #425259;background:#202c31;color:var(--ink);border-radius:7px;min-height:40px;padding:8px 13px;font-size:14px;font-weight:550}
+button,.btn{cursor:pointer;white-space:nowrap}button:hover,.btn:hover{border-color:var(--mint)}
+:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+button:disabled,fieldset:disabled{opacity:.55;cursor:progress}#run{color:#10271d;background:var(--mint);font-weight:750;border-color:transparent;padding-inline:20px}
+.tools{justify-content:space-between;margin:32px 0 21px}.tools label{display:grid;gap:4px;color:var(--muted);font-size:12px}.tools .row{align-items:flex-end}
+input[type=number]{width:90px;font:15px ui-monospace,monospace}input[type=search]{width:100%;margin-bottom:13px}
+.grid{display:grid;gap:18px;grid-template-columns:1fr 1.16fr;align-items:start}
+section{min-width:0;border:1px solid var(--line);border-radius:13px;background:var(--card);overflow:hidden}
+.pad{padding:20px}.row.between{justify-content:space-between}.label{color:var(--muted)}
+.tabs{padding:0 16px;gap:16px;border-bottom:1px solid var(--line)}
+.tabs button{font-size:14px;background:none;border:none;padding:17px 0 14px;border-bottom:3px solid transparent;border-radius:0;color:var(--muted)}
+.tabs button[aria-pressed=true]{color:var(--mint);border-bottom-color:currentColor}
+#items{max-height:574px;overflow:auto;scrollbar-color:#586568 transparent}
+.item{border-top:1px solid var(--line);padding:12px 4px;display:flex;align-items:center;gap:12px;justify-content:space-between;overflow-wrap:anywhere}
+.item code{color:var(--mint)}.item>div{min-width:0}.item select{max-width:45%}
+.item b{font-weight:580;font-size:14px;display:block}.item small{display:block;max-width:32em}
+textarea{width:100%;height:574px;tab-size:2;background:#10181a;border:1px solid var(--line);border-radius:6px;padding:10px;color:var(--ink);font:13px/1.55 ui-monospace,monospace;resize:vertical}
+#status{font-size:14px;color:var(--mint);margin:0 0 18px;overflow-wrap:anywhere}
+#status[data-kind=warn]{color:var(--amber)}
+svg{width:100%;display:block;min-height:140px}#legend{gap:16px;margin-block:16px 6px}#legend span{font:12px ui-monospace,monospace;display:flex;align-items:center;gap:6px}
+#legend i{width:13px;height:3px;background:var(--c)}
+#outputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(131px,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+#outputs div{background:#152024;padding:14px 18px;overflow-wrap:anywhere}
+#outputs strong{display:block;font:24px/1.45 ui-monospace,monospace;color:var(--ink)}
+#events{max-height:115px;overflow:auto;color:var(--muted);font-size:14px}
+#events div{padding:4px 0}.stale #chart,.stale #outputs,.stale #events{opacity:.44}
+footer{padding:22px 0 40px;color:var(--muted);display:flex;justify-content:space-between;gap:20px;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:940px){.grid{grid-template-columns:1fr}.pad{padding:15px}#items,textarea{max-height:390px}.tabs{gap:12px}footer{display:block}}
+@media(max-width:490px){header{gap:14px}.actions{gap:5px}button,.btn,input,select{font-size:13px;padding:8px}.tabs{gap:11px;padding-inline:10px}.tabs button{font-size:13px}.tools{margin:21px 0 13px}.tools .row{gap:6px}#run{padding-inline:13px}#outputs{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><header><div class="brand"><i class="logo"></i>Open-HVAC <span class="tag">Advanced</span></div>
+<div class="actions"><button id="sample">Example</button><button id="open">Open JSON</button>
+<input type="file" id="file" accept=".json,application/json" hidden><button id="save">Save design ↓</button></div></header>
+<main><div class="tools"><div><h1>Ouflex Studio</h1><p class="muted" id="summary">Local design editor · No controller connection</p></div>
+<div class="row"><label>Outdoor °C<input type="number" id="outdoor" min="-40" max="40" value="-10"></label>
+<label>Duration<select id="seconds"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="300">5 minutes</option></select></label>
+<button id="run">▶ Run trial</button></div></div>
+<div id="status" role="status">Loading the three-circuit example…</div>
+<div class="grid"><section><div class="tabs" id="tabs">
+<button data-key="settings" aria-pressed="true">Settings</button><button data-key="blocks">Blocks</button>
+<button data-key="map">Registers</button><button data-key="source">Code</button></div>
+<div class="pad"><input type="search" placeholder="Find a name, point or group" aria-label="Filter design" id="search">
+<div id="items"></div><textarea id="code" spellcheck="false" aria-label="Application JSON" hidden></textarea></div></section>
+<section id="results"><div class="pad"><div class="row between"><h2 id="heading">Circuit response</h2><span class="tag">Simulation</span></div>
+<div id="legend" class="row"></div><svg id="chart" role="img" aria-label="Time series from this simulation" viewBox="0 0 600 245"></svg>
+<div class="row between muted"><span id="mode"></span><button id="csv" disabled>Export CSV ↓</button></div></div>
+<div id="outputs"></div><div class="pad"><h2 id="alarms">Alarm activity</h2><div id="events"></div></div></section></div>
+<footer><span>Internal points only. Preliminary values are examples for simulation.</span><span>Files stay on this computer. Save edits before closing.</span></footer></main>
+<script nonce="__NONCE__">
+"use strict";
+const $=id=>document.getElementById(id), key=location.hash.slice(1);
+const message=(text,warn=false)=>{ $("status").textContent=text; $("status").dataset.kind=warn?"warn":"ok"; };
+const el=(tag,text)=>{const n=document.createElement(tag); n.textContent=text;return n};
+const english=s=>String(s||"").split("|")[0];
+let design={},result=null,tab="settings",edited=false,revision=0,flight=0;
+function changed(){
+  revision++; edited=true; result=null; $("csv").disabled=true;
+  $("results").classList.add("stale"); message("Design changed. Run a trial to update the results.",true);
+}
+function row(name,title,detail){
+  const n=el("div","");n.className="item";const v=el("div","");
+  v.append(el("code",name),el("b",title),el("small",detail));n.append(v);return n;
+}
+function render(){
+  const raw=tab==="source", list=$("items"), q=$("search").value.toLowerCase();
+  $("search").hidden=raw;list.hidden=raw;$("code").hidden=!raw;
+  for(const btn of $("tabs").children)btn.setAttribute("aria-pressed",btn.dataset.key===tab);
+  if(raw)return;
+  list.replaceChildren();
+  const add=n=>{if(n.textContent.toLowerCase().includes(q))list.append(n)};
+  if(tab==="settings")for(const [id,p] of Object.entries(design.settings||{})){
+    const vals=typeof p.value==="boolean"?{"0":"Off","1":"On"}:p.states;
+    const field=el(vals?"select":"input","");field.setAttribute("aria-label",id);
+    if(vals){for(const [v,label] of Object.entries(vals))field.add(new Option(english(label),v))}
+    else{field.type="number";field.step="any";if(p.limits)[field.min,field.max]=p.limits}
+    field.value=Number(p.value);
+    const line=row(id,english(p.text)||id,[p.limits?.join(" – "),p.unit,p.preliminary?"Preliminary":""].filter(Boolean).join("  "));
+    field.oninput=()=>{
+      changed();
+      if(field.value===""||!field.checkValidity()){message("Choose a valid value for "+id,true);return}
+      p.value=typeof p.value==="boolean"?Boolean(+field.value):+field.value;
+      $("code").value=JSON.stringify(design,null,2);
+    };
+    if(!vals)field.required=true;
+    line.append(field);add(line);
+  }
+  if(tab==="blocks")for(const g of design.groups||[])for(const b of g.blocks||[]){
+    add(row(g.name+" / "+b.type,b.name,Object.entries(b.inputs||{}).map(([k,v])=>k+" ← "+(typeof v==="object"?JSON.stringify(v):v)).join(" · ")));
+  }
+  if(tab==="map"&&result)for(const [id,r] of Object.entries(result.registers))
+    add(row("Register "+r.address,id,r.count+" words · scale "+r.scale+" · simulation"));
+  if(!list.children.length)list.append(el("small",tab==="map"&&!result?"Run a trial to regenerate this map.":"No matching entries."));
+}
+function switchTab(next){
+  if(tab==="source"&&next!=="source"&&!result){message("Run a valid trial before leaving Code.",true);return}
+  if(!$("items").hidden&&$("items").querySelector(":invalid")){message("Correct the highlighted setting first.",true);return}
+  tab=next;$("search").value="";render();
+}
+const colors=["#80e8bf","#f4af65","#86b6ff","#e391bf"];
+function draw(r){
+  $("summary").textContent=design.name+"  /  "+r.blocks+" blocks  /  "+Object.keys(r.registers).length+" register entries";
+  $("heading").textContent=r.plant?"Circuit response · °C":"Output response";
+  $("mode").textContent=r.plant?"Three simulated circuits":"Fixed simulated inputs";
+  $("legend").replaceChildren();
+  r.traces.forEach((name,i)=>{const t=el("span",name),dot=el("i","");dot.style.setProperty("--c",colors[i]);t.prepend(dot);$("legend").append(t)});
+  const svg=$("chart");svg.replaceChildren();
+  const node=(name,attrs,text="")=>{const n=document.createElementNS(svg.namespaceURI,name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);n.textContent=text;svg.append(n)};
+  const values=r.samples.flatMap(x=>x.slice(1)),low=Math.floor(Math.min(...values,values[0]??0))-1,high=Math.ceil(Math.max(...values,values[0]??0))+1;
+  const end=r.samples.at(-1)[0], x=s=>45+526*s/end, y=v=>207-184*(v-low)/(high-low);
+  for(let i=0;i<5;i++){
+    const v=low+(high-low)*i/4,t=end*i/4, attrs={fill:"#a9bbbd","font-size":13,"font-family":"monospace"};
+    node("line",{x1:45,x2:571,y1:y(v),y2:y(v),stroke:"#344248"});
+    node("text",{...attrs,x:1,y:y(v)+5},v.toFixed(1));
+    node("text",{...attrs,x:x(t),y:232,"text-anchor":"middle"},t+"s");
+  }
+  r.traces.forEach((name,i)=>node("polyline",{points:r.samples.map(s=>x(s[0])+","+y(s[i+1])).join(" "),fill:"none",stroke:colors[i],"stroke-width":2.5,"stroke-dasharray":name.endsWith("Setpoint")?"7 4":"none"}));
+  $("outputs").replaceChildren();
+  for(const [k,v] of Object.entries(r.outputs)){
+    const n=el("div","");n.append(el("small",k),el("strong",Number(v).toFixed(1)+" "+(design.outputs[k].unit||"")));$("outputs").append(n);
+  }
+  $("alarms").textContent="Alarm activity · "+r.active.length+" active";
+  $("events").replaceChildren();
+  if(!r.events.length)$("events").append(el("div","No alarm transitions during this trial."));
+  if(r.eventCount>r.events.length)$("events").append(el("div","Latest 50 of "+r.eventCount+" transitions"));
+  for(const e of r.events)$("events").append(el("div",e.time+" s · "+e.name+(e.active?" raised":" cleared")));
+  $("results").classList.remove("stale");$("csv").disabled=false;
+}
+async function request(path,data){
+  const headers={"X-Open-HVAC":key,"Content-Type":"application/json"};
+  const response=await fetch(path,{headers,method:data?"POST":"GET",body:data?JSON.stringify(data):undefined});
+  const payload=await response.json();if(!response.ok)throw Error(payload.error||"Reopen the link printed by Studio.");return payload;
+}
+async function trial(){
+  if($("items").querySelector(":invalid")||$("outdoor").value===""||!$("outdoor").checkValidity()){message("Check the setting range and outdoor temperature.",true);return}
+  const seq=++flight, rev=revision,source=$("code").value;
+  $("run").disabled=true;message("Compiling and running the local model…");
+  try{
+    const r=await request("/trial",{source,seconds:+$("seconds").value,outdoor:+$("outdoor").value});
+    if(revision!==rev||seq!==flight)return;
+    design=JSON.parse(source);result=r;render();draw(r);
+    const warn=r.unused.length+Object.keys(r.approximate).length;
+    message("Trial complete · "+r.samples.at(-1)[0]+" s · 0 physical I/O channels"+(warn?" · "+warn+" unused or approximate blocks":""),Boolean(warn));
+  }catch(e){if(rev===revision){result=null;tab="source";render();$("csv").disabled=true;$("results").classList.add("stale");message(e.message,true)}}
+  finally{if(seq===flight)$("run").disabled=false}
+}
+function save(name,body,type){
+  const a=el("a","");a.href=URL.createObjectURL(new Blob([body],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+async function load(text){
+  if(edited&&!confirm("Replace unsaved edits?"))return;
+  $("items").replaceChildren();$("search").value="";$("code").value=text;tab="settings";changed();edited=false;await trial();
+}
+$("sample").onclick=async()=>{try{await load((await request("/example")).source)}catch(e){message(e.message,true)}};
+$("open").onclick=()=>$("file").click();
+$("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;if(f.size>524288)return message("Maximum size is 512 KiB.",true);await load(await f.text())};
+$("save").onclick=()=>{save("Ouflex-design.json",$("code").value,"application/json");edited=false};
+$("csv").onclick=()=>{if(result)save("Ouflex-trial.csv",[["seconds",...result.traces],...result.samples].map(r=>r.join(",")).join("\n"),"text/csv")};
+$("search").oninput=render;$("code").oninput=changed;
+$("tabs").onclick=e=>{if(e.target.dataset.key)switchTab(e.target.dataset.key)};
+$("run").onclick=trial;
+for(const k of ["seconds","outdoor"])$(k).oninput=()=>{const was=edited;changed();edited=was};
+window.addEventListener("beforeunload",e=>{if(edited){e.preventDefault();e.returnValue=""}});
+$("sample").click();
+</script></body></html>

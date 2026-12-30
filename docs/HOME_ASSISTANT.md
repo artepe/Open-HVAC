@@ -4,6 +4,8 @@ One local integration with 17 connection profiles for Ouman controllers, NIBE he
 
 In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 18 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
+The standard edition allows changes on 9 profiles. The separate [Advanced manual installation](ADVANCED.md#home-assistant) adds H1 and H2 room targets on C203 1.5.4 USB and RTU and S203 16M 3.0.10 USB. It uses the same integration domain. Follow the [Advanced guide](ADVANCED.md) when switching editions.
+
 ## Install
 
 ### Marketplace

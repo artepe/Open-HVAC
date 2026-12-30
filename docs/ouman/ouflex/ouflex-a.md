@@ -4,6 +4,8 @@ Use **Ouman Ouflex A · Modbus TCP (monitoring)** in the [1.1.1 preview or a cur
 of Open HVAC. This profile reads mapped values and alarms. It never writes,
 imports a map over FTP or calls the legacy RPC client or application loader.
 
+The [Advanced desktop tool](../../ADVANCED.md#reviewed-ouflex-application-points) can inspect a map offline. Its experimental setting changes require a separate site policy, documented application ID and matching controller identity. Home Assistant continues to provide monitoring only for this model.
+
 ## Connect a controller
 
 1. On the panel, check the installed application under **System settings → Type info**.

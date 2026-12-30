@@ -17,8 +17,10 @@ jobs:
         with:
           python-version: "3.14"
       - run: pip install -r requirements-dev.txt homeassistant==2026.12.2 home-assistant-frontend==20261125.5
-      - run: python tools/release/build_releases.py home-assistant ouflex eh800b service-desk
+      - run: python tools/release/build_releases.py home-assistant ouflex eh800b service-desk advanced
       - run: python tools/release/check_ha.py dist/open-hvac-{home-assistant,eh800b,ouflex}-*.zip
+      - name: Boot Advanced separately with simulated serial controls
+        run: python tools/release/check_ha.py dist/open-hvac-advanced-*.zip
       - name: Boot the Marketplace distribution with its own manifest
         run: |
           python tools/release/build_hacs.py "$RUNNER_TEMP/marketplace"
@@ -32,6 +34,16 @@ jobs:
         with:
           name: open-hvac-home-assistant
           path: dist/open-hvac-home-assistant-*.zip
+      - name: Test the packaged Ouflex editor
+        run: |
+          unzip -q dist/open-hvac-advanced-*.zip -d "$RUNNER_TEMP/advanced"
+          npm install --prefix "$RUNNER_TEMP/studio" --ignore-scripts --no-save playwright-core@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/studio/node_modules"
+          node tests/advanced_browser.cjs "$RUNNER_TEMP"/advanced/open-hvac-advanced-*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-hvac-advanced
+          path: dist/open-hvac-advanced-*.zip
 
   offline-visit:
     runs-on: ubuntu-latest

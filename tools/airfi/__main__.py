@@ -5,7 +5,10 @@ import os
 from pathlib import Path
 import time
 
-from custom_components.ouman_ouflex.modbus import Client, ModbusError
+if (Path(__file__).parents[1] / "advanced/fieldbus").is_dir():  # Standalone Advanced package
+    from tools.advanced.fieldbus.modbus import Client, ModbusError
+else:
+    from custom_components.ouman_ouflex.modbus import Client, ModbusError
 from .airfi import PRESETS, change, snapshot
 
 

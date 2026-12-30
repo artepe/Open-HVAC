@@ -12,6 +12,7 @@ from homeassistant.helpers import selector
 import voluptuous as vol
 
 from . import DOMAIN, ouman
+from .drivers import ADVANCED
 from .drivers.ftp_map import fetch_application_map
 from .profiles import (CONTROLLABLE, OUFLEX_MODELS, PROFILES, TCP_MODELS, TCP_PROFILES, UDP_PORTS,
                        connection, endpoint, ouflex_map, pasted_map)
@@ -176,7 +177,8 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_setpoints(self, user_input=None):
         """Offer known Modbus setpoints by default, but verify the actual panel before enabling."""
         data = self.connection_data
-        answer = await ask_controls(self, "setpoints", data, user_input, default=self.profile in TCP_MODELS)
+        answer = await ask_controls(self, "setpoints", data, user_input,
+                                    default=not ADVANCED and self.profile in TCP_MODELS)
         if isinstance(answer, dict):
             return answer
         self._abort_if_unique_id_configured()
@@ -198,7 +200,7 @@ class ControlOptions(config_entries.OptionsFlowWithReload):
         answer = await ask_controls(
             self, "controls", connection(entry), user_input,
             lock=entry.runtime_data.lock if loaded else None,
-            default=entry.options.get("allow_writes", entry.data["profile"] in TCP_MODELS))
+            default=entry.options.get("allow_writes", not ADVANCED and entry.data["profile"] in TCP_MODELS))
         if answer is None:
             return self.async_abort(reason="nothing_to_change")
         if isinstance(answer, dict):

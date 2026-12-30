@@ -630,6 +630,30 @@ async def check(root):
             bus.read.side_effect = lambda offset, n: [1] if n == 1 else [0, 210]
             await monitor("c203_rtu", {"device": "/dev/fake-rtu"}, "outdoor", 21)
             bus.write.assert_not_called()
+            if "c203_rtu" in ouman.SERIAL_SETTINGS:
+                # Exercise the actual Advanced setup, including the previous-value proof.
+                words = {1000: 210, 752: 200}
+                bus.read.side_effect = lambda offset, n: [1] if n == 1 else [0, words.get(offset, 210)]
+                bus.write.side_effect = lambda offset, pair: words.update({offset: pair[1]})
+                result = await flow.async_configure(await start("c203_rtu"), {"device": "/dev/fake-controls"})
+                assert result["step_id"] == "setpoints"
+                assert not next(k for k in result["data_schema"].schema if k.schema == "allow_writes").default()
+                proof = {"allow_writes": True, "confirmed": True, "setting": "h1_room", "panel_value": 22.0}
+                result = await flow.async_configure(result["flow_id"], proof)
+                assert result["errors"]["base"] == "panel_mismatch"
+                result = await flow.async_configure(result["flow_id"], {**proof, "panel_value": 21.0})
+                assert result["type"] == "create_entry", result
+                entry = result["result"]
+                await hass.async_block_till_done()
+                bus.write.assert_not_called()
+                assert len(hass.states.async_all("number")) == 2
+                await entry.runtime_data.async_write("h1_room", 21.5)
+                bus.write.assert_called_once_with(1000, [0, 215])
+                assert entry.runtime_data.data["h1_room"].value == 21.5
+                assert await hass.config_entries.async_unload(entry.entry_id)
+                await hass.config_entries.async_remove(entry.entry_id)
+                await hass.async_block_till_done()
+                print("Advanced serial setup, panel mismatch and one verified RTU change passed")
         with patch.object(ouman.c203_usb, "Session") as session:
             usb = session.return_value.__enter__.return_value
             usb.struct.side_effect = lambda obj, prop: {
@@ -682,7 +706,9 @@ async def check(root):
             setup = await flow.async_configure(await start("A203"),
                 {"host": "controller.local", "port": 502, "unit_id": 1, "firmware": "2.0.2"})
             assert setup["step_id"] == "setpoints", setup
-            assert next(k for k in setup["data_schema"].schema if k.schema == "allow_writes").default() is True
+            from custom_components.open_hvac.drivers import ADVANCED
+            option = next(k for k in setup["data_schema"].schema if k.schema == "allow_writes")
+            assert option.default() is (not ADVANCED)
             confirm = {"allow_writes": True, "confirmed": True, "panel_value": 21.3}
             for bad, reason in (({"confirmed": False}, "confirm_panel"), ({"panel_value": 19}, "panel_mismatch")):
                 result = await flow.async_configure(setup["flow_id"], {**confirm, **bad})

@@ -8,7 +8,8 @@ from pathlib import Path
 import re
 import stat
 
-DOMAINS = {"home-assistant": "open_hvac", "ouflex": "ouman_ouflex", "eh800b": "ouman_eh800"}
+DOMAINS = {"home-assistant": "open_hvac", "advanced": "open_hvac",
+           "ouflex": "ouman_ouflex", "eh800b": "ouman_eh800"}
 
 
 def unique(pairs):

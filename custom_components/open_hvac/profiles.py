@@ -6,7 +6,7 @@ from ipaddress import IPv4Address
 import json
 from os.path import realpath
 
-from .drivers import ouman_203
+from .drivers import ADVANCED, ouman_203
 from .drivers.ounet import import_ounet
 from .drivers.pointmap import load_map
 
@@ -30,7 +30,8 @@ PROFILES = {
     "f1345": "NIBE F1345 · Service Pro (macOS)",
     "f1355": "NIBE F1355 · NibeGW",
 }
-CONTROLLABLE = (*TCP_MODELS, "eh800", "ouflex", "airfi60")
+SERIAL_SETTINGS = ("c203_usb", "c203_rtu", "s203_usb") if ADVANCED else ()
+CONTROLLABLE = (*TCP_MODELS, "eh800", "ouflex", "airfi60", *SERIAL_SETTINGS)
 
 
 @dataclass(frozen=True)

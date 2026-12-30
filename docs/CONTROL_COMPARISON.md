@@ -2,6 +2,8 @@
 
 This comparison covers published controls reviewed on 30 December 2026. A model can have several connection paths. A supported read, a writable value, a verified readback and a physical effect are four different claims. The comparison uses project documentation and Open-HVAC tests. No competing product was tested side by side on hardware.
 
+The tables describe standard Home Assistant support and individual service tools. [Advanced 1.2.0](ADVANCED.md#controller-guide) adds three serial room-control profiles to Home Assistant and brings the separate tools into one download. Its new control paths have been exercised with simulated replies.
+
 ## Choose by task
 
 | Task | Open-HVAC | Alternative and selection advice |

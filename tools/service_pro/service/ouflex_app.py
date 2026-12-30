@@ -748,7 +748,9 @@ class Trial:
         self.simulation = Simulation(application.files, start, models=models)
 
     def read(self, name):
-        require(name in self.names, f"there is no {name}{near(name, self.names)}")
+        # A plant trial reads these points every second. Only fuzzy-match an unknown name.
+        if name not in self.names:
+            raise ValueError(f"there is no {name}{near(name, self.names)}")
         return self.simulation.read(*self.names[name])
 
     def write(self, name, value, status=0):

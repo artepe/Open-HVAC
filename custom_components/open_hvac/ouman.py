@@ -12,7 +12,8 @@ from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
 from .drivers.session import Session
-from .profiles import CONTROLLABLE, OUFLEX_MODELS, Point, Setting, TCP_MODELS, ouflex_map, registers
+from .profiles import (CONTROLLABLE, OUFLEX_MODELS, SERIAL_SETTINGS, Point, Setting, TCP_MODELS,
+                       ouflex_map, registers)
 
 MAX_SILENT = 3  # Readings in a row without any reply. Each costs a full timeout.
 GATEWAY_ERRORS = (10, 11)  # Modbus exceptions of a gateway that cannot reach the controller
@@ -50,7 +51,7 @@ CONSOLE = (
 CIRCUITS = {"h1", "h2", "dhw"}
 
 
-def _console_points(values):
+def _console_points(values, data):
     for key, name, _, _, _, _, circuit in CONSOLE:
         value = values.get(key)
         if key in CIRCUITS:
@@ -60,7 +61,13 @@ def _console_points(values):
                 value = None
             if value is not None and not -50 <= value <= 150:
                 value = None
-            yield Point(key, name, value, "°C")
+            setting = None
+            if data["profile"] in SERIAL_SETTINGS and data.get("allow_writes") is True and key in ("h1_room", "h2_room"):
+                from .drivers.serial_controls import LOW, HIGH, valid_target
+                setting = Setting(LOW, HIGH, 0.1)
+                if not valid_target(value):
+                    value = None
+            yield Point(key, name, value, "°C", setting=setting)
 
 
 def usb(data):
@@ -87,7 +94,7 @@ def usb(data):
                 value = result["value"] if result["flags"] == 0 else None
             if isinstance(value, (int, float)) and math.isfinite(value):
                 values[key] = value
-    return _console_points(values)
+    return _console_points(values, data)
 
 
 def rtu(data):
@@ -99,7 +106,7 @@ def rtu(data):
             words = bus.read(address - 1, count)
             raw = b"".join(w.to_bytes(2, "big") for w in words)
             values[key] = int.from_bytes(raw, "big", signed=count == 2) / 10**decimals
-    return _console_points(values)
+    return _console_points(values, data)
 
 
 def native(data):
@@ -309,6 +316,8 @@ def comparable(data):
     profile = data["profile"]
     if profile not in CONTROLLABLE:
         return None
+    if profile in SERIAL_SETTINGS:
+        return {key: name for key, name, *_ in CONSOLE if key in ("h1_room", "h2_room")}
     if profile == "airfi60":
         return {"fan_level": "Current fan level (1 to 5)"}
     if profile == "eh800":
@@ -331,6 +340,13 @@ def comparable(data):
 def reading(data, key):
     """One fresh value of a setting. The Modbus models are identified first."""
     data = {**data, "allow_writes": True}
+    if data["profile"] in SERIAL_SETTINGS:
+        if key not in comparable(data):
+            raise ValueError("Select an H1 or H2 room target")
+        value = poll(data)[key].value
+        if value is None:
+            raise ValueError("No current room target for this circuit")
+        return value
     if data["profile"] == "airfi60":
         values = airfi.snapshot(tcp_client(data))
         if key != "fan_level" or not values["fan_level"] or values["fan_level"] != values["fan_request"]:
@@ -355,6 +371,9 @@ def write(data, key, value, expected):
     """Change one setting. Every driver reads it first, writes once and reads it back."""
     if data["profile"] not in CONTROLLABLE or data.get("allow_writes") is not True:
         raise ValueError("Writes are disabled")
+    if data["profile"] in SERIAL_SETTINGS:
+        from .drivers.serial_controls import change
+        return change(data, CONSOLE, key, value, expected, journal(data["journal"]))
     if data["profile"] == "airfi60":
         if key != "fan_level":
             raise ValueError("Only the ordinary Airfi fan level is available in Home Assistant")

@@ -6,6 +6,7 @@ To try Open-HVAC without hardware, [download Service-Desk.html](https://github.c
 
 | What you want | Start here |
 | --- | --- |
+| Edit and simulate Ouflex code or use the Advanced service tools | [Advanced 1.2.0 installation](ADVANCED.md) · [Suomeksi](ADVANCED_FI.md) |
 | Use Open HVAC in Home Assistant 2026.11 or later | [Install from Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration) · [Setup](HOME_ASSISTANT.md#marketplace) |
 | Install manually or get the illustrated PDF guides | [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) |
 | Compare saved Thermia, Daikin or Fidelix records | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Guide](SERVICE_DESK.md) |

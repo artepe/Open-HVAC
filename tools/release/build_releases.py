@@ -68,6 +68,34 @@ COMPONENTS = {
     "nibe-f1355": ("0.1.0-alpha.2", "modules/nibe-f1355/README.md", [
         "modules/nibe-f1355/*.py", "modules/nibe-f1355/*.json", "modules/nibe-f1355/LOG.SET"]),
 }
+# Advanced includes the installable Home Assistant component and a separate local workbench.
+# Enumerate the compiler modules explicitly. No live application loader or vendor inputs.
+COMPONENTS["advanced"] = ("1.2.0", "docs/ADVANCED.md", [
+    *COMPONENTS["home-assistant"][2], *COMPONENTS["service-desk"][2], *COMPONENTS["eh203-panel"][2],
+    "advanced.py", "docs/ADVANCED_FI.md", "docs/HOME_ASSISTANT.md", "docs/SERVICE_DESK.md",
+    "docs/ouman/ouflex/ouflex-a.md", "docs/ouman/ouflex/compiler/*.json",
+    "docs/ouman/ouflex/compiler/APPLICATION.md", "docs/ouman/ouflex/compiler/CLOCK.md",
+    "tools/advanced/console.py", "tools/advanced/workbench.py", "tools/advanced/studio.html",
+    "tools/advanced/points.py", "tools/advanced/mango.py", "docs/EH800B_USB.md",
+    "docs/EH800B_USB_PROTOCOL.md", "tools/service_pro/service/eh800_tool.py",
+    "tools/service_pro/service/drivers/ouman/eh800.py", "tools/service_pro/service/ouman_image.py",
+    "tools/service_pro/service/ouman_usb.py",
+    "tools/service_pro/service/ouflex_app.py", "tools/service_pro/service/ouflex_arm.py",
+    "tools/service_pro/service/ouflex_base.py", "tools/service_pro/service/ouflex_blocks.py",
+    "tools/service_pro/service/ouflex_blocks.json",
+    "tools/service_pro/service/ouflex_compiler.py", "tools/service_pro/service/ouflex_model.py",
+    "tools/service_pro/service/ouflex_plant.py", "tools/service_pro/service/ouflex_runtime.py",
+    "tools/service_pro/service/ouflex_verify.py", "tools/eh203_panel/README.md",
+    "tools/service_pro/c203/c203_*.py", "tools/service_pro/c203/check_*.py",
+    "tools/service_pro/c203/README.md", "tools/service_pro/c203/USB.md",
+    "tools/service_pro/s203/s203_usb.py", "tools/service_pro/s203/s203.json", "tools/service_pro/s203/USB.md",
+    "tools/service_pro/nibe/nibe_map.py", "tools/service_pro/nibe/README.md",
+    "tools/airfi/*.py", "tools/airfi/README.md", "tools/thermia/*.py", "tools/thermia/README.md",
+    "tools/thermia/report.png", "tools/daikin/*.py", "tools/daikin/README.md", "tools/fidelix/*.py",
+    "tools/fidelix/README.md", "tools/nibe_wifi/*.py", "tools/nibe_wifi/static/*", "tools/nibe_wifi/README.md",
+    "modules/nibe-f1355/nibe_live.py", "modules/nibe-f1355/nibe_write.py", "modules/nibe-f1355/nibegw.py",
+    "modules/nibe-f1355/registers.json", "modules/nibe-f1355/writable.json", "modules/nibe-f1355/README.md",
+])
 EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 
 # Ship the same drivers as the command line tools. Never bundle local maps,
@@ -165,6 +193,10 @@ def _build(name, out, files):
     stem = "open-hvac-%s-%s" % (name, version)
     target = out / (stem + ".zip")
     chosen = files_for(patterns, files)
+    if name == "advanced":
+        missing = [pattern for pattern in patterns if not any(fnmatch.fnmatch(path, pattern) for path in chosen)]
+        if missing:
+            raise ValueError(f"Missing tracked Advanced inputs: {missing}")
     packed = [*chosen, "LICENSE"]
     commit, dirty = source_revision()
     hashes = {}
@@ -182,9 +214,15 @@ def _build(name, out, files):
 
         for f in chosen:
             data = source_bytes(f)
+            if name == "advanced" and f == "custom_components/open_hvac/drivers/__init__.py":
+                data = b'"""Open HVAC Advanced bundled drivers."""\nADVANCED = True\n'
             if f == "custom_components/open_hvac/manifest.json":
                 # The manual ZIP also supports Core 2026.3–10, before pyserial was built in.
                 integration = json.loads(data)
+                if name == "advanced":
+                    integration["name"] = "Open HVAC Advanced"
+                    integration["version"] = version + "+advanced.1"
+                    integration["documentation"] = GITHUB + "docs/ADVANCED.md"
                 integration.setdefault("requirements", []).append("pyserial>=3.5")
                 data = (json.dumps(integration, indent=2) + "\n").encode()
             add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
@@ -192,7 +230,7 @@ def _build(name, out, files):
             raise ValueError("Missing tracked package checker")
         extra = [("LICENSE", "LICENSE"), (readme, "README.md"),
                  ("tools/release/check_package.py", "check_package.py")]
-        if name in ("home-assistant", "service-desk"):
+        if name in ("home-assistant", "service-desk", "advanced"):
             if __package__:
                 from .desk import page
             else:
@@ -204,7 +242,13 @@ def _build(name, out, files):
                 return source_bytes(path)
 
             add("Service-Desk.html", page(asset))
-        if name == "home-assistant":
+        if name == "advanced":
+            extra.extend([
+                ("tools/advanced/serial_controls.py", "custom_components/open_hvac/drivers/serial_controls.py"),
+                *((f"custom_components/ouman_ouflex/{module}.py", f"tools/advanced/fieldbus/{module}.py")
+                  for module in ("modbus", "session", "pointmap")),
+            ])
+        if name in ("home-assistant", "advanced"):
             if __package__:
                 from .guides import documents
             else:
@@ -213,6 +257,8 @@ def _build(name, out, files):
             for filename, pdf in documents():
                 add(f"guides/{filename}", pdf, day=16)
         for src, dst in extra:
+            if src not in files:
+                raise ValueError(f"Missing tracked package file: {src}")
             data = source_bytes(src)
             if dst == "README.md":
                 check = ("\n\n## Check the extracted package\n\n"

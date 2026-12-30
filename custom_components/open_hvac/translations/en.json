@@ -11,7 +11,7 @@
       },
       "connection": {
         "title": "Connect {model}",
-        "description": "For Ouman, close other serial tools before setup. For NIBE, enter the sender’s IPv4 address and the local UDP port. The telemetry sensor turns on when valid measurements arrive.",
+        "description": "For Ouman, close other serial tools before setup. A MODBUS-200 card can acknowledge alarms and silence the local alarm even during monitoring. Verify independent alarm delivery before connecting that card. For NIBE, enter the sender’s IPv4 address and the local UDP port. The telemetry sensor turns on when valid measurements arrive.",
         "data": {
           "device": "Serial device path",
           "unit_id": "Modbus unit ID",
@@ -29,7 +29,7 @@
       },
       "setpoints": {
         "title": "Changes to settings",
-        "description": "Changes are optional. To allow them, check the model, version and address of {model} on the controller. Pick a setting, enter the value that the controller's own panel shows for it now, and confirm. The value must match a fresh reading. A MODBUS-200 gateway must also pass FC43 identification. To only monitor, clear the first box and save.",
+        "description": "Changes are optional. To allow them, check the model, version and address of {model} on the controller. Pick a setting, enter the value that the controller's own panel shows for it now, and confirm. The value must match a fresh reading. A MODBUS-200 gateway must also pass FC43 identification. For C203 RTU, verify application 1.5.4 and the unit ID on the panel. RTU cannot identify the model automatically. To only monitor, clear the first box and save.",
         "data": {
           "allow_writes": "Allow changes to settings",
           "confirmed": "I checked the model, version and address on the controller",
@@ -57,7 +57,7 @@
     "step": {
       "controls": {
         "title": "Changes to settings",
-        "description": "Changes are optional. To allow them, check the model, version and address of {model} on the controller. Pick a setting, enter the value that the controller's own panel shows for it now, and confirm. The value must match a fresh reading. A MODBUS-200 gateway must also pass FC43 identification. To only monitor, clear the first box and save.",
+        "description": "Changes are optional. To allow them, check the model, version and address of {model} on the controller. Pick a setting, enter the value that the controller's own panel shows for it now, and confirm. The value must match a fresh reading. A MODBUS-200 gateway must also pass FC43 identification. For C203 RTU, verify application 1.5.4 and the unit ID on the panel. RTU cannot identify the model automatically. To only monitor, clear the first box and save.",
         "data": {
           "allow_writes": "Allow changes to settings",
           "confirmed": "I checked the model, version and address on the controller",
