@@ -42,7 +42,7 @@ async function check(browser,width){
       assert((await page.locator("#demo a").getAttribute("href")).endsWith(name));
       await page.locator("#demo .close").click();
     }
-    for(const brand of ["ouman","nibe","fidelix","thermia","daikin","airfi"]){
+    for(const brand of ["ouman","lampoassa","nibe","fidelix","thermia","daikin","airfi"]){
       await page.locator('.brands [href="#'+brand+'"]').click();
       await page.locator("#"+brand+"[open]").waitFor();
       assert.equal(await page.locator("details[open]").count(),1);

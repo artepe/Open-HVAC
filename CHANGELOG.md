@@ -4,6 +4,8 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Open HVAC 1.3.0 for Home Assistant and Advanced (source builds)
 
+- Added a separate, read-only Lämpöässä 203GT RS-232 profile and a native reader option in eh203-native 0.2.0. Based on [one controller report](https://github.com/artepe/Open-HVAC/issues/115) with simulated regression tests. The heater indication is unverified and disabled by default in Home Assistant.
+
 - Added [USB discovery](docs/HOME_ASSISTANT.md#usb-discovery) for EH-800, EH-800B, C203 1.5.4 and S203 16M 3.0.10. Confirming a discovered unit starts monitoring with controls disabled.
 - Reuse the same entry when a discovered EH-800 moves to another port. Verify the unit, model and version before polling or changing settings. Keep C203 and S203 entries tied to the local connection.
 - Added Finnish setup and options forms. Tested the EH-800B 3.1.3 identity and 28 measurements on hardware. Tested the Home Assistant flows, port changes and COM5 models with simulated devices.

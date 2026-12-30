@@ -555,6 +555,7 @@ async def check_usb(hass, start):
 async def check(root):
     from homeassistant import config_entries
     from homeassistant.const import __version__
+    from homeassistant.helpers import device_registry as dr, entity_registry as er
 
     config = {}
     if importlib.util.find_spec("hass_frontend"):
@@ -726,6 +727,26 @@ async def check(root):
             assert any("message_hint" in s.entity_id and s.state == "on"
                        for s in hass.states.async_all("binary_sensor"))
             assert not hass.states.async_all("number")
+            assert await hass.config_entries.async_unload(entry.entry_id)
+        fixture = await hass.async_add_executor_job(path.with_name("203gt.json").read_text)
+        replies = {r["id"]: bytes.fromhex(r["rx"]) for r in json.loads(fixture)["frames"]}
+        with patch.object(ouman.SerialClient, "read", replay_eh203):
+            entry = await add("lampoassa_203gt", {"device": "/dev/fake-203gt"})
+            assert not entry.runtime_data.connection["allow_writes"]
+            rows = {e.unique_id.removeprefix(entry.entry_id + "_"): e
+                    for e in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)}
+            assert {e.domain for e in rows.values()} == {"sensor", "binary_sensor"}
+            device = dr.async_get(hass).async_get(rows["tank_top"].device_id)
+            assert (device.manufacturer, device.model, device.sw_version) == ("Lämpöässä", "203GT", "0.47")
+            assert rows["electric_heater_on"].disabled_by == er.RegistryEntryDisabler.INTEGRATION
+            assert hass.states.get(rows["compressor_running"].entity_id).state == "on"
+            for name, value in (("compressor_hours", 3419), ("heater_hours", 15),
+                                ("tank_top", 52), ("tank_bottom", 48.5), ("hot_gas", 95.1)):
+                state = hass.states.get(rows[name].entity_id)
+                assert float(state.state) == value
+                hours = name.endswith("_hours")
+                assert state.attributes["state_class"] == ("total_increasing" if hours else "measurement")
+                assert state.attributes["unit_of_measurement"] == ("h" if hours else "°C")
             assert await hass.config_entries.async_unload(entry.entry_id)
         with patch.object(ouman.c203_rtu, "Reader") as reader:
             bus = reader.return_value.__enter__.return_value

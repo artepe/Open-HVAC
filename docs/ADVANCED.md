@@ -2,7 +2,7 @@
 
 **[Suomenkielinen asennusohje](ADVANCED_FI.md)** · [Standard Marketplace edition](HOME_ASSISTANT.md#marketplace) · [Download Advanced 1.2.0](https://github.com/artepe/Open-HVAC/releases/tag/advanced-v1.2.0)
 
-This experimental distribution combines a manually installed Home Assistant integration, a local Ouflex editor and the project’s controller-specific service tools. Install just the part you need. **17 Home Assistant connection profiles, 12 with optional controls.** The desktop tools have separate permissions. There is no global write switch.
+This experimental distribution combines a manually installed Home Assistant integration, a local Ouflex editor and the project’s controller-specific service tools. Install just the part you need. **18 Home Assistant connection profiles in source, 12 with optional controls.** The 1.2.0 ZIP has 17 profiles. The desktop tools have separate permissions. There is no global write switch.
 
 | Task | Where to start |
 | --- | --- |
@@ -90,6 +90,7 @@ Use one tool at a time for each bus, port and controller. Stop Home Assistant po
 | C203 1.5.4 Mini USB or RTU and S203 16M 3.0.10 Mini USB | **Advanced** adds H1 and H2 room targets in Home Assistant. Documented range 5–50 °C, step 0.1 °C. These are protocol limits, not recommended temperatures. |
 | Original Ouflex | Import the correct application map in Home Assistant. Only documented bounded numbers, switches and selections are eligible. |
 | [Ouflex A](ouman/ouflex/ouflex-a.md) | Home Assistant monitors a pasted map. The separate experimental desktop tool below requires a checked application identifier and a site review for each setting. |
+| Lämpöässä 203GT | Experimental monitoring over RS-232 in the 1.3.0 Home Assistant source build. No controls. [Setup and uncertainties](HOME_ASSISTANT.md#lampoassa-203gt). |
 | EH-203 native RS-232 | Home Assistant monitoring. Use `python advanced.py eh203 --demo --open`, then `python advanced.py eh203 --port PORT --open` for monitoring. Add `--allow-writes` only for an authorized visit. [21 guarded settings](../tools/eh203_panel/README.md#changing-settings). No relay schedule or DHW boost writes. |
 
 ### EH-800B service settings

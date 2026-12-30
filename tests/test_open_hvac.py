@@ -161,11 +161,12 @@ def test_diagnostics_do_not_export_identifiers_or_error_text(bundle):
 
 def test_package(bundle):
     component = bundle.root / "custom_components/open_hvac"
-    assert len(bundle.profiles.PROFILES) == 17
+    assert len(bundle.profiles.PROFILES) == 18
     assert json.loads((component / "manifest.json").read_text())["domain"] == "open_hvac"
     assert (component / "translations/en.json").read_bytes() == (component / "strings.json").read_bytes()
     guides = list((bundle.root / "guides").glob("*.pdf"))
-    assert len(guides) == 19 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
+    assert len(guides) == 20 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
+    assert (bundle.root / "guides/lampoassa-203gt.pdf").is_file()
     assert (component / "drivers/registers.json").is_file()
     assert not list(bundle.root.rglob("*.bin"))
 
@@ -590,6 +591,28 @@ def test_eh203_native_monitoring_only(bundle):
     assert points["dhw_return_fault"].binary and points["dhw_return_fault"].value
     assert points["firmware"].value == "2.15"
     assert not any(p.setting for p in points.values())
+    with pytest.raises(ValueError, match="disabled"):
+        driver.write(data, "l1_room_target", 21.6, 21.5)
+
+
+def test_lampoassa_203gt_has_no_controls(bundle):
+    profile = bundle.profiles.GT_PROFILE
+    path = Path(__file__).parent / "fixtures/ouman_eh203/203gt.json"
+    blocks = {r["id"]: bytes.fromhex(r["rx"])[5:-1] for r in json.loads(path.read_text())["frames"]}
+    data = {"profile": profile, "device": "/dev/fake-203gt", "allow_writes": True}
+    driver = bundle.ouman
+    entry = SimpleNamespace(data=data, options={"allow_writes": True})
+    assert bundle.profiles.connection(entry)["allow_writes"] is False
+    assert bundle.profiles.endpoint(data) == bundle.profiles.endpoint({**data, "profile": "eh203_native"})
+    assert driver.comparable(data) is None
+    with patch.object(driver.SerialClient, "read", side_effect=blocks.__getitem__):
+        points = driver.poll(data)
+    assert not any(p.setting for p in points.values())
+    assert points["tank_top"].unit == "°C" and points["tank_top"].value == 52.0
+    assert points["compressor_hours"].state_class == "total_increasing"
+    assert points["heater_hours"].unit == "h"
+    assert points["compressor_running"].binary and points["electric_heater_on"].binary
+    assert points["electric_heater_on"].attributes["quality"] == "inferred_inverted"
     with pytest.raises(ValueError, match="disabled"):
         driver.write(data, "l1_room_target", 21.6, 21.5)
 

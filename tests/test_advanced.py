@@ -40,7 +40,7 @@ def test_distribution(unpacked, ouman):
     assert set(ouman.SERIAL_SETTINGS) == {"c203_usb", "s203_usb", "c203_rtu"}
     assert len(ouman.CONTROLLABLE) == 12
     assert (unpacked / "docs/ADVANCED_FI.md").is_file()
-    assert len(list((unpacked / "guides").glob("*.pdf"))) == 19
+    assert len(list((unpacked / "guides").glob("*.pdf"))) == 20
     assert not list(unpacked.rglob("*.whl"))
     assert not list(unpacked.rglob("*.xml"))
     assert not list(unpacked.rglob("ouflex_loader.py"))

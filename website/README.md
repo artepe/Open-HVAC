@@ -18,7 +18,7 @@ Open [the English homepage](http://127.0.0.1:8080/) or choose **FI** for [Finnis
 - Edit [the template](index.html.in) using `{{Finnish|English}}` for translatable text. Keep the profile counts, preview version and download links in sync with [the release notes](../CHANGELOG.md).
 - Use [site.css](assets/site.css) for layout and [site.js](assets/site.js) for the navigation, dialogs and simulated follow-up.
 - The [builder](build.py) reuses the release assembler and the [synthetic example](../tools/service_desk/example.py). It copies the [product screenshot](../docs/service-desk.png) and selected assets from this checkout. Build into a fresh directory when preparing a release.
-- Run `python3 -m pytest tests/test_website.py` to check the static output. Then try the demo, the six brand links and the language switch at mobile and desktop widths.
+- Run `python3 -m pytest tests/test_website.py` to check the static output. Then try the demo, the seven brand links and the language switch at mobile and desktop widths.
 
 ## Images and fonts
 

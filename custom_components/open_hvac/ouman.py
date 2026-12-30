@@ -13,7 +13,7 @@ from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
 from .drivers.session import Session
-from .profiles import (CONTROLLABLE, OUFLEX_MODELS, SERIAL_SETTINGS, Point, Setting, TCP_MODELS,
+from .profiles import (CONTROLLABLE, GT_PROFILE, OUFLEX_MODELS, SERIAL_SETTINGS, Point, Setting, TCP_MODELS,
                        ouflex_map, registers)
 
 MAX_SILENT = 3  # Readings in a row without any reply. Each costs a full timeout.
@@ -123,11 +123,15 @@ def native(data):
 
 
 def eh203_native(data):
-    for key, reading in eh203.snapshot(data["device"]).items():
+    gt = data["profile"] == GT_PROFILE
+    for key, reading in eh203.snapshot(data["device"], gt=gt).items():
         fault = key.endswith("_fault")
+        hours = reading.unit == "h"
         yield Point(key, reading.name, reading.value, reading.unit,
                     binary=fault or key == "message_hint" or isinstance(reading.value, bool),
-                    device_class="problem" if fault else None)
+                    device_class="problem" if fault else "duration" if hours else None,
+                    state_class="total_increasing" if hours else None,
+                    attributes={"quality": reading.quality} if gt else None)
 
 
 def eh800(data):
@@ -301,7 +305,7 @@ def airfi_points(data):
 
 def poll(data):
     readers = {"airfi60": airfi_points, "eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
-               "c203_usb": usb, "s203_usb": usb,
+               GT_PROFILE: eh203_native, "c203_usb": usb, "s203_usb": usb,
                "c203_rtu": rtu, "ouflex": ouflex, "ouflex_a": ouflex}
     profile = data["profile"]
     reader = tcp if profile in TCP_MODELS else readers[profile]

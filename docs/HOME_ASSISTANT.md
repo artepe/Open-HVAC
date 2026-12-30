@@ -1,8 +1,8 @@
 # Open HVAC for Home Assistant
 
-One local integration with 17 connection profiles for Ouman controllers, NIBE heat pumps and Airfi ventilation units. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 supports monitoring only for the EH-800 and Ouflex and lacks the dedicated Airfi and Ouflex A profiles.
+One local integration with 18 connection profiles for Ouman controllers, Lämpöässä and NIBE heat pumps and Airfi ventilation units. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 supports monitoring only for the EH-800 and Ouflex and lacks the dedicated Airfi and Ouflex A profiles.
 
-In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 18 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
+In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 19 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 The standard edition allows changes on 9 profiles. The separate [Advanced manual installation](ADVANCED.md#home-assistant) adds H1 and H2 room targets on C203 1.5.4 USB and RTU and S203 16M 3.0.10 USB. It uses the same integration domain. Follow the [Advanced guide](ADVANCED.md) when switching editions.
 
@@ -75,6 +75,7 @@ On Windows use `py -3` for `python3` and `.venv\Scripts\python.exe` for `.venv/b
 | [Ouflex A](ouman/ouflex/ouflex-a.md) | Modbus TCP | Monitoring only. Paste the installed application's JSON or Ounet XML map. Up to 256 points |
 | EH-201/V | Native RS-232 | Temperatures, valve, digital inputs, relays and sensor faults |
 | EH-203 | Native RS-232 (experimental) | Firmware, temperatures, actuator commands, targets, curves, digital inputs and sensor fault markers. Read only. |
+| Lämpöässä 203GT | Native RS-232 (experimental) | Read-only L1 and L2, tank top and bottom, hot gas, run hours, relays and experimental status indications |
 | C203 1.5.4 | Mini USB or Modbus RTU (9600 8N1) | Temperatures, targets and active circuits |
 | S203 16M 3.0.10 | Mini USB | Temperatures, targets and active circuits |
 | A203 2.0.2, C203 3.0.10, S203 3.0.10 | Modbus TCP or TCP-to-RTU gateway | Six measurements and two room targets |
@@ -104,6 +105,32 @@ Only documented settings can be changed. Each change checks limits and the previ
 **Ouflex.** Leave the point map empty and the integration reads it from the controller over FTP. That needs the controller's IPv4 address on your own network. You can also paste an Open-HVAC JSON map or the Ounet XML description of your own application. **After the application on the controller has been changed or restored, make a new map.** The description stored on the controller can still be [for the old application](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/ouflex/research/STATUS-2026-12-22.md#warning-the-point-description-can-be-out-of-date). The integration stops when at least five registers and more than a quarter of the map do not exist. It cannot notice every difference, so compare several values with the panel before you allow changes. Numeric settings with limits become numbers and selections become lists. If your selected points only offer switches or lists as controls, match the panel state using the numeric code shown next to the setting (for example, enter 0 for Off). Leave changes disabled if you cannot verify the state. Measurements, alarms and points with a manual mode stay read-only. In **Configure** you can choose which points to show, read the map again or paste another one. A new map turns changes off. Each change is logged in `.storage/open_hvac_….jsonl` in the configuration folder before it is sent.
 
 **Do you use the separate `ouman_eh800` or `ouman_ouflex` integration?** See [how to move](MOVE_TO_OPEN_HVAC.md).
+
+## Lampoassa 203GT
+
+Choose **Lämpöässä 203GT · RS-232 (experimental)** in the 1.3.0 source build.
+It is also read-only in Advanced. Older published packages do not include it.
+Use the serial port visible to Home Assistant, preferably a stable path under
+`/dev/serial/by-id/`. Use an RS-232 adapter with the correct cable for the
+controller. Settings are 4800 baud, 8N1, no flow control. Close other readers.
+The first request checks for `203T` with version byte 47 (displayed as `0.47`).
+A different identity stops the reader. The standard EH-203 profile remains separate.
+
+Compare the following readings with your own display before relying on them.
+
+- Tank top, tank bottom and compressor hot gas in °C. Both heating circuits
+  are retained. The second circuit may be unused. A missing sensor or an
+  ambiguous zero on optional inputs yields an unavailable temperature.
+- Compressor and electric heater run time in hours. These are unsigned
+  16-bit counters. Counter rollover and resets have not been tested.
+- Compressor running follows relay 2. Only one stop was observed. The active-low
+  heater indication is inferred from relay 1 and disabled by default. Both
+  original relay bits remain available. Neither indication proves that a load
+  is energized. Do not use these indications for control or safety decisions.
+
+This profile is based on [one community report](https://github.com/artepe/Open-HVAC/issues/115).
+Ground loop temperatures and alarm history are outside its scope. It sends
+no writes. The integration was tested with simulated replies.
 
 ## Airfi Model 60
 

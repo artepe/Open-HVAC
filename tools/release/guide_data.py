@@ -92,6 +92,18 @@ SHEETS.append(Sheet(
     "MODBUS-200 card needs a different profile. Confirm the board and cable before connecting.",
     (("Ouman EH-203 manual, p. 42", "https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=42"),)))
 
+SHEETS.append(Sheet(
+    "lampoassa-203gt", "Lämpöässä 203GT", "Native RS-232", "4800 baud  /  8N1  /  Read only  /  Experimental", "serial",
+    "Use the controller's native RS-232 connection with a suitable USB-to-RS-232 adapter. "
+    "Close other readers and check the local device path inside Home Assistant.",
+    "Select Lämpöässä 203GT · RS-232 (experimental) and enter the serial path. "
+    "The reader requires model 203T and version byte 47. The EH-203 profile is separate.",
+    "Compare tank temperatures, hot gas and both run-hour counters with the panel. "
+    "L1 and L2 are separate. Check whether L2 is used on your installation.",
+    "One controller was reported. Compressor status is based on one observed stop. "
+    "The inverted heater indication is unverified and disabled by default. Keep independent alarm monitoring.",
+    (("203GT controller report #115", "https://github.com/artepe/Open-HVAC/issues/115"),)))
+
 for model, version, points in (
     ("EH-201/V", "1.xx or 2.xx", "domestic hot water target"),
     ("EH-201/L", "1.xx or 2.xx", "H1 room temperature target"),

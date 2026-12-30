@@ -72,7 +72,7 @@
     </section>
 
     <nav class="brands" aria-label="{{Laitemerkit|Manufacturers}}">
-      <a href="#ouman">Ouman</a><a href="#airfi">Airfi</a><a href="#nibe">NIBE</a>
+      <a href="#ouman">Ouman</a><a href="#lampoassa">Lämpöässä</a><a href="#airfi">Airfi</a><a href="#nibe">NIBE</a>
       <a href="#fidelix">Fidelix</a><a href="#thermia">Thermia</a><a href="#daikin">Daikin</a>
     </nav>
 
@@ -94,7 +94,7 @@
           </a>
         </div>
         <dl class="facts">
-          <div><dt>{{Yhteysprofiilia Home Assistantiin|Home Assistant connection profiles}}</dt><dd>17</dd></div>
+          <div><dt>{{Yhteysprofiilia lähdeversiossa|Home Assistant profiles in source}}</dt><dd>18</dd></div>
           <div><dt>{{Profiilia, joissa voi ottaa ohjauksen käyttöön|Profiles with optional controls}}</dt><dd>9</dd></div>
           <div><dt>{{Laitemerkkiä tiedostojen vertailuun|Brands supported through saved files}}</dt><dd>3</dd></div>
         </dl>
@@ -115,6 +115,11 @@
             <p>{{EH-800- ja EH-800B-säätimissä on 15 säädettävää L1-piirin asetusta. Alkuperäinen Ouflex tukee määritettyjen pisteiden ohjausta. Ouflex A tukee vain seurantaa.|The EH-800 and EH-800B offer 15 adjustable L1 settings. The original Ouflex supports mapped controls. Ouflex A is for monitoring only.}}</p>
             <p>{{Kuusi Modbus-profiilia tukee asetusarvojen muutoksia tietyillä ohjelmistoversioilla. Tarkista mallin lisäksi liitäntä.|Six Modbus profiles support setpoint changes on specific firmware versions. Check both the model and the interface.}}</p>
             <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md#ouman">{{Oumanin yhteydet ja rajoitukset|Ouman connections and limits}}</a>
+          </details>
+          <details id="lampoassa" name="brand">
+            <summary>Lämpöässä <small>{{Maalämpö|Ground source heat}}</small></summary>
+            <p>{{203GT:n kokeellinen RS-232-lukija näyttää varaajan lämpötilat, kuumakaasun, käyntitunnit ja molemmat lämmityspiirit. Lähdeversiossa 1.3.0 on vain seuranta. Vastuksen käyntitieto on varmentamaton ja oletuksena pois käytöstä.|The experimental 203GT profile in source build 1.3.0 monitors both heating circuits, tank temperatures, hot gas and run hours over RS-232. The heater indication is unverified and disabled by default.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md#lampoassa-203gt">{{203GT:n käyttöönotto|203GT setup}}</a>
           </details>
           <details id="airfi" name="brand">
             <summary>Airfi <small>{{Ilmanvaihto|Ventilation}}</small></summary>
