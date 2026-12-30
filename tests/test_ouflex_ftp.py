@@ -36,7 +36,7 @@ class FtpMap(unittest.TestCase):
     def fetch(self, files):
         FakeFTP.files = dict(files, **{"deviceversion.txt": b"2.3.3"})
         with patch.object(ftp_map.ftplib, "FTP", FakeFTP):
-            return ftp_map.fetch_application_map("192.168.77.10")
+            return ftp_map.fetch_application_map("192.0.2.10")
 
     def test_prefers_english(self):
         doc = self.fetch({"ounetDescrFile_en-GB.xml": OUNET.encode(),

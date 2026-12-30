@@ -385,6 +385,40 @@ async def check(root):
             assert (address, values, function) == (1, [4], 6)
             holding[1] = inputs[24] = values[0]
 
+        from custom_components.open_hvac import config_flow
+
+        with patch.object(ouman, "tcp_client") as client, patch.object(config_flow, "fetch_application_map") as ftp:
+            device = client.return_value
+            values = {"host": "monitor.invalid", "map_json": ouflex_document()}
+            flow_id = await start("ouflex_a")
+            bad_map = await flow.async_configure(flow_id, {**values, "map_json": " "})
+            assert bad_map["errors"]["base"] == "map_not_read", bad_map
+            device.identify.return_value = {"objects": {"0": "Ouman", "1": "Ouflex"}}
+            mismatch = await flow.async_configure(flow_id, values)
+            assert mismatch["errors"]["base"] == "ouflex_a_identity", mismatch
+            device.read.assert_not_called()
+            device.identify.return_value = {"objects": {"0": "Ouman", "1": "Ouflex A"}}
+            device.read.side_effect = lambda a, n, f: [65501 if a == 2 else 1]
+            result = await flow.async_configure(flow_id, values)
+            assert result["type"] == "create_entry", result
+            entry = result["result"]
+            await hass.async_block_till_done()
+            assert entry.state == config_entries.ConfigEntryState.LOADED
+            covered.add("ouflex_a")
+            assert entry.runtime_data.data["p2_sensor"].value == -3.5
+            assert not any(hass.states.async_all(d) for d in ("number", "switch", "select"))
+            options = hass.config_entries.options
+            menu = await options.async_init(entry.entry_id)
+            assert set(menu["menu_options"]) == {"points", "paste_map"}, menu
+            await options.async_configure(menu["flow_id"], {"next_step_id": "points"})
+            selected = await options.async_configure(menu["flow_id"], {"selected_points": ["p2_sensor"]})
+            assert selected["type"] == "create_entry"
+            await hass.async_block_till_done()
+            assert set(entry.runtime_data.data) == {"p2_sensor"}
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            device.write.assert_not_called()
+            ftp.assert_not_called()
+
         with patch.object(ouman, "tcp_client") as build_airfi:
             fan = build_airfi.return_value
             fan.read.side_effect = airfi_read

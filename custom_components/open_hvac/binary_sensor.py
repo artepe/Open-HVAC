@@ -3,7 +3,7 @@ from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.const import EntityCategory
 
 from .entity import CONNECTION, OpenHVACEntity, setup_points
-from .profiles import Point
+from .profiles import OUFLEX_MODELS, Point
 
 
 async def async_setup_entry(hass, entry, async_add_entities):
@@ -11,7 +11,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     status = None
     if entry.runtime_data.push:
         status = Point("connection", "Telemetry", None, device_class="connectivity")
-    elif entry.data["profile"] in ("ouflex", "airfi60"):
+    elif entry.data["profile"] in (*OUFLEX_MODELS, "airfi60"):
         status = Point(CONNECTION, "Connection", None, device_class="connectivity")
     if status:
         async_add_entities([Connection(entry.runtime_data, status)])

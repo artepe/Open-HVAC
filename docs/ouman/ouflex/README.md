@@ -1,5 +1,8 @@
 # Ouflex EK1 bench notes
 
+For **Ouflex A**, use the [dedicated monitoring profile](ouflex-a.md).
+The EK1 application, RPC tools and loader below target the original Ouflex.
+
 The [application compiler](compiler/README.md) generated a new internal sum on the same
 bench after the EK1 tests. See [measurements and restart limitations](compiler/BENCH.md)
 before attempting a transfer.

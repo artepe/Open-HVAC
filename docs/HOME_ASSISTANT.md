@@ -1,12 +1,12 @@
 # Open HVAC for Home Assistant
 
-One local integration with 16 connection profiles for Ouman controllers, NIBE heat pumps and Airfi ventilation units. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 supports monitoring only for the EH-800 and Ouflex and lacks the Airfi profile.
+One local integration with 17 connection profiles for Ouman controllers, NIBE heat pumps and Airfi ventilation units. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 supports monitoring only for the EH-800 and Ouflex and lacks the dedicated Airfi and Ouflex A profiles.
 
 In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 18 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 ## Install
 
-**Airfi Model 60** requires a ZIP built from the current source. See the build command below and then follow steps 1 to 4.
+**Airfi Model 60** and **Ouflex A** require a ZIP built from the current source for their dedicated profiles. See the build command below and then follow steps 1 to 4.
 
 **New user?** Download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
 
@@ -22,7 +22,8 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 | Controller | Connection | Measurements |
 | --- | --- | --- |
 | EH-800 / EH-800B | Mini USB | 28 indexed measurements including digital input, and 15 L1 settings |
-| Ouflex / Ouflex A | Modbus TCP | Up to 256 points: measurements, alarms and settings. The point map is read from the controller, or pasted |
+| Ouflex | Modbus TCP | Up to 256 measurements, alarms and settings. Read the map from the controller or paste it |
+| [Ouflex A](ouman/ouflex/ouflex-a.md) | Modbus TCP | Monitoring only. Paste the installed application's JSON or Ounet XML map. Up to 256 points |
 | EH-201/V | Native RS-232 | Temperatures, valve, digital inputs, relays and sensor faults |
 | EH-203 | Native RS-232 (experimental) | Firmware, temperatures, actuator commands, targets, curves, digital inputs and sensor fault markers. Read only. |
 | C203 1.5.4 | Mini USB or Modbus RTU (9600 8N1) | Temperatures, targets and active circuits |
@@ -34,6 +35,8 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 | NIBE F1355 | NibeGW → UDP 9999 | Recognized LOG.SET values from a 47-point profile |
 
 ## Ouman
+
+**Ouflex A.** Select the dedicated monitoring profile. Use the internal register port and paste the application's map. The controller must report Ouman and Ouflex A through Modbus identification. In **Configure**, choose points or replace the map. This profile has no write option or FTP import. Existing entries keep their original profile. See the [Ouflex A guide](ouman/ouflex/ouflex-a.md).
 
 Use a stable serial path such as `/dev/serial/by-id/…` visible **inside Home Assistant**. Close other tools using that port. For C203 and S203, the USB identity and application must match. C203 1.5.4 RTU uses a USB–RS485 adapter or the OpenHVAC ESP32-S3 bridge with firmware 20261215.4. Use only one Modbus master on the segment. Choose the correct unit ID on the panel.
 

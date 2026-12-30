@@ -28,6 +28,7 @@ Download the ready-made Home Assistant ZIP above for the released profiles. **Fo
 | --- | --- | --- | --- |
 | [EH-800B / EH-800](#eh-800b) | Service Mini-USB (CDC ACM) | Home Assistant integration: 28 measurements and 15 L1 settings | ✅ |
 | [Ouflex](#ouflex) | Modbus TCP, native RPC | Home Assistant integration with config flow, Python RPC client | ✅ |
+| [Ouflex A](docs/ouman/ouflex/ouflex-a.md) | Modbus TCP | Home Assistant monitoring with a pasted application map and device identification | Read only |
 | [C203 1.5.4](#c203-and-s203) | Modbus RTU (USB–RS485 or ESP32-S3 bridge), COM5 Mini-USB | Service Pro view, command line, CSV/JSON export | ✅ |
 | [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
 | [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
@@ -122,6 +123,8 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 > **Security:** a networked (Ethernet) EH-800 speaks unencrypted HTTP with weak authentication, so its credentials travel in cleartext and can also be read over USB. Never expose it to the internet; use a VPN or Home Assistant's secured remote access, a separate VLAN and non-default credentials. See [networked EH-800 security](docs/EH800B_USB.md#security--networked-eh-800). This USB integration does not put the controller on the network.
 
 ## Ouflex
+
+**Ouflex A** has a [separate monitoring profile](docs/ouman/ouflex/ouflex-a.md) in the current source. Use the internal Modbus port and paste the map for the installed application. The RPC and application tools below target the original Ouflex.
 
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 

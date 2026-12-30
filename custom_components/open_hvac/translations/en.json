@@ -18,13 +18,13 @@
           "bridge": "Use the OpenHVAC ESP32-S3 USB bridge",
           "host": "Controller or gateway address",
           "port": "Port",
-          "map_json": "Ouflex point map (optional)",
+          "map_json": "Ouflex point map",
           "firmware": "Controller application or firmware version",
           "assume_f1355": "I verified the F1355 model on the display. Accept readings without product information."
         },
         "data_description": {
           "unit_id": "On an Ouflex it belongs to the application on the controller: 9 with EK1, 1 with the factory application.",
-          "map_json": "Leave empty to read the map from the controller. That needs its IPv4 address on your own network. You can also paste an Open-HVAC JSON map or the controller's Ounet XML description."
+          "map_json": "Paste an Open-HVAC JSON map or Ounet XML for this application. Ouflex A requires a map. For the original Ouflex, leave this blank to import over FTP."
         }
       },
       "setpoints": {
@@ -42,7 +42,8 @@
       "invalid_config": "Check the address, serial device, firmware version or point map.",
       "cannot_connect": "No valid readings. Check the controller, application version and connection.",
       "port_in_use": "Cannot open this UDP port. Choose a free port and configure the sender to use it.",
-      "map_not_read": "Could not read the point map. Automatic reading needs the controller's private IPv4 address and its FTP server. You can also paste a JSON map or the Ounet XML description.",
+      "ouflex_a_identity": "Check the internal Modbus port and unit ID. The controller must identify itself as Ouman Ouflex A.",
+      "map_not_read": "Check the JSON or Ounet XML for this application. Ouflex A requires a pasted map. Automatic import on the original Ouflex needs a local IPv4 address and FTP.",
       "confirm_panel": "Check the controller, confirm it and enter the value from its panel.",
       "identity_failed": "Could not read the setting from the expected controller. Check the connection, model, firmware and gateway support for EH identification.",
       "panel_mismatch": "The controller reports another value for that setting. Check the model, version, unit ID and point map.",
@@ -88,12 +89,13 @@
         "title": "Paste a point map",
         "description": "The new map replaces the current one, shows all of its points and turns changes to settings off.",
         "data": {
-          "map_json": "Open-HVAC JSON map or Ounet XML description"
+          "map_json": "Open-HVAC JSON map or Ounet XML"
         }
       }
     },
     "error": {
-      "map_not_read": "Could not read the point map. Automatic reading needs the controller's private IPv4 address and its FTP server. You can also paste a JSON map or the Ounet XML description.",
+      "ouflex_a_identity": "Check the internal Modbus port and unit ID. The controller must identify itself as Ouman Ouflex A.",
+      "map_not_read": "Check the JSON or Ounet XML for this application. Only the original Ouflex supports automatic import over FTP.",
       "no_points": "Choose at least one point.",
       "confirm_panel": "Check the controller, confirm it and enter the value from its panel.",
       "identity_failed": "Could not read the setting from the expected controller. Check the connection, model, firmware and gateway support for EH identification.",

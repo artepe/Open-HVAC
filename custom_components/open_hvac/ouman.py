@@ -12,7 +12,7 @@ from .drivers.ouman_native import eh203
 from .drivers.ouman_native.profile import EH201V
 from .drivers.ouman_native.serial_client import Client as SerialClient
 from .drivers.session import Session
-from .profiles import CONTROLLABLE, Point, Setting, TCP_MODELS, ouflex_map, registers
+from .profiles import CONTROLLABLE, OUFLEX_MODELS, Point, Setting, TCP_MODELS, ouflex_map, registers
 
 MAX_SILENT = 3  # Readings in a row without any reply. Each costs a full timeout.
 GATEWAY_ERRORS = (10, 11)  # Modbus exceptions of a gateway that cannot reach the controller
@@ -21,6 +21,11 @@ NO_REGISTER = "The controller has no such register"
 
 class MapMismatch(ValueError):
     """The point map is for another application than the one that runs on the controller."""
+
+
+class OuflexIdentityError(ValueError):
+    """No matching vendor and product code from the configured Ouflex A."""
+
 
 # C203 application 1.5.4 and S203 16M 3.0.10, property 85. The C203
 # document addresses below are one-based. Its temperatures occupy two words.
@@ -164,7 +169,7 @@ def eh800_write(data, key, value, expected):
 
 def tcp_client(data, audit=None):
     return modbus.Client(data["host"], data["port"], data["unit_id"],
-                         3 if data["profile"] == "ouflex" else 2, audit)
+                         3 if data["profile"] in OUFLEX_MODELS else 2, audit)
 
 
 def tcp(data):
@@ -200,8 +205,19 @@ def ouflex_session(data, audit=None):
     doc, points = ouflex_map(data["map_json"])
     if data.get("selected_points"):
         points = [p for p in points if p.key in data["selected_points"]]
-    return Session(tcp_client(data, audit), doc, points, {}, data.get("allow_writes") is True,
-                   mapped_controls=True)
+    bus = tcp_client(data, audit)
+    if data["profile"] == "ouflex_a":
+        # A map alone cannot distinguish the two generations. Verify before
+        # polling any mapped addresses, including after a controller swap.
+        try:
+            identity = bus.identify()["objects"]
+        except modbus.ModbusError as err:
+            raise OuflexIdentityError from err
+        if (identity.get("0", "").strip().casefold() != "ouman" or
+                identity.get("1", "").strip().casefold() != "ouflex a"):
+            raise OuflexIdentityError
+    enabled = data["profile"] == "ouflex" and data.get("allow_writes") is True
+    return Session(bus, doc, points, {}, enabled, mapped_controls=True)
 
 
 def ouflex_setting(session, p):
@@ -276,7 +292,7 @@ def airfi_points(data):
 def poll(data):
     readers = {"airfi60": airfi_points, "eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
                "c203_usb": usb, "s203_usb": usb,
-               "c203_rtu": rtu, "ouflex": ouflex}
+               "c203_rtu": rtu, "ouflex": ouflex, "ouflex_a": ouflex}
     profile = data["profile"]
     reader = tcp if profile in TCP_MODELS else readers[profile]
     points = {p.key: p for p in reader(data)}
@@ -291,6 +307,8 @@ def comparable(data):
     Prefer numeric settings. For a switch or list, show the codes to enter alongside its name.
     """
     profile = data["profile"]
+    if profile not in CONTROLLABLE:
+        return None
     if profile == "airfi60":
         return {"fan_level": "Current fan level (1 to 5)"}
     if profile == "eh800":

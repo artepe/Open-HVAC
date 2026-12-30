@@ -4,6 +4,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
+from .profiles import OUFLEX_MODELS
 
 CONNECTION = "modbus-connection"  # Not a valid key in a point map
 
@@ -27,7 +28,7 @@ def remove_replaced(hass, entry, points):
         if key in points:
             stale = entity.domain != platform(points[key])
         else:
-            stale = entry.data["profile"] == "ouflex" and key != CONNECTION
+            stale = entry.data["profile"] in OUFLEX_MODELS and key != CONNECTION
         if stale:
             registry.async_remove(entity.entity_id)
 
