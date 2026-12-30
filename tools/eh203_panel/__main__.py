@@ -7,6 +7,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import subprocess
 from pathlib import Path
 import threading
 import time
@@ -14,6 +15,7 @@ import webbrowser
 
 from ouman_native.protocol import ProtocolError
 from ouman_native.serial_client import Client
+from .wifi import PhoneShare, public_state
 from .display import archive, checked, demo_blocks, describe, sample, trend_row
 from .programs import ACTIONS, write_action
 from .writer import FIELDS, Journal, Simulated, WriteRefused, write_field
@@ -243,17 +245,31 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def local(self):
+        phone = getattr(self.server, "phone", None)
+        if phone:
+            return phone.allowed(self.client_address[0], self.headers, self.command)
         host = f"127.0.0.1:{self.server.server_port}"
         return self.headers.get("Host") == host and self.headers.get("Origin", "http://"+host) == "http://"+host
 
     def do_GET(self):
         if not self.local():
             return self.send_error(403)
+        share = getattr(self.server, "share", None)
+        if share and self.path == "/wifi":
+            if share.active():
+                return self.send_data(share.control(), "text/html")
+            return self.send_data(b"Wi-Fi sharing has ended.", "text/plain")
+        if share and share.active() and self.path == "/wifi-qr.png" and share.qr:
+            return self.send_data(share.qr, "image/png")
         if self.path in PUBLIC:
             filename, mime = PUBLIC[self.path]
             return self.send_data((ROOT/filename).read_bytes(), mime)
         if self.path == "/api/state":
             data = self.server.monitor.snapshot()
+            if getattr(self.server, "phone", None):
+                data = public_state(data)
+            elif share:
+                data["sharing"] = share.active()
         elif self.path == "/api/archive" and self.server.monitor.archive:
             data = self.server.monitor.archive
         elif self.path == "/api/health":
@@ -263,6 +279,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_data(json.dumps(data, ensure_ascii=False).encode())
 
     def do_POST(self):
+        if self.path == "/wifi/stop":
+            share = getattr(self.server, "share", None)
+            if not share or not self.local() or not self.headers.get("Origin"):
+                return self.send_error(403)
+            share.stop_event.set()
+            return self.send_data("<meta charset=utf-8><h2>Wi-Fi-jako suljettu.</h2>"
+                                  "<a href='/'>Paikallinen varanäyttö</a>".encode(), "text/html")
         if not self.local() or self.headers.get("X-Panel") != "refresh":
             return self.send_error(403)
         if self.path in ("/api/write", "/api/undo"):
@@ -289,6 +312,9 @@ class Handler(BaseHTTPRequestHandler):
         monitor = self.server.monitor
         try:
             body = json.loads(self.rfile.read(length))
+            phone = getattr(self.server, "phone", None)
+            if phone and (not phone.active() or not phone.network_unchanged()):
+                return self.send_error(403)
             if self.path == "/api/undo":
                 entry = monitor.undo(body.get("n"))
             else:
@@ -303,6 +329,11 @@ class Handler(BaseHTTPRequestHandler):
             message = "The controller did not respond." if isinstance(err, TimeoutError) else \
                 "Serial communication failed. Nothing was confirmed."
             return self.send_data(json.dumps({"error": message}).encode(), status=502)
+        if getattr(self.server, "phone", None):
+            entry = {k: v for k, v in entry.items() if k not in
+                     ("before", "after", "steps", "error", "old_raw", "new_raw")}
+            if entry.get("log_error"):
+                entry["log_error"] = True
         self.send_data(json.dumps(entry, ensure_ascii=False).encode())
 
 
@@ -311,6 +342,9 @@ def make_parser():
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--port", help="explicit local serial port")
     source.add_argument("--demo", action="store_true", help="synthetic preview with no serial access")
+    parser.add_argument("--wifi", nargs="?", const="auto", metavar="IP/PREFIX",
+                        help="share for one hour without a password on a trusted LAN "
+                             "(default interface en0 on macOS). Includes enabled writes")
     parser.add_argument("--http", type=int, default=8723)
     parser.add_argument("--recording", action="append", type=Path, default=[])
     parser.add_argument("--open", action="store_true")
@@ -330,6 +364,8 @@ def make_parser():
 def main():
     parser = make_parser()
     args = parser.parse_args()
+    if args.wifi is not None and args.recording:
+        parser.error("Recordings cannot be shared over Wi-Fi")
     if args.demo and args.recording:
         parser.error("Choose either --demo or --port with --recording")
     if not args.demo and (args.port == "auto" or not args.port):
@@ -349,6 +385,17 @@ def main():
                                  journal=None if args.demo else args.journal, sim=sim)
         url = f"http://127.0.0.1:{server.server_port}/"
         print(url, flush=True)
+        if args.wifi is not None:
+            try:
+                server.share = PhoneShare(args.wifi, server, Handler)
+                server.share.start()
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                parser.error(f"Cannot start Wi-Fi sharing: {error}")
+            print(f"Phone: {server.share.url} · no password · 1 hour · "
+                  f"{'demo' if args.demo else 'writes enabled' if args.allow_writes else 'read only'}",
+                  flush=True)
+            url += "wifi"
+            print(f"Local sharing controls: {url}", flush=True)
         threading.Thread(target=server.monitor.loop, args=(server, args.idle), daemon=True).start()
         if args.open:
             webbrowser.open(url)
@@ -356,6 +403,9 @@ def main():
             server.serve_forever()
         except KeyboardInterrupt:
             pass
+        finally:
+            if args.wifi is not None:
+                server.share.close()
 
 
 if __name__ == "__main__":

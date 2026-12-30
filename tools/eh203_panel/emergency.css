@@ -140,3 +140,4 @@ a{color:var(--teal)}
 .week label{display:grid;justify-items:center;gap:6px;padding:8px 0;background:#f0f5f5;border-radius:6px;cursor:pointer}
 .week input{accent-color:var(--teal);height:18px;width:18px}
 @media(max-width:365px){.seg button{font-size:11px;white-space:normal}.tools{gap:4px}.brandline{font-size:16px}.pad{gap:4px}.lcd{font-size:14px}.face .ouman{padding:10px}.pad .k{width:31px}}
+.tools #wifi{color:#adf4da}

@@ -274,6 +274,7 @@ function render(force=false){
   $("refresh").hidden=!!demoMode;$("pause").hidden=!!demoMode||!!paused;
   $("refresh").disabled=busy||(!paused&&!!live.progress);$("pause").disabled=busy;
   $("refresh").textContent=paused?"Yhdistä":live.progress?"Luetaan…":"Lue nyt";
+  $("wifi").hidden=!live.sharing;
   $("page").textContent=tabs[page];
   $("access").textContent=demoMode?"Simulaatio · ei USB-yhteyttä":!live.writes?.enabled?"Vain luku":fresh&&!live.needs_poll?"Kirjoitus käytössä":"Kirjoitus odottaa lukua";
   $("source").textContent="Ouman EH-203"+(v?"  /  "+v.device.firmware:"")+"  ·  "+(demoMode?"Simulaatio":"RS-232");

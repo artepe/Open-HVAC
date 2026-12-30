@@ -66,7 +66,8 @@ COMPONENTS = {
         "tools/eh203_panel/index.html", "tools/eh203_panel/icon.svg",
         "tools/eh203_panel/panel.css", "tools/eh203_panel/panel.js",
         "tools/eh203_panel/emergency.html", "tools/eh203_panel/emergency.css",
-        "tools/eh203_panel/emergency.js", "tools/eh203_panel/lcd.js"]),
+        "tools/eh203_panel/emergency.js", "tools/eh203_panel/lcd.js",
+        "tools/eh203_panel/wifi.html", "tools/eh203_panel/qr.swift"]),
     "nibe-f1355": ("0.1.0-alpha.2", "modules/nibe-f1355/README.md", [
         "modules/nibe-f1355/*.py", "modules/nibe-f1355/*.json", "modules/nibe-f1355/LOG.SET"]),
 }

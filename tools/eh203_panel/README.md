@@ -1,6 +1,6 @@
 # OpenHVAC EH-203 · Varanäyttö 0.3.0
 
-Avaa paneeli selaimella samalla tietokoneella. Näyttö muodostetaan EH-203:n
+Voit käyttää paneelia tietokoneella tai jakaa sen puhelimeen. Näyttö muodostetaan EH-203:n
 sarjaportista luetuista tiedoista. Säädin tarvitsee toimivan RS-232-yhteyden.
 Jos pelkkä LCD on pimeä ja säädin vastaa, voit käyttää valikkoja tietokoneella.
 Yhdessä aiemmassa kokeessa ilman näyttöosaa ollut säädin ei vastannut.
@@ -38,6 +38,48 @@ Vanha tieto merkitään yhteyden katketessa ja sen muokkaaminen estetään.
 **Lue nyt** pyytää uutta täyttä lukua. **Tauko** lopettaa kyselyn käynnissä
 olevan pyynnön jälkeen. Pysäytä myös mahdollinen Studio-yhteys ennen toisen
 lukijan käynnistämistä.
+
+## Puhelinyhteys
+
+Säädin kytketään tietokoneeseen. Liitä iPhone tai muu puhelin samaan
+luotettuun lähiverkkoon. Avaa Safari tai muu selain. Macilla voit kokeilla
+ensin harjoitustilaa tai käyttää oikeaa säädintä. Käynnistä yksi komento
+kerrallaan. Vaihda esimerkkiportti oman sovittimen nimeen.
+
+```sh
+python -m tools.eh203_panel --demo --wifi --open
+```
+
+```sh
+python -m tools.eh203_panel --port /dev/cu.usbserial-ESIMERKKI --paused --wifi --open
+```
+
+Lue QR-koodi puhelimella tai avaa tietokoneen ilmoittama osoite. Jos Macilla
+ei ole Swift-työkaluja, käytä osoitetta. Paina **Yhdistä** oikealla laitteella.
+
+**Jako on avoin tunnin ajan ilman salasanaa ja salausta.** Kaikki samaan
+aliverkkoon kuuluvat laitteet voivat käyttää samoja toimintoja, myös
+kirjoituksia. Käytä vain luotetussa verkossa. Lisää `--read-only`, kun
+haluat sallia pelkän seurannan. Tietokoneella voit lopettaa jaon
+**Sulje Wi-Fi-jako** -painikkeella. Paikallinen varanäyttö jää toimintaan.
+Tietokoneen täytyy olla käynnissä ja hereillä. Puhelin ei tarvitse USB-ajuria.
+
+## Phone access
+
+Sharing is off by default. On a Mac, `--wifi` uses the private IPv4 address
+and mask of en0. If that is not your Wi-Fi interface or you use another OS,
+pass `--wifi IP/PREFIX` with your computer's actual interface address and
+subnet prefix. For instance, on a Raspberry Pi with the correct USB adapter,
+use `python -m tools.eh203_panel --port /dev/ttyUSB0 --read-only --wifi IP/PREFIX`
+after replacing both placeholders. There is one serial reader for both views.
+
+Only use a trusted network. **Everyone on the selected subnet has the
+same access**, including live writes unless you supplied `--read-only`.
+Transport is plain HTTP without a password. Do not expose it to the internet.
+The link expires in one hour. Return to `http://127.0.0.1:8723/wifi` on the
+computer (adjust the port if necessary) to end sharing early. Closing the
+browser alone does not stop the share. If the network changes, stop and
+restart the panel. Wi-Fi clients must be able to reach each other.
 
 ## Käyttö
 
@@ -85,7 +127,7 @@ The Finnish emergency display is the default at `/`. The original English
 panel is at `/en`. To try the app without hardware, run
 `python -m tools.eh203_panel --demo --open`. For live operation, supply
 `--port /dev/ttyUSB0` or the actual serial path and use a single reader.
-The service binds only to 127.0.0.1. Use `--http` to change the port and
+Without `--wifi` the service binds only to 127.0.0.1. Use `--http` to change the port and
 `--idle 150` to exit after 150 seconds without browser polling.
 
 Guarded live writes are enabled by default. Use `--read-only` for monitoring.

@@ -12,7 +12,7 @@ To try Open-HVAC without hardware, [download Service-Desk.html](https://github.c
 | Compare saved Thermia, Daikin or Fidelix records | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Guide](SERVICE_DESK.md) |
 | Review saved Fidelix data | [Run the offline example](../tools/fidelix/README.md#try-it) |
 | See heating data in Home Assistant with a released profile | [Download the Home Assistant integration ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) |
-| Try the EH-203 heating display on your computer, even without a controller | [Download the EH-203 browser panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip) |
+| Try the EH-203 heating display on your computer, even without a controller | [Download the EH-203 browser panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.3.0/open-hvac-eh203-panel-0.3.0.zip) |
 | Read a controller with a command-line tool | [Choose a controller-specific download](#controller-specific-downloads) |
 | Use the service or engineering application on macOS | [Service Pro and Studio guide](../tools/service_pro/README.md) |
 
@@ -65,7 +65,7 @@ If the package already differs, extract a fresh copy. If only the installation d
 The demo generates example heating data inside your computer. It is a useful first step before connecting a serial cable.
 
 1. Install [Python 3.10 or later](https://www.python.org/downloads/) if you do not already have it. On Windows, use the installer option that enables the Python launcher or adds Python to PATH.
-2. Download and extract the [EH-203 panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip).
+2. Download and extract the [EH-203 panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.3.0/open-hvac-eh203-panel-0.3.0.zip).
 3. Open a terminal in the extracted folder. On Windows, open the folder in File Explorer, right-click the background and choose **Open in Terminal**, if available. On macOS or Linux, open Terminal and change to the extracted folder.
 4. Run the commands for your system, one line at a time. These create an isolated Python environment and launch the sample display.
 
@@ -85,11 +85,15 @@ The demo generates example heating data inside your computer. It is a useful fir
    .venv/bin/python -m tools.eh203_panel --demo --open
    ```
 
-5. The display opens in your browser. If necessary, enter `http://127.0.0.1:8723/` in your browser. Press Ctrl+C in the terminal when you want to stop the demo.
+5. The display opens in Finnish. Select **English panel** in the footer for the previous English view. If necessary, enter `http://127.0.0.1:8723/` in your browser. Press Ctrl+C in the terminal when you want to stop the demo.
 
 If a command fails, check your Python version and confirm the extracted folder contains `tools/eh203_panel`. Remove personal paths and addresses before sharing an error.
 
-For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). For initial read-only monitoring in the current source, add `--read-only`; the older panel release starts in read-only mode.
+For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). Live changes are enabled by default. Add `--read-only` for monitoring only.
+
+For [phone access](../tools/eh203_panel/README.md#phone-access) on a Mac, add `--wifi`.
+Anyone on the same subnet can use enabled writes during this one-hour share.
+Only use a trusted network. The connection is unencrypted and has no password.
 
 ## Controller-specific downloads
 
