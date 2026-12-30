@@ -11,9 +11,10 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 import voluptuous as vol
 
-from . import DOMAIN, ouman
+from . import DOMAIN, ouman, usb_identity
 from .drivers import ADVANCED
 from .drivers.ftp_map import fetch_application_map
+from .drivers.ouman import MEASUREMENT_COUNT
 from .profiles import (CONTROLLABLE, OUFLEX_MODELS, PROFILES, TCP_MODELS, TCP_PROFILES, UDP_PORTS,
                        connection, endpoint, ouflex_map, pasted_map)
 
@@ -125,6 +126,62 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def async_get_options_flow(config_entry):
         return OuflexOptions() if config_entry.data["profile"] in OUFLEX_MODELS else ControlOptions()
 
+    async def _claim_port(self, device):
+        """Reserve the actual tty even when a flow or an entry uses a different ID."""
+        configured = [entry.data["device"] for entry in self._async_current_entries(include_ignore=False)
+                      if "device" in entry.data]
+        port = await self.hass.async_add_executor_job(usb_identity.available_port, device, configured)
+        if port is None or self._async_in_progress(include_uninitialized=True, match_context={"serial_port": port}):
+            return None
+        self.context["serial_port"] = port
+        return port
+
+    async def async_step_usb(self, discovery_info):
+        """Select a profile by reading the controller, never by USB serial alone."""
+        try:
+            port = await self._claim_port(discovery_info.device)
+            if port is None:
+                return self.async_abort(reason="already_configured")
+            data = await self.hass.async_add_executor_job(usb_identity.identify, port, discovery_info)
+        except usb_identity.UnsupportedUSB:
+            return self.async_abort(reason="unsupported_usb")
+        except READ_ERRORS:
+            return self.async_abort(reason="usb_unavailable")
+
+        self.profile = data["profile"]
+        self.connection_data = data
+        self.context["title_placeholders"] = {"model": f"Ouman {data['model']}"}
+        existing = await self.async_set_unique_id(data.get("usb_id", "serial:" + data["device"]))
+        # Only the EH-800 has a verified unit ID. Never carry controls over
+        # to a different application, or rebind by a shared COM5 serial.
+        updates = None
+        if existing and "usb_id" in data and all(
+            existing.data.get(k) == data[k] for k in ("profile", "model", "firmware", "usb_id")
+        ):
+            updates = {"device": port}
+        self._abort_if_unique_id_configured(updates=updates)
+        return await self.async_step_usb_confirm()
+
+    async def async_step_usb_confirm(self, user_input=None):
+        """Recheck the device and measurements before creating a monitoring entry."""
+        data = self.connection_data
+        errors = {}
+        if user_input is not None:
+            if await self._claim_port(data["device"]) is None:
+                return self.async_abort(reason="already_configured")
+            errors = await self._connect(data)
+            if not errors:
+                self._abort_if_unique_id_configured()
+                return self.async_create_entry(title=f"Ouman {data['model']} · USB", data=data,
+                                               options={"allow_writes": False})
+        return self.async_show_form(
+            step_id="usb_confirm", data_schema=vol.Schema({}), errors=errors,
+            description_placeholders={
+                "model": f"Ouman {data['model']}", "firmware": data["firmware"], "device": data["device"],
+                "points": str(MEASUREMENT_COUNT if self.profile == "eh800" else len(ouman.CONSOLE)),
+                "settings": str(len(ouman.comparable(data) or {})),
+            })
+
     async def async_step_user(self, user_input=None):
         if user_input is not None:
             self.profile = user_input["profile"]
@@ -144,6 +201,8 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except ValueError:
                 errors["base"] = "invalid_config"
             else:
+                if "device" in data and await self._claim_port(data["device"]) is None:
+                    return self.async_abort(reason="already_configured")
                 await self.async_set_unique_id(uid)
                 self._abort_if_unique_id_configured()
                 errors = await self._connect(data)

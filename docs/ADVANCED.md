@@ -1,6 +1,6 @@
-# Open-HVAC Advanced 1.2.0
+# Open-HVAC Advanced
 
-**[Suomenkielinen asennusohje](ADVANCED_FI.md)** · [Standard Marketplace edition](HOME_ASSISTANT.md#marketplace) · [Download Advanced](https://github.com/artepe/Open-HVAC/releases/tag/advanced-v1.2.0)
+**[Suomenkielinen asennusohje](ADVANCED_FI.md)** · [Standard Marketplace edition](HOME_ASSISTANT.md#marketplace) · [Download Advanced 1.2.0](https://github.com/artepe/Open-HVAC/releases/tag/advanced-v1.2.0)
 
 This experimental distribution combines a manually installed Home Assistant integration, a local Ouflex editor and the project’s controller-specific service tools. Install just the part you need. **17 Home Assistant connection profiles, 12 with optional controls.** The desktop tools have separate permissions. There is no global write switch.
 
@@ -13,7 +13,7 @@ This experimental distribution combines a manually installed Home Assistant inte
 
 ## Install on your computer
 
-1. Download **open-hvac-advanced-1.2.0.zip** from the release assets. The automatically generated source archive lacks the bundled drivers. Extract the named ZIP into a new directory. Keep the whole directory together.
+1. Download **open-hvac-advanced-1.2.0.zip** from the release assets or [build from source](HOME_ASSISTANT.md#build-from-source) with `advanced` as the build target for 1.3.0. The automatically generated source archive lacks the bundled drivers. Extract the named ZIP into a new directory. Keep the whole directory together.
 2. Install Python 3.10 or later. Open Terminal in the extracted folder that contains `advanced.py`, `check_package.py` and `BUILD.json`. On macOS or Linux run the following. Use a private folder for project files, original values and logs.
 
    ```sh
@@ -69,7 +69,7 @@ See the [application format](ouman/ouflex/compiler/APPLICATION.md) and [ClockSum
 1. Use Home Assistant 2026.11 or later for this preview. Make a [full backup](https://www.home-assistant.io/common-tasks/general/#backups), download it and save a copy of the current integration directory outside `custom_components`. Document existing permissions and turn off write automations before switching.
 2. **Choose one edition.** Both use domain `open_hvac`. A Marketplace update can overwrite this manual build. Disable automatic updates for that repository before switching. Keep your configuration entries. Avoid duplicate connections or parallel serial tools.
 3. With a file manager connected to the Home Assistant configuration directory, replace just `custom_components/open_hvac` with the complete folder from the extracted Advanced ZIP. Avoid merging two releases. Confirm the paths `/config/custom_components/open_hvac/manifest.json` and `/config/custom_components/open_hvac/drivers/serial_controls.py`. Leave `tools`, `modules` and `advanced.py` on your computer.
-4. If the installed directory is accessible from your computer, compare it with `python -I -S check_package.py --installed /path/to/custom_components/open_hvac`. Restart Home Assistant. Under **Settings → Devices & services → Add integration** search **Open HVAC**. Reuse an existing entry when upgrading. The manifest version is `1.2.0+advanced.1`.
+4. If the installed directory is accessible from your computer, compare it with `python -I -S check_package.py --installed /path/to/custom_components/open_hvac`. Restart Home Assistant. Reuse existing entries when upgrading. In a 1.3.0 build, check [USB discovery](HOME_ASSISTANT.md#usb-discovery) under **Settings → Devices & services** for EH-800, EH-800B, C203 and S203. Confirm a discovered unit for monitoring, or choose **Add integration → Open HVAC** for manual setup.
 5. Select the [exact profile](HOME_ASSISTANT.md#select-a-connection). Use the host and unit ID shown by your controller, or a serial path visible to Home Assistant. See `guides/Open-HVAC-Installation.pdf` in the ZIP for the physical connections. Check the board-specific manufacturer diagram before wiring.
 6. Start with monitoring. New entries default to controls off. Existing permissions may remain active. Compare at least two fresh readings with the panel. For a **MODBUS-200**, verify independent alarm delivery before connecting. The card can acknowledge alarms automatically and silence the local alarm even when reading. [Ouman manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 7. To enable supported controls, open **Configure**, check model, firmware, circuit and address, select a setting and enter the current panel value. Confirm the identity and enable changes. The value must match a fresh reading. An inactive circuit, invalid reading or mismatched USB identity prevents a serial change. C203 RTU cannot identify the model automatically. Verify 1.5.4 and the unit ID on the panel first.

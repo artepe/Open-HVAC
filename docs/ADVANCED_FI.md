@@ -1,12 +1,14 @@
-# Open-HVAC Advanced 1.2.0 – asennus suomeksi
+# Open-HVAC Advanced – asennus suomeksi
 
-[Lataa Advanced-julkaisu](https://github.com/artepe/Open-HVAC/releases/tag/advanced-v1.2.0) · [Englanninkielinen opas ja kaikki komentoesimerkit](https://github.com/artepe/Open-HVAC/blob/main/docs/ADVANCED.md)
+[Lataa Advanced 1.2.0](https://github.com/artepe/Open-HVAC/releases/tag/advanced-v1.2.0) · [Englanninkielinen opas ja kaikki komentoesimerkit](https://github.com/artepe/Open-HVAC/blob/main/docs/ADVANCED.md)
 
 Paketissa on kolme osaa. **Ouflex Studio** on tietokoneella toimiva ohjelmaeditori ja simulaattori. **Home Assistant** saa oman integraatiokansion. **Huoltotyökalut** toimivat tietokoneen komentoriviltä. Voit käyttää vain tarvitsemaasi osaa.
 
 Advanced on kokeellinen julkaisu. Uusia ohjauspolkuja on kokeiltu simulaattoreilla. Niitä ei ole varmennettu kaikilla oikeilla laitteilla. Varmista laitteen tyyppi, sovellusversio ja toimintatila paikan päällä. Käytä kytkentätöissä pätevää asentajaa ja oman laiteversion valmistajaohjetta.
 
 ## 1. Lataa ja tarkista paketti
+
+USB-tunnistus sisältyy versioon **1.3.0**. Sen voi [koota päähaaran lähdekoodista](HOME_ASSISTANT.md#build-from-source) vaihtamalla viimeisen komennon kohteeksi `advanced`. Jos käytät näin koottua pakettia, pura se uuteen kansioon ja suorita siellä `python3 -I -S check_package.py`. Alla olevat latauskomennot koskevat aiempaa julkaisua.
 
 1. Avaa julkaisun **Assets** ja valitse **open-hvac-advanced-1.2.0.zip**. Automaattinen Source code -ZIP ei sisällä koottuja ajureita. Lataa myös tarkistussummatiedosto.
 2. Avaa Macissa Pääte. Siirry latauskansioon komennolla `cd ~/Downloads`. Tarkista tiedosto ennen purkua.
@@ -69,12 +71,18 @@ Kääntäjä ei aktivoi fyysisiä I/O-kanavia. Paketti ei siirrä sovellusta tuo
    /config/custom_components/open_hvac/drivers/ouman_203.py
    ```
 
-5. Käynnistä Home Assistant uudelleen. Valitse **Settings → Devices & services → Add integration**. Hae **Open HVAC**. Version pitää olla `1.2.0+advanced.1`. Jos päivität olemassa olevaa asennusta, käytä vanhoja laitemäärityksiä.
+5. Käynnistä Home Assistant uudelleen. Käytä päivityksen jälkeen aiempia laitemäärityksiä. Uutta laitetta varten avaa **Asetukset → Laitteet ja palvelut**. Jos USB-laite löytyy automaattisesti, tarkista malli, sovellusversio ja portti. Hyväksy laite seurantaan. Muussa tapauksessa valitse **Lisää integraatio → Open HVAC**.
 6. Valitse oikea [säädin ja yhteystapa](HOME_ASSISTANT.md#select-a-connection). ZIPin `guides/Open-HVAC-Installation.pdf` sisältää mallikohtaiset kytkentäohjeet. Anna verkko-osoite ja yksikkötunnus laitteen paneelista. USB-portin on näyttävä Home Assistantin palvelimella. Sama portti saa olla vain yhden työkalun käytössä.
 7. **MODBUS-200-kortti** voi kuitata hälytyksiä ja vaimentaa paikallisen hälytyksen myös seurannassa. Varmista erillinen hälytyksensiirto ennen kytkentää. [Valmistajan ohje, sivu 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 8. Aloita pelkällä seurannalla. Uusissa yhteyksissä ohjaukset ovat oletuksena pois. Aiemman asennuksen luvat voivat säilyä. Vertaa kahta peräkkäistä päivitystä säätimen paneeliin.
 9. Avaa **Configure**. Tarkista malli, sovellusversio, osoite ja piiri. Valitse sallittu asetus, syötä nykyinen arvo säätimen näytöltä ja vahvista. C203 RTU ei tunnista mallia automaattisesti. Tarkista erityisesti sovellusversio 1.5.4 ja yksikkötunnus.
 10. Avaa ylläpitäjänä sivupalkista **Open HVAC**. Valitse **Set baseline**. Kirjaa alkuarvo, esikatsele yksi hyväksytty muutos ja tarkista takaisinluenta sekä seuraava mittaus laitteen omalta näytöltä. Jos tulos on epävarma, älä toista kirjoitusta. Poista ohjauslupa huollon jälkeen.
+
+### USB-tunnistus versiossa 1.3.0
+
+Kytke USB-kaapeli Home Assistantia käyttävään koneeseen ja sulje samaa porttia käyttävät ohjelmat. Virtuaalikoneessa tai kontissa portti pitää välittää Home Assistantille. Varmista, että [USB-tunnistus](https://www.home-assistant.io/integrations/usb/) on käytössä. Jos laite ei ilmesty näkyviin, käynnistä Home Assistant uudelleen kaapeli kytkettynä.
+
+Automaattisesti lisätty EH-800 tai EH-800B tunnistetaan uudessa portissa säätimen oman tunnuksen, mallin ja version perusteella. C203 1.5.4 ja S203 16M 3.0.10 voivat jakaa saman USB-sarjanumeron muiden yksilöiden kanssa. Pidä ne samassa USB-liitännässä ja tarkista ohjausluvat aina laitevaihdon yhteydessä.
 
 ## 4. Valitse ohjaustyökalu
 

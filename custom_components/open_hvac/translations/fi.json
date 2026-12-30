@@ -1,0 +1,118 @@
+{
+  "title": "Open HVAC",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Valitse säädin ja yhteys",
+        "description": "Valitse säätimen näytössä näkyvä sovellusversio. Määritä vain yksi yhteys kutakin sarjaporttia, TCP-laitetunnusta tai UDP-kuunteluporttia kohti.",
+        "data": {
+          "profile": "Säädin"
+        }
+      },
+      "connection": {
+        "title": "Yhdistä laitteeseen {model}",
+        "description": "Sulje muut sarjaporttia käyttävät ohjelmat ennen Oumanin yhdistämistä. MODBUS-200-kortti voi kuitata hälytyksiä ja vaientaa paikallisen hälytyksen myös seurannassa. Varmista hälytysten välitys erillistä reittiä ennen kortin kytkemistä. Syötä NIBElle lähettäjän IPv4-osoite ja paikallinen UDP-portti. Tiedonsiirron ilmaisin aktivoituu, kun kelvollisia mittauksia saapuu.",
+        "data": {
+          "device": "Sarjaportin laitepolku",
+          "unit_id": "Modbus-laitetunnus",
+          "bridge": "Käytä OpenHVAC ESP32-S3 -USB-siltaa",
+          "host": "Säätimen tai yhdyskäytävän osoite",
+          "port": "Portti",
+          "map_json": "Ouflexin pistekartta",
+          "firmware": "Säätimen sovellus- tai laiteohjelmistoversio",
+          "assume_f1355": "Tarkistin näytöltä, että malli on F1355. Hyväksy lukemat myös ilman tuotetietoja."
+        },
+        "data_description": {
+          "unit_id": "Ouflexin tunnus riippuu sovelluksesta. EK1:n tunnus on 9 ja tehdassovelluksen 1.",
+          "map_json": "Liitä tämän sovelluksen Open-HVAC-pistekartta JSON-muodossa tai Ounet XML -tiedoston sisältö. Ouflex A vaatii pistekartan. Alkuperäisessä Ouflexissa voit jättää kentän tyhjäksi, jolloin kartta haetaan FTP-yhteydellä."
+        }
+      },
+      "setpoints": {
+        "title": "Asetusten muuttaminen",
+        "description": "Tarkista säätimen malli ({model}), versio ja osoite ennen muutosten sallimista. Valitse asetus, syötä säätimen näytöllä nyt näkyvä arvo ja vahvista. Arvon on vastattava säätimeltä luettavaa arvoa. MODBUS-200-yhdyskäytävän on läpäistävä myös FC43-tunnistus. Tarkista C203:n RTU-yhteydellä sovellusversio 1.5.4 ja laitetunnus näytöltä, sillä RTU ei tunnista mallia automaattisesti. Jos haluat vain seurata laitetta, poista ensimmäinen valinta ja tallenna.",
+        "data": {
+          "allow_writes": "Salli asetusten muuttaminen",
+          "confirmed": "Tarkistin mallin, version ja osoitteen säätimestä",
+          "setting": "Vertailtava asetus",
+          "panel_value": "Arvo säätimen näytöllä"
+        }
+      },
+      "usb_confirm": {
+        "title": "Lisätäänkö {model} USB-yhteydellä?",
+        "description": "Sovellusversio {firmware}, portti {device}.\n\nProfiilissa on {points} mittauskanavaa. Tässä versiossa muutettavia asetuksia on {settings}. Aluksi käytössä on vain seuranta. Voit sallia tuetut muutokset myöhemmin integraation asetuksissa vertaamalla lukemaa säätimen näyttöön."
+      }
+    },
+    "error": {
+      "invalid_config": "Tarkista osoite, sarjaportti, laiteohjelmistoversio ja pistekartta.",
+      "cannot_connect": "Kelvollisia lukemia ei saatu. Tarkista säädin, sovellusversio ja yhteys.",
+      "port_in_use": "UDP-portin avaaminen epäonnistui. Valitse vapaa portti ja määritä se myös lähettäjään.",
+      "ouflex_a_identity": "Tarkista sisäinen Modbus-portti ja laitetunnus. Säätimen pitää tunnistautua Ouman Ouflex A -laitteeksi.",
+      "map_not_read": "Tarkista sovelluksen JSON- tai Ounet XML -tiedosto. Ouflex A vaatii liitetyn pistekartan. Alkuperäisen Ouflexin automaattinen tuonti edellyttää paikallista IPv4-osoitetta ja FTP-yhteyttä.",
+      "confirm_panel": "Tarkista säädin, vahvista tiedot ja syötä säätimen näytöllä näkyvä arvo.",
+      "identity_failed": "Asetuksen lukeminen odotetulta säätimeltä epäonnistui. Tarkista yhteys, malli, laiteohjelmistoversio ja yhdyskäytävän EH-tunnistustuki.",
+      "panel_mismatch": "Säädin ilmoitti eri arvon. Tarkista malli, versio, laitetunnus ja pistekartta.",
+      "map_mismatch": "Säätimestä puuttuu pistekartan rekistereitä. Tallennettu kuvaus voi olla vanhasta sovelluksesta. Liitä nykyisen sovelluksen pistekartta."
+    },
+    "abort": {
+      "already_configured": "Tämä yhteys on jo määritetty.",
+      "unsupported_usb": "Tuettua Oumanin USB-mallia ja sovellusversiota ei voitu varmistaa.",
+      "usb_unavailable": "USB-säätimeen ei saatu yhteyttä. Sulje muut sarjaporttia käyttävät ohjelmat ja kytke säädin uudelleen."
+    },
+    "flow_title": "{model}"
+  },
+  "options": {
+    "step": {
+      "controls": {
+        "title": "Asetusten muuttaminen",
+        "description": "Tarkista säätimen malli ({model}), versio ja osoite ennen muutosten sallimista. Valitse asetus, syötä säätimen näytöllä nyt näkyvä arvo ja vahvista. Arvon on vastattava säätimeltä luettavaa arvoa. MODBUS-200-yhdyskäytävän on läpäistävä myös FC43-tunnistus. Tarkista C203:n RTU-yhteydellä sovellusversio 1.5.4 ja laitetunnus näytöltä, sillä RTU ei tunnista mallia automaattisesti. Jos haluat vain seurata laitetta, poista ensimmäinen valinta ja tallenna.",
+        "data": {
+          "allow_writes": "Salli asetusten muuttaminen",
+          "confirmed": "Tarkistin mallin, version ja osoitteen säätimestä",
+          "setting": "Vertailtava asetus",
+          "panel_value": "Arvo säätimen näytöllä"
+        }
+      },
+      "init": {
+        "title": "Ouflexin asetukset",
+        "menu_options": {
+          "controls": "Asetusten muuttaminen",
+          "points": "Valitse pisteet",
+          "read_map": "Lue pistekartta uudelleen säätimestä",
+          "paste_map": "Liitä pistekartta"
+        }
+      },
+      "points": {
+        "title": "Valitse pisteet",
+        "description": "Jokainen valittu piste näkyy omana entiteettinään. Nimen jäljessä oleva numero on rekisterin osoite.",
+        "data": {
+          "selected_points": "Pisteet"
+        }
+      },
+      "read_map": {
+        "title": "Lue pistekartta uudelleen",
+        "description": "Tee tämä, kun säätimen sovellus on vaihtunut. Uusi kartta korvaa nykyisen, näyttää kaikki pisteet ja poistaa asetusten muutosluvan."
+      },
+      "paste_map": {
+        "title": "Liitä pistekartta",
+        "description": "Uusi kartta korvaa nykyisen, näyttää kaikki pisteet ja poistaa asetusten muutosluvan.",
+        "data": {
+          "map_json": "Open-HVAC-pistekartta (JSON) tai Ounet XML"
+        }
+      }
+    },
+    "error": {
+      "ouflex_a_identity": "Tarkista sisäinen Modbus-portti ja laitetunnus. Säätimen pitää tunnistautua Ouman Ouflex A -laitteeksi.",
+      "map_not_read": "Tarkista sovelluksen JSON- tai Ounet XML -tiedosto. Automaattinen FTP-tuonti on käytössä vain alkuperäisessä Ouflexissa.",
+      "no_points": "Valitse vähintään yksi piste.",
+      "confirm_panel": "Tarkista säädin, vahvista tiedot ja syötä säätimen näytöllä näkyvä arvo.",
+      "identity_failed": "Asetuksen lukeminen odotetulta säätimeltä epäonnistui. Tarkista yhteys, malli, laiteohjelmistoversio ja yhdyskäytävän EH-tunnistustuki.",
+      "panel_mismatch": "Säädin ilmoitti eri arvon. Tarkista malli, versio, laitetunnus ja pistekartta.",
+      "map_mismatch": "Säätimestä puuttuu pistekartan rekistereitä. Tallennettu kuvaus voi olla vanhasta sovelluksesta. Liitä nykyisen sovelluksen pistekartta.",
+      "cannot_connect": "Kelvollisia lukemia ei saatu. Tarkista säädin, sovellusversio ja yhteys."
+    },
+    "abort": {
+      "read_only": "Tämä profiili tukee vain seurantaa.",
+      "nothing_to_change": "Pistekartassa ei ole muutettavia asetuksia."
+    }
+  }
+}

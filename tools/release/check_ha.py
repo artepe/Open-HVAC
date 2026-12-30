@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from types import SimpleNamespace
 from unittest.mock import patch
 import zipfile
 
@@ -452,6 +453,105 @@ async def check_panel(hass, entry, bus, words, port):
     print("Service Desk admin checks, queued expiry, cancellation, readback and follow-up passed")
 
 
+async def check_usb(hass, start):
+    """Native discovery, monitoring, ownership and a moved USB device, with no hardware."""
+    from homeassistant.config_entries import ConfigEntryState
+    from homeassistant.helpers.service_info.usb import UsbServiceInfo
+    from homeassistant.helpers.translation import async_get_translations
+    from homeassistant.loader import async_get_usb
+    from custom_components.open_hvac import ouman, usb_identity
+    from custom_components.open_hvac.drivers import ADVANCED, ouman as eh800
+
+    flow = hass.config_entries.flow
+
+    matchers = [m for m in await async_get_usb(hass) if m["domain"] == "open_hvac"]
+    assert {(m["vid"], m["pid"]) for m in matchers} == {("EB03", "0920"), ("2764", "1770")}
+    labels = await async_get_translations(hass, "fi", "config", ["open_hvac"])
+    assert "Lisätäänkö" in labels["component.open_hvac.config.step.usb_confirm.title"]
+
+    async def discover(device, com5=False):
+        info = UsbServiceInfo(device=device, vid="2764" if com5 else "EB03", pid="1770" if com5 else "0920",
+                              manufacturer="Ouman Oy", description="Ouman 6000" if com5 else "Ouman EH-800",
+                              serial_number="shared" if com5 else None)
+        return await flow.async_init("open_hvac", context={"source": "usb"}, data=info)
+
+    async def confirm(result, profile):
+        result = await flow.async_configure(result["flow_id"], {})
+        assert result["type"] == "create_entry", result
+        entry = result["result"]
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert entry.state == ConfigEntryState.LOADED, entry.state
+        assert entry.data["profile"] == profile and entry.options["allow_writes"] is False
+        assert not any(hass.states.async_all(d) for d in ("number", "switch", "select"))
+        return entry
+
+    device, moved = "/dev/ttyACM40", "/dev/ttyACM41"
+    port = SimpleNamespace(vid=0xEB03, pid=0x0920, device=device)
+    devinfo = "Device: OUMAN EH-800B  V3.1.3\r\nSerial Number: 12345678\r\nActuator: motor\r\n"
+    with simulated_eh800(eh800)[1], patch.object(usb_identity.list_ports, "comports", return_value=[port]), \
+            patch.object(eh800.OumanUSB, "_command", return_value=devinfo) as command, \
+            patch.object(eh800.OumanUSB, "property") as change:
+        result = await discover(device)
+        assert result["step_id"] == "usb_confirm", result
+        assert result["description_placeholders"] == {
+            "model": "Ouman EH-800B", "firmware": "3.1.3", "device": device, "points": "28", "settings": "15"}
+        assert not hass.config_entries.async_entries("open_hvac")
+        assert (await discover(device))["reason"] == "already_configured"
+        assert (await flow.async_configure(await start("eh800"), {"device": device}))["reason"] == "already_configured"
+        assert command.call_count == 1
+        command.return_value = devinfo.replace("12345678", "12345679")
+        failed = await flow.async_configure(result["flow_id"], {})
+        assert failed["errors"] == {"base": "cannot_connect"}
+        assert not hass.config_entries.async_entries("open_hvac")
+        command.return_value = devinfo
+        entry = await confirm(failed, "eh800")
+        assert "12345678" not in str(entry.data) and "12345678" not in entry.unique_id
+        assert entry.data["firmware"] == "3.1.3" and entry.title == "Ouman EH-800B · USB"
+        assert (await discover(device))["reason"] == "already_configured"
+        assert (await flow.async_configure(await start("eh800"), {"device": device}))["reason"] == "already_configured"
+        port.device = moved
+        command.return_value = devinfo.replace("3.1.3", "3.1.4")
+        assert (await discover(moved))["reason"] == "already_configured"
+        assert entry.data["device"] == device
+        command.return_value = devinfo
+        assert (await discover(moved))["reason"] == "already_configured"
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert entry.runtime_data.connection["device"] == moved
+        assert hass.config_entries.async_entries("open_hvac") == [entry]
+        assert all(call.args == ("DEVINFO",) for call in command.call_args_list)
+        change.assert_not_called()
+        await hass.config_entries.async_remove(entry.entry_id)
+        manual = await flow.async_configure(await start("eh800"), {"device": moved})
+        manual = await flow.async_configure(manual["flow_id"], {"allow_writes": False})
+        await hass.async_block_till_done(wait_background_tasks=True)
+        command.reset_mock()
+        assert (await discover(moved))["reason"] == "already_configured"
+        command.assert_not_called()
+        await hass.config_entries.async_remove(manual["result"].entry_id)
+        assert (await discover(device))["reason"] == "usb_unavailable"
+
+    with patch.object(ouman.c203_usb, "Session") as session, patch.object(ouman.s203_usb, "Console") as console:
+        usb = session.return_value.__enter__.return_value
+        replies = {"GETVALUE 1 28": "C203", "GETVALUE 1 12": "3.0.10"}
+        console.return_value.cmd.side_effect = replies.__getitem__
+        assert (await discover(device, True))["reason"] == "unsupported_usb"
+        entries = []
+        for path, model, version, profile in ((device, "C203", "1.5.4", "c203_usb"),
+                                               (moved, "S203 16M", "3.0.10", "s203_usb")):
+            replies.update({"GETVALUE 1 28": model, "GETVALUE 1 12": version})
+            usb.struct.side_effect = lambda obj, prop: {
+                "value": {28: "C203", 12: "1.5.4"}.get(prop, 1), "flags": 0}
+            console.return_value.get.side_effect = lambda obj, prop: {
+                "object": obj, "property": prop, "value": "1.000", "flag": 0}
+            result = await discover(path, True)
+            assert result["description_placeholders"]["settings"] == ("2" if ADVANCED else "0")
+            entries.append(await confirm(result, profile))
+        assert entries[0].unique_id != entries[1].unique_id
+        for entry in entries:
+            await hass.config_entries.async_remove(entry.entry_id)
+    print("USB confirmation, controller swap, rediscovery, manual entries and shared COM5 serial passed")
+
+
 async def check(root):
     from homeassistant import config_entries
     from homeassistant.const import __version__
@@ -473,6 +573,8 @@ async def check(root):
             result = await flow.async_configure(result["flow_id"], {"profile": profile})
             assert result["step_id"] == "connection", result
             return result["flow_id"]
+
+        await check_usb(hass, start)
 
         async def add(profile, values):
             result = await flow.async_configure(await start(profile), values)

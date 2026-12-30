@@ -5,6 +5,7 @@ import asyncio
 import importlib
 import json
 from pathlib import Path
+import re
 import sys
 import time
 from types import SimpleNamespace
@@ -47,6 +48,99 @@ def bundle(tmp_path_factory):
             nibe=importlib.import_module("open_hvac.nibe"),
             relay=importlib.import_module("ha_relay"),
         )
+
+
+def test_discovery_manifest_and_localized_setup(bundle):
+    component = bundle.root / "custom_components/open_hvac"
+    matches = json.loads((component / "manifest.json").read_text())["usb"]
+    assert {(m["vid"], m["pid"]) for m in matches} == {("EB03", "0920"), ("2764", "1770")}
+    assert all(m.get("manufacturer") or m.get("description") for m in matches)
+
+    def fields(item):
+        if isinstance(item, str):
+            return sorted(re.findall(r"{\w+}", item))
+        return {key: fields(value) for key, value in item.items()}
+
+    en = json.loads((component / "strings.json").read_text())
+    fi = json.loads((component / "translations/fi.json").read_text())
+    assert fields(fi) == fields(en)
+    assert "seuranta" in fi["config"]["step"]["usb_confirm"]["description"]
+
+
+def test_usb_port_ownership_and_stale_device(bundle):
+    usb = bundle.ouman.usb_identity
+    port = "/dev/ttyACM3"
+    alias = "/dev/serial/by-path/physical-connector"
+    with patch.object(usb, "realpath", side_effect=lambda p: port if p == alias else p):
+        assert usb.available_port(alias, []) == port
+        assert usb.available_port(port, [alias]) is None
+        with pytest.raises(usb.UnsupportedUSB):
+            usb.available_port("socket://example.invalid:9876", [])
+    info = SimpleNamespace(vid="EB03", pid="0920", manufacturer="OUMAN", description="Ouman EH-800")
+    other = SimpleNamespace(vid=0xEB03, pid=0x1111, device=port)
+    with patch.object(usb.list_ports, "comports", return_value=[other]), \
+            patch.object(usb.OumanUSB, "_command") as command, patch.object(usb.c203_usb, "Session") as session:
+        with pytest.raises(OSError):
+            usb.identify(port, info)
+        info.manufacturer = "Unexpected"
+        with pytest.raises(usb.UnsupportedUSB):
+            usb.identify(port, info)
+        info.vid, info.pid = "0001", "0002"
+        with pytest.raises(usb.UnsupportedUSB):
+            usb.identify(port, info)
+        session.assert_not_called()
+        command.assert_not_called()
+
+
+@pytest.mark.parametrize("model", ["EH-800", "EH-800B"])
+def test_usb_eh800_unit_identity_and_swapped_controller(bundle, model):
+    driver = bundle.ouman
+    usb = driver.usb_identity
+    device = "/dev/ttyACM0"
+    port = SimpleNamespace(vid=0xEB03, pid=0x0920, device=device)
+    info = SimpleNamespace(vid="EB03", pid="0920", manufacturer="Ouman Oy")
+    controller = f"Device: OUMAN {model}  V3.1.3 \r\nSerial Number: 12345678\r\n"
+    actuator = "Actuator: example\r\nSerial Number: 23456789\r\nKohde: private-site\r\n"
+    with patch.object(usb.list_ports, "comports", return_value=[port]), \
+            patch.object(usb.OumanUSB, "_command", return_value=controller + actuator) as command, \
+            patch.object(usb.OumanUSB, "property") as change, patch.object(usb.OumanUSB, "get_property") as read:
+        data = usb.identify(device, info)
+        assert data["profile"] == "eh800" and data["model"] == model and data["firmware"] == "3.1.3"
+        assert all(value not in str(data) for value in ("private-site", "12345678", "23456789"))
+        command.return_value = controller + actuator.replace("23456789", "34567890")
+        assert usb.identify(device, info) == data
+        command.return_value = controller.replace("12345678", "13345678") + actuator
+        with pytest.raises(usb.UnsupportedUSB):
+            driver.poll(data)
+        with pytest.raises(usb.UnsupportedUSB):
+            driver.reading(data, "setting_56")
+        with pytest.raises(usb.UnsupportedUSB):
+            driver.write({**data, "allow_writes": True}, "setting_56", 21, 20)
+        read.assert_not_called()
+        change.assert_not_called()
+        for bad in (controller.replace(model, "EH-203"), controller.replace("12345678", "00000000"),
+                    controller.split("Serial")[0], controller + "Serial Number: 45678901\n", ""):
+            command.return_value = bad + actuator
+            with pytest.raises(usb.UnsupportedUSB):
+                usb.identify(device, info)
+        assert all(call.args == ("DEVINFO",) for call in command.call_args_list)
+
+
+def test_discovery_s203_over_shared_com5_reads_two_properties(bundle):
+    usb = bundle.ouman.usb_identity
+    port = S203Port({})
+    port.open, port.close = Mock(), Mock()
+    path = "/dev/serial/by-path/connector-1"
+    device = SimpleNamespace(vid=0x2764, pid=0x1770, device="/dev/ttyACM0",
+                             product="OUMAN USB Device", manufacturer="OUMAN")
+    info = SimpleNamespace(vid="2764", pid="1770", description=device.product)
+    with patch.object(usb.list_ports, "comports", return_value=[device]), \
+            patch.object(usb.c203_usb.serial, "Serial", return_value=port), \
+            patch.object(usb, "glob", return_value=[path]), patch.object(usb, "realpath", return_value=device.device):
+        data = usb.identify(device.device, info)
+    assert data == dict(profile="s203_usb", device=path, model="S203 16M", firmware="3.0.10")
+    assert port.sent == [b"GETVALUE 1 28\r", b"GETVALUE 1 12\r"]
+    port.close.assert_called_once()
 
 
 def test_diagnostics_do_not_export_identifiers_or_error_text(bundle):

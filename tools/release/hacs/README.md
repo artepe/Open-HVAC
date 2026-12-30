@@ -28,6 +28,10 @@ Check the [exact model, firmware and connection](https://github.com/artepe/Open-
 
 ## After installation
 
+**USB discovery.** Connect the controller to the Home Assistant host, restart Home Assistant and check **Settings → Devices & services**. Confirm an EH-800, EH-800B, C203 1.5.4 or S203 16M 3.0.10 to start monitoring. Keep existing entries. [USB discovery, reconnection and troubleshooting](https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md#usb-discovery)
+
+**Manual setup**
+
 1. Restart Home Assistant. [Add Open HVAC](https://my.home-assistant.io/redirect/config_flow_start/?domain=open_hvac) or choose **Settings → Devices & services → Add integration → Open HVAC**.
 2. Select your connection. Start with monitoring. Clear the setting changes option if it is selected. Compare two updates with the panel on the controller.
 3. As an administrator, open **Open HVAC** in the sidebar. Select **Set baseline** before service and **Changed** afterwards. [Learn how to compare readings and export a report](https://github.com/artepe/Open-HVAC/blob/main/docs/SERVICE_DESK.md).

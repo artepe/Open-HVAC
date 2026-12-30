@@ -41,6 +41,8 @@ The experimental Advanced package includes Ouflex Studio, local service tools an
 
 ## Home Assistant
 
+**USB discovery in the 1.3.0 source build.** Connect an Ouman EH-800, EH-800B, C203 1.5.4 or S203 16M 3.0.10 to the Home Assistant host. Review the detected controller under **Settings → Devices & services** and confirm to start monitoring. [How to build and use USB discovery](docs/HOME_ASSISTANT.md#usb-discovery)
+
 **[Install Open HVAC from Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration)** on Home Assistant 2026.11 or later. Open the link as an administrator, connect GitHub if prompted and add the repository. Select **Install** and restart Home Assistant. [Setup and manual link instructions](docs/HOME_ASSISTANT.md#marketplace)
 
 Use the [Marketplace release](https://github.com/artepe/open-hvac-marketplace/releases/latest) for updates. For a manual installation or the illustrated wiring guides, choose a ZIP below.
