@@ -11,7 +11,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     status = None
     if entry.runtime_data.push:
         status = Point("connection", "Telemetry", None, device_class="connectivity")
-    elif entry.data["profile"] == "ouflex":
+    elif entry.data["profile"] in ("ouflex", "airfi60"):
         status = Point(CONNECTION, "Connection", None, device_class="connectivity")
     if status:
         async_add_entities([Connection(entry.runtime_data, status)])

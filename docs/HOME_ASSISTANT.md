@@ -1,10 +1,12 @@
 # Open HVAC for Home Assistant
 
-One local integration with 15 connection profiles for Ouman controllers and NIBE heat pumps. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 only reads the EH-800 and Ouflex.
+One local integration with 16 connection profiles for Ouman controllers, NIBE heat pumps and Airfi ventilation units. It measures and, if you allow it, changes settings. A value from the controller's own panel must first match a fresh reading. No setting writes are made during setup. This page describes the current source. Release 1.0.1 supports monitoring only for the EH-800 and Ouflex and lacks the Airfi profile.
 
-In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 17 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
+In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 18 illustrated English instructions. The same folder has one printable sheet per model and connection. Use a qualified installer for terminal work. Check the original wiring diagram for your board before connecting anything.
 
 ## Install
+
+**Airfi Model 60** requires a ZIP built from the current source. See the build command below and then follow steps 1 to 4.
 
 **New user?** Download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
 
@@ -27,6 +29,7 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 | S203 16M 3.0.10 | Mini USB | Temperatures, targets and active circuits |
 | A203 2.0.2, C203 3.0.10, S203 3.0.10 | Modbus TCP or TCP-to-RTU gateway | Six measurements and two room targets |
 | EH-201/V, EH-201/L, EH-203 | MODBUS-200 plus TCP-to-RTU gateway | Hot water target (V), H1 target (L), or EH-203 measurements, raw status and three targets |
+| Airfi Model 60 | Modbus TCP | Four temperatures, target, humidity, alarms, bypass settings and fan presets. Optional level selector |
 | NIBE F1345 | EMMY COM → Mac → UDP 10134 | Up to 32 measurements and settings from the Service Pro session |
 | NIBE F1355 | NibeGW → UDP 9999 | Recognized LOG.SET values from a 47-point profile |
 
@@ -40,7 +43,7 @@ For TCP enter the controller or gateway address and port, normally 502. Match th
 
 **MODBUS-200 alarm warning.** The card automatically acknowledges alarms when updating registers 254 and 255. This can silence the controller's local alarm even in monitoring mode. Verify alarm delivery independently before commissioning. See [Ouman's manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 
-**Changes to settings.** The six Modbus TCP setpoint profiles, the EH-800 and Ouflex can also change settings. Setup asks for permission, and **Open HVAC → Configure** changes it later. Check the model, version and address on the controller, pick a setting and enter the value that the controller's own panel shows for it. The value must match a fresh reading. The box is ticked in advance for the Modbus TCP profiles and clear for the EH-800 and Ouflex, but nothing is allowed before the value matches. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear the box and save to return to monitoring. Existing entries keep their permissions.
+**Changes to settings.** The six Ouman Modbus TCP setpoint profiles, the EH-800 and Ouflex support setting changes. Airfi has an optional fan level selector. Setup asks for permission, and **Open HVAC → Configure** changes it later. Check the model, version and address on the controller, pick a setting and enter the value that the controller's own panel shows for it. The value must match a fresh reading. The box is ticked in advance for the six Ouman setpoint profiles and clear for Airfi, the EH-800 and Ouflex, but nothing is allowed before the value matches. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear the box and save to return to monitoring. Existing entries keep their permissions.
 
 Only documented settings can be changed. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. When you allow changes, the settings become number, select or switch entities and their sensors are removed. The opposite happens when you turn changes off. Check your automations after that. Ouman readings refresh every 30 seconds. Never run two integrations against the same serial port.
 
@@ -49,6 +52,12 @@ Only documented settings can be changed. Each change checks limits and the previ
 **Ouflex.** Leave the point map empty and the integration reads it from the controller over FTP. That needs the controller's IPv4 address on your own network. You can also paste an Open-HVAC JSON map or the Ounet XML description of your own application. **After the application on the controller has been changed or restored, make a new map.** The description stored on the controller can still be [for the old application](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/ouflex/research/STATUS-2026-12-22.md#warning-the-point-description-can-be-out-of-date). The integration stops when at least five registers and more than a quarter of the map do not exist. It cannot notice every difference, so compare several values with the panel before you allow changes. Numeric settings with limits become numbers and selections become lists. If your selected points only offer switches or lists as controls, match the panel state using the numeric code shown next to the setting (for example, enter 0 for Off). Leave changes disabled if you cannot verify the state. Measurements, alarms and points with a manual mode stay read-only. In **Configure** you can choose which points to show, read the map again or paste another one. A new map turns changes off. Each change is logged in `.storage/open_hvac_….jsonl` in the configuration folder before it is sent.
 
 **Do you use the separate `ouman_eh800` or `ouman_ouflex` integration?** See [how to move](MOVE_TO_OPEN_HVAC.md).
+
+## Airfi Model 60
+
+Use the current source build for this profile. Choose **Airfi Model 60** and enter the unit address, port (normally 502) and unit ID (normally 1). Confirm the model on the nameplate. The driver checks for hardware 1.50, application 3.02 and map 2.5. These version numbers alone cannot identify the model.
+
+Monitoring is the default. To enable the fan level selector, verify the level shown on the panel against a fresh reading during setup or in Configure. Settings are applied once. If another controller selects a different level the next poll shows it. Avoid repeated write automations. Commissioning values are sensors in Home Assistant. See the [Airfi guide](../tools/airfi/README.md) for limitations and the separate command line tool.
 
 ## NIBE
 

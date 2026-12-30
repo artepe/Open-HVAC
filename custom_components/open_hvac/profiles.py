@@ -13,6 +13,7 @@ from .drivers.pointmap import load_map
 TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
 UDP_PORTS = {"f1345": 10134, "f1355": 9999}
 PROFILES = {
+    "airfi60": "Airfi Model 60 · Modbus TCP",
     "eh800": "Ouman EH-800 / EH-800B · USB",
     "ouflex": "Ouman Ouflex · Modbus TCP",
     "eh201v": "Ouman EH-201/V · RS-232",
@@ -26,7 +27,7 @@ PROFILES = {
     "f1345": "NIBE F1345 · Service Pro (macOS)",
     "f1355": "NIBE F1355 · NibeGW",
 }
-CONTROLLABLE = (*TCP_MODELS, "eh800", "ouflex")
+CONTROLLABLE = (*TCP_MODELS, "eh800", "ouflex", "airfi60")
 
 
 @dataclass(frozen=True)
@@ -101,13 +102,13 @@ def endpoint(data):
         if ip.is_unspecified or ip.is_multicast or int(ip) == 0xffffffff:
             raise ValueError("A single source address is required")
         return f"udp:{data['port']}"
-    if profile in TCP_MODELS or profile == "ouflex":
+    if profile in TCP_MODELS or profile in ("ouflex", "airfi60"):
         host = data["host"]
         if not host or any(c.isspace() or c in "/@" for c in host):
             raise ValueError("Expected a hostname or IP address")
-        if profile != "ouflex":
+        if profile in TCP_MODELS:
             registers(profile, data["firmware"])
-        elif data["map_json"]:
+        elif profile == "ouflex" and data["map_json"]:
             pasted_map(data["map_json"])
         return f"tcp:{host.lower()}:{data['port']}:{data['unit_id']}"
     path = realpath(data["device"])

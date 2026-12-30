@@ -42,11 +42,11 @@ def bundle(tmp_path_factory):
 
 def test_package(bundle):
     component = bundle.root / "custom_components/open_hvac"
-    assert len(bundle.profiles.PROFILES) == 15
+    assert len(bundle.profiles.PROFILES) == 16
     assert json.loads((component / "manifest.json").read_text())["domain"] == "open_hvac"
     assert (component / "translations/en.json").read_bytes() == (component / "strings.json").read_bytes()
     guides = list((bundle.root / "guides").glob("*.pdf"))
-    assert len(guides) == 18 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
+    assert len(guides) == 19 and all(g.read_bytes().startswith(b"%PDF-") for g in guides)
     assert (component / "drivers/registers.json").is_file()
     assert not list(bundle.root.rglob("*.bin"))
 
@@ -473,3 +473,41 @@ def test_eh203_native_monitoring_only(bundle):
     assert not any(p.setting for p in points.values())
     with pytest.raises(ValueError, match="disabled"):
         driver.write(data, "l1_room_target", 21.6, 21.5)
+
+
+def test_airfi_packaged_profile(bundle):
+    driver = bundle.ouman
+    data = dict(profile="airfi60", host="airfi.invalid", port=502, unit_id=1)
+    assert bundle.profiles.endpoint(data) == "tcp:airfi.invalid:502:1"
+    assert driver.comparable(data) == {"fan_level": "Current fan level (1 to 5)"}
+    inputs = {1: 150, 2: 302, 3: 250, 4: 65500, 6: 214, 7: 66, 8: 172, 23: 37, 24: 3, 28: 170}
+    holding = {1: 3, **dict.fromkeys(range(35, 45), 50)}
+    with patch.object(driver, "tcp_client") as build_client:
+        bus = build_client.return_value
+        bus.read.side_effect = lambda a, n, f: [
+            (inputs if f == 4 else holding).get(i, 0) for i in range(a, a+n)]
+        points = driver.poll(data)
+        assert points["outdoor"].value == -3.6
+        assert points["extract_5"].value == 50
+        assert not any(p.setting for p in points.values())
+        with pytest.raises(ValueError):
+            driver.write(data, "fan_level", 2, 3)
+        data["allow_writes"] = True
+        for requested, reported in [(0, 0), (3, 2)]:
+            holding[1], inputs[24] = requested, reported
+            with pytest.raises(ValueError, match="stable"):
+                driver.reading(data, "fan_level")
+        holding[1] = inputs[24] = 3
+        assert driver.reading(data, "fan_level") == 3
+        assert [p.key for p in driver.poll(data).values() if p.setting] == ["fan_level"]
+        with pytest.raises(ValueError):
+            driver.write(data, "extract_3", 51, 50)
+        bus.write.assert_not_called()
+
+        def apply(a, values, function):
+            assert (a, values, function) == (1, [2], 6)
+            holding[1] = inputs[24] = values[0]
+
+        bus.write.side_effect = apply
+        assert driver.write(data, "fan_level", 2, 3) == 2
+        bus.write.assert_called_once()

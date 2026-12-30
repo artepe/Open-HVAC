@@ -63,9 +63,13 @@ class OpenHVACEntity(CoordinatorEntity):
         firmware = coordinator.connection.get("firmware")
         if entry.data["profile"] == "eh203_native" and "firmware" in coordinator.data:
             firmware = coordinator.data["firmware"].value
+        manufacturer = "NIBE" if coordinator.push else "Ouman"
+        if entry.data["profile"] == "airfi60":
+            manufacturer = "Airfi"
+            firmware = coordinator.data["firmware"].value
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "manufacturer": "NIBE" if coordinator.push else "Ouman",
+            "manufacturer": manufacturer,
             "model": entry.title.split(" · ")[0],
             "name": entry.title,
             "sw_version": firmware,

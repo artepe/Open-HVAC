@@ -39,13 +39,13 @@ def schema(profile):
         fields[vol.Required("port", default=UDP_PORTS[profile])] = integer(1024, 65535)
         if profile == "f1355":
             fields[vol.Required("assume_f1355", default=False)] = bool
-    elif profile in TCP_MODELS or profile == "ouflex":
+    elif profile in TCP_MODELS or profile in ("ouflex", "airfi60"):
         fields[vol.Required("host")] = str
         fields[vol.Required("port", default=502)] = integer(1, 65535)
         fields[vol.Required("unit_id", default=1)] = integer(1, 247)
         if profile == "ouflex":
             fields[vol.Optional("map_json", default="")] = MULTILINE
-        else:
+        elif profile in TCP_MODELS:
             fields[vol.Required("firmware")] = str
     else:
         fields[vol.Required("device")] = str
