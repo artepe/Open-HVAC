@@ -304,70 +304,73 @@ async def check_controls(root):
 
 async def check_panel(hass, entry, bus, words, port):
     """Use the installed panel commands and an A203 Modbus simulator."""
-    from types import SimpleNamespace
-    from unittest.mock import Mock
+    from contextlib import AsyncExitStack
+    from itertools import count
 
     import aiohttp
-    from homeassistant.components import frontend, websocket_api
-    from homeassistant.exceptions import Unauthorized
+    from homeassistant.auth.const import GROUP_ID_ADMIN
+    from homeassistant.components import frontend
     from custom_components.open_hvac import panel
 
-    panels = hass.data[frontend.DATA_PANELS]
-    assert panels[panel.PANEL].require_admin
-    async with aiohttp.ClientSession() as session:
-        async with session.get(f"http://127.0.0.1:{port}{panel.SCRIPT}") as response:
+    assert hass.data[frontend.DATA_PANELS][panel.PANEL].require_admin
+    url = f"http://127.0.0.1:{port}"
+    async with aiohttp.ClientSession() as session, AsyncExitStack() as stack:
+        async with session.get(url + panel.SCRIPT) as response:
             assert response.status == 200 and "open-hvac-desk" in await response.text()
 
-    client = Mock(user=SimpleNamespace(is_admin=False))
+        async def connect(admin):
+            # Disposable accounts in the temporary Core instance. The first user becomes owner.
+            user = await hass.auth.async_create_user(
+                "Desk fixture", group_ids=[GROUP_ID_ADMIN] if admin else [], local_only=True)
+            assert user.is_admin is admin
+            grant = await hass.auth.async_create_refresh_token(user, client_id=url + "/")
+            ws = await stack.enter_async_context(session.ws_connect(url + "/api/websocket"))
+            assert (await ws.receive_json())["type"] == "auth_required"
+            await ws.send_json({"type": "auth", "access_token": hass.auth.async_create_access_token(grant)})
+            assert (await ws.receive_json())["type"] == "auth_ok"
+            ids = count(1)
 
-    async def send(command, error=None, **data):
-        client.reset_mock()
-        name = f"open_hvac/{command}"
-        handler, schema = hass.data[websocket_api.DOMAIN][name]
-        msg = {"id": 1, "type": name, **data}
-        handler(hass, client, schema(msg) if schema else msg)
-        await hass.async_block_till_done(wait_background_tasks=True)
-        client.async_handle_exception.assert_not_called()
-        if error:
-            client.send_result.assert_not_called()
-            assert client.send_error.call_args.args[1] == error
-        else:
-            client.send_error.assert_not_called()
-            client.send_result.assert_called_once()
-            return client.send_result.call_args.args[1]
+            async def send(command, error=None, **data):
+                ident = next(ids)
+                await ws.send_json({"id": ident, "type": f"open_hvac/{command}", **data})
+                response = await asyncio.wait_for(ws.receive_json(), timeout=10)
+                assert response["id"] == ident
+                if error:
+                    assert not response["success"] and response["error"]["code"] == error, response
+                    return None
+                assert response["success"], response
+                return response["result"]
 
-    device = entry.runtime_data.visit.id
-    action = dict(device=device, key="l1_room_target", expected=21.4, target=21.5)
-    for name, args in (("desk", {}), ("prepare", action), ("confirm", dict(device=device, token="bad"))):
-        try:
-            await send(name, **args)
-        except Unauthorized:
-            pass
-        else:
-            raise AssertionError(f"Non-admin access to {name}")
-    client.user.is_admin = True
-    old_reads = bus.read.call_count
-    snapshot = next(d for d in await send("desk") if d["id"] == device)
-    assert snapshot["state"] == "online" and snapshot["access"] == "enabled"
-    assert "controller.local" not in json.dumps(snapshot)
-    await send("prepare", "review", **{**action, "expected": 21.3})
-    await send("prepare", "review", **{**action, "target": 21.45})
-    preview = await send("prepare", **action)
-    assert bus.read.call_count == old_reads and bus.write.call_count == 1
-    confirm = dict(device=device, token=preview["token"])
-    await send("confirm", "expired", device=device, token="wrong")
-    assert await send("confirm", **confirm) == {"confirmed": True}
-    await send("confirm", "expired", **confirm)
-    assert words[817] == 215 and bus.write.call_count == 2
+            return send
 
-    preview = await send("prepare", **{**action, "expected": 21.5, "target": 21.6})
-    words[817] = 214  # External change on the controller, after preparing.
-    confirm["token"] = preview["token"]
-    await send("confirm", "unconfirmed", **confirm)
-    await send("confirm", "expired", **confirm)
-    assert bus.write.call_count == 2 and entry.runtime_data.data["l1_room_target"].value is None
-    assert [r["confirmed"] for r in entry.runtime_data.visit.history] == [True, True, False]
-    await entry.runtime_data.async_refresh()
+        send, restricted = await connect(True), await connect(False)
+        device = entry.runtime_data.visit.id
+        action = dict(device=device, key="l1_room_target", expected=21.4, target=21.5)
+        await restricted("desk", "unauthorized")
+        await restricted("prepare", "unauthorized", **action)
+        await restricted("confirm", "unauthorized", device=device, token="bad")
+        old_reads = bus.read.call_count
+        snapshot = next(d for d in await send("desk") if d["id"] == device)
+        assert snapshot["state"] == "online" and snapshot["access"] == "enabled"
+        assert "controller.local" not in json.dumps(snapshot)
+        await send("prepare", "review", **{**action, "expected": 21.3})
+        await send("prepare", "review", **{**action, "target": 21.45})
+        preview = await send("prepare", **action)
+        assert bus.read.call_count == old_reads and bus.write.call_count == 1
+        confirm = dict(device=device, token=preview["token"])
+        await send("confirm", "expired", device=device, token="wrong")
+        assert await send("confirm", **confirm) == {"confirmed": True}
+        await send("confirm", "expired", **confirm)
+        assert words[817] == 215 and bus.write.call_count == 2
+
+        preview = await send("prepare", **{**action, "expected": 21.5, "target": 21.6})
+        words[817] = 214  # External change on the controller, after preparing.
+        confirm["token"] = preview["token"]
+        await send("confirm", "unconfirmed", **confirm)
+        await send("confirm", "expired", **confirm)
+        assert bus.write.call_count == 2 and entry.runtime_data.data["l1_room_target"].value is None
+        assert [r["confirmed"] for r in entry.runtime_data.visit.history] == [True, True, False]
+        await entry.runtime_data.async_refresh()
     print("Service Desk sidebar, admin permissions, preview, single write, stale value and replay passed")
 
 

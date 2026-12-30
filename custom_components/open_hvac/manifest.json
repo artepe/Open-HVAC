@@ -1,7 +1,7 @@
 {
   "domain": "open_hvac",
   "name": "Open HVAC",
-  "after_dependencies": ["frontend"],
+  "after_dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
   "codeowners": ["@artepe"],
   "config_flow": true,
   "documentation": "https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md",
