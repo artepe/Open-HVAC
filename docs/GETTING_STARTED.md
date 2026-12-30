@@ -26,7 +26,9 @@ A ZIP is a compressed folder. Download it, extract it using your computer's file
 
 **You need:** an existing running Home Assistant installation, access to its configuration files and a controller supported by one of the [connection profiles](HOME_ASSISTANT.md#select-a-connection). If you are new to Home Assistant itself, start with the [Home Assistant installation guide](https://www.home-assistant.io/installation/).
 
-1. Download the [1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) for all 17 profiles or choose the [earlier package](https://github.com/artepe/Open-HVAC/releases/tag/home-assistant-v1.0.1). Extract the ZIP. Both include the required drivers and illustrated PDF guides.
+For Lämpöässä 203GT, [build from source](HOME_ASSISTANT.md#build-from-source), extract that ZIP and continue at step 2. Choose the [read-only 203GT profile](HOME_ASSISTANT.md#lampoassa-203gt).
+
+1. Download the [1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) for its 17 profiles or choose the [earlier package](https://github.com/artepe/Open-HVAC/releases/tag/home-assistant-v1.0.1). Extract the ZIP. Both include the required drivers and illustrated PDF guides.
 2. In the extracted folder, open `guides/Open-HVAC-Installation.pdf` and select the sheet for your model and connection. Identify the controller using the model name and firmware version shown on its display.
 3. Open Home Assistant's configuration folder using your existing file manager, such as a configured Samba share or the Studio Code Server add-on. Create `custom_components` inside the configuration directory if needed.
 4. Copy the complete `open_hvac` folder from the extracted `custom_components` directory into Home Assistant's `custom_components` directory. When finished, the following files should exist (shown for a system with `/config` as its configuration folder):

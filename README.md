@@ -30,7 +30,7 @@ The experimental Advanced package includes Ouflex Studio, local service tools an
 
 | I want to… | Start here |
 | --- | --- |
-| Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then [install from Marketplace or a ZIP](#home-assistant) |
+| Connect a controller to Home Assistant | Check the [18 connection profiles in source](docs/HOME_ASSISTANT.md#select-a-connection), then [install from Marketplace or a ZIP](#home-assistant) |
 | Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
 | See which settings I can change | [Control comparison](docs/CONTROL_COMPARISON.md) · [Supported controllers](#supported-controllers) |
 | Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
@@ -40,6 +40,8 @@ The experimental Advanced package includes Ouflex Studio, local service tools an
 [Installation guide](docs/GETTING_STARTED.md) · [All downloads](#downloads) · [Troubleshooting](docs/HOME_ASSISTANT.md#troubleshooting) · [Changelog](CHANGELOG.md)
 
 ## Home Assistant
+
+**Lämpöässä 203GT in the 1.3.0 source build.** Use the [experimental read-only RS-232 profile](docs/HOME_ASSISTANT.md#lampoassa-203gt) for tank temperatures, compressor hot gas, run hours and both heating circuits. Published 1.2.0 and older packages lack this profile.
 
 **USB discovery in the 1.3.0 source build.** Connect an Ouman EH-800, EH-800B, C203 1.5.4 or S203 16M 3.0.10 to the Home Assistant host. Review the detected controller under **Settings → Devices & services** and confirm to start monitoring. [How to build and use USB discovery](docs/HOME_ASSISTANT.md#usb-discovery)
 
@@ -77,6 +79,7 @@ The table covers the current source. Some devices have several interfaces with d
 | [Ouman EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus TCP or gateway | Home Assistant and Python setpoints for specific firmware versions |
 | [Ouman EH-201/V](#eh-201v-native-serial) | RS-232 | Native monitoring and test frames |
 | [Ouman EH-203](#eh-203-virtual-display) | RS-232 | Experimental Home Assistant monitoring and a separate browser panel with guarded writes |
+| [Lämpöässä 203GT](docs/HOME_ASSISTANT.md#lampoassa-203gt) | Native RS-232 | Experimental monitoring in Home Assistant and the standalone native reader. Version byte 47 only. |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console on macOS | Service Pro diagnostics and settings. Home Assistant receives measurements from a relay. |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS-485 | Home Assistant monitoring. Separate experimental settings tool and [USB research](modules/development/nibe-direct-usb/README.md). |
 | [NIBE S1255 / F1355 Service Pro](tools/nibe_wifi/README.md) | Modbus TCP or NibeGW | Experimental dashboard, register search and logs. Demo and loopback tests only. |

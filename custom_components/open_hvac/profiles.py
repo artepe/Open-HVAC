@@ -14,8 +14,10 @@ TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
 OUFLEX_MODELS = ("ouflex", "ouflex_a")
 TCP_PROFILES = (*TCP_MODELS, *OUFLEX_MODELS, "airfi60")
 UDP_PORTS = {"f1345": 10134, "f1355": 9999}
+GT_PROFILE = "lampoassa_203gt"
 PROFILES = {
     "airfi60": "Airfi Model 60 · Modbus TCP",
+    GT_PROFILE: "Lämpöässä 203GT · RS-232 (experimental)",
     "eh800": "Ouman EH-800 / EH-800B · USB",
     "ouflex": "Ouman Ouflex · Modbus TCP",
     "ouflex_a": "Ouman Ouflex A · Modbus TCP (monitoring)",

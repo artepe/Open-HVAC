@@ -1,4 +1,4 @@
-"""Experimental native EH-203 reader. See tools/eh203_panel/README.md."""
+"""Read-only native EH-203 and opt-in Lämpöässä 203GT readers."""
 from __future__ import annotations
 
 import argparse
@@ -23,6 +23,19 @@ TEMPERATURES = {
 SIZES = {1: 31, **dict.fromkeys(TEMPERATURES, 2), 45: 2, 49: 1, 50: 1, 51: 1,
          12: 31, 13: 31, 14: 31, 15: 31, 16: 31, 65: 31, 66: 31}
 
+# Issue #115. The same indices have different meanings on other controllers.
+GT_TEMPERATURES = {
+    33: ("tank_top", "Tank top"),
+    34: ("tank_bottom", "Tank bottom"),
+    41: ("hot_gas", "Compressor hot gas"),
+}
+GT_COUNTERS = {
+    59: ("compressor_hours", "Compressor run time"),
+    58: ("heater_hours", "Electric heater run time"),
+}
+GT_SIZES = {k: v for k, v in SIZES.items() if k not in (65, 66)}
+GT_SIZES.update(dict.fromkeys((*GT_TEMPERATURES, *GT_COUNTERS), 2))
+
 
 @dataclass(frozen=True)
 class Reading:
@@ -37,17 +50,24 @@ def native_data(frame: bytes, address: int) -> bytes:
     return read_response(frame, address, alternate_status=status if status & 0x81 == 0 else None)
 
 
-def response(frame: bytes, address: int) -> bytes:
+def response(frame: bytes, address: int, *, gt=False) -> bytes:
     """Trend treats status bit 0 as error. Also exclude request-class bytes."""
-    if address not in SIZES:
+    sizes = GT_SIZES if gt else SIZES
+    if address not in sizes:
         raise ProtocolError("Unexpected EH-203 ID")
     data = native_data(frame, address)
-    if len(data) != SIZES[address]:
+    if len(data) != sizes[address]:
         raise ProtocolError(f"Unexpected data length for ID {address}")
     return data
 
 
-def identify(payload: bytes) -> dict:
+def identify(payload: bytes, *, gt=False) -> dict:
+    # Keep every existing EH-203 caller (including the panel) strictly EH-203.
+    if gt:
+        if len(payload) != 31 or payload[4:9] != b"203T\x2f":
+            raise ProtocolError("Expected a Lämpöässä 203GT identity (203T, version byte 47)")
+        return {"model": "EH-203T", "firmware": "0.47",
+                "build_date": payload[9:18].rstrip(b"\x00 ").decode("ascii", "replace")}
     if len(payload) != 31 or payload[4:8] not in (b"203\0", b"203 "):
         raise ProtocolError("Expected an EH-203 identity")
     major, minor = divmod(payload[8], 100)
@@ -88,26 +108,38 @@ def _curve(block: bytes | None, settings: bytes) -> Reading:
     return Reading("Heating curve (outdoor → supply, °C)", points, quality=quality)
 
 
-def decode(blocks: dict[int, bytes]) -> dict[str, Reading]:
+def decode(blocks: dict[int, bytes], *, gt=False) -> dict[str, Reading]:
     """Decode a complete sample. None indicates unavailable data, never a fallback value."""
-    for address, size in SIZES.items():
+    sizes = GT_SIZES if gt else SIZES
+    for address, size in sizes.items():
         if address in (65, 66) and address not in blocks:
             continue
         if len(blocks.get(address, b"")) != size:
             raise ProtocolError(f"Missing or invalid data for ID {address}")
-    device = identify(blocks[1])
+    device = identify(blocks[1], gt=gt)
     points = {"firmware": Reading("Firmware", device["firmware"], quality="identity")}
-    for address, (key, name) in TEMPERATURES.items():
+    temperatures = {**TEMPERATURES, **GT_TEMPERATURES} if gt else TEMPERATURES
+    for address, (key, name) in temperatures.items():
         raw = int.from_bytes(blocks[address], "big")
-        value, quality = temperature(raw, address in (25, 26))
-        points[key] = Reading(name, value, "°C", quality)
+        value, quality = temperature(raw, address in (25, 26) or address in GT_TEMPERATURES)
         fault = {"sensor_fault_marker": True, "trend_map": False}.get(quality)
+        if address in GT_TEMPERATURES and value is not None:
+            quality = "panel_match"
+        points[key] = Reading(name, value, "°C", quality)
         points[key + "_fault"] = Reading(name + " sensor fault marker", fault, quality=quality)
 
     status = int.from_bytes(blocks[45], "big")
     for bit, key in enumerate(("digital_input_1", "digital_input_2", "digital_input_3",
                                "relay_1", "relay_2")):
         points[key] = Reading(key.replace("_", " ").capitalize(), bool(status & (1 << bit)))
+
+    if gt:
+        for address, (key, name) in GT_COUNTERS.items():
+            points[key] = Reading(name, int.from_bytes(blocks[address], "big"), "h", "panel_match")
+        points["compressor_running"] = Reading("Compressor running (experimental)",
+                                               points["relay_2"].value, quality="one_observed_stop")
+        points["electric_heater_on"] = Reading("Electric heater on (unverified)",
+                                               not points["relay_1"].value, quality="inferred_inverted")
 
     for circuit, name, address, offset in (("l1", "L1", 13, 1), ("l2", "L2", 13, 11),
                                             ("dhw", "Hot water", 16, 1)):
@@ -128,7 +160,7 @@ def decode(blocks: dict[int, bytes]) -> dict[str, Reading]:
         target = blocks[15][target_offset]
         points[circuit + "_target"] = Reading(name + " calculated supply (candidate)",
             target if 0 < target <= 125 else None, "°C", "external_map")
-        curve = _curve(blocks.get(curve_id), blocks[address])
+        curve = _curve(None if gt else blocks.get(curve_id), blocks[address])
         points[circuit + "_curve"] = Reading(name + " " + curve.name, curve.value, quality=curve.quality)
 
     for address, circuit, name in ((49, "l1", "L1"), (50, "l2", "L2"), (51, "dhw", "Hot water")):
@@ -143,19 +175,20 @@ def decode(blocks: dict[int, bytes]) -> dict[str, Reading]:
     return points
 
 
-def read_blocks(port: str, *, trace=None, identity_only=False, statuses=None) -> dict[int, bytes]:
+def read_blocks(port: str, *, trace=None, identity_only=False, statuses=None, gt=False) -> dict[int, bytes]:
     """One bounded, paced session. The first request always checks the controller."""
     if not port or port == "auto":
         raise ValueError("Select an explicit EH-203 serial device")
     blocks = {}
     def observe(frame, address):
-        data = response(frame, address)
+        data = response(frame, address, gt=gt)
         if statuses is not None:
             statuses[address] = frame[1]
         return data
 
     with Client(port, gap=0.5, trace=trace, strict=True, response_decoder=observe) as client:
-        for address, size in SIZES.items():
+        sizes = GT_SIZES if gt else SIZES
+        for address, size in sizes.items():
             if address in (65, 66) and blocks[1][8] < 200:
                 continue
             try:
@@ -168,16 +201,21 @@ def read_blocks(port: str, *, trace=None, identity_only=False, statuses=None) ->
                 raise ProtocolError(f"Unexpected data length for ID {address}")
             blocks[address] = data
             if address == 1:
-                identify(data)
+                identify(data, gt=gt)
                 if identity_only:
-                    break
+                    return blocks
+        if gt and client.read(1) != blocks[1]:
+            raise ProtocolError("203GT identity changed during the sample")
     return blocks
 
 
-def snapshot(port: str, *, trace=None) -> dict[str, Reading]:
+def snapshot(port: str, *, trace=None, gt=False) -> dict[str, Reading]:
     statuses = {}
-    blocks = read_blocks(port, trace=trace, statuses=statuses)
-    points = decode(blocks)
+    blocks = read_blocks(port, trace=trace, statuses=statuses, gt=gt)
+    points = decode(blocks, gt=gt)
+    if gt:
+        # The EH-203 message-status mask is unverified on this variant.
+        return points
     # A match anywhere is evidence. A negative requires all returned blocks.
     hint = any(message_hint(hh) for hh in statuses.values())
     points["message_hint"] = Reading(
@@ -188,11 +226,14 @@ def snapshot(port: str, *, trace=None) -> dict[str, Reading]:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Read one native Ouman EH-203 sample")
+    parser = argparse.ArgumentParser(description="Read one native EH-203 or Lämpöässä 203GT sample")
     parser.add_argument("port", help="explicit local serial device")
+    parser.add_argument("--model", choices=("eh203", "203gt"), default="eh203",
+                        help="select the expected controller before opening the port (default: eh203)")
     parser.add_argument("--identity-only", action="store_true")
     parser.add_argument("--trace", type=Path, help="new private raw JSONL file including device ID")
     args = parser.parse_args()
+    gt = args.model == "203gt"
     output = None
 
     def trace(utc, direction, data, address):
@@ -204,13 +245,14 @@ def main():
         if args.trace:
             import os
             output = open(args.trace, "x", opener=lambda path, flags: os.open(path, flags, 0o600))
-        blocks = read_blocks(args.port, trace=trace, identity_only=args.identity_only)
-        result = {"device": identify(blocks[1])}
+        blocks = read_blocks(args.port, trace=trace, identity_only=args.identity_only, gt=gt)
+        result = {"device": identify(blocks[1], gt=gt)}
         if not args.identity_only:
-            result["points"] = {key: asdict(value) for key, value in decode(blocks).items()}
+            result["points"] = {key: asdict(value) for key, value in decode(blocks, gt=gt).items()}
         print(json.dumps(result, indent=2, ensure_ascii=False))
     except (OSError, ValueError) as error:
-        parser.exit(1, f"EH-203 read failed: {error}\n")
+        model = "Lämpöässä 203GT" if gt else "EH-203"
+        parser.exit(1, f"{model} read failed: {error}\n")
     finally:
         if output is not None:
             output.close()

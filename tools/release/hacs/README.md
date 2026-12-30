@@ -1,6 +1,6 @@
 # Open HVAC for Home Assistant
 
-Check Ouman heating, Airfi ventilation and NIBE heat pumps together. Open HVAC reads equipment over your local network or a serial connection. Choose from **17 connection profiles** and review changes in **Service Desk**, the administrator panel in the Home Assistant sidebar.
+Check Ouman heating, Airfi ventilation, Lämpöässä and NIBE heat pumps together. Open HVAC reads equipment over your local network or a serial connection. Choose from **18 connection profiles** and review changes in **Service Desk**, the administrator panel in the Home Assistant sidebar.
 
 <!-- ha-marketplace:exclude-start -->
 [![Open Open HVAC in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration)
@@ -19,6 +19,7 @@ On **Home Assistant 2026.11 or later**, open the link as an administrator. If pr
 | Ouman Ouflex A | Modbus TCP with a pasted application map | Monitoring only |
 | Ouman A203, C203, S203 | Modbus TCP, or Mini USB / Modbus RTU on selected models | Room targets on supported TCP profiles |
 | Ouman EH-201 / EH-203 | Native RS-232 or MODBUS-200 with a gateway | Supported targets with MODBUS-200 only |
+| Lämpöässä 203GT | Native RS-232, model 203T, version byte 47 | Experimental monitoring only. Heater state is unverified and disabled by default. |
 | Airfi Model 60 | Modbus TCP | Fan level |
 | NIBE F1345 / F1355 | Service Pro relay on a Mac / NibeGW | Telemetry only |
 

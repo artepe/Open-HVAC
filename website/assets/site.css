@@ -190,7 +190,7 @@ em { color: var(--flame); font-style: normal }
   font: 450 1.25rem/1.25 var(--display);
   letter-spacing: .075em;
 }
-.brands a { display: flex; align-items: center; flex: 1; padding-block: 1.15rem }
+.brands a { display: flex; align-items: center; flex: 1 0 auto; padding-block: 1.15rem }
 .brands a:last-child { flex: 0 }
 .brands a:not(:last-child)::after { content: "/"; margin-inline: auto; font-weight: 300; color: #ffffff80 }
 .brands a:hover { text-decoration: underline; text-underline-offset: .3em }
@@ -385,7 +385,8 @@ iframe { flex: 1; width: 100%; min-height: 0; border: 0 }
   .watch small { margin-top: .23rem }
   .action { min-height: 3.5rem; font-size: .875rem; padding: .85rem 1.35rem }
   .brands { flex-wrap: wrap; padding: .65rem 0 }
-  .brands a, .brands a:last-child { flex: 0 0 33.333%; justify-content: center; position: relative; font-size: 1.08rem; padding: .64rem .2rem }
+  .brands a, .brands a:last-child { flex: 0 0 25%; justify-content: center; position: relative; font-size: clamp(.85rem, 4.3vw, 1.08rem); padding: .64rem .2rem }
+  .brands a:nth-child(-n+3) { flex-basis: 33.333% }
   .brands a::after { position: absolute; right: 0 }
   .brands a:nth-child(3)::after { display: none }
   .section { padding: 4.5rem 0 }

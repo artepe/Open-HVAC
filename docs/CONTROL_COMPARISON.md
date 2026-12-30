@@ -18,7 +18,7 @@ The tables describe standard Home Assistant support and individual service tools
 
 ## Service Desk control coverage
 
-The [connection registry](../custom_components/open_hvac/profiles.py) defines 17 Home Assistant profiles. Nine can offer controls. The exact list of settings depends on the loaded application, device identity, firmware and permissions.
+The [connection registry](../custom_components/open_hvac/profiles.py) defines 18 Home Assistant profiles in source. Nine can offer controls. The exact list of settings depends on the loaded application, device identity, firmware and permissions.
 
 | Connection | Available in Service Desk after setup |
 | --- | --- |
@@ -27,6 +27,6 @@ The [connection registry](../custom_components/open_hvac/profiles.py) defines 17
 | Ouman EH-800 or EH-800B over USB | 15 L1 settings |
 | Original Ouflex over Modbus TCP | Selected writable numbers, switches and lists with bounds in a verified map |
 | Airfi Model 60 over Modbus TCP | One ordinary fan level selector |
-| Other eight profiles | Monitoring only. This includes Ouflex A, both native RS-232 profiles, the three C203/S203 USB or RTU paths and both NIBE feeds. |
+| Other nine profiles | Monitoring only. This includes Ouflex A, the EH-201/V, EH-203 and Lämpöässä 203GT native RS-232 profiles, the three C203/S203 USB or RTU paths and both NIBE feeds. |
 
 The desk is useful when one technician needs to compare readings across makes during a visit. Choose a dedicated system for unattended alarm routing, per-site roles or a manufacturer-specific control sequence. Never use an offline report as evidence of a current alarm state.

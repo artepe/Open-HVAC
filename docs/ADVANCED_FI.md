@@ -86,12 +86,13 @@ Automaattisesti lisätty EH-800 tai EH-800B tunnistetaan uudessa portissa säät
 
 ## 4. Valitse ohjaustyökalu
 
-Home Assistantin 17 profiilista 12 voi ohjata tuettuja asetuksia. Eri yhteystavat saman laitteen kanssa voivat tarjota eri toiminnot.
+Home Assistantin lähdeversiossa on 18 yhteysprofiilia, joista 12 tukee asetusten muuttamista. Versiossa 1.2.0 on 17 profiilia. Eri yhteystavat saman laitteen kanssa voivat tarjota eri toiminnot.
 
 | Laite | Toiminto |
 | --- | --- |
 | EH-800 / EH-800B | 15 L1-asetusta Mini USB:n kautta. Macilla EH-800B 3.1.3:n lämmitysasetukset näkyvät komennolla `python advanced.py eh800 list --port PORTTI`. Arvot ovat skaalaamattomia kokonaislukuja. |
 | A203, C203 ja S203 | Modbus TCP -huoneasetukset. Advancedissa lisäksi C203 1.5.4 USB/RTU ja S203 16M 3.0.10 USB, H1 ja H2 |
+| Lämpöässä 203GT | Kokeellinen RS-232-seuranta Home Assistantin lähdeversiossa 1.3.0. Molemmat lämmityspiirit, varaaja, kuumakaasu ja käyntitunnit. Vastuksen käyntitieto on varmentamaton ja oletuksena pois käytöstä. [Ohje](HOME_ASSISTANT.md#lampoassa-203gt). |
 | EH-201/V, EH-201/L, EH-203 | MODBUS-200:n kautta mallikohtaiset tavoitteet. EH-201/V:n suora sarja on lukutilassa. EH-203:n erillisen paneelin kokeilu onnistuu komennolla `python advanced.py eh203 --demo --open`. |
 | Ouflex | Sovelluskohtaisen kartan sallitut numerot, valinnat ja kytkimet |
 | Ouflex A | Home Assistantissa seuranta. `python advanced.py points list KARTTA.json` tarkistaa kartan paikallisesti. Erillinen kokeellinen huoltopolku vaatii tarkastetun kartan, hyväksytyn pisteen, oikean laiteversion ja sovelluksen tunnistusrekisterin. |

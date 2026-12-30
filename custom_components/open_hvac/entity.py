@@ -4,7 +4,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import DOMAIN
-from .profiles import OUFLEX_MODELS
+from .profiles import GT_PROFILE, OUFLEX_MODELS
 
 CONNECTION = "modbus-connection"  # Not a valid key in a point map
 
@@ -62,16 +62,18 @@ class OpenHVACEntity(CoordinatorEntity):
         self._attr_name = point.name
         self._attr_unique_id = f"{entry.entry_id}_{point.key}"
         firmware = coordinator.connection.get("firmware")
-        if entry.data["profile"] == "eh203_native" and "firmware" in coordinator.data:
+        if entry.data["profile"] in ("eh203_native", GT_PROFILE) and "firmware" in coordinator.data:
             firmware = coordinator.data["firmware"].value
         manufacturer = "NIBE" if coordinator.push else "Ouman"
+        if entry.data["profile"] == GT_PROFILE:
+            manufacturer = "Lämpöässä"
         if entry.data["profile"] == "airfi60":
             manufacturer = "Airfi"
             firmware = coordinator.data["firmware"].value
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
             "manufacturer": manufacturer,
-            "model": entry.title.split(" · ")[0],
+            "model": "203GT" if entry.data["profile"] == GT_PROFILE else entry.title.split(" · ")[0],
             "name": entry.title,
             "sw_version": firmware,
         }

@@ -53,7 +53,7 @@ COMPONENTS = {
     "eh201v": ("1.0.1", "docs/releases/eh201v.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
         "ouman_native/serial_client.py", "ouman_native/health.py"]),
-    "eh203-native": ("0.1.0", "docs/ouman/EH203_RS232.md", [
+    "eh203-native": ("0.2.0", "docs/ouman/EH203_RS232.md", [
         "ouman_native/__init__.py", "ouman_native/profile.py", "ouman_native/protocol.py",
         "ouman_native/serial_client.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
         "docs/ouman/eh203/NOTICE.txt", "docs/ouman/eh203/alarms.md"]),
