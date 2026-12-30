@@ -176,7 +176,8 @@ def test_three_point_flat_curve_can_fix_each_unused_point_independently():
     assert sim.blocks[65][1:6] == bytes([65, 65, 64, 65, 64])
 
 
-def test_live_path_locks_linked_settings_until_full_poll(tmp_path):
+@pytest.mark.parametrize("poll_time", [42.0, 12345.0], ids=["fresh-boot", "long-uptime"])
+def test_live_path_locks_linked_settings_until_full_poll(tmp_path, poll_time):
     import time
 
     from tools.eh203_panel import display
@@ -195,7 +196,10 @@ def test_live_path_locks_linked_settings_until_full_poll(tmp_path):
         with pytest.raises(WriteRefused, match="Read the controller"):
             mon.write("l1_curve_y1", 55, "38")
     assert mon.snapshot()["view"]["time"] == preview["view"]["time"]
-    with patch("tools.eh203_panel.__main__.sample", return_value=(sim.blocks, stamp, {})) as sample:
+    with (
+        patch("tools.eh203_panel.__main__.time.monotonic", return_value=poll_time),
+        patch("tools.eh203_panel.__main__.sample", return_value=(sim.blocks, stamp, {})) as sample,
+    ):
         mon.poll()
         assert sample.call_args.args[1] is None
     assert not mon.needs_poll and mon.cache[12][0] == 56

@@ -87,7 +87,6 @@ class Monitor:
 
     def poll(self):
         start = time.monotonic()
-        full = self.cache is None or start-self.last_full >= 120
         self.publish(attempts=self.state["attempts"]+1, progress=[0, 0],
                      last_try=datetime.now().astimezone().isoformat())
         try:
@@ -99,6 +98,9 @@ class Monitor:
                 # older copy.
                 with self.lock:
                     revision = self.revision
+                    # A zero timestamp invalidates the cache even on a freshly booted host.
+                    full = (self.cache is None or self.needs_poll or self.last_full == 0
+                            or start - self.last_full >= 120)
                     previous = None if full else self.cache
                 data, at_clock, diag = sample(self.port, previous, self.progress)
                 with self.lock:
