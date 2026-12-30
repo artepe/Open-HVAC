@@ -14,7 +14,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tools.release.build_releases import files_for, ha_drivers, tracked  # noqa: E402
+from tools.release.build_releases import files_for, ha_drivers, source_bytes, tracked  # noqa: E402
 
 INTEGRATION = "custom_components/open_hvac"
 TEMPLATE = "tools/release/hacs/"
@@ -34,15 +34,21 @@ def build(folder, version=None):
     folder = Path(folder).resolve()
     if folder == ROOT or ROOT in folder.parents:
         raise SystemExit("Choose a folder outside this repository")
-    manifest = json.loads((ROOT / INTEGRATION / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads(source_bytes(f"{INTEGRATION}/manifest.json"))
     if version not in (None, manifest["version"]):
         raise SystemExit(f"The integration has version {manifest['version']}, not {version}")
-    # Files that are no longer part of the integration must not stay behind.
-    shutil.rmtree(folder / INTEGRATION, ignore_errors=True)
+    # Validate all inputs and destinations before removing a previous integration.
+    payload = {}
     for source, target in contents(tracked()):
         path = folder / target
+        if not path.is_relative_to(folder) or path.resolve() != path or path in payload:
+            raise ValueError(f"Invalid or duplicate HACS destination: {target}")
+        payload[path] = source_bytes(source)
+    if (folder / INTEGRATION).exists():
+        shutil.rmtree(folder / INTEGRATION)
+    for path, data in payload.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes((ROOT / source).read_bytes())
+        path.write_bytes(data)
     return manifest["version"]
 
 

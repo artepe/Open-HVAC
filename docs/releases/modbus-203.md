@@ -19,7 +19,7 @@ Register tables and checked setpoint writes for Ouman EH-201/V, EH-201/L, EH-203
 from custom_components.ouman_ouflex.modbus import Client
 from ouman_203 import write_setting
 
-client = Client("192.168.1.50", unit=1)
+client = Client("192.0.2.10", unit=1)
 write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 ```
 

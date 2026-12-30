@@ -17,3 +17,14 @@ Open-HVAC talks to heating controllers on a local network or over USB. Relevant 
 
 - Keep controllers on an isolated network. Do not expose Modbus TCP, FTP or the Ouflex RPC port to the internet.
 - Keep controller exports, backups, logs and credentials outside the repository.
+
+## Before sharing diagnostics
+
+Use **Download diagnostics** from the integration menu. Review the complete report
+before attaching it. The Open HVAC and standalone Ouflex integrations provide
+counts and status flags. Home Assistant can include other system information.
+
+Keep original logs, saved maps, exports, controller backups and write journals
+private. Use a short redacted excerpt or synthetic input for a public issue.
+The repository checks catch some common identifiers in tracked text. Review
+screenshots, documents and binary files separately.

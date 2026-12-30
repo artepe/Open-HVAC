@@ -1,7 +1,7 @@
 [project]
 name = "open-hvac"
 version = "1.0.1"
-description = "Local tools and Home Assistant integrations for Ouman heating controllers and NIBE heat pumps"
+description = "Local heating, heat pump and ventilation tools with Home Assistant integrations and offline diagnostics"
 readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.10"
@@ -12,4 +12,4 @@ testpaths = ["tests", "docs/ouman/bench", "modules/nibe-f1355", "tools/service_p
 python_files = ["test_*.py"]
 
 [tool.ruff.lint]
-select = ["E9", "F"]  # Syntax errors, undefined names and unused code.
+select = ["E9", "F", "E722", "PLE", "W6", "ASYNC", "RUF006", "B007"]

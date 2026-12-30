@@ -460,7 +460,7 @@ def base(language="en", *, own=None, unit=1, libraries=None):
 def references(device):
     """What refers to each object: a pin, a register, the I/O card, a page or another object."""
     found = defaultdict(set)
-    for block, _, _, oid, _, _ in device.pins:
+    for _, _, _, oid, _, _ in device.pins:
         found[oid].add("a block")
     for row in device.board:
         found[row[0]].add("the I/O card")

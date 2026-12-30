@@ -446,7 +446,7 @@ async def check(root):
 
         with patch.object(ouman.OumanUSB, "measurements", return_value=[(2, "C")] * 28):
             await monitor("eh800", {"device": "/dev/fake-eh800"}, "measurement_1", 2)
-        path = Path(__file__).resolve().parents[2] / "tests/fixtures/ouman_eh201v/frames.json"
+        path = ROOT / "tests/fixtures/ouman_eh201v/frames.json"
         fixture = await hass.async_add_executor_job(path.read_text)
         frames = {f["id"]: bytes.fromhex(f["rx"])[5:-1] for f in json.loads(fixture)["frames"]
                   if f["status_byte"] == 6}

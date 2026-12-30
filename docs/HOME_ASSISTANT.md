@@ -8,14 +8,26 @@ In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 
 
 **Airfi Model 60** and **Ouflex A** require a ZIP built from the current source for their dedicated profiles. See the build command below and then follow steps 1 to 4.
 
-**New user?** Download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
+**For released profiles**, download the ready-made [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) and follow the [beginner installation guide](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md). If you are unsure about any step, use the AI prompt in that guide to get instructions for your own installation.
 
 1. Unzip the **Home Assistant** archive. Copy the complete `custom_components/open_hvac` folder, including `drivers`, to `/config/custom_components/open_hvac`. Leave the separate tools folder on your computer.
 2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Open HVAC**.
 3. Pick the exact model, application version and connection. Add one entry per device. A serial port or UDP listening port can only be used by one entry.
 4. Open the device and compare its readings with the panel. Wait for a second update. Missing measurements appear as unavailable. NIBE entries initially show just a telemetry indicator.
 
-Building from a Git checkout requires Python 3.10+ and Git. Install `requirements-dev.txt` in a virtual environment. Run `python3 tools/release/build_releases.py home-assistant` and install the ZIP from `dist/`. The builder includes the same protocol modules used by the command line tools. **Copying just the source directory from Git omits those drivers.**
+### Build from source
+
+Use Git and Python 3.10 or later on a computer outside Home Assistant. The builder includes the shared drivers and installation sheets. Copying the source folder alone leaves out the drivers.
+
+```sh
+git clone https://github.com/artepe/Open-HVAC.git
+cd Open-HVAC
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python tools/release/build_releases.py home-assistant
+```
+
+On Windows use `py -3` for `python3` and `.venv\Scripts\python.exe` for `.venv/bin/python`. Extract the Home Assistant ZIP in `dist/` and follow steps 1 to 4 above. A local build can have the same filename as a released archive. The [build manifest](../CONTRIBUTING.md#identifying-a-local-build) identifies the source revision.
 
 ## Select a connection
 
@@ -40,7 +52,7 @@ Building from a Git checkout requires Python 3.10+ and Git. Install `requirement
 
 Use a stable serial path such as `/dev/serial/by-id/…` visible **inside Home Assistant**. Close other tools using that port. For C203 and S203, the USB identity and application must match. C203 1.5.4 RTU uses a USB–RS485 adapter or the OpenHVAC ESP32-S3 bridge with firmware 20261215.4. Use only one Modbus master on the segment. Choose the correct unit ID on the panel.
 
-Select **Ouman EH-203 · RS-232 (experimental)** for the direct port. It uses 4800 8N1 with flow control off. It stops on an invalid identity. This profile only reads. The [write tests on firmware 2.16](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/2.16/writes-20261227.md) added no controls to it. Verify all readings and curve coordinates on the panel. A missing value or a sensor fault marker does not establish alarm status. See the EH-203 native guide in the ZIP.
+Select **Ouman EH-203 · RS-232 (experimental)** for the direct port. It uses 4800 8N1 with flow control off. It stops on an invalid identity. This profile only reads. The [write tests on firmware 2.16](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/2.16/writes-20261227.md) added no controls to it. Verify all readings and curve coordinates on the panel. A missing value or a sensor fault marker does not establish alarm status. See the [EH-203 native guide](ouman/EH203_RS232.md).
 
 For TCP enter the controller or gateway address and port, normally 502. Match the panel firmware exactly. For EH-201 use the displayed 1.xx or 2.xx version. EH-203 requires a supported version from 1.22 or 2.x.
 
@@ -90,8 +102,8 @@ are made. See the [evidence](https://github.com/artepe/Open-HVAC/blob/main/docs/
 
 - Missing integration in the picker: verify the folder contains `manifest.json` and `drivers/ouman_203.py`. Check for an extra directory level, then restart.
 - Failed Ouman setup: check the application version, serial permissions, unit ID and the selected transport. An RTU adapter is different from a protocol-converting TCP gateway.
-- Ouflex point map not read: enter the controller's IPv4 address instead of a name, or paste the map. The map comes from the controller's FTP server.
-- Reporting a problem: open the integration's menu and choose **Download diagnostics**. The file has no addresses, device paths or point names from Open HVAC.
+- If the Ouflex map fails to load, paste the application map. The original Ouflex also supports automatic FTP import using a local IPv4 address. For Ouflex A, check the internal port and device identification.
+- To report a problem, choose **Download diagnostics** from the integration menu. Open HVAC reports missing readings as counts and omits the point map, point identifiers, host, device path and raw errors. The standalone Ouflex integration also reports only counts and status flags. Check the complete Home Assistant report for private system details before sharing it.
 - Telemetry off: verify the destination port, sender address and host networking. Stop other listeners on the same UDP port. After restarting HA the listener waits for fresh packets.
 
 The integration has been exercised with simulated controllers. Commission each physical installation against its own manual and panel.

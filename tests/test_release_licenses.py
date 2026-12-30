@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import posixpath
+import re
 import subprocess
 from zipfile import ZipFile
 
@@ -17,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_mit_license():
     license_text = (ROOT / "LICENSE").read_text(encoding="utf-8")
-    assert license_text.startswith("MIT License\n\nCopyright (c) 2026 Petteri Miikkael Arte\n")
+    assert license_text.startswith("MIT License\n\nCopyright (c) ")
+    assert re.fullmatch(r"Copyright \(c\) \d{4} \S.*", license_text.splitlines()[2])
     assert "and/or sell copies of the Software" in " ".join(license_text.split())
     for name in ("README.md", "CONTRIBUTING.md", "docs/EH800B_USB.md", "tools/release/hacs/README.md"):
         text = (ROOT / name).read_text(encoding="utf-8")
@@ -28,7 +30,10 @@ def test_mit_license():
 
 @pytest.mark.parametrize("name", sorted(COMPONENTS))
 def test_release_license(name, tmp_path):
-    archive = build(name, tmp_path, tracked())
+    files = tracked()
+    archive = build(name, tmp_path, files)
+    first = sha256(archive.read_bytes()).digest()
+    assert sha256(build(name, tmp_path, files).read_bytes()).digest() == first
     with ZipFile(archive) as package:
         key = f"{archive.stem}/LICENSE"
         assert package.namelist().count(key) == 1
@@ -105,3 +110,33 @@ def test_eh203_panel_package_serves_every_asset(tmp_path):
         names = set(package.namelist())
     for filename, _mime in PUBLIC.values():
         assert f"{archive.stem}/tools/eh203_panel/{filename}" in names, filename
+
+
+def test_failed_build_preserves_previous_package(tmp_path, monkeypatch):
+    root = tmp_path / "source"
+    root.mkdir()
+    monkeypatch.setattr(build_releases, "ROOT", root)
+    monkeypatch.setitem(COMPONENTS, "demo", ("1", "guide.md", ["driver.py"]))
+    files = ["driver.py", "guide.md", "LICENSE"]
+    for path in files:
+        (root / path).write_text("example")
+    archive = build("demo", tmp_path, files)
+    previous = archive.read_bytes()
+    (root / "guide.md").unlink()
+    with pytest.raises(ValueError, match="regular file"):
+        build("demo", tmp_path, files)
+    assert archive.read_bytes() == previous
+    assert set(tmp_path.iterdir()) == {root, archive}
+
+
+def test_builder_rejects_symlink_before_reading_data(tmp_path, monkeypatch):
+    root = tmp_path / "source"
+    root.mkdir()
+    monkeypatch.setattr(build_releases, "ROOT", root)
+    private = tmp_path / "private.txt"
+    private.write_text("test data")
+    (root / "driver.py").symlink_to(private)
+    with pytest.raises(ValueError, match="regular file"):
+        build_releases.source_bytes("driver.py")
+    with pytest.raises(ValueError, match="regular file"):
+        build_releases.source_bytes("../private.txt")

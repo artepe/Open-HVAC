@@ -1,22 +1,14 @@
 # Install Open-HVAC step by step
 
-You can start with the ready-made downloads. You do not need to understand programming or Git to install the Home Assistant integration.
-
-## If you need help, use AI
-
-**If you are unsure what to do, ask an AI assistant to help you install Open-HVAC.** ChatGPT, Codex or a similar tool can explain each step for your own computer, interpret an error message and help you identify the right download. Keep this guide open, so the assistant can check its advice against the actual project.
-
-Copy this prompt into your AI assistant and fill in what you know. It is fine to leave items blank.
-
-> I want to install Open-HVAC from https://github.com/artepe/Open-HVAC. I am a beginner. Read the Getting Started guide at https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md and the instructions for my exact controller. My model is [model], firmware is [version], my computer or Home Assistant system is [system], and my connection is [USB, RS-232, RS-485, Ethernet, or unknown]. I want [monitoring, browser display, or Home Assistant]. Ask me for missing details. Guide me one step at a time in my language. Give me the exact official download or command for my system, explain where to click and wait for me to confirm each step works. Start with monitoring. Help me understand any error I share.
-
-You can also show the assistant a photo of the model label or a screenshot of the installation error. Cover serial numbers, passwords and other private details. For terminal wiring, check the controller manufacturer's diagram and use a qualified installer. Ask AI to explain the instructions if you are uncertain.
+Start by checking the model and firmware on your controller. Most profiles have a ready-made download. For the dedicated **Airfi Model 60** and **Ouflex A** profiles, [build the Home Assistant ZIP from source](HOME_ASSISTANT.md#build-from-source).
 
 ## 1. Choose what you want to install
 
 | What you want | Start here |
 | --- | --- |
-| See heating data in Home Assistant | [Download the Home Assistant integration ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) |
+| Monitor Airfi Model 60 or Ouflex A | [Build the current integration](HOME_ASSISTANT.md#build-from-source) |
+| Review saved Fidelix data | [Run the offline example](../tools/fidelix/README.md#try-it) |
+| See heating data in Home Assistant with a released profile | [Download the Home Assistant integration ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) |
 | Try the EH-203 heating display on your computer, even without a controller | [Download the EH-203 browser panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip) |
 | Read a controller with a command-line tool | [Choose a controller-specific download](#controller-specific-downloads) |
 | Use the service or engineering application on macOS | [Service Pro and Studio guide](../tools/service_pro/README.md) |
@@ -27,9 +19,9 @@ A ZIP is a compressed folder. Download it, extract it using your computer's file
 
 **You need:** an existing running Home Assistant installation, access to its configuration files and a controller supported by one of the [connection profiles](HOME_ASSISTANT.md#select-a-connection). If you are new to Home Assistant itself, start with the [Home Assistant installation guide](https://www.home-assistant.io/installation/).
 
-1. Download the [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) to your computer and extract it. It already contains the required drivers and illustrated PDF guides.
+1. If you built a ZIP, extract it and continue with step 2. Otherwise download the [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) to your computer and extract it. It already contains the required drivers and illustrated PDF guides.
 2. In the extracted folder, open `guides/Open-HVAC-Installation.pdf` and select the sheet for your model and connection. Identify the controller using the model name and firmware version shown on its display.
-3. Open Home Assistant's configuration folder using your existing file manager, such as a configured Samba share or the Studio Code Server add-on. If you have never accessed the folder before, ask your AI assistant to help with this step for your type of Home Assistant installation. Create `custom_components` inside the configuration directory if needed.
+3. Open Home Assistant's configuration folder using your existing file manager, such as a configured Samba share or the Studio Code Server add-on. Create `custom_components` inside the configuration directory if needed.
 4. Copy the complete `open_hvac` folder from the extracted `custom_components` directory into Home Assistant's `custom_components` directory. When finished, the following files should exist (shown for a system with `/config` as its configuration folder):
 
    ```text
@@ -42,7 +34,7 @@ A ZIP is a compressed folder. Download it, extract it using your computer's file
 7. Choose the exact model and connection type, then enter the requested connection information from your own device. For a USB connection, use the device path visible inside Home Assistant. For a network connection, use the address and port of your own controller or adapter.
 8. Open the new device in Home Assistant and compare two updates with the controller's own display. Leave monitoring enabled while you become familiar with the system.
 
-If **Open HVAC** does not appear, check that the two files in step 4 exist and that Home Assistant restarted successfully. If connection setup fails, check the [troubleshooting instructions](HOME_ASSISTANT.md#troubleshooting) and show the error to your AI assistant.
+If **Open HVAC** does not appear, check that the two files in step 4 exist and that Home Assistant restarted successfully. If connection setup fails, check the [troubleshooting instructions](HOME_ASSISTANT.md#troubleshooting).
 
 Read the detailed [Home Assistant integration guide](HOME_ASSISTANT.md) before enabling any optional setpoint controls. Existing MODBUS-200 adapters have a documented automatic alarm acknowledgement behavior, covered in the guide.
 
@@ -52,7 +44,7 @@ The demo generates example heating data inside your computer. It is a useful fir
 
 1. Install [Python 3.10 or later](https://www.python.org/downloads/) if you do not already have it. On Windows, use the installer option that enables the Python launcher or adds Python to PATH.
 2. Download and extract the [EH-203 panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip).
-3. Open a terminal in the extracted folder. On Windows, open the folder in File Explorer, right-click the background and choose **Open in Terminal**, if available. On macOS or Linux, open Terminal and change to the extracted folder. If you are unsure, ask your AI assistant to help you open the right folder.
+3. Open a terminal in the extracted folder. On Windows, open the folder in File Explorer, right-click the background and choose **Open in Terminal**, if available. On macOS or Linux, open Terminal and change to the extracted folder.
 4. Run the commands for your system, one line at a time. These create an isolated Python environment and launch the sample display.
 
    **Windows (PowerShell)**
@@ -73,9 +65,9 @@ The demo generates example heating data inside your computer. It is a useful fir
 
 5. The display opens in your browser. If necessary, enter `http://127.0.0.1:8723/` in your browser. Press Ctrl+C in the terminal when you want to stop the demo.
 
-If a command fails, copy the exact error to your AI assistant, along with your operating system and the step you are on.
+If a command fails, check your Python version and confirm the extracted folder contains `tools/eh203_panel`. Remove personal paths and addresses before sharing an error.
 
-For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). Ask your AI assistant to adapt the commands to your operating system, actual serial port and existing `.venv` environment. For initial read-only monitoring in the current source, add `--read-only`; the older panel release starts in read-only mode.
+For a real EH-203, use a correctly wired native RS-232 adapter and the [panel connection guide](https://github.com/artepe/Open-HVAC/tree/main/tools/eh203_panel#connect-a-controller). For initial read-only monitoring in the current source, add `--read-only`; the older panel release starts in read-only mode.
 
 ## Controller-specific downloads
 
@@ -94,7 +86,17 @@ For Home Assistant, use the integration ZIP in step 2. These separate packages a
 | NIBE F1345 | [macOS Service Pro setup](../tools/service_pro/nibe/README.md) |
 | Thermia Mega | [Recorder and simulated pump](../tools/thermia/README.md) |
 
-On the release page, expand **Assets** and select the named `open-hvac-...zip` package for your controller. Open the instructions inside it. If you cannot identify the correct package, ask AI for help using the prompt at the beginning of this guide.
+On the release page, expand **Assets** and select the named `open-hvac-...zip` package for your controller. Open the instructions inside it. If you cannot identify the correct package, ask AI for help using the [optional help prompt](#if-you-need-help-use-ai).
+
+## If you need help, use AI
+
+**If you are unsure what to do, ask an AI assistant to help you install Open-HVAC.** ChatGPT, Codex or a similar tool can explain each step for your own computer, interpret an error message and help you identify the right download. Keep this guide open, so the assistant can check its advice against the actual project.
+
+Copy this prompt into your AI assistant and fill in what you know. It is fine to leave items blank.
+
+> I want to install Open-HVAC from https://github.com/artepe/Open-HVAC. I am a beginner. Read the Getting Started guide at https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md and the instructions for my exact controller. My model is [model], firmware is [version], my computer or Home Assistant system is [system], and my connection is [USB, RS-232, RS-485, Ethernet, or unknown]. I want [monitoring, browser display, or Home Assistant]. Ask me for missing details. Guide me one step at a time in my language. Give me the exact official download or command for my system, explain where to click and wait for me to confirm each step works. Start with monitoring. Help me understand any error I share.
+
+You can also show the assistant a photo of the model label or a screenshot of the installation error. Cover serial numbers, passwords and other private details. For terminal wiring, check the controller manufacturer's diagram and use a qualified installer. Ask AI to explain the instructions if you are uncertain.
 
 ## Where to go next
 
