@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Added a [dedicated Ouflex A monitor](docs/ouman/ouflex/ouflex-a.md). It checks the Modbus identity on each poll and reads only the points in a pasted application map.
+- Added [Airfi Model 60](tools/airfi/README.md) monitoring, an optional Home Assistant fan selector and a CLI with explicit confirmation and preset backups.
+- Added [Fidelix offline helpers](tools/fidelix/README.md#saved-register-words) for decoding saved register words and comparing a point's value and control mode over time.
+
 - Added an [offline Fidelix FX-3000-C reader](tools/fidelix/README.md) for Finnish operator lists. It distinguishes active alarms from pending acknowledgements and reports changes in measurements and control modes.
 - Open-HVAC is available under the [MIT License](LICENSE) again. The packages of 1.0.1 contain the earlier Open-HVAC Noncommercial License 1.0. The contributor license agreement has been removed.
 - Added an experimental [Ouflex console tool](tools/ouflex_console/README.md): USB and serial port detection, receive-only boot log capture, boot log analysis and allow-listed shell inspection. Not yet tested on a controller. [Console notes](docs/ouman/ouflex/console/README.md) list what is known from vendor update packages, the operating system and services read over the network read-only (the RPC file server serves the whole root filesystem, a login runs on the `ttyS0` console, the network has only FTP, and the boot services are listed), and that Ouman's documented USB connection is the Ouflex BA Tool over a network link, not a serial console.

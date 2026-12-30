@@ -55,12 +55,15 @@ for name, url in (("Ouflex", "https://ouman.fi/documentbank/Ouflex__manual__en.p
         name.lower().replace(" ", "-"), "Ouman " + name, "Modbus TCP", "Ethernet  /  Internal registers", "lan",
         "Use the controller's Ethernet port on the same trusted LAN as Home Assistant. "
         "Check System settings > Network settings > Modbus TCP/IP. Confirm the internal register server is on.",
-        "Select Ouman Ouflex · Modbus TCP. Enter the controller IP, internal TCP port (usually 502) "
-        "and actual unit ID. Leave the map empty to read it from the controller, or paste one.",
+        ("Select Ouman Ouflex A. Enter the controller address, internal port and unit ID. "
+         "Paste the Open-HVAC JSON map or Ounet XML for the installed application."
+         if name == "Ouflex A" else
+         "Select Ouman Ouflex. Enter the address, internal port and unit ID. "
+         "Leave the map empty to read it from the controller, or paste one."),
         "Compare a temperature with the panel. Check the map's address base, scaling and application "
-        "if a value looks wrong. Changes to settings stay off until you allow them.",
+        "if a value looks wrong. The internal port is usually 502.",
         "Use the internal register port. Other ports can lead to external RTU devices. "
-        + ("Ouflex A uses a different application interface. This profile needs only Modbus TCP."
+        + ("Monitoring only. The controller must identify itself as Ouman Ouflex A over Modbus."
            if name.endswith(" A") else "Unit 9 was used on the EK1 bench. Confirm the ID for your own controller."),
         (("Ouman " + name + " network settings, p. 8", url + "#page=8"),
          ("Open-HVAC map format", ROOT + "custom_components/ouman_ouflex/pointmap.py"))))

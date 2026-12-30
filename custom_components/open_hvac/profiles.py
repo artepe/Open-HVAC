@@ -11,11 +11,14 @@ from .drivers.ounet import import_ounet
 from .drivers.pointmap import load_map
 
 TCP_MODELS = ("EH-201/V", "EH-201/L", "EH-203", *ouman_203.VERSIONS)
+OUFLEX_MODELS = ("ouflex", "ouflex_a")
+TCP_PROFILES = (*TCP_MODELS, *OUFLEX_MODELS, "airfi60")
 UDP_PORTS = {"f1345": 10134, "f1355": 9999}
 PROFILES = {
     "airfi60": "Airfi Model 60 · Modbus TCP",
     "eh800": "Ouman EH-800 / EH-800B · USB",
     "ouflex": "Ouman Ouflex · Modbus TCP",
+    "ouflex_a": "Ouman Ouflex A · Modbus TCP (monitoring)",
     "eh201v": "Ouman EH-201/V · RS-232",
     "eh203_native": "Ouman EH-203 · RS-232 (experimental)",
     "c203_usb": "Ouman C203 1.5.4 · Mini USB",
@@ -87,7 +90,9 @@ def connection(entry):
     """What a driver needs. The options replace the map and the selection given at setup."""
     data = {**entry.data, "allow_writes": entry.options.get("allow_writes") is True}
     data.update({key: entry.options[key] for key in ("map_json", "selected_points") if key in entry.options})
-    if data["profile"] == "ouflex":
+    if data["profile"] not in CONTROLLABLE:
+        data["allow_writes"] = False
+    if data["profile"] in OUFLEX_MODELS:
         data["firmware"] = json.loads(data["map_json"])["identity"]["firmware"]
     return data
 
@@ -102,7 +107,7 @@ def endpoint(data):
         if ip.is_unspecified or ip.is_multicast or int(ip) == 0xffffffff:
             raise ValueError("A single source address is required")
         return f"udp:{data['port']}"
-    if profile in TCP_MODELS or profile in ("ouflex", "airfi60"):
+    if profile in TCP_PROFILES:
         host = data["host"]
         if not host or any(c.isspace() or c in "/@" for c in host):
             raise ValueError("Expected a hostname or IP address")

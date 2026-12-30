@@ -42,7 +42,7 @@ def bundle(tmp_path_factory):
 
 def test_package(bundle):
     component = bundle.root / "custom_components/open_hvac"
-    assert len(bundle.profiles.PROFILES) == 16
+    assert len(bundle.profiles.PROFILES) == 17
     assert json.loads((component / "manifest.json").read_text())["domain"] == "open_hvac"
     assert (component / "translations/en.json").read_bytes() == (component / "strings.json").read_bytes()
     guides = list((bundle.root / "guides").glob("*.pdf"))
@@ -473,6 +473,39 @@ def test_eh203_native_monitoring_only(bundle):
     assert not any(p.setting for p in points.values())
     with pytest.raises(ValueError, match="disabled"):
         driver.write(data, "l1_room_target", 21.6, 21.5)
+
+
+def test_ouflex_a_is_read_only_even_with_writable_map(bundle):
+    driver = bundle.ouman
+    doc = {"schema_version": 1, "identity": {"model": "Ouflex A", "application": "Test", "firmware": "1"},
+           "points": [{"key": "temp", "name": "Test", "address_base": 1, "address": 101,
+                       "kind": "s32", "decimals": 1, "unit": "°C", "entity": "number",
+                       "access": "RW", "minimum": -10, "maximum": 30, "source": "synthetic"}]}
+    data = dict(profile="ouflex_a", host="monitor.invalid", port=502, unit_id=1,
+                map_json=json.dumps(doc), allow_writes=True)
+    assert bundle.profiles.endpoint(data) == "tcp:monitor.invalid:502:1"
+    entry = SimpleNamespace(data=data, options={"allow_writes": True})
+    assert bundle.profiles.connection(entry)["allow_writes"] is False
+    assert driver.comparable(data) is None
+    with patch.object(driver, "tcp_client") as build:
+        bus = build.return_value
+        bus.identify.return_value = {"objects": {"0": "Ouman", "1": "Ouflex A"}}
+        bus.read.return_value = [65535, 65501]
+        point = driver.poll(data)["temp"]
+        bus.read.assert_called_once_with(100, 2, 3)
+        assert point.value == -3.5 and point.setting is None
+        with pytest.raises(ValueError, match="disabled"):
+            driver.write(data, "temp", 10, -3.5)
+        bus.read.reset_mock()
+        for objects in ({}, {"0": "Ouman", "1": "Ouflex"}, {"0": "Other", "1": "Ouflex A"}):
+            bus.identify.return_value = {"objects": objects}
+            with pytest.raises(driver.OuflexIdentityError):
+                driver.poll(data)
+        bus.identify.side_effect = driver.modbus.ModbusError("No identification")
+        with pytest.raises(driver.OuflexIdentityError):
+            driver.poll(data)
+        bus.read.assert_not_called()
+        bus.write.assert_not_called()
 
 
 def test_airfi_packaged_profile(bundle):

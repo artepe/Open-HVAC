@@ -13,8 +13,8 @@ import voluptuous as vol
 
 from . import DOMAIN, ouman
 from .drivers.ftp_map import fetch_application_map
-from .profiles import (CONTROLLABLE, PROFILES, TCP_MODELS, UDP_PORTS, connection, endpoint, ouflex_map,
-                       pasted_map)
+from .profiles import (CONTROLLABLE, OUFLEX_MODELS, PROFILES, TCP_MODELS, TCP_PROFILES, UDP_PORTS,
+                       connection, endpoint, ouflex_map, pasted_map)
 
 READ_ERRORS = (OSError, ValueError, RuntimeError, ouman.modbus.ModbusError, ouman.c203_rtu.DeviceException)
 MAP_ERRORS = (ValueError, KeyError, TypeError, *FTP_ERRORS)
@@ -39,12 +39,14 @@ def schema(profile):
         fields[vol.Required("port", default=UDP_PORTS[profile])] = integer(1024, 65535)
         if profile == "f1355":
             fields[vol.Required("assume_f1355", default=False)] = bool
-    elif profile in TCP_MODELS or profile in ("ouflex", "airfi60"):
+    elif profile in TCP_PROFILES:
         fields[vol.Required("host")] = str
         fields[vol.Required("port", default=502)] = integer(1, 65535)
         fields[vol.Required("unit_id", default=1)] = integer(1, 247)
         if profile == "ouflex":
             fields[vol.Optional("map_json", default="")] = MULTILINE
+        elif profile == "ouflex_a":
+            fields[vol.Required("map_json")] = MULTILINE
         elif profile in TCP_MODELS:
             fields[vol.Required("firmware")] = str
     else:
@@ -115,12 +117,12 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @classmethod
     @callback
     def async_supports_options_flow(cls, config_entry):
-        return config_entry.data["profile"] in CONTROLLABLE
+        return config_entry.data["profile"] in (*CONTROLLABLE, "ouflex_a")
 
     @staticmethod
     @callback
     def async_get_options_flow(config_entry):
-        return OuflexOptions() if config_entry.data["profile"] == "ouflex" else ControlOptions()
+        return OuflexOptions() if config_entry.data["profile"] in OUFLEX_MODELS else ControlOptions()
 
     async def async_step_user(self, user_input=None):
         if user_input is not None:
@@ -154,14 +156,17 @@ class OpenHVACFlow(config_entries.ConfigFlow, domain=DOMAIN):
                                     description_placeholders={"model": PROFILES[self.profile]})
 
     async def _connect(self, data):
-        if self.profile == "ouflex":
-            load, source = (pasted_map, "map_json") if data["map_json"] else (controller_map, "host")
+        if self.profile in OUFLEX_MODELS:
+            fetch = self.profile == "ouflex" and not data["map_json"]
+            load, source = (controller_map, "host") if fetch else (pasted_map, "map_json")
             try:
                 data["map_json"] = await self.hass.async_add_executor_job(load, data[source])
             except MAP_ERRORS:
                 return {"base": "map_not_read"}
         try:
             await self.hass.async_add_executor_job(check_connection, data)
+        except ouman.OuflexIdentityError:
+            return {"base": "ouflex_a_identity"}
         except ouman.MapMismatch:
             return {"base": "map_mismatch"}
         except READ_ERRORS:
@@ -205,6 +210,8 @@ class OuflexOptions(ControlOptions):
     """The point map and the selection can also be changed. A new map turns changes off."""
 
     async def async_step_init(self, user_input=None):
+        if self.config_entry.data["profile"] == "ouflex_a":
+            return self.async_show_menu(step_id="init", menu_options=["points", "paste_map"])
         return self.async_show_menu(step_id="init", menu_options=["controls", "points", "read_map", "paste_map"])
 
     async def _checked_map(self, load, source):
@@ -218,6 +225,8 @@ class OuflexOptions(ControlOptions):
         try:
             async with entry.runtime_data.lock if loaded else nullcontext():
                 await self.hass.async_add_executor_job(ouman.poll, {**entry.data, "map_json": text})
+        except ouman.OuflexIdentityError:
+            return None, {"base": "ouflex_a_identity"}
         except ouman.MapMismatch:
             return None, {"base": "map_mismatch"}
         except READ_ERRORS:
@@ -235,6 +244,8 @@ class OuflexOptions(ControlOptions):
         return self.async_show_form(step_id=step, errors=errors, data_schema=vol.Schema(fields))
 
     async def async_step_read_map(self, user_input=None):
+        if self.config_entry.data["profile"] != "ouflex":
+            return self.async_abort(reason="read_only")
         host = None if user_input is None else self.config_entry.data["host"]
         return await self._map_step("read_map", {}, controller_map, host)
 
