@@ -271,11 +271,20 @@ class AdapterTests(unittest.TestCase):
     def test_diagnostics_redact_endpoint_and_names(self):
         c=self.coordinator()
         c.data=asyncio.run(c._async_update_data())
+        c.doc = {**c.doc, 'identity': {'application': 'private-site', 'serial': 'private-serial'}}
+        c.point_errors = {'private-key': 'private-error'}
+        c.last_events = [{'exception_code': 2, 'address': 9753, 'ip': 'private-host'},
+                         {'exception_code': 2, 'name': 'private-point'}, {'success': True}]
         result=asyncio.run(self.entities['diagnostics'].async_get_config_entry_diagnostics(self.hass,self.entry))
+        self.assertEqual(result["failed_points"], 1)
+        self.assertEqual(result["exception_counts"], {2: 2})
+        self.assertEqual(result["successful_requests"], 1)
         text=json.dumps(result)
         self.assertNotIn('synthetic',text)
         self.assertNotIn('Synthetic U16',text)
         self.assertNotIn('map_json',text)
+        self.assertNotIn('private-', text)
+        self.assertNotIn('9753', text)
 
 
 if __name__=='__main__':unittest.main()

@@ -4,6 +4,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+- Open HVAC and standalone Ouflex diagnostics report failures as counts. They omit point identifiers, raw errors and controller-provided identity fields.
+- ZIP builds verify the new archive before replacing the old one. Package builders reject linked inputs, and HACS checks files and destinations before removing an earlier integration.
+- Added offline checks for guide links, JSON data and accidental local identifiers in tracked text.
+
 - Added a [dedicated Ouflex A monitor](docs/ouman/ouflex/ouflex-a.md). It checks the Modbus identity on each poll and reads only the points in a pasted application map.
 - Added [Airfi Model 60](tools/airfi/README.md) monitoring, an optional Home Assistant fan selector and a CLI with explicit confirmation and preset backups.
 - Added [Fidelix offline helpers](tools/fidelix/README.md#saved-register-words) for decoding saved register words and comparing a point's value and control mode over time.

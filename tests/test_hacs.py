@@ -59,3 +59,22 @@ def test_refuses_its_own_repository_and_another_version(tmp_path):
     with pytest.raises(SystemExit, match="not 0.0.0"):
         build_hacs.build(tmp_path, "0.0.0")
     assert not any(tmp_path.iterdir())
+
+
+def test_hacs_preserves_previous_installation_on_missing_source(tmp_path, monkeypatch):
+    old = tmp_path / INTEGRATION / "old.py"
+    old.parent.mkdir(parents=True)
+    old.write_text("previous")
+    monkeypatch.setattr(build_hacs, "contents", lambda _: [("missing.py", "new.py")])
+    with pytest.raises(ValueError, match="regular file"):
+        build_hacs.build(tmp_path)
+    assert old.read_text() == "previous"
+
+
+def test_hacs_refuses_linked_destination(tmp_path):
+    other = tmp_path / "other"
+    other.mkdir()
+    (tmp_path / "custom_components").symlink_to(other, target_is_directory=True)
+    with pytest.raises(ValueError, match="destination"):
+        build_hacs.build(tmp_path)
+    assert not list(other.iterdir())

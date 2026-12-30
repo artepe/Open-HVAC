@@ -5,7 +5,7 @@ Reads and writes single properties over the Ouflex native RPC interface (ONC RPC
 ```python
 from tools.outool import Client
 
-ro = Client("192.168.1.60", allow_writes=False)
+ro = Client("192.0.2.10", allow_writes=False)
 dtype, value = ro.read(obj, prop)          # index defaults to 0xffffffff
 ```
 
@@ -25,7 +25,7 @@ dtype, value = ro.read(obj, prop)          # index defaults to 0xffffffff
 Writes are enabled by default (`Client(host)`).
 
 ```python
-client = Client("192.168.1.60")
+client = Client("192.0.2.10")
 client.write(obj, prop, dtype, 21.5, expected=21.0, minimum=5, maximum=30)
 ```
 

@@ -39,3 +39,13 @@ ouflex-results/
 
 # Local Daikin service recordings
 *.ewye.csv
+
+# Local tools and private commissioning files
+.ruff_cache/
+.DS_Store
+*.jsonl
+*.har
+*.backup
+*.bak
+*.local.json
+*.local.csv

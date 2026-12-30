@@ -23,6 +23,9 @@ body:
         - C203 / S203 tools
         - ouman_203.py (Modbus setpoints)
         - Ouflex RPC client (outool)
+        - Airfi Model 60
+        - Daikin EWYE-CZ
+        - Fidelix FX offline tools
         - NIBE tools
         - Thermia Mega recorder
         - Documentation
@@ -38,7 +41,7 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Remove serial numbers, IP addresses, site names and passwords.
+      description: Share only a short, redacted excerpt. Remove hostnames, addresses, serial numbers, site names, account names, tokens and passwords. Never attach backups or point maps.
       render: text
   - type: input
     id: versions

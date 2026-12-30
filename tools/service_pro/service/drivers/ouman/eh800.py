@@ -173,7 +173,7 @@ class OumanUSB:
     # ---- text properties (names shown on the display) -------------------------
     def _text_reply(self, command: str, prop_id: int, attempts: int = 3) -> dict:
         last = ""
-        for attempt in range(1, attempts + 1):
+        for _ in range(attempts):
             text = self._command(command, 0.15, retries=1)
             last = text
             for m in TEXT_RE.finditer(text):
@@ -225,7 +225,7 @@ class OumanUSB:
         """
         last = ""
         with self.lock:
-            for attempt in range(retries + 1):
+            for _ in range(retries + 1):
                 with serial.Serial(self.port, timeout=0.4, write_timeout=1.0,
                                    exclusive=True) as s:
                     time.sleep(0.06)
@@ -281,7 +281,7 @@ class OumanUSB:
         if not re.fullmatch(r"[A-Za-z0-9_.-]+", name or ""):
             raise ValueError("Invalid file name")
         err = None
-        for attempt in range(retries):
+        for _ in range(retries):
             try:
                 return self._download_once(name)
             except RuntimeError as e:

@@ -1,6 +1,6 @@
 # Open HVAC for Home Assistant
 
-Local monitoring and control of Ouman heating controllers and NIBE F1345 and F1355 heat pumps, over USB, Modbus or the controller's own serial port. No cloud service is involved.
+Local monitoring and control of Ouman heating controllers, NIBE F1345 and F1355 heat pumps and Airfi ventilation units, over USB, Modbus or the controller's own serial port. No cloud service is involved.
 
 This repository only holds the finished integration, so that [HACS](https://hacs.xyz) can install and update it. It is built from [Open-HVAC](https://github.com/artepe/Open-HVAC), where the source, guides, tests and issues are. Changes made here are overwritten by the next release.
 
@@ -21,7 +21,9 @@ If you copied `custom_components/open_hvac` by hand earlier, HACS replaces that 
 | Controller | Connection |
 | --- | --- |
 | Ouman EH-800B, EH-800 | Service Mini USB |
-| Ouman Ouflex, Ouflex A | Modbus TCP |
+| Ouman Ouflex | Modbus TCP |
+| Ouman Ouflex A | Modbus TCP monitoring with a pasted map |
+| Airfi Model 60 | Modbus TCP monitoring and optional fan level |
 | Ouman C203, S203 | Mini USB, Modbus RTU or Modbus TCP, depending on the version |
 | Ouman A203 | Modbus TCP |
 | Ouman EH-201, EH-203 | Native RS-232, or a MODBUS-200 card |
@@ -40,7 +42,7 @@ A MODBUS-200 card acknowledges alarms by itself and can silence the controller's
 
 Report problems and tested controllers in [Open-HVAC issues](https://github.com/artepe/Open-HVAC/issues). Leave out serial numbers, addresses and site names.
 
-Open HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy or NIBE.
+Open HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE or Airfi.
 
 ## License
 

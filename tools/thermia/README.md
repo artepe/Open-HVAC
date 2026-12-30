@@ -28,7 +28,7 @@ python -m tools.thermia report demo.sqlite demo.html --event 1
 3. Check the connection with the pump's IP address. This shows the software version and the active alarms.
 
 ```sh
-python -m tools.thermia alarms 192.168.1.50
+python -m tools.thermia alarms 192.0.2.10
 ```
 
 A pump with secondary units talks to them through the same RJ45 port. It needs a network switch, and Modbus needs a different port number from theirs.
@@ -38,7 +38,7 @@ Modbus has no password, so anyone in the same network can control the pump. Neve
 ## Record
 
 ```sh
-python -m tools.thermia record 192.168.1.50 mega.sqlite
+python -m tools.thermia record 192.0.2.10 mega.sqlite
 ```
 
 The compressor speed, the inverter temperature and the main alarms are read every 5 seconds. About 130 other points take turns, so each one is read every 5 to 6 minutes. When the sum alarm comes on, every other alarm input is read first, in less than a minute. A lost connection is recorded as an event, and the recorder connects again by itself.
@@ -70,8 +70,8 @@ The register map (Genesis 10, 12, 14 or 17.1) is chosen by the pump's software v
 The heating curve has been changed on two real pumps. This command is new, so start with one small change and check it on the pump's display. Thermia's manual says that whoever controls the pump takes full responsibility for the consequences.
 
 ```sh
-python -m tools.thermia settings 192.168.1.50
-python -m tools.thermia set 192.168.1.50 comfort_wheel 21 --expect 20
+python -m tools.thermia settings 192.0.2.10
+python -m tools.thermia set 192.0.2.10 comfort_wheel 21 --expect 20
 ```
 
 `--expect` is the present value. If the pump has another one, nothing is written.

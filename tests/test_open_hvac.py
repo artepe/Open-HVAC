@@ -1,6 +1,7 @@
 """Exercise the actual release files without needing Home Assistant or hardware."""
 from __future__ import annotations
 
+import asyncio
 import importlib
 import json
 from pathlib import Path
@@ -33,11 +34,28 @@ def bundle(tmp_path_factory):
                                     str(root / "tools/service_pro/nibe"), *sys.path]):
         yield SimpleNamespace(
             root=root,
+            diagnostics=importlib.import_module("open_hvac.diagnostics"),
             ouman=importlib.import_module("open_hvac.ouman"),
             profiles=importlib.import_module("open_hvac.profiles"),
             nibe=importlib.import_module("open_hvac.nibe"),
             relay=importlib.import_module("ha_relay"),
         )
+
+
+def test_diagnostics_do_not_export_identifiers_or_error_text(bundle):
+    points = {
+        "private-key": bundle.profiles.Point("private-key", "private-site", None,
+                                             attributes={"error": "private-host timed out"}),
+        "private-path": bundle.profiles.Point("private-path", "private-name", None),
+    }
+    entry = SimpleNamespace(
+        data={"profile": "ouflex_a", "firmware": "private-serial", "host": "private-host"},
+        runtime_data=SimpleNamespace(data=points, last_update_success=False,
+                                     connection={"allow_writes": False, "map_json": "private-map"}))
+    result = asyncio.run(bundle.diagnostics.async_get_config_entry_diagnostics(None, entry))
+    assert "private" not in json.dumps(result)
+    assert result["missing"] == {"read_error": 1, "no_value": 1}
+    assert result["points"] == 2 and result["changes_allowed"] is False
 
 
 def test_package(bundle):

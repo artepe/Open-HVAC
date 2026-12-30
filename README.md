@@ -3,85 +3,84 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps, Thermia Mega heat pumps and Airfi Model 60 ventilation units. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Read temperatures, track alarms and adjust supported settings on local heating, heat pump and ventilation equipment. Open-HVAC connects over USB, serial or Ethernet. It works without a cloud account.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia, Daikin, Fidelix or Airfi.
+**[Installation guide](docs/GETTING_STARTED.md)** · [Supported controllers](#supported-controllers) · [Downloads](#downloads) · [Troubleshooting](docs/HOME_ASSISTANT.md#troubleshooting) · [Changelog](CHANGELOG.md)
 
 ## Install Open-HVAC
 
-**New to Open-HVAC? [Start here: step-by-step installation guide](docs/GETTING_STARTED.md).**
-If you are unsure what to do, use an AI assistant to guide you through installation; the guide includes a ready-to-copy prompt with your own controller and computer details.
-
-- [Download Home Assistant integration (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip)
-- [Download EH-203 browser display with demo (ZIP)](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip)
-- [Choose another controller or find newer releases](https://github.com/artepe/Open-HVAC/releases)
+| I want to… | Start here |
+| --- | --- |
+| Connect a controller to Home Assistant | Check the [model and connection](docs/HOME_ASSISTANT.md#select-a-connection), then choose the [right ZIP](#home-assistant) |
+| Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
+| Inspect alarms or compare measurements | [Fidelix offline](#fidelix-fx-3000-c-offline) · [Daikin demo](#daikin-ewye-cz-experimental) · [Thermia recorder](#thermia-mega) |
+| Work on an Ouflex project on a Mac | [Service Pro Studio](tools/service_pro/README.md) · [Simulator and compiler](docs/ouman/ouflex/compiler/README.md) |
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch it can also change settings of six Ouman Modbus TCP profiles, the EH-800, Ouflex and the Airfi fan level, after a value from the controller's own panel has matched a fresh reading. Monitoring-only profiles stay read-only. The separate EH-800 and Ouflex integrations keep working, and there is a guide for [moving to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
+| Build | When to use it |
+| --- | --- |
+| [Home Assistant 1.0.1 ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) | Ready to install for the [released profiles](docs/GETTING_STARTED.md). EH-800 and Ouflex monitoring is included. |
+| [Build from main](docs/HOME_ASSISTANT.md#build-from-source) | Includes **Airfi Model 60**, the dedicated **Ouflex A** monitor and optional controls for EH-800 and the original Ouflex. |
 
-Download the ready-made Home Assistant ZIP above for the released profiles. **For Airfi Model 60, [build the ZIP from the current source](docs/HOME_ASSISTANT.md#install).** The ZIP includes the shared drivers, the F1345 Mac relay and illustrated English instructions. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**.
+1. Extract the ZIP. Copy the complete `custom_components/open_hvac` folder, including `drivers`, into your Home Assistant `custom_components` directory.
+2. Restart Home Assistant and open **Settings → Devices & services → Add integration → Open HVAC**.
+3. Choose the exact controller and connection. Start with monitoring. Compare two updates with the panel before enabling any controls.
+
+Existing EH-800 or Ouflex user? See the [migration guide](docs/MOVE_TO_OPEN_HVAC.md) before switching. Connect only one integration to each serial port or TCP unit.
+
+> [!WARNING]
+> A MODBUS-200 card can acknowledge alarms automatically during a read. Verify alarm delivery independently before connecting it. [Details and manufacturer reference](docs/HOME_ASSISTANT.md#ouman)
 
 ## Supported controllers
 
-| Controller | Connection | What you get | Writes |
-| --- | --- | --- | --- |
-| [EH-800B / EH-800](#eh-800b) | Service Mini-USB (CDC ACM) | Home Assistant integration: 28 measurements and 15 L1 settings | ✅ |
-| [Ouflex](#ouflex) | Modbus TCP, native RPC | Home Assistant integration with config flow, Python RPC client | ✅ |
-| [Ouflex A](docs/ouman/ouflex/ouflex-a.md) | Modbus TCP | Home Assistant monitoring with a pasted application map and device identification | Read only |
-| [C203 1.5.4](#c203-and-s203) | Modbus RTU (USB–RS485 or ESP32-S3 bridge), COM5 Mini-USB | Service Pro view, command line, CSV/JSON export | ✅ |
-| [S203 16M 3.0.10](#c203-and-s203) | Mini-USB service console | Command-line snapshot and setting changes | ✅ |
-| [EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus (MODBUS-200 for EH-20x) | Python register tables and setpoint writes | ✅ |
-| [EH-201/V](#eh-201v-native-serial) | Native RS-232 | Python reader for identity, status and measurements | Reads only |
-| [EH-203 virtual display](tools/eh203_panel/README.md) | Native RS-232 | [Native reader and Home Assistant monitoring](docs/ouman/EH203_RS232.md), browser panel, trends, settings, curves and schedules | Guarded setpoints (default on in current source; `--read-only` to opt out); demo simulator |
-| [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
-| [NIBE Service Pro](tools/nibe_wifi/README.md) | S1255 Modbus TCP or F1355 via NibeGW | Finnish macOS and browser dashboard, register search, change log and S1255 phone sharing over Tailscale | Experimental. Demo and loopback tests only. Live connections start read-only. |
-| [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
-| [Airfi Model 60](tools/airfi/README.md) | Modbus TCP | Home Assistant, local JSON snapshots, fan levels and alarms (application 3.02, map 2.5) | Optional fan selector. Single motor presets via CLI only (experimental). |
-| [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12. Heating curve changed on two real pumps |
+The table covers the current source. Some devices have several interfaces with different capabilities. The [Home Assistant profile table](docs/HOME_ASSISTANT.md#select-a-connection) lists exactly what each integration reads.
 
-Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
+| Controller | Connection | Available tools and control limits |
+| --- | --- | --- |
+| [Airfi Model 60](tools/airfi/README.md) | Modbus TCP | Home Assistant monitoring and optional fan selector. Experimental motor presets are CLI only. |
+| [Ouman EH-800 / EH-800B](#eh-800b) | Service Mini USB | Home Assistant measurements and 15 optional L1 settings |
+| [Ouman Ouflex](#ouflex) | Modbus TCP, native RPC | Home Assistant mapped controls, RPC client and Studio |
+| [Ouman Ouflex A](docs/ouman/ouflex/ouflex-a.md) | Modbus TCP | Home Assistant monitoring with a pasted application map and device identification |
+| [Ouman C203 and S203](#c203-and-s203) | Mini USB, C203 also over RTU | Home Assistant monitoring. Separate service tools can change settings. |
+| [Ouman EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus TCP or gateway | Home Assistant and Python setpoints for specific firmware versions |
+| [Ouman EH-201/V](#eh-201v-native-serial) | RS-232 | Native monitoring and test frames |
+| [Ouman EH-203](#eh-203-virtual-display) | RS-232 | Experimental Home Assistant monitoring and a separate browser panel with guarded writes |
+| [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console on macOS | Service Pro diagnostics and settings. Home Assistant receives measurements from a relay. |
+| [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS-485 | Experimental monitoring. Separate [USB research](modules/development/nibe-direct-usb/README.md). |
+| [NIBE S1255 / F1355 Service Pro](tools/nibe_wifi/README.md) | Modbus TCP or NibeGW | Experimental dashboard, register search and logs. Demo and loopback tests only. |
+| [Thermia Mega](#thermia-mega) | Modbus TCP | Alarm recorder and simulator. Experimental changes on Genesis 12. |
+| [Daikin EWYE-CZ](#daikin-ewye-cz-experimental) | Modbus RTU or TCP | Read-only alarm recorder tested with simulated replies |
+| [Fidelix FX-3000-C](#fidelix-fx-3000-c-offline) | Saved data | Offline alarm and measurement comparisons and register decoding |
 
 ## Downloads
 
-[Download ready-made packages](https://github.com/artepe/Open-HVAC/releases). Developers can build all current packages with `python tools/release/build_releases.py`. Each archive in `dist/` contains the [license](LICENSE).
-
-| Package | Contents |
-| --- | --- |
-| `home-assistant` | Open HVAC integration, F1345 relay and illustrated installation guides |
-| `eh800b` | EH-800B Home Assistant integration, protocol reference, examples |
-| `ouflex` | Ouflex Home Assistant integration and RPC client |
-| `c203` | C203 tools, Service Pro view and ESP32-S3 bridge firmware source |
-| `s203` | S203 USB tool and point map |
-| `modbus-203` | Modbus setpoints for EH-201, EH-203, A203, S203 and C203 |
-| `eh201v` | EH-201/V native serial reader |
-| `eh203-native` | EH-203 native RS-232 command-line reader |
-| `eh203-panel` | [EH-203 virtual display](tools/eh203_panel/README.md) with an offline demo |
-| `nibe-f1355` | Experimental NibeGW reader, settings tool, register tables and offline tests |
+Use the [controller download list](docs/GETTING_STARTED.md#controller-specific-downloads) or browse [all releases](https://github.com/artepe/Open-HVAC/releases). Select the named ZIP under **Assets**. The automatic GitHub source archive omits the generated Home Assistant drivers.
 
 ## Developer quick start
 
-Python 3.10 or later and `pyserial` 3.5 are enough for the libraries and command-line tools.
+Run these commands in a macOS or Linux terminal with Git and Python 3.10 or later.
 
 ```sh
 git clone https://github.com/artepe/Open-HVAC.git
 cd Open-HVAC
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/python -m pytest
+.venv/bin/python -m pip install -r requirements-dev.txt
+.venv/bin/python -m ruff check .
+.venv/bin/python -m pytest -q
+.venv/bin/python tools/release/build_releases.py home-assistant
 ```
 
-The two standalone Ouman integrations below can also be installed directly from the source tree.
+The tests use fixtures and simulators. See [Contributing](CONTRIBUTING.md) for the macOS and Home Assistant checks. To build all packages, omit `home-assistant`. Each ZIP in `dist/` includes a license and a [build manifest](CONTRIBUTING.md#identifying-a-local-build).
 
 ## EH-203 virtual display
 
 Use the [browser panel](tools/eh203_panel/README.md) to view
 heating and hot water readings, inspect and change supported settings, and export trends.
-Try it without hardware from the repository root.
+After the [developer setup](#developer-quick-start), try it without hardware from the repository root.
 
 ```sh
-python -m pip install pyserial==3.5
-python -m tools.eh203_panel --demo --open
+.venv/bin/python -m tools.eh203_panel --demo --open
 ```
 
 For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
@@ -172,7 +171,7 @@ The point maps are generated from Ouman's public Ounet and Modbus device templat
 from custom_components.ouman_ouflex.modbus import Client
 from ouman_203 import settings, write_setting
 
-client = Client("192.168.1.50", unit=1)
+client = Client("192.0.2.10", unit=1)
 print(settings("EH-203", "2.18c"))
 write_setting(client, "EH-203", "2.18c", "l1_room_target", 21.5, expected=21.0)
 ```
@@ -245,6 +244,8 @@ These tools change settings on controllers that run real heating systems.
 Reports from other controllers, firmware versions and connection types are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). Security issues: see [SECURITY.md](SECURITY.md). Release history: [CHANGELOG.md](CHANGELOG.md). Maintainers build the release archives with `python tools/release/build_releases.py`, and the [repository for HACS](docs/releases/hacs.md) with `build_hacs.py`.
 
 ## License
+
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia, Daikin, Fidelix or Airfi.
 
 Open-HVAC is available under the [MIT License](LICENSE).
 

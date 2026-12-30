@@ -43,8 +43,8 @@ curl -fLSO "$base/C203_1.5.4_Ounet_en-GB.xml"
 Replace the example port with your listed USB device. The host checks the USB device type, bridge handshake where applicable, unit, function, length and CRC. A timeout, malformed frame or CRC error ends the session. A Modbus exception is retained for the affected point. Failed groups are divided along point boundaries to preserve readable neighbours.
 
 ```sh
-.venv/bin/python check_device.py --map-dir . --output "$HOME/C203-local" --port /dev/cu.usbmodem101 --unit 10
-.venv/bin/python check_device.py --map-dir . --output "$HOME/C203-local" --port /dev/cu.usbmodem101 --unit 10 --all
+.venv/bin/python check_device.py --map-dir . --output "$HOME/C203-local" --port /dev/cu.usbmodemXXXX --unit 10
+.venv/bin/python check_device.py --map-dir . --output "$HOME/C203-local" --port /dev/cu.usbmodemXXXX --unit 10 --all
 ```
 
 The output folder contains C203/quick.json, C203/all.json and the latest attempt in C203/latest.json. Keep operational data private. The full read takes about 100 seconds. Each row has its own timestamp.
@@ -69,7 +69,7 @@ In Service Pro, writable rows show a **Change** button after a read. It opens a 
 from c203_rtu import Reader, ports, set_point
 import json
 points = {p["address"]: p for p in json.load(open("c203.json"))["points"]}
-device = next(d for d in ports() if d["port"] == "/dev/cu.usbmodem101")
+device = next(d for d in ports() if d["port"] == "/dev/cu.usbmodemXXXX")
 with Reader(device, 10) as bus:
     set_point(bus, points[720], 1.5, expected=0.0)   # L2 parallel shift 0.0 -> 1.5 °C
 ```

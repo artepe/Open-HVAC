@@ -13,6 +13,7 @@ import posixpath
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import zipfile
 from pathlib import Path
 
@@ -95,8 +96,8 @@ def ha_drivers(files):
 def tracked():
     if not (ROOT / ".git").exists():
         raise SystemExit("Build from a Git checkout to exclude untracked local files")
-    out = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True)
-    return out.stdout.splitlines()
+    out = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True, text=True)
+    return out.stdout.rstrip("\0").split("\0") if out.stdout else []
 
 
 def source_revision():
@@ -135,7 +136,25 @@ def relink(data, source, target, packed):
     return RELATIVE_LINK.sub(link, data.decode("utf-8")).encode("utf-8")
 
 
+def source_bytes(path):
+    """Package only regular files in this checkout, never a link to a local capture."""
+    file = ROOT / path
+    if not file.is_relative_to(ROOT) or file.resolve() != file or not file.is_file():
+        raise ValueError(f"Expected a regular file in this checkout: {path}")
+    return file.read_bytes()
+
+
 def build(name, out, files):
+    """Replace a previous archive only after a complete, readable build."""
+    with TemporaryDirectory(dir=out) as staging:
+        archive = _build(name, Path(staging), files)
+        with zipfile.ZipFile(archive) as package:
+            if package.testzip() is not None:
+                raise ValueError("Archive verification failed")
+        return archive.replace(out / archive.name)
+
+
+def _build(name, out, files):
     version, readme, patterns = COMPONENTS[name]
     stem = "open-hvac-%s-%s" % (name, version)
     target = out / (stem + ".zip")
@@ -143,8 +162,12 @@ def build(name, out, files):
     packed = [*chosen, "LICENSE"]
     commit, dirty = source_revision()
     hashes = {}
+    entries = set()
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
         def add(path, data, day=15):
+            if path in entries:
+                raise ValueError(f"Duplicate package path: {path}")
+            entries.add(path)
             info = zipfile.ZipInfo(f"{stem}/{path}", date_time=(2026, 12, day, 0, 0, 0))
             info.external_attr = 0o644 << 16
             z.writestr(info, data, zipfile.ZIP_DEFLATED)
@@ -152,7 +175,7 @@ def build(name, out, files):
                 hashes[path] = hashlib.sha256(data).hexdigest()
 
         for f in chosen:
-            data = (ROOT / f).read_bytes()
+            data = source_bytes(f)
             add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
         extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
         if name == "home-assistant":
@@ -164,7 +187,7 @@ def build(name, out, files):
             for filename, pdf in documents():
                 add(f"guides/{filename}", pdf, day=16)
         for src, dst in extra:
-            data = (ROOT / src).read_bytes()
+            data = source_bytes(src)
             if dst == "README.md":
                 data = relink(data, src, dst, packed).rstrip() + RELEASE_TERMS.encode("utf-8")
             add(dst, data)

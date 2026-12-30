@@ -9,9 +9,9 @@ Controller: C203 application 1.5.4 on Ouflex C platform 4.3.4, hardware 2.0, pla
 | Item | Observation |
 | --- | --- |
 | USB identity | VID `0x2764`, PID `0x1770`, manufacturer "Ouman Oy", product "Ouman 6000", bcdDevice 1.00, USB 1.1 full speed, EP0 8 bytes |
-| USB serial string | `0001A0000000`. The same constant is in the vendor firmware image, so it does not identify a unit |
+| USB serial string | Shared across units. Check the model and application on the panel |
 | USB class | Device class 2. Interface 0: CDC ACM (2/2/0), one interrupt IN endpoint. Interface 1: CDC data (10/0/0), bulk IN and OUT. Both interface strings are "OUMAN_CDC" |
-| macOS driver | Built-in `AppleUSBACMControl` and `AppleUSBACMData`. `/dev/cu.usbmodem0001A00000001` appeared without any extra driver |
+| macOS driver | Built-in `AppleUSBACMControl` and `AppleUSBACMData`. Use the port shown by macOS for your adapter |
 | Serial settings | 115200 8N1, DTR on, RTS off (as Ouflex BA Tool). Commands end with CR. Each answer is one CRLF line. Multi-line output ends with `OK` |
 | Unsolicited output | None during 3 s of passive listening after opening the port |
 | Latency | About 650 ms for the first command after opening, then about 50–165 ms per command |
@@ -41,7 +41,7 @@ The quick read covers sensors, valve and relay outputs, pumps, alarms, both heat
 
 ```python
 from c203_usb import Session, set_point
-with Session("/dev/cu.usbmodem0001A00000001", write=True) as s:
+with Session("/dev/cu.usbmodemXXXX", write=True) as s:
     set_point(s, point, 1.5, expected=0.0)   # point: a writable row from c203.json
 ```
 
