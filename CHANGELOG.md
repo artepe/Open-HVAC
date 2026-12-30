@@ -4,6 +4,15 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Service Desk and Home Assistant 1.1.0 preview
+
+- Added an administrator sidebar for 17 profiles, session trends, attention indicators, baseline comparisons and summary reports.
+- Added single-use, time-limited setting previews for nine existing control profiles. The Airfi preview and driver use the same operating-state checks. Stale polls and replaced sessions block changes.
+- Added a portable demo and a read-only viewer for saved Thermia, Daikin and Fidelix records. Both [packages](docs/SERVICE_DESK.md) include the offline demo.
+- Documented [control coverage](docs/CONTROL_COMPARISON.md), including the separate service tools for NIBE and EH-203.
+
+### Other changes
+
 - Service Pro Studio 0.13.0 preserves damaged drafts, warns on failed autosave and retains the selected point profile. EH-203 and Ouflex open with edits disabled.
 - NIBE Service Pro 0.3.1 adds startup recovery, keyboard search and zoom. It clears stale readings when the dashboard loses contact with the service.
 

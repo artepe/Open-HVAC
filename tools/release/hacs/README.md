@@ -1,6 +1,8 @@
 # Open HVAC for Home Assistant
 
-Local monitoring and control of Ouman heating controllers, NIBE F1345 and F1355 heat pumps and Airfi ventilation units, over USB, Modbus or the controller's own serial port. No cloud service is involved.
+Monitor Ouman, Airfi and NIBE equipment locally. Supported Ouman settings and the Airfi fan level have optional controls. NIBE connections receive telemetry only.
+
+Administrators can open [Service Desk](https://github.com/artepe/Open-HVAC/blob/main/docs/SERVICE_DESK.md) from the Home Assistant sidebar to compare readings and review a setting before applying it.
 
 This repository only holds the finished integration, so that [HACS](https://hacs.xyz) can install and update it. It is built from [Open-HVAC](https://github.com/artepe/Open-HVAC), where the source, guides, tests and issues are. Changes made here are overwritten by the next release.
 

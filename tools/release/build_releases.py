@@ -28,10 +28,15 @@ RELEASE_TERMS = (
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
-    "home-assistant": ("1.0.1", "docs/HOME_ASSISTANT.md", [
+    "home-assistant": ("1.1.0", "docs/HOME_ASSISTANT.md", [
         "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
+    "service-desk": ("1.1.0", "docs/SERVICE_DESK.md", [
+        "tools/service_desk/*.py", "tools/service_desk/index.html", "tools/service_desk/demo.js",
+        "tools/release/desk.py", "custom_components/open_hvac/desk/desk.js",
+        "tools/fidelix/__init__.py", "tools/thermia/__init__.py", "tools/thermia/points.py",
+        "tools/thermia/registers.json", "tools/daikin/__init__.py", "tools/daikin/profile.py"]),
     "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
         "custom_components/ouman_eh800/*", "docs/EH800B_USB.md", "docs/EH800B_USB_PROTOCOL.md",
         "docs/PID_KNOWN_ISSUES.md", "examples/*", "configuration.example.yaml"]),
@@ -178,6 +183,18 @@ def _build(name, out, files):
             data = source_bytes(f)
             add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
         extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
+        if name in ("home-assistant", "service-desk"):
+            if __package__:
+                from .desk import page
+            else:
+                from desk import page
+
+            def asset(path):
+                if path not in files:
+                    raise ValueError(f"Missing tracked Service Desk asset: {path}")
+                return source_bytes(path)
+
+            add("Service-Desk.html", page(asset))
         if name == "home-assistant":
             if __package__:
                 from .guides import documents

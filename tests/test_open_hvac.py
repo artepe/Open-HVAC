@@ -562,3 +562,117 @@ def test_airfi_packaged_profile(bundle):
         bus.write.side_effect = apply
         assert driver.write(data, "fan_level", 2, 3) == 2
         bus.write.assert_called_once()
+
+
+def service_controller(bundle, profile="A203"):
+    service = importlib.import_module("open_hvac.service")
+    visit = service.Visit()
+    visit.last_poll = time.monotonic()
+    target = bundle.profiles.Point("target", "Setpoint", 21.3, "°C",
+                                   setting=bundle.profiles.Setting(5, 50, 0.1))
+    coordinator = SimpleNamespace(
+        connection={"profile": profile, "host": "private-host", "allow_writes": True},
+        config_entry=SimpleNamespace(title="Controller", options={"allow_writes": True}),
+        last_update_success=True, data={"target": target}, visit=visit)
+    return coordinator
+
+
+@pytest.mark.parametrize("target", [True, float("nan"), float("inf"), 0, 51, 21.3, 21.35, "21.4", 2**64])
+def test_visit_rejects_bad_target_before_io(bundle, target):
+    c = service_controller(bundle)
+    with pytest.raises(ValueError):
+        c.visit.prepare(c, object(), "target", 21.3, target)
+    assert c.visit.pending is None
+
+
+def test_visit_is_bound_to_connection_owner_and_latest_reading(bundle):
+    c = service_controller(bundle)
+    visit = c.visit
+    owner = object()
+
+    def preview():
+        return visit.prepare(c, owner, "target", 21.3, 21.4)["token"]
+
+    first, token = preview(), preview()
+    visit.expire(first)
+    with pytest.raises(ValueError):
+        visit.consume(c, owner, first)
+    with pytest.raises(ValueError):
+        visit.consume(c, object(), token)
+    assert visit.consume(c, owner, token).target == 21.4
+    with pytest.raises(ValueError):
+        visit.consume(c, owner, token)
+    token = preview()
+    with patch("time.monotonic", return_value=time.monotonic() + 46), pytest.raises(ValueError):
+        visit.consume(c, owner, token)
+    token = preview()
+    c.config_entry.options["allow_writes"] = False
+    with pytest.raises(ValueError):
+        visit.consume(c, owner, token)
+    assert not visit.snapshot(c)["points"][0]["control"]
+    c.config_entry.options["allow_writes"] = True
+    token = preview()
+    c.data.clear()
+    with pytest.raises(ValueError):
+        visit.consume(c, owner, token)
+
+
+def test_visit_failed_and_stale_samples_are_hidden(bundle):
+    c = service_controller(bundle)
+    for success, state in [(False, "failed"), (True, "stale")]:
+        c.last_update_success = success
+        c.visit.last_poll = time.monotonic() - 92
+        result = c.visit.snapshot(c)
+        assert result["state"] == state and result["points"][0]["value"] is None
+        assert "private" not in json.dumps(result)
+        with pytest.raises(ValueError):
+            c.visit.prepare(c, object(), "target", 21.3, 22)
+    for i in range(55):
+        c.visit.record("target", i, i+1, True)
+    assert len(c.visit.history) == 50 and c.visit.history[0]["before"] == 5
+
+
+def test_visit_telemetry_and_separate_alarm_flags(bundle):
+    Point = bundle.profiles.Point
+    c = service_controller(bundle, "f1345")
+    c.data = {}
+    assert c.visit.snapshot(c)["state"] == "waiting"
+    c.data = {"45001": Point("45001", "Alarm", None)}
+    assert c.visit.snapshot(c)["state"] == "stale"
+    c.data["45001"] = Point("45001", "Alarm", 3)
+    snapshot = c.visit.snapshot(c)
+    assert snapshot["state"] == "online" and snapshot["points"][0]["alert"]
+    assert snapshot["access"] == "monitor"
+    c = service_controller(bundle, "ouflex_a")
+    c.data["pending"] = Point("pending", "Alarm", False, attributes={
+        "active": False, "unacknowledged": True, "error": "private"})
+    view = c.visit.snapshot(c)
+    assert "private" not in json.dumps(view)
+    assert view["points"][1]["pending"] and not view["points"][1]["alert"]
+    with pytest.raises(ValueError):
+        c.visit.prepare(c, object(), "target", 21.3, 21.4)
+
+
+def test_visit_airfi_preflight_uses_the_driver_guards(bundle):
+    c = service_controller(bundle, "airfi60")
+    airfi = bundle.ouman.airfi
+    Point = bundle.profiles.Point
+    c.data = {k: Point(k, k, 0) for k in (*airfi.OTHER, *airfi.FLAGS)}
+    c.data.update(humidity=Point("humidity", "Humidity", 40), fan_request=Point("fan_request", "Request", 3),
+                  fan_level=Point("fan_level", "Fan", 3, setting=bundle.profiles.Setting(1, 5, 1, "select", airfi.LEVELS)))
+    owner = object()
+    token = c.visit.prepare(c, owner, "fan_level", 3, 4)["token"]
+    c.data["emergency"] = Point("emergency", "Emergency stop", True)
+    assert "alarm" in c.visit.snapshot(c)["restriction"]
+    with pytest.raises(ValueError):
+        c.visit.consume(c, owner, token)
+    with pytest.raises(ValueError):
+        c.visit.prepare(c, owner, "fan_level", 3, 4)
+
+
+def test_visit_ouflex_control_types(bundle):
+    service = importlib.import_module("open_hvac.service")
+    switch = bundle.profiles.Setting(0, 1, 1, "switch")
+    select = bundle.profiles.Setting(1, 5, 1, "select", {"1": "Auto", "5": "Off"})
+    assert service.accepts(switch, 0) and not service.accepts(switch, 0.5)
+    assert service.accepts(select, 5) and not service.accepts(select, 2)

@@ -3,29 +3,39 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Read temperatures, track alarms and adjust supported settings on local heating, heat pump and ventilation equipment. Open-HVAC connects over USB, serial or Ethernet. It works without a cloud account.
+Check heating, heat pumps and ventilation from one local workspace. **Service Desk** brings Ouman, Airfi and NIBE readings into Home Assistant. For a service visit without a live connection, compare saved Thermia, Daikin and Fidelix records in your browser.
 
-**[Installation guide](docs/GETTING_STARTED.md)** · [Supported controllers](#supported-controllers) · [Downloads](#downloads) · [Troubleshooting](docs/HOME_ASSISTANT.md#troubleshooting) · [Changelog](CHANGELOG.md)
+**[Download the offline demo](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/Service-Desk.html)** · [Home Assistant ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) · [Service Desk guide](docs/SERVICE_DESK.md) · [Control comparison](docs/CONTROL_COMPARISON.md)
+
+Open the downloaded HTML file in a browser. Try a simulated fan change, compare readings and save a summary. No account, controller or installation is required.
+
+![Open-HVAC Service Desk with four simulated controllers, a supply temperature trend and before-and-after readings](docs/service-desk.png)
 
 ## Install Open-HVAC
 
 | I want to… | Start here |
 | --- | --- |
-| Connect a controller to Home Assistant | Check the [model and connection](docs/HOME_ASSISTANT.md#select-a-connection), then choose the [right ZIP](#home-assistant) |
+| Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then choose the [right ZIP](#home-assistant) |
+| Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-service-desk-1.1.0.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
+| See which settings I can change | [Control comparison](docs/CONTROL_COMPARISON.md) · [Supported controllers](#supported-controllers) |
 | Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
 | Inspect alarms or compare measurements | [Fidelix offline](#fidelix-fx-3000-c-offline) · [Daikin demo](#daikin-ewye-cz-experimental) · [Thermia recorder](#thermia-mega) |
 | Work on an Ouflex project on a Mac | [Service Pro Studio](tools/service_pro/README.md) · [Simulator and compiler](docs/ouman/ouflex/compiler/README.md) |
+
+[Installation guide](docs/GETTING_STARTED.md) · [All downloads](#downloads) · [Troubleshooting](docs/HOME_ASSISTANT.md#troubleshooting) · [Changelog](CHANGELOG.md)
 
 ## Home Assistant
 
 | Build | When to use it |
 | --- | --- |
+| [1.1.0 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.0/open-hvac-home-assistant-1.1.0.zip) | Service Desk, Airfi Model 60, Ouflex A and optional controls on nine of the 17 profiles. Tested with simulated equipment. |
 | [Home Assistant 1.0.1 ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) | Ready to install for the [released profiles](docs/GETTING_STARTED.md). EH-800 and Ouflex monitoring is included. |
-| [Build from main](docs/HOME_ASSISTANT.md#build-from-source) | Includes **Airfi Model 60**, the dedicated **Ouflex A** monitor and optional controls for EH-800 and the original Ouflex. |
+| [Build from main](docs/HOME_ASSISTANT.md#build-from-source) | Build locally to try changes since the latest package. |
 
 1. Extract the ZIP. Copy the complete `custom_components/open_hvac` folder, including `drivers`, into your Home Assistant `custom_components` directory.
 2. Restart Home Assistant and open **Settings → Devices & services → Add integration → Open HVAC**.
 3. Choose the exact controller and connection. Start with monitoring. Compare two updates with the panel before enabling any controls.
+4. With the preview installed, sign in as an administrator and open **Open HVAC** in the sidebar. Choose **Set baseline** to compare readings during the visit.
 
 Existing EH-800 or Ouflex user? See the [migration guide](docs/MOVE_TO_OPEN_HVAC.md) before switching. Connect only one integration to each serial port or TCP unit.
 
@@ -47,7 +57,7 @@ The table covers the current source. Some devices have several interfaces with d
 | [Ouman EH-201/V](#eh-201v-native-serial) | RS-232 | Native monitoring and test frames |
 | [Ouman EH-203](#eh-203-virtual-display) | RS-232 | Experimental Home Assistant monitoring and a separate browser panel with guarded writes |
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console on macOS | Service Pro diagnostics and settings. Home Assistant receives measurements from a relay. |
-| [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS-485 | Experimental monitoring. Separate [USB research](modules/development/nibe-direct-usb/README.md). |
+| [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS-485 | Home Assistant monitoring. Separate experimental settings tool and [USB research](modules/development/nibe-direct-usb/README.md). |
 | [NIBE S1255 / F1355 Service Pro](tools/nibe_wifi/README.md) | Modbus TCP or NibeGW | Experimental dashboard, register search and logs. Demo and loopback tests only. |
 | [Thermia Mega](#thermia-mega) | Modbus TCP | Alarm recorder and simulator. Experimental changes on Genesis 12. |
 | [Daikin EWYE-CZ](#daikin-ewye-cz-experimental) | Modbus RTU or TCP | Read-only alarm recorder tested with simulated replies |

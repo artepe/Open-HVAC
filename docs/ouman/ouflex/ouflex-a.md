@@ -1,6 +1,6 @@
 # Ouman Ouflex A
 
-Use **Ouman Ouflex A · Modbus TCP (monitoring)** in a [current source build](../../HOME_ASSISTANT.md#install)
+Use **Ouman Ouflex A · Modbus TCP (monitoring)** in the [1.1.0 preview or a current source build](../../HOME_ASSISTANT.md#install)
 of Open HVAC. This profile reads mapped values and alarms. It never writes,
 imports a map over FTP or calls the legacy RPC client or application loader.
 

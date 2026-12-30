@@ -5,6 +5,7 @@ usage: python tools/release/check_ha.py HOME_ASSISTANT.zip [OUFLEX.zip EH800B.zi
 import asyncio
 from contextlib import contextmanager
 from functools import reduce
+import importlib.util
 import json
 import logging
 from operator import xor
@@ -301,11 +302,86 @@ async def check_controls(root):
         await hass.async_stop(force=True)
 
 
+async def check_panel(hass, entry, bus, words, port):
+    """Use the installed panel commands and an A203 Modbus simulator."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    import aiohttp
+    from homeassistant.components import frontend, websocket_api
+    from homeassistant.exceptions import Unauthorized
+    from custom_components.open_hvac import panel
+
+    panels = hass.data[frontend.DATA_PANELS]
+    assert panels[panel.PANEL].require_admin
+    async with aiohttp.ClientSession() as session:
+        async with session.get(f"http://127.0.0.1:{port}{panel.SCRIPT}") as response:
+            assert response.status == 200 and "open-hvac-desk" in await response.text()
+
+    client = Mock(user=SimpleNamespace(is_admin=False))
+
+    async def send(command, error=None, **data):
+        client.reset_mock()
+        name = f"open_hvac/{command}"
+        handler, schema = hass.data[websocket_api.DOMAIN][name]
+        msg = {"id": 1, "type": name, **data}
+        handler(hass, client, schema(msg) if schema else msg)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        client.async_handle_exception.assert_not_called()
+        if error:
+            client.send_result.assert_not_called()
+            assert client.send_error.call_args.args[1] == error
+        else:
+            client.send_error.assert_not_called()
+            client.send_result.assert_called_once()
+            return client.send_result.call_args.args[1]
+
+    device = entry.runtime_data.visit.id
+    action = dict(device=device, key="l1_room_target", expected=21.4, target=21.5)
+    for name, args in (("desk", {}), ("prepare", action), ("confirm", dict(device=device, token="bad"))):
+        try:
+            await send(name, **args)
+        except Unauthorized:
+            pass
+        else:
+            raise AssertionError(f"Non-admin access to {name}")
+    client.user.is_admin = True
+    old_reads = bus.read.call_count
+    snapshot = next(d for d in await send("desk") if d["id"] == device)
+    assert snapshot["state"] == "online" and snapshot["access"] == "enabled"
+    assert "controller.local" not in json.dumps(snapshot)
+    await send("prepare", "review", **{**action, "expected": 21.3})
+    await send("prepare", "review", **{**action, "target": 21.45})
+    preview = await send("prepare", **action)
+    assert bus.read.call_count == old_reads and bus.write.call_count == 1
+    confirm = dict(device=device, token=preview["token"])
+    await send("confirm", "expired", device=device, token="wrong")
+    assert await send("confirm", **confirm) == {"confirmed": True}
+    await send("confirm", "expired", **confirm)
+    assert words[817] == 215 and bus.write.call_count == 2
+
+    preview = await send("prepare", **{**action, "expected": 21.5, "target": 21.6})
+    words[817] = 214  # External change on the controller, after preparing.
+    confirm["token"] = preview["token"]
+    await send("confirm", "unconfirmed", **confirm)
+    await send("confirm", "expired", **confirm)
+    assert bus.write.call_count == 2 and entry.runtime_data.data["l1_room_target"].value is None
+    assert [r["confirmed"] for r in entry.runtime_data.visit.history] == [True, True, False]
+    await entry.runtime_data.async_refresh()
+    print("Service Desk sidebar, admin permissions, preview, single write, stale value and replay passed")
+
+
 async def check(root):
     from homeassistant import config_entries
     from homeassistant.const import __version__
 
-    hass = await boot(root, {})
+    config = {}
+    if importlib.util.find_spec("hass_frontend"):
+        with socket.socket() as test_socket:
+            test_socket.bind(("127.0.0.1", 0))
+            http_port = test_socket.getsockname()[1]
+        config = {"http": {"server_host": ["127.0.0.1"], "server_port": http_port}, "frontend": {}}
+    hass = await boot(root, config)
     try:
         flow = hass.config_entries.flow
         covered = set()
@@ -547,6 +623,9 @@ async def check(root):
                                            {"entity_id": target.entity_id, "value": 21.4}, blocking=True)
             assert bus.write.call_count == 1 and words[817] == 214
             assert float(hass.states.get(target.entity_id).state) == 21.4
+            if config:
+                await check_panel(hass, entry, bus, words, http_port)
+            writes = bus.write.call_count
             setup = await options.async_init(entry.entry_id)
             result = await options.async_configure(setup["flow_id"], {"allow_writes": False})
             assert result["type"] == "create_entry", result
@@ -563,7 +642,7 @@ async def check(root):
                 pass
             else:
                 raise AssertionError("Write accepted after disabling controls")
-            assert bus.write.call_count == 1
+            assert bus.write.call_count == writes
             assert await hass.config_entries.async_unload(entry.entry_id)
         assert covered == set(PROFILES), set(PROFILES) - covered
         print(f"Home Assistant {__version__}: all {len(covered)} profiles, UDP, duplicate, options, write and unload passed")

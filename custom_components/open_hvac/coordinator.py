@@ -7,6 +7,7 @@ from datetime import timedelta
 import logging
 import time
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import callback
 from homeassistant.exceptions import ConfigEntryNotReady, HomeAssistantError
 from homeassistant.helpers.event import async_track_time_interval
@@ -14,6 +15,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 
 from . import ouman
 from .nibe import Receiver
+from .service import Visit
 from .profiles import UDP_PORTS, connection
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,6 +30,7 @@ class ControllerCoordinator(DataUpdateCoordinator):
         # A previous setup checkbox alone did not verify a panel reading.
         self.connection = {**connection(entry), "journal": hass.config.path(
             ".storage", f"open_hvac_{entry.entry_id}.jsonl")}
+        self.visit = Visit()
         self.lock = asyncio.Lock()
         self.settings_due = 0.0
         super().__init__(hass, _LOGGER, name=entry.title, config_entry=entry,
@@ -80,26 +83,32 @@ class ControllerCoordinator(DataUpdateCoordinator):
             return self.data
         async with self.lock:
             try:
-                return await self.hass.async_add_executor_job(self._read)
+                points = await self.hass.async_add_executor_job(self._read)
+                self.visit.last_poll = time.monotonic()
+                return points
             except ouman.MapMismatch as err:
                 raise UpdateFailed(str(err)) from err
             except IO_ERRORS as err:
                 raise UpdateFailed("Controller read failed") from err
 
-    async def async_write(self, key, value):
-        point = self.data[key]
-        if not self.last_update_success or point.setting is None or point.value is None:
+    async def async_write(self, key, value, *, expected=None):
+        point = self.data.get(key)
+        if (not self.last_update_success or not point or point.setting is None or point.value is None
+                or (expected is not None and expected != point.value)):
             raise HomeAssistantError("A fresh setpoint reading is required")
         async with self.lock:
-            if self.config_entry.options.get("allow_writes") is not True:
+            if (not self.visit.enabled(self) or self.config_entry.state is not ConfigEntryState.LOADED
+                    or self.config_entry.runtime_data is not self):
                 raise HomeAssistantError("Changes have been disabled")
-            if not self.last_update_success or self.data[key] != point:
+            if self.visit.state(self) != "online" or self.data.get(key) != point:
                 raise HomeAssistantError("Setpoint changed, check the panel")
             try:
                 confirmed = await self.hass.async_add_executor_job(
                     ouman.write, self.connection, key, value, point.value)
             except IO_ERRORS as err:
+                self.visit.record(key, point.value, value, False)
                 self.settings_due = 0.0
                 self.async_set_updated_data({**self.data, key: replace(point, value=None)})
                 raise HomeAssistantError("Change unconfirmed. Check the panel before retrying") from err
+            self.visit.record(key, point.value, value, True)
             self.async_set_updated_data({**self.data, key: replace(point, value=confirmed)})

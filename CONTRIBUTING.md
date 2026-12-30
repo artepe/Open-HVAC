@@ -51,7 +51,7 @@ Use a separate Python 3.14 environment for the pinned Home Assistant version.
 
 ```sh
 python3.14 -m venv dist/ha-env
-dist/ha-env/bin/python -m pip install -r requirements-dev.txt homeassistant==2026.12.2
+dist/ha-env/bin/python -m pip install -r requirements-dev.txt homeassistant==2026.12.2 home-assistant-frontend==20261125.5
 dist/ha-env/bin/python tools/release/build_releases.py --out dist/ha-check home-assistant ouflex eh800b
 dist/ha-env/bin/python tools/release/check_ha.py dist/ha-check/*.zip
 ```

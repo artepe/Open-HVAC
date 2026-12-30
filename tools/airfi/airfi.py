@@ -78,7 +78,8 @@ def snapshot(bus):
     return result
 
 
-def _check(snapshot):
+def check_control(snapshot):
+    """Read-only preflight shared by Service Desk and the final on-device check."""
     blocked = ("fireplace", "emergency", "frost_alarm", "fault", "fire", "hood", "error_mask",
                "away", "override", "direct", "pressure_mode", "filter_alarm",
                "supply_pressure_alarm", "extract_pressure_alarm")
@@ -101,7 +102,7 @@ def change(bus, key, value, *, expected, confirmed=False, backup=None):
     if key in PRESETS and not callable(backup):
         raise ValueError("Motor presets require a backup")
     data = snapshot(bus)
-    _check(data)
+    check_control(data)
     if expected != data[key]:
         raise ValueError("The setting changed since the last reading")
     if expected == value:
@@ -121,7 +122,7 @@ def change(bus, key, value, *, expected, confirmed=False, backup=None):
         # A file sync may take time. Recheck the operating state and the entire
         # table, including the maximum used to validate this motor.
         fresh = snapshot(bus)
-        _check(fresh)
+        check_control(fresh)
         if (not fresh["separate"] or fresh["fan_level"] != data["fan_level"] or
                 any(fresh[k] != v for k, v in original.items())):
             raise ValueError("Fan settings changed during backup")

@@ -4,6 +4,15 @@ DOMAIN = "open_hvac"
 PLATFORMS = ["sensor", "binary_sensor", "number", "select", "switch"]
 
 
+async def async_setup(hass, config):
+    # Headless Core installations keep the same entities without loading a frontend.
+    if "frontend" in hass.config.components:
+        from .panel import register
+
+        await register(hass)
+    return True
+
+
 async def async_setup_entry(hass, entry):
     from .coordinator import ControllerCoordinator
     from .entity import remove_replaced
