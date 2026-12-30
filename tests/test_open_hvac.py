@@ -32,6 +32,13 @@ def bundle(tmp_path_factory):
     root = tmp / archive.stem
     with patch.object(sys, "path", [str(root / "custom_components"),
                                     str(root / "tools/service_pro/nibe"), *sys.path]):
+        # The offline driver tests do not install Home Assistant. Only the package
+        # initializer requires its configuration helper. CI also boots the real integration.
+        validation = Mock()
+        with pytest.MonkeyPatch.context() as stub:
+            stub.setitem(sys.modules, "homeassistant.helpers", SimpleNamespace(config_validation=validation))
+            importlib.import_module("open_hvac")
+        validation.config_entry_only_config_schema.assert_called_once_with("open_hvac")
         yield SimpleNamespace(
             root=root,
             diagnostics=importlib.import_module("open_hvac.diagnostics"),

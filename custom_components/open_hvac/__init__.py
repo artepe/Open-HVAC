@@ -1,7 +1,10 @@
 """Open HVAC controller integration."""
 
+from homeassistant.helpers import config_validation as cv
+
 DOMAIN = "open_hvac"
 PLATFORMS = ["sensor", "binary_sensor", "number", "select", "switch"]
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def async_setup(hass, config):
