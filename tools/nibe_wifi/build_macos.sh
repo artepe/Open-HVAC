@@ -55,13 +55,13 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
     <key>CFBundleExecutable</key><string>Service</string>
     <key>CFBundleIdentifier</key><string>org.openhvac.nibe.servicepro</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>0.3.0</string>
-    <key>CFBundleVersion</key><string>3</string>
+    <key>CFBundleShortVersionString</key><string>0.3.1</string>
+    <key>CFBundleVersion</key><string>4</string>
     <key>CFBundleIconFile</key><string>Icon.icns</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Read and change heat pump settings through the NIBE gateway you select on your local network.</string>
+    <string>NIBE Service Pro lukee valitsemasi lämpöpumpun tietoja ja välittää vahvistamasi muutokset lähiverkossa.</string>
 </dict>
 </plist>
 PLIST

@@ -9,7 +9,7 @@
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <aside>
+  <aside inert>
     <div class="brand">
       <svg viewBox="0 0 42 42" width="40" height="40" aria-hidden="true">
         <g transform="rotate(-32 21 21)" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round">
@@ -21,10 +21,15 @@
     <nav aria-label="Päävalikko"></nav>
     <div class="sidefoot">
       <div id="device"></div>
-      <div class="signature">OpenHVAC <span>v0.3.0</span></div>
+      <div class="signature">OpenHVAC <span>v0.3.1</span></div>
     </div>
   </aside>
-  <div class="workspace">
+  <section id="startup">
+    <h1>NIBE Service Pro</h1>
+    <p id="startup-message" role="status">Avataan näkymää…</p>
+    <button class="primary" id="retry" hidden>Yritä uudelleen</button>
+  </section>
+  <div class="workspace" hidden>
     <header>
       <div id="context"></div>
       <div class="actions">
@@ -66,13 +71,13 @@
       <div id="settings" hidden></div>
       <section id="registers" class="panel" hidden>
         <div class="filters">
-          <label class="search"><span id="glass"></span><input id="filter" type="search" placeholder="Hae nimellä tai rekisterinumerolla" aria-label="Hae rekisteriä"></label>
+          <label class="search"><span id="glass"></span><input id="filter" type="search" placeholder="Nimi, numero tai yksikkö" title="Hae rekisteriä (⌘F)" aria-label="Hae rekisteriä"></label>
           <select id="group" aria-label="Näytettävät rekisterit">
             <option value="all">Kaikki rekisterit</option>
             <option value="present">Luetut arvot</option>
             <option value="edit">Säädettävät</option>
           </select>
-          <span id="count"></span>
+          <span id="count" aria-live="polite"></span>
         </div>
         <div class="scroll"><table>
           <thead><tr><th>Rekisteri</th><th>Nimi</th><th>Tyyppi</th><th>Arvo</th><th>Ikä</th><th></th></tr></thead>

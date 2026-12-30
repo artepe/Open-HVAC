@@ -26,9 +26,12 @@
     }
     const port = () => $('ocPort').value || undefined;
 
+    $('ocPort').addEventListener('change', () => { $('ocAuth').checked = false; });
+
     async function ports() {
         const d = await call('ports');
         const sel = $('ocPort');
+        $('ocAuth').checked = false;
         const own = d.ports.filter(p => p.kind === 'ouflexc');
         sel.replaceChildren(el('option', null, own.length ? 'Automatic' : 'No C203/S203 device on USB'));
         sel.firstChild.value = '';

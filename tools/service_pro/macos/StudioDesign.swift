@@ -326,6 +326,8 @@ final class DesignSession: ObservableObject {
     @Published var error: String?
     @Published private(set) var refusals = 0  // input fields take their old text back when this grows
     @Published var notice = ""
+    @Published private(set) var draftError: String?
+    private var opening = false
     @Published var speed = 10.0
     @Published var withPlant = true
     @Published var outdoor = -10.0
@@ -377,22 +379,53 @@ final class DesignSession: ObservableObject {
         if !next.groups.contains(where: { $0.name == group }) { group = next.groups.first?.name ?? "" }
         selection = selection.filter { next.block($0) != nil || next.point($0) != nil }
         tracks.removeAll { !next.has($0.id) }
-        try? keep(next.text, at: draft)
+        do {
+            try keep(next.text, at: draft)
+            draftError = nil
+        } catch {
+            if draftError == nil {
+                self.error = "Studio could not save the recovery draft. Save a copy before closing. " + error.localizedDescription
+            }
+            draftError = error.localizedDescription
+        }
     }
 
     private func keep(_ text: String, at url: URL) throws {
+        try keep(Data(text.utf8), at: url)
+    }
+
+    private func keep(_ data: Data, at url: URL) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true,
                                                 attributes: [.posixPermissions: 0o700])
-        try Data(text.utf8).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
     }
 
     // Files
 
     func begin() async throws {
-        guard state == nil else { return }
+        guard state == nil, !opening else { return }
+        opening = true
+        defer { opening = false }
         catalog = try await ask("catalog")
-        let text = (try? String(contentsOf: draft, encoding: .utf8)) ?? example
-        do { try await open(text: text ?? "") } catch { show(try await ask("state")) }
+        if FileManager.default.fileExists(atPath: draft.path) {
+            // A read error must not turn a real project into a new sample.
+            let bytes = try Data(contentsOf: draft)
+            do {
+                guard let text = String(data: bytes, encoding: .utf8) else {
+                    throw StudioError("The recovery draft is not UTF-8.")
+                }
+                try await open(text: text)
+                notice = "Recovered local draft"
+                return
+            } catch let stopped as DesignProcess.Stopped {
+                throw stopped
+            } catch {
+                let copy = version("unreadable-draft")
+                try keep(bytes, at: copy)
+                self.error = "Studio could not open the draft. The original is in Versions/\(copy.lastPathComponent). " + error.localizedDescription
+            }
+        }
+        try await open(text: example ?? Self.empty)
     }
 
     static let empty = #"{"schema": 3, "name": "Application", "title": "Application", "groups": [{"name": "Main", "interval": 1000, "blocks": []}]}"#
@@ -404,8 +437,11 @@ final class DesignSession: ObservableObject {
     /// Open the text of a design. A design that is not in a file goes to the versions first.
     func open(text: String, from url: URL? = nil) async throws {
         await halt()
+        // A failed backup must leave the worker and the editor on the same design.
+        if let old = state, old.changed || file == nil, old.text != example, old.text != text {
+            try keep(old.text, at: version("draft"))
+        }
         let next: DesignState = try await ask("open", ["text": .text(text)])
-        if let old = state, old.changed || file == nil, old.text != example, old.text != next.text { try keep(old.text, at: version("draft")) }
         file = url
         selection = []
         group = ""
@@ -415,17 +451,19 @@ final class DesignSession: ObservableObject {
 
     func open(_ url: URL) async throws {
         let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
-        guard size < 8 << 20 else { throw StudioError("A design file is smaller than 8 MB.") }
+        guard size < 8 << 20 else { throw StudioError("Choose a design file smaller than 8 MB.") }
         try await open(text: String(contentsOf: url, encoding: .utf8), from: url)
     }
 
     /// Write the design and keep the file that was there before as a version.
     func save(to url: URL) async throws {
         guard let text = state?.text else { return }
-        if let old = try? String(contentsOf: url, encoding: .utf8), old != text {
-            try keep(old, at: version(url.deletingPathExtension().lastPathComponent))
+        let data = Data(text.utf8)
+        if FileManager.default.fileExists(atPath: url.path) {
+            let old = try Data(contentsOf: url)
+            if old != data { try keep(old, at: version(url.deletingPathExtension().lastPathComponent)) }
         }
-        try Data(text.utf8).write(to: url, options: .atomic)
+        try data.write(to: url, options: .atomic)
         file = url
         show(try await ask("mark_saved"))
         notice = "Saved \(url.lastPathComponent)"

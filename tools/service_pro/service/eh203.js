@@ -71,7 +71,8 @@
         $('e3Connect').hidden = live.running;
         $('e3Disconnect').hidden = !live.running;
         $('e3Read').hidden = !live.running;
-        $('e3Port').disabled = $('e3Writes').disabled = live.running;
+        $('e3Port').disabled = $('e3Ports').disabled = $('e3Writes').disabled = live.running || busy;
+        if (live.running) $('e3Writes').checked = !!writes().enabled;
         $('e3Panel').innerHTML = display.html();
         $('e3Side').hidden = !v;
         if (!v) return;
@@ -128,7 +129,7 @@
             live = await call('state');
             failed = false;
         } catch (err) { failed = true; }
-        if (!live.running && polling) { clearInterval(polling); polling = null; }
+        if (!live.running && polling) { clearInterval(polling); polling = null; $('e3Writes').checked = false; }
         render(force);
     }
     function startPolling() { if (!polling) polling = setInterval(poll, 2000); }
@@ -140,12 +141,14 @@
             || '<option value="">No serial ports found</option>';
         const guess = d.ports.find(p => p.device === current) || d.ports.find(p => /usbserial|FT232|FTDI/i.test(p.device + p.description));
         if (guess) sel.value = guess.device;
+        if (sel.value !== current && !live.running) $('e3Writes').checked = false;
         if (d.running) { startPolling(); poll(true); }
     }
 
     function guard(fn) {
-        return async (...a) => { if (busy) return; busy = true; try { await fn(...a); } catch (e) { message(e.message); } finally { busy = false; render(true); } };
+        return async (...a) => { if (busy) return; busy = true; render(true); try { await fn(...a); } catch (e) { message(e.message); } finally { busy = false; render(true); } };
     }
+    $('e3Port').addEventListener('change', () => { $('e3Writes').checked = false; });
     $('e3Ports').onclick = guard(ports);
     $('e3Connect').onclick = guard(async () => {
         if (!$('e3Port').value) throw Error('Select the serial port of the EH-203 adapter');
@@ -154,7 +157,7 @@
         display.reset();
         startPolling();
     });
-    $('e3Disconnect').onclick = guard(async () => { live = await call('stop'); message('Disconnected. The serial port is free.', true); });
+    $('e3Disconnect').onclick = guard(async () => { live = await call('stop'); $('e3Writes').checked = false; message('Disconnected. The serial port is free.', true); });
     $('e3Read').onclick = guard(async () => { await call('refresh'); message('Reading all values again…', true); });
 
     const root = document.querySelector('[data-workspace="eh203"]');

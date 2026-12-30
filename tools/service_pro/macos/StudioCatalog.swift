@@ -10,6 +10,12 @@ struct CatalogPoint: Identifiable, Decodable {
         return try JSONDecoder().decode([Self].self, from: data)
     }
 
+    func matches(_ terms: [Substring]) -> Bool {
+        terms.allSatisfy { term in
+            [name, key, group, mapping.reference, unit].contains { $0.localizedStandardContains(String(term)) }
+        }
+    }
+
     func block() -> Block {
         Block(name: name, kind: .sensor, x: 0, y: 0, unit: unit, mapping: mapping, profile: profile)
     }
@@ -38,20 +44,23 @@ struct StudioCatalog: View {
     @Environment(\.openWindow) private var openWindow
     @State private var points = [CatalogPoint]()
     @State private var profile = ""
-    @State private var device = ""
+    @State private var device = "C203"
+    @FocusState private var searching: Bool
     @State private var query = ""
     @State private var selection: String?
 
+    private var profiles: [String] {
+        Set(points.map(\.profile).filter { $0.hasPrefix(device + " · ") }).sorted()
+    }
+
     private var filtered: [CatalogPoint] {
-        points.filter { p in
-            p.profile == profile && (query.isEmpty ||
-                [p.name, p.key, p.group, p.mapping.reference]
-                .contains { $0.localizedCaseInsensitiveContains(query) })
-        }
+        let terms = query.split(whereSeparator: \.isWhitespace)
+        return points.filter { $0.profile == profile && $0.matches(terms) }
     }
 
     var body: some View {
-        let currentDevice = devices.first { device.isEmpty ? $0.id == "C203" : $0.id == device } ?? devices[5]
+        let currentDevice = devices.first { $0.id == device } ?? devices[0]
+        let versions = profiles
         let rows = filtered
         let point = rows.first { $0.id == selection }
         let conflict = studio.diagram.blocks.contains { $0.profile != nil && $0.profile != profile }
@@ -64,15 +73,28 @@ struct StudioCatalog: View {
             Text("Choose the exact device model first. The address map appears only for a supported version.")
                 .foregroundStyle(.secondary)
             HStack {
-                Picker("Device", selection: $device) {
+                Picker("Device", selection: Binding(get: { device }, set: { value in
+                    device = value
+                    profile = profiles.first ?? ""
+                    query = ""
+                    selection = nil
+                })) {
                     ForEach(devices) { Text($0.name).tag($0.id) }
                 }.frame(width: 190)
                 Picker("Software version", selection: $profile) {
-                    ForEach(Array(Set(points.map(\.profile)).filter { $0.hasPrefix(currentDevice.name + " · ") }).sorted(), id: \.self) { Text($0).tag($0) }
-                    if points.isEmpty { Text("No built-in map").tag("") }
-                }.frame(width: 235).disabled(!currentDevice.available)
-                TextField("Search by name, group or address", text: $query).textFieldStyle(.roundedBorder)
-                Text("\(rows.count) points").foregroundStyle(.secondary)
+                    ForEach(versions, id: \.self) { Text($0).tag($0) }
+                    if versions.isEmpty { Text("No built-in map").tag("") }
+                }.frame(width: 235).disabled(versions.isEmpty)
+                HStack(spacing: 5) {
+                    Button { searching = true } label: { Image(systemName: "magnifyingglass") }
+                        .keyboardShortcut("f").help("Search points")
+                    TextField("Name, group, address or unit", text: $query).focused($searching).textFieldStyle(.plain)
+                        .onExitCommand { query = "" }
+                    if !query.isEmpty {
+                        Button { query = ""; searching = true } label: { Image(systemName: "xmark.circle.fill") }.help("Clear search")
+                    }
+                }.buttonStyle(.borderless).padding(6).background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+                Text("\(rows.count) points").foregroundStyle(.secondary).monospacedDigit()
             }
             if !currentDevice.available {
                 VStack(spacing: 10) {
@@ -83,6 +105,11 @@ struct StudioCatalog: View {
                             .buttonStyle(.borderedProminent)
                     }
                 }.frame(minHeight: 140)
+            } else if versions.isEmpty {
+                ContentUnavailableView("No point map", systemImage: "books.vertical",
+                    description: Text("Build Studio with the point map for this controller."))
+            } else if rows.isEmpty {
+                ContentUnavailableView.search(text: query)
             } else {
             Table(rows, selection: $selection) {
                 TableColumn("Name", value: \.name).width(min: 155, ideal: 245)
@@ -121,18 +148,15 @@ struct StudioCatalog: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
         }.padding(22)
-            .onChange(of: device) { _, selected in
-                profile = points.first(where: { $0.profile.hasPrefix(selected + " · ") })?.profile ?? ""
-                selection = nil
-            }
+            .onChange(of: profile) { _, _ in selection = nil }
             .onAppear {
                 studio.attempt {
                     points = try CatalogPoint.load(studio.worker.resources)
                     device = studio.diagram.blocks.compactMap(\.profile).first
                         .flatMap { selected in devices.first(where: { selected.hasPrefix($0.name + " · ") })?.id }
                         ?? "C203"
-                    profile = studio.diagram.blocks.compactMap(\.profile).first
-                        ?? points.first(where: { $0.profile.hasPrefix(device + " · ") })?.profile ?? ""
+                    let previous = studio.diagram.blocks.compactMap(\.profile).first
+                    profile = profiles.first(where: { $0 == previous }) ?? profiles.first ?? ""
                 }
             }
     }

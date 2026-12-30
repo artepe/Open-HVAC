@@ -1,4 +1,5 @@
 """The C203 and NIBE add-on installers against the Studio sources of this repository."""
+from html.parser import HTMLParser
 import importlib.util
 import shutil
 import sys
@@ -63,6 +64,22 @@ class AddonTest(unittest.TestCase):
         entry = service[service.index("class Nibe:"):].split("def __enter__(self):\n", 1)[1]
         self.assertTrue(entry.lstrip().startswith("raise RuntimeError('Use the NIBE · USB view."))
         self.assertNotIn('<option value="nibe">', (root / "index.html").read_text(encoding="utf-8"))
+
+    def test_service_starts_without_edit_permissions(self):
+        class Inputs(HTMLParser):
+            def __init__(self):
+                super().__init__()
+                self.boxes = {}
+
+            def handle_starttag(self, tag, attrs):
+                values = dict(attrs)
+                if tag == "input" and values.get("type") == "checkbox":
+                    self.boxes[values.get("id")] = "checked" in values
+
+        inputs = Inputs()
+        inputs.feed((PRO / "service" / "index.html").read_text(encoding="utf-8"))
+        for key in ("ehAuth", "ocAuth", "oxsAllow", "e3Writes"):
+            self.assertIs(inputs.boxes.get(key), False, key)
 
     def test_service_window_is_declared_first(self):
         source = (PRO / "macos" / "OpenHVACApp.swift").read_text(encoding="utf-8")

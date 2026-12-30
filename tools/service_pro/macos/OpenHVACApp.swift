@@ -118,10 +118,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let service = LocalService()
 
     let studio = StudioSession()
+    let design = DesignSession()
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if let failure = design.draftError {
+            let alert = NSAlert()
+            alert.messageText = "The recovery draft could not be saved."
+            alert.informativeText = "Use Save as… before quitting to keep your design. " + failure
+            alert.addButton(withTitle: "Keep editing")
+            alert.addButton(withTitle: "Quit anyway")
+            if alert.runModal() != .alertSecondButtonReturn { return .terminateCancel }
+        }
         if studio.coding, studio.pendingSource != nil {
             let alert = NSAlert()
             alert.messageText = "The program has text changes that are not applied."
@@ -150,7 +159,7 @@ struct OpenHVACApp: App {
 
     var body: some Scene {
         Window("OpenHVAC Service Pro · Ouflex Engineering Studio", id: "studio") {
-            StudioView(studio: delegate.studio)
+            StudioView(studio: delegate.studio, design: delegate.design)
                 .frame(minWidth: 1050, minHeight: 660)
         }
         .defaultSize(width: 1280, height: 815)
@@ -175,6 +184,7 @@ struct ServiceWindow: View {
             HStack {
                 Spacer()
                 Button("Ouflex Engineering Studio") { openWindow(id: "studio") }
+                    .keyboardShortcut("1", modifiers: [.command, .option])
             }.padding(8)
             Divider()
             serviceContent

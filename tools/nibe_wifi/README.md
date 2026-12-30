@@ -2,6 +2,10 @@
 
 An experimental Finnish-language dashboard for one NIBE S1255 over Modbus TCP or an F1355 through a NibeGW gateway. The Mac app opens in S1255 demo mode. The browser command starts in F1355 demo mode. Switch simulators under **Yhteys**. **Live reads and writes have not been verified on a physical pump.**
 
+## Using the dashboard
+
+The overview labels simulated readings. On **Rekisterit**, press ⌘F to search by name, number or unit. Separate words with spaces to match several fields. Use **Näytä** to zoom in or out. If the first status request fails, **Yritä uudelleen** asks for status again. When the dashboard loses contact, it clears current readings and disables edits until it has a new status. A command with an unknown outcome is never replayed automatically.
+
 ## Run locally
 
 From the repository root, start the browser version with Python 3.9 or later. It uses only the standard library.
@@ -18,6 +22,8 @@ For the Mac app, use macOS 13 or later with Xcode or Command Line Tools and a wo
 tools/nibe_wifi/build_macos.sh
 open "tools/nibe_wifi/dist/NIBE Service Pro.app"
 ```
+
+An optional browser test uses Node.js, `playwright-core` and Chromium. Run `node tools/nibe_wifi/test_dashboard.cjs` with `CHROME_PATH` set to the browser executable or use Playwright's installed Chromium. Set `PYTHON` to choose a Python interpreter. The test starts the S1255 simulator on loopback and checks recovery, search, mobile widths and loss of contact.
 
 The app bundles the dashboard, Python sources and register tables. It uses the Mac's Python and stops its local server when you quit.
 

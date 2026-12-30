@@ -204,7 +204,13 @@
     $('oxmInfoLoad').onclick=()=>run(loadDevice);
     $('oxmClock').onclick=()=>run(setClock);
     $('oxmSnap').onclick=()=>run(snapshot);
-    $('oxsHost').addEventListener('input',()=>{stop();map=null;picks=[];series=[];for(const k in loaded)delete loaded[k];});
+    for (const id of ['oxsHost','oxmPort','oxmUnit']) {
+        $(id).addEventListener('input',()=>{
+            $('oxsAllow').checked=false;
+            stop();map=null;picks=[];series=[];
+            for(const k in loaded)delete loaded[k];
+        });
+    }
     window.OuflexMore={open(id,connected){
         if(busy||loaded[id]===connected)return;loaded[id]=connected;
         if(id==='modbus')run(()=>loadMap(false));
