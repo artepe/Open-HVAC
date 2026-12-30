@@ -15,6 +15,9 @@ body:
       label: Component
       options:
         - Home Assistant · open_hvac
+        - Service Desk · live, demo or recorded visit
+        - Package build, installation or checker
+        - Website and language selection
         - Home Assistant · ouman_eh800
         - Home Assistant · ouman_ouflex
         - Service Pro Studio (macOS)
@@ -47,3 +50,4 @@ body:
     id: versions
     attributes:
       label: Open-HVAC version, Home Assistant version, OS
+      description: Include the component, version and commit from BUILD.json when available. Share checker counts only.

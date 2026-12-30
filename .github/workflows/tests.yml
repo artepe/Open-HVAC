@@ -19,21 +19,56 @@ jobs:
       - run: pip install -r requirements-dev.txt homeassistant==2026.12.2 home-assistant-frontend==20261125.5
       - run: python tools/release/build_releases.py home-assistant ouflex eh800b service-desk
       - run: python tools/release/check_ha.py dist/open-hvac-{home-assistant,eh800b,ouflex}-*.zip
-      - name: Exercise the packaged Service Desk in Chrome
+      - name: Compare both packaged Service Desk demos
         run: |
-          npm install --prefix "$RUNNER_TEMP/desk" --ignore-scripts --no-save playwright-core@1.66.1
           unzip -p dist/open-hvac-service-desk-*.zip '*/Service-Desk.html' > dist/demo.html
-          python -m tools.daikin --demo --csv dist/demo.ewye.csv
-          python -m tools.service_desk --daikin dist/demo.ewye.csv --out dist/record.html
-          NODE_PATH="$RUNNER_TEMP/desk/node_modules" node tests/desk_browser.cjs dist/demo.html dist/record.html
+          unzip -p dist/open-hvac-home-assistant-*.zip '*/Service-Desk.html' | cmp - dist/demo.html
       - uses: actions/upload-artifact@v7
         with:
           name: open-hvac-home-assistant
           path: dist/open-hvac-home-assistant-*.zip
+
+  offline-visit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Run the exported tools with only the Python standard library
+        run: |
+          python -S tools/release/build_releases.py service-desk
+          python -S -m tools.daikin --demo --csv dist/demo.ewye.csv
+          python -S -m website.build
+          unzip -q dist/open-hvac-service-desk-*.zip -d "$RUNNER_TEMP/visit"
+          (
+            cd "$RUNNER_TEMP"/visit/open-hvac-service-desk-*
+            python -I -S check_package.py
+            python -S -m tools.service_desk --daikin "$GITHUB_WORKSPACE/dist/demo.ewye.csv" --out "$GITHUB_WORKSPACE/dist/record.html"
+            python -S -m tools.service_desk --example --out "$GITHUB_WORKSPACE/dist/Recorded-Visit.html"
+            cp Service-Desk.html "$GITHUB_WORKSPACE/dist/"
+          )
+          cmp dist/Service-Desk.html dist/website/Service-Desk.html
+          cmp dist/Recorded-Visit.html dist/website/Recorded-Visit.html
+      - name: Exercise both browser experiences on mobile and desktop
+        run: |
+          npm install --prefix "$RUNNER_TEMP/desk" --ignore-scripts --no-save playwright-core@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/desk/node_modules"
+          node tests/desk_browser.cjs dist/Service-Desk.html dist/record.html dist/Recorded-Visit.html
+          node tests/website_browser.cjs dist/website
       - uses: actions/upload-artifact@v7
         with:
           name: open-hvac-service-desk
-          path: dist/open-hvac-service-desk-*.zip
+          if-no-files-found: error
+          path: |
+            dist/open-hvac-service-desk-*.zip
+            dist/Service-Desk.html
+            dist/Recorded-Visit.html
+      - uses: actions/upload-artifact@v7
+        with:
+          name: open-hvac-website
+          if-no-files-found: error
+          path: dist/website/
 
   hassfest:
     runs-on: ubuntu-latest
