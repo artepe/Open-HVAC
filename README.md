@@ -70,7 +70,7 @@ The table covers the current source. Some devices have several interfaces with d
 | [Airfi Model 60](tools/airfi/README.md) | Modbus TCP | Home Assistant monitoring and optional fan selector. Experimental motor presets are CLI only. |
 | [Ouman EH-800 / EH-800B](#eh-800b) | Service Mini USB | Home Assistant measurements and 15 optional L1 settings |
 | [Ouman Ouflex](#ouflex) | Modbus TCP, native RPC | Home Assistant mapped controls, RPC client and Studio |
-| [Ouman Ouflex A](docs/ouman/ouflex/ouflex-a.md) | Modbus TCP | Home Assistant monitoring with a pasted application map and device identification |
+| [Ouman Ouflex A](docs/ouman/ouflex/ouflex-a.md) | Modbus TCP | Home Assistant monitoring with device identification and a supplied application map. Application programming remains unverified. |
 | [Ouman C203 and S203](#c203-and-s203) | Mini USB, C203 also over RTU | Home Assistant monitoring. Separate service tools can change settings. |
 | [Ouman EH-201/V, EH-201/L, EH-203, A203, S203, C203](#modbus-setpoints-for-the-203-family-and-eh-201) | Modbus TCP or gateway | Home Assistant and Python setpoints for specific firmware versions |
 | [Ouman EH-201/V](#eh-201v-native-serial) | RS-232 | Native monitoring and test frames |
@@ -152,7 +152,9 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 
 ## Ouflex
 
-**Ouflex A** has a [separate monitoring profile](docs/ouman/ouflex/ouflex-a.md) in the current source. Use the internal Modbus port and paste the map for the installed application. The RPC and application tools below target the original Ouflex.
+**Ouflex A is still under investigation.** We verified Modbus identification and mapped reads on one controller. Open HVAC has not bypassed the controller’s access controls. Retrieving an editable project and installing an application without Ouflex BA Tool remain unverified. See the [Ouflex A monitoring guide](docs/ouman/ouflex/ouflex-a.md) for checks you can do from the panel.
+
+The RPC client, compiler and application loader below target the **original Ouflex**.
 
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 
