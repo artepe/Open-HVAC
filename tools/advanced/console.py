@@ -147,6 +147,9 @@ def eh800_settings(a, service):
         return record["value"]
     if record["value"] != a.expect or int(a.value) != a.value or not low <= a.value <= high:
         raise ValueError("Check original reading, raw integer and both ranges")
+    if a.point == 92:
+        print("Manual position 92 can cause delayed valve motion even if restored. "
+              "Monitor the valve and supply temperature.", file=sys.stderr, flush=True)
     entry = dict(kind="property", id_prop=a.point, name=record["name"], min=low, max=high,
                  previous=record["value"], written=int(a.value))
     if device.get_property(a.point) != record:

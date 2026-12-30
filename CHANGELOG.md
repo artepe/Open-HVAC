@@ -16,6 +16,11 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### EH-800B V3.1.3
+
+- Added [Advanced tools](tools/eh800/README.md) for L1 curve and schedule projects, a read-only PI trace, local B2 graphics editing and byte comparisons across 33 USB exports. Only the L1 point command can write a single confirmed supply point.
+- Corrected Service Pro tuning units, guarded label edits when the stored file contains transfer padding and warned about delayed valve movement after writing manual position 92. [USB tests and firmware status](docs/ouman/eh800b/README.md)
+
 ### Service visits and package checks
 
 - Review attention and changed readings across controllers and open the affected device directly. Try the [three-brand example](docs/SERVICE_DESK.md#replay-a-three-brand-visit) offline.

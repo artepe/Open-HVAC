@@ -20,10 +20,35 @@ Firmware V3.1.3, over the service USB port, December 2026:
 - Numeric settings written, read back and set back: 201 ordinary settings and 65 mode, relay and sensor-type settings. Eight settings that already held a value outside their own range were left alone, because any write would have clamped them. Property 84 replied too slowly for the test.
 - Text settings, and the file commands (`LIST`, `TYPE`, `UPLOAD`, `DOWNLOAD`, `RENAME`, `DELETE`) on a test file.
 - PID writes and a supply water step test, see [PID_KNOWN_ISSUES.md](../../PID_KNOWN_ISSUES.md).
-- Display images were read and decoded. Writing them back hasn't been tested.
+- All 18 B2 images decoded. USB readback verified a temporary change and exact restoration on all seven menu backgrounds, ten icons and the start image on 30 December. LCD refresh was not observed.
 - Not tested: `FORMAT`, `FIRMWARE` and `PTESTER`. Measurements weren't checked against a reference thermometer.
 
-The details are in [EH800B_USB_PROTOCOL.md](../../EH800B_USB_PROTOCOL.md).
+A separate 30 December run on an EH-800B test setup exercised 120 distinct
+numeric settings, including all 29 in the Advanced heating list and 91
+others. These counts overlap with the earlier bench tests above. Each
+temporary change was verified and restored individually. Both settings
+exports confirmed the change and restoration of property 84 despite the
+missing direct acknowledgments. A final export verified all 120 initial
+values again. The only other differences from the initial settings
+export were three hourly fields (29, 31 and 32). The manual position point
+was tested without switching the mode or motor direction. Equal reported
+valve positions just before and after the write do not establish mechanical
+position or rule out later calibration. Several minutes later the trend
+recorded a rise of about 49 percentage points while the reported supply
+target remained nearly constant. Subsequent read-only sampling showed
+the indicated position decreasing. The original property values were
+verified separately. The test did not determine the cause of the motion.
+See the valve notes above.
+
+A single-property L1 project change also matched the predicted byte of
+objects.dat. A 400-byte weekly program was sent only under a new temporary
+name and occupied 512 bytes. The original schedule was unchanged. The clock
+commands acknowledged the running date, weekday and time. A one-word L2
+name was restored but the padded text file required separate recovery.
+An offline Service Pro test used a simulated peer for 228 numeric settings,
+13 names and 18 images. These counts overlap with the physical tests.
+
+See the [tested property IDs and firmware status](../eh800b/README.md) and [USB protocol reference](../../EH800B_USB_PROTOCOL.md).
 
 ## C203
 

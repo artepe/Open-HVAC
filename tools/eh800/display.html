@@ -1,0 +1,282 @@
+<!doctype html>
+<html {{lang="fi"|lang="en"}}>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:">
+<title>EH-800B · {{Näyttöeditori|Display editor}}</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#16313b;--green:#00695e;--edge:#d4e0df;--muted:#4b6469;--pale:#e2f2eb}
+body{margin:0 auto;padding:32px 22px 60px;max-width:1180px;background:#f1f5f4;color:var(--ink);font:15px/1.53 -apple-system,system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;color:var(--green);font-size:13px;font-weight:650;letter-spacing:.065em}
+header span{font-size:12px;letter-spacing:.03em;padding:4px 11px;background:var(--pale);border-radius:50px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,4vw,39px);line-height:1.2;letter-spacing:-.04em;margin:12px 0}
+h2{font-size:19px;letter-spacing:-.015em}p{color:var(--muted);max-width:82ch}
+section{padding:22px;border:1px solid var(--edge);background:white;border-radius:16px;margin:18px 0}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.space{justify-content:space-between}
+input,select,button,.file{max-width:100%;border:1px solid #9db5b5;border-radius:9px;padding:9px 13px;background:#fff;color:inherit;font:inherit;line-height:1.45}
+select,button,.file{font-weight:550;cursor:pointer}select{min-width:min(235px,100%)}.file{display:inline-block}
+button:hover,.file:hover{background:#edf5f4}button[aria-pressed=true],button.primary{background:var(--green);color:white;border-color:var(--green)}
+button:disabled{opacity:.5;cursor:default}input:focus-visible,select:focus-visible,button:focus-visible,.file:focus-within{outline:3px solid #e49934;outline-offset:2px}
+.file input{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;opacity:0}
+#frame{height:clamp(225px,32vw,360px);margin:18px 0;background-color:#edf3f4;background-image:radial-gradient(#cfdcdc 1px,transparent 1px);background-size:10px 10px;display:grid;place-items:center;padding:12px;border-radius:10px}
+canvas{image-rendering:pixelated;background:#fff;border:1px solid var(--edge)}#picture{cursor:crosshair;touch-action:none;box-shadow:0 3px 14px #1733391f}
+.mono,output{font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}output{display:block;color:var(--green);font-weight:550}
+#tones{gap:6px}#tones button{height:36px;width:36px;border-radius:50%;border:1px solid #90a5a9;padding:0}
+#tones button[aria-pressed=true]{outline:2px solid var(--green);outline-offset:2px}
+.sep{padding-top:16px;border-top:1px solid var(--edge);margin-top:16px}
+#sample{width:min(100%,480px);margin-top:14px;display:block}
+#phrase{width:min(100%,320px)}#fontTools p,#translations p{margin:6px 0 14px}
+#grid{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0}#grid button{padding:4px;line-height:0}#grid canvas{border:none}
+#lookup{width:min(100%,345px)}.scroll{overflow:auto;max-height:430px;margin-top:12px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.4}
+td,th{padding:9px 10px;text-align:left;border-bottom:1px solid #e4e9e9;white-space:pre-line;min-width:125px;vertical-align:top}
+th{background:#e8f2ef;position:sticky;top:0}td:first-child,th:first-child{min-width:46px;color:var(--green);font-weight:600}
+details{margin-top:14px}summary{cursor:pointer;color:var(--green);font-weight:550}#status{min-height:22px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:600px){body{padding:20px 11px}section{padding:14px;border-radius:12px}.flex{gap:9px}input,button,select,.file{font-size:14px;padding:9px 10px}#picture{max-width:100%}#frame{padding:6px}#tones button{width:32px;height:32px}#pictureSelect{width:100%}}
+</style>
+<header>OPEN HVAC &nbsp; / &nbsp; EH-800B <span>{{Paikallinen kopio|Offline copy}}</span></header>
+<h1>{{Näyttöeditori|Display editor}}</h1>
+<p>{{Piirrä kuvaan, tuo oma kuva tai lisää tekstiä säätimen kirjasimella. Muokkaukset säilyvät tässä välilehdessä kuvia vaihdettaessa. Tallenna haluamasi kuvat ennen sulkemista. Selain ei kirjoita säätimeen.|Draw, import a picture or add text in the controller font. Edits stay in this tab when you switch images. Save each image before closing the page. The browser does not write to the controller.}}</p>
+<section>
+<div class="flex space">
+<select id="pictureSelect" aria-label="{{Kuvatiedosto|Image file}}"></select><span id="size" class="mono"></span>
+</div>
+<div id="frame"><canvas id="picture" aria-label="{{Muokattavat kuvapisteet|Editable pixels}}"></canvas></div>
+<div class="flex space">
+<div class="flex"><b>{{Piirtosävy|Draw with}}</b><div class="flex" id="tones" aria-label="{{Sävyt|Shades}}"></div></div>
+<div class="flex"><button id="undo">{{Kumoa|Undo}}</button><button id="restore">{{Palauta alkuperäinen|Restore original}}</button></div>
+</div>
+<div class="flex space sep">
+<div class="flex"><label class="file">{{Tuo kuva|Import image}}<input id="import" type="file" accept=".bmp,image/png,image/jpeg" aria-label="{{Tuo kuva|Import image}}"></label>
+<button id="png">{{Tallenna PNG|Save PNG}}</button><button class="primary" id="binary">{{Tallenna B2|Save B2}}</button></div>
+<output id="diff"></output></div>
+<output id="status" role="status"></output>
+<p class="mono">{{PNG ja JPEG sovitetaan kuva-alaan neljällä harmaasävyllä. B2-tuonnissa tarvitaan saman kuvan alkuperäinen otsake ja pituus. B2 on säätimen oma tiedostomuoto. Tiedoston nimi päättyy .bmp.|PNG and JPEG imports are scaled to fit in four shades of grey. A B2 import must have the same header and length as the selected original. The controller uses B2 files with a .bmp extension.}}</p>
+</section>
+<section id="fontTools" hidden>
+<h2>{{Säätimen kirjasin|Controller font}}</h2>
+<p>{{Kirjoita teksti ja valitse Lisää teksti. Napauta kuvasta tekstin vasen yläkulma. Merkkiväli on arvio. Puuttuvat merkit näkyvät kysymysmerkkeinä.|Type a label and select Add text. Click the top left corner of the text area on the image. Spacing is approximate. Missing characters appear as question marks.}}</p>
+<div class="flex"><input id="phrase" aria-label="{{Tekstin sisältö|Label}}" value="{{L1 Menovesi|L1 Supply}}" maxlength="40"><button id="stamp" aria-pressed="false">{{Lisää teksti|Add text}}</button></div>
+<canvas id="sample" width="240" height="15" aria-label="{{Tekstin esikatselu|Text preview}}"></canvas>
+<details><summary id="glyphCount"></summary><div id="grid"></div><output id="letter"></output></details>
+</section>
+<section id="translations" hidden>
+<h2>{{Näyttötekstit|Display strings}}</h2>
+<p>{{Hae tunnuksella tai sanalla. Rinnakkain näkyvät saman tunnuksen tekstit USB:n kielitiedostoissa. Suomenkielinen perussanasto ei sisälly niihin.|Search by ID or word. The columns compare entries with the same ID in the USB language files. The built-in Finnish vocabulary is absent from these files.}}</p>
+<div class="flex space"><input type="search" id="lookup" aria-label="{{Etsi näyttötekstiä|Search display strings}}" placeholder="{{Hae tunnusta tai sanaa|Search by ID or word}}"><output id="total"></output></div>
+<div class="scroll"><table><thead id="labels"></thead><tbody id="results"></tbody></table></div>
+<details id="odd" hidden><summary id="problemCount"></summary><ul id="problems"></ul></details>
+</section>
+<script>
+"use strict";
+const db=/*DATA*/null;
+const el=id=>document.getElementById(id);
+const view=el("picture"), pen=view.getContext("2d");
+const levels=[255,170,85,0], labels=["{{Valkoinen|White}}","{{Vaaleanharmaa|Light grey}}","{{Tummanharmaa|Dark grey}}","{{Musta|Black}}"];
+let slot=0,tone=3,last=null,stamping=false,request=0;
+const drafts=db.images.map(img=>{
+  const orig=Uint8Array.from(atob(img.raw),v=>v.charCodeAt(0));
+  return {...img,orig,bytes:orig.slice(),stride:Math.ceil(img.w/4),history:[]};
+});
+const active=()=>drafts[slot];
+function pixel(d,x,y,value){
+  const n=54+y*d.stride+(x>>2), shift=2*(x&3);
+  if(value!==undefined) d.bytes[n]=(d.bytes[n]&~(3<<shift))|(value<<shift);
+  return (d.bytes[n]>>shift)&3;
+}
+function fit(){
+  const {w,h}=active(),box=el("frame");
+  const scale=Math.min(16,(box.clientWidth-26)/w,(box.clientHeight-26)/h);
+  view.style.width=Math.floor(w*scale)+"px";
+  view.style.height=Math.floor(h*scale)+"px";
+}
+function repaint(){
+  const d=active(),{w,h}=d;
+  const frame=pen.createImageData(w,h);
+  let changes=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    let idx=(y*w+x)*4,v=pixel(d,x,y);
+    const original=(d.orig[54+y*d.stride+(x>>2)]>>(2*(x&3)))&3;
+    if(v!==original)changes++;
+    frame.data[idx]=frame.data[idx+1]=frame.data[idx+2]=levels[v];frame.data[idx+3]=255;
+  }
+  pen.putImageData(frame,0,0);
+  el("diff").textContent=changes+" / "+w*h+" {{pikseliä muutettu|pixels changed}}";
+  el("undo").disabled=!d.history.length;el("restore").disabled=!changes;
+}
+function saveState(){
+  const d=active();
+  d.history.push(d.bytes.slice());if(d.history.length>40)d.history.shift();
+}
+function message(text){el("status").textContent=text}
+function mode(on){
+  stamping=on;el("stamp").setAttribute("aria-pressed",String(on));
+  el("stamp").textContent=on?"{{Peru tekstin lisäys|Cancel text}}":"{{Lisää teksti|Add text}}";
+}
+function select(n){
+  request++;slot=n;last=null;mode(false);message("");
+  const {w,h,bytes}=active();
+  view.width=w;view.height=h;fit();
+  el("size").textContent=w+" × "+h+" px  ·  "+bytes.length+" {{tavua|bytes}}  ·  B2";
+  repaint();
+}
+for(const [i,d] of drafts.entries())el("pictureSelect").add(new Option(d.name,i));
+el("pictureSelect").onchange=e=>select(Number(e.target.value));
+for(let i=0;i<4;i++){
+  const button=document.createElement("button");
+  button.title=labels[i];button.setAttribute("aria-label",labels[i]);
+  button.style.backgroundColor="rgb("+[levels[i],levels[i],levels[i]].join(",")+")";
+  button.setAttribute("aria-pressed",String(i===tone));
+  button.onclick=()=>{
+    tone=i;[...el("tones").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+  };
+  el("tones").append(button);
+}
+el("restore").onclick=()=>{request++;saveState();active().bytes.set(active().orig);message("");repaint()};
+el("undo").onclick=()=>{request++;const before=active().history.pop();if(before)active().bytes=before;message("");repaint()};
+function coordinates(ev){
+  const box=view.getBoundingClientRect();
+  const x=Math.floor((ev.clientX-box.left-view.clientLeft)/view.clientWidth*view.width);
+  const y=Math.floor((ev.clientY-box.top-view.clientTop)/view.clientHeight*view.height);
+  return x>=0&&x<view.width&&y>=0&&y<view.height?[x,y]:null;
+}
+function stroke(pt){
+  const [x,y]=pt,[a,b]=last||pt;
+  const n=Math.max(Math.abs(x-a),Math.abs(y-b),1);
+  for(let i=0;i<=n;i++)pixel(active(),Math.round(a+(x-a)*i/n),Math.round(b+(y-b)*i/n),tone);
+  last=pt;repaint();
+}
+view.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  const pt=coordinates(e);if(!pt)return;
+  e.preventDefault();request++;message("");
+  if(stamping){
+    const text=el("phrase").value;
+    if(!text||pt[0]+writeText(text,()=>{})>view.width||pt[1]+11>view.height){
+      message("{{Teksti ei mahdu valittuun kohtaan. Kokeile lyhyempää tekstiä tai toista kohtaa.|Text does not fit here. Try a shorter label or a different position.}}");return;
+    }
+    saveState();writeText(text,(x,y)=>pixel(active(),pt[0]+x,pt[1]+y,tone));
+    mode(false);repaint();return;
+  }
+  view.setPointerCapture(e.pointerId);saveState();stroke(pt);
+};
+view.onpointermove=e=>{if(last&&view.hasPointerCapture(e.pointerId)){const pt=coordinates(e);if(pt)stroke(pt)}};
+view.onlostpointercapture=()=>{last=null};
+window.addEventListener("resize",fit);
+select(0);
+function download(data,name){
+  const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),8000);
+}
+el("binary").onclick=()=>download(new Blob([active().bytes],{type:"application/octet-stream"}),active().name);
+el("png").onclick=()=>{
+  const name=active().name.replace(/\.bmp$/,".png");
+  view.toBlob(b=>{if(b)download(b,name)},"image/png");
+};
+el("import").onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  e.target.value="";
+  const token=++request;
+  const d=active(),{w,h}=d;
+  mode(false);message("");
+  try{
+    if(file.size>12000000)throw Error("{{Valitse enintään 12 Mt:n kuva.|Choose an image up to 12 MB.}}");
+    if(/\.bmp$/i.test(file.name)){
+      const raw=new Uint8Array(await file.arrayBuffer());
+      if(raw.length!==d.orig.length||d.orig.subarray(0,54).some((b,j)=>b!==raw[j]))
+        throw Error("{{Tiedoston otsake tai koko poikkeaa valitusta B2-kuvasta.|File header or length differs from the selected B2 image.}}");
+      if(token!==request)return;
+      saveState();
+      // Retain original row-end bits outside the visible width.
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        pixel(d,x,y,(raw[54+y*d.stride+(x>>2)]>>(2*(x&3)))&3);
+      }
+    }else{
+      if(!["image/jpeg","image/png"].includes(file.type))throw Error("{{Valitse PNG, JPEG tai vastaava B2.|Choose a PNG, JPEG or matching B2.}}");
+      const image=await createImageBitmap(file);
+      if(token!==request){image.close();return}
+      const target=document.createElement("canvas");target.width=w;target.height=h;
+      const ctx=target.getContext("2d");ctx.fillStyle="white";ctx.fillRect(0,0,w,h);
+      const scale=Math.min(w/image.width,h/image.height),width=image.width*scale,height=image.height*scale;
+      ctx.drawImage(image,(w-width)/2,(h-height)/2,width,height);image.close();
+      const colors=ctx.getImageData(0,0,w,h).data;
+      saveState();
+      for(let i=0;i<w*h;i++){
+        const gray=.299*colors[4*i]+.587*colors[4*i+1]+.114*colors[4*i+2];
+        pixel(d,i%w,Math.floor(i/w),3-Math.round(gray/85));
+      }
+    }
+    repaint();message("{{Kuva tuotiin paikalliseen luonnokseen.|Image imported into the offline draft.}}");
+  }catch(err){if(token===request)message(err.message)}
+};
+function writeText(text,draw){
+  let x=0;
+  for(const c of text){
+    const glyph=db.glyphs[c]||db.glyphs["?"];if(!glyph)continue;
+    glyph.forEach((row,y)=>{for(let k=0;k<row.length;k++)if(row[k]==="1")draw(x+k,y)});
+    x+=glyph[0].length+1;
+  }
+  return Math.max(0,x-1);
+}
+if(db.glyphs){
+  el("fontTools").hidden=false;
+  el("stamp").onclick=()=>{
+    mode(!stamping);
+    if(stamping){view.scrollIntoView({block:"center"});message("{{Valitse kuvan sisältä tekstin vasen yläkulma.|Click the top left corner of the text area in the image.}}")}
+    else message("");
+  };
+  el("phrase").oninput=()=>{
+    const sample=el("sample"),ctx=sample.getContext("2d");
+    ctx.clearRect(0,0,sample.width,sample.height);
+    writeText(el("phrase").value,(x,y)=>ctx.fillRect(x,y+2,1,1));
+  };
+  el("phrase").oninput();
+  el("glyphCount").textContent=Object.keys(db.glyphs).length+" {{merkkiä ja niiden tunnisteet|characters and their codes}}";
+  const hex=n=>n.toString(16).toUpperCase().padStart(4,"0");
+  for(const c of Object.keys(db.glyphs).sort()){
+    const b=document.createElement("button"),canvas=document.createElement("canvas");
+    b.title=c+" · U+"+hex(c.codePointAt(0));b.setAttribute("aria-label",b.title);
+    canvas.width=24;canvas.height=28;
+    const ctx=canvas.getContext("2d");
+    writeText(c,(x,y)=>ctx.fillRect(3+x*2,3+y*2,2,2));
+    b.append(canvas);el("grid").append(b);
+    b.onclick=()=>{
+      el("letter").textContent=b.title+" · "+db.glyphs[c][0].length+" × 11 px · "+db.flags[c].map(k=>"0x"+hex(k)).join(" / ");
+    };
+  }
+}
+function addCells(parent,cells,tag){
+  const tr=document.createElement("tr");parent.append(tr);
+  for(const name of cells){const cell=document.createElement(tag);cell.textContent=name;tr.append(cell)}
+  return tr;
+}
+if(db.languages.length){
+  const fi={english:"{{Englanti|English}}",svenska:"{{Ruotsi|Swedish}}",eesti:"{{Viro|Estonian}}",polish:"{{Puola|Polish}}",russian:"{{Venäjä|Russian}}"};
+  el("translations").hidden=false;
+  addCells(el("labels"),["ID",...db.languages.map(k=>fi[k])],"th");
+  const rows=Object.entries(db.table).map(([id,strings])=>{
+    const values=db.languages.map(k=>strings[k]?.join("\n")||"—");
+    return {id, search:values.join(" ").toLowerCase(), tr:addCells(el("results"),[id,...values],"td")};
+  });
+  el("lookup").oninput=()=>{
+    const q=el("lookup").value.trim().toLowerCase();let shown=0;
+    for(const row of rows){
+      row.tr.hidden=!!q&&(/^\d+$/.test(q)?row.id!==q:!row.search.includes(q));
+      if(!row.tr.hidden)shown++;
+    }
+    el("total").textContent=shown+" / "+rows.length+" {{tunnusta|IDs}}";
+  };
+  el("lookup").oninput();
+  if(db.issues.length){
+    el("odd").hidden=false;
+    el("problemCount").textContent="{{Poikkeavat rivit|Irregular rows}} ("+db.issues.length+")";
+    for(const [lang,n,type,row] of db.issues){
+      const li=document.createElement("li");li.textContent=fi[lang]+", {{rivi |line }}"+n+" · "+
+        (type==="duplicate"?"{{toistuva tunnus|duplicate ID}}":"{{poikkeava muoto|unexpected format}}")+" · "+row;el("problems").append(li);
+    }
+  }
+}
+</script>
+</html>

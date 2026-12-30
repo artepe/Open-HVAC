@@ -1,0 +1,211 @@
+<!doctype html>
+<html {{lang="fi"|lang="en"}}>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EH-800B · L1 | Open HVAC</title>
+<style>
+:root{color-scheme:light;--ink:#172e35;--dim:#516771;--bg:#f4f6f5;--teal:#026c63;--line:#dce4e2;--orange:#ba551f}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#122f37;color:#fff}.row,nav,.legend{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+main,.bar{width:min(1140px,93%);margin:auto}.bar{height:63px;font-weight:600;letter-spacing:.03em}.bar span{margin-left:auto;color:#b9dfd8;font-size:13px;font-weight:500;letter-spacing:0}
+main{padding:30px 0 50px}.between{justify-content:space-between}.sub{color:var(--dim);font-size:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.04em}h2{font-size:19px;letter-spacing:-.02em}
+button,input,select{font:inherit;color:inherit;border:1px solid #becdca;border-radius:8px;background:white;padding:8px 11px;font-variant-numeric:tabular-nums;max-width:100%}
+button{font-weight:550;cursor:pointer}button:hover{background:#e8f4ef}button:disabled{opacity:.5;cursor:default}
+.primary{color:white;background:var(--teal);border-color:var(--teal)}.primary:hover{background:#07564f}
+nav{margin:24px 0 17px;border-bottom:1px solid #cfdbd9;gap:24px}
+nav button{padding:10px 0;color:var(--dim);border:0;border-bottom:3px solid transparent;border-radius:0;background:none}
+nav button[aria-pressed=true]{color:var(--teal);border-color:var(--teal)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:18px}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}
+.chart{width:100%;display:block;overflow:visible;margin:12px 0}
+.legend{gap:16px;color:var(--dim);font-size:13px}.legend i{display:inline-block;width:18px;border-top:3px solid var(--teal);vertical-align:middle;margin-right:6px}
+i.actual{border-color:var(--orange)}i.original{border-color:#6f8492;border-top-style:dashed}
+.new{color:var(--teal);font-weight:650}output{font-weight:600}.results{background:#eff7f4;padding:11px 15px;border-radius:10px}
+input[type=range]{accent-color:var(--teal);width:100%;border:0;padding:0;margin:14px 0 0}
+input[type=number]{width:76px;text-align:right;font-size:17px}
+table{width:100%;border-collapse:collapse;text-align:right;margin:14px 0}th{font-size:13px;color:var(--dim);font-weight:500;padding-bottom:7px}
+th:first-child,td:first-child{text-align:left}td{border-top:1px solid var(--line);padding:8px 0}
+small{font-size:12px;color:var(--dim)}.changed input{background:#e6f5ee;border-color:#308877}
+#state{margin:12px 0;font-size:14px;color:var(--teal)}#state.error{color:#aa3e22;font-weight:600}
+#history{margin-top:18px}.metrics{display:flex;flex-wrap:wrap;gap:10px 38px;margin:17px 0}
+.metrics b{font-size:23px;display:block;font-weight:600;color:var(--ink)}
+#events{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px;margin-top:22px}
+.day{border:1px solid var(--line);border-radius:12px;padding:14px}.day .row{margin-top:10px;gap:7px}
+.day input,.day select{padding:7px}.day button{font-size:14px;padding:6px 9px}.del{margin-left:auto}
+footer{color:var(--dim);font-size:13px;margin:22px 2px;max-width:84ch} [hidden]{display:none!important}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.card{padding:16px}.bar{height:57px}.legend{gap:10px}main{padding-top:18px}.row{gap:8px}}
+@media(max-width:500px){.sub{font-size:13px}.card{padding:13px}button{font-size:14px}nav{gap:16px}.metrics b{font-size:19px}#history .chart{min-height:145px}.bar span{font-size:12px}.day select{max-width:96px}}
+</style>
+<header><div class="bar row"><svg width="29" height="27" viewBox="0 0 29 27" aria-hidden="true"><path d="M1 22L9 8L16 17L26 3M1 26H28" fill="none" stroke="#74dbbb" stroke-width="2.7"/></svg>Open HVAC<span>{{Paikallinen kopio · USB pois|Offline copy · No USB access}}</span></div></header>
+<main>
+<div class="row between"><div><h1>EH-800B · {{Lämmityspiiri L1|Heating circuit L1}}</h1><p class="sub" id="stamp"></p></div>
+<div class="row"><button id="reset">{{Palauta luetut arvot|Reset to recorded values}}</button><button id="save" class="primary">{{Tallenna projekti|Save project}} ↓</button></div></div>
+<nav aria-label="{{Työkalut|Tools}}"><button id="curveTab" aria-pressed="true">{{Lämmityskäyrä|Heating curve}}</button><button id="weekTab" aria-pressed="false">{{Viikko-ohjelma|Weekly schedule}}</button></nav>
+<div id="state" role="status"></div>
+<section id="curve">
+<div class="grid">
+<div class="card">
+<div class="row between"><h2>{{Menoveden tavoite|Supply target}}</h2><div class="legend"><span><i class="original"></i>{{Luettu|Recorded}}</span><span><i></i>{{Luonnos|Draft}}</span></div></div>
+<svg class="chart" id="plot" role="img" aria-label="{{Menoveden laskennallinen tavoite eri ulkolämpötiloissa|Calculated supply target at different outdoor temperatures}}"></svg>
+<div class="results">
+<div class="row between"><label for="weather">{{Ulkoilma|Outdoor}} &nbsp;<output id="outdoor"></output></label><div>{{Tavoite|Target}} &nbsp;<output class="new" id="target"></output></div></div>
+<input type="range" id="weather" step="1">
+</div>
+</div>
+<div class="card">
+<div class="row between"><h2>{{Viisi säätöpistettä|Five curve points}}</h2><small>°C</small></div>
+<table><thead><tr><th>{{Ulkoilma|Outdoor}}</th><th>{{Luettu|Recorded}}</th><th>{{Luonnos|Draft}}</th></tr></thead><tbody id="settings"></tbody></table>
+<p class="sub" id="limits"></p>
+</div>
+</div>
+<div id="history" class="card">
+<div class="row between"><div><h2>{{Vertailu säätimen historiaan|Compare with controller history}}</h2><p class="sub" id="dates"></p></div>
+<select id="window" aria-label="{{Näytteet|Samples}}"><option value="144">{{Viimeiset|Last}} 144</option><option value="720">{{Viimeiset|Last}} 720</option><option value="0">{{Koko jakso|All samples}}</option></select></div>
+<div class="metrics sub"><div>{{Poikkeama keskimäärin|Mean absolute difference}}<b id="mae"></b></div><div>{{Suurin poikkeama|Largest difference}}<b id="peak"></b></div><div>{{Enintään 0,2 °C|Within 0.2 °C}}<b id="within"></b></div></div>
+<div class="legend"><span><i class="actual"></i>{{Säätimen tallentama tavoite|Recorded target}}</span><span><i></i>{{Luonnoksen tavoite|Draft target}}</span></div>
+<svg class="chart" id="trace" role="img" aria-label="{{Tallennettu ja luonnoksella laskettu menoveden tavoitelämpötila|Recorded and draft supply targets}}"></svg>
+<p class="sub">{{Malli käyttää luettua ulkolämpötilaa, viittä käyräpistettä ja menoveden rajoja. Aikaohjelmat, muut korjaukset, säätöhistoria ja venttiilimoottori jäävät mallin ulkopuolelle. Poikkeama kuvaa kahden tavoitteen eroa.|The model uses the recorded outdoor temperature, five curve points and the supply limits. It omits schedules, other corrections, control history and the valve motor. The difference compares two targets.}}</p>
+</div>
+</section>
+<section class="card" id="week" hidden>
+<div class="row between"><h2>{{Viikon kytkentäajat|Weekly events}}</h2><output id="space"></output></div>
+<p class="sub">{{Tasot 0 ja 2 ovat säätimestä luettuja koodeja. Niiden vaikutus pitää varmistaa paneelista. Aikatiedosto on vain paikallista käsittelyä varten. Käyrävertailu ei käytä sitä.|Levels 0 and 2 are codes recorded on this controller. Check their effects on the panel. The weekly file is for offline use only and does not affect the curve comparison.}}</p>
+<div id="events"></div></section>
+<footer>{{Sivu toimii ilman verkkoyhteyttä. Tallennus lataa JSON-tiedoston Macille. Laite pysyy ennallaan. Tarkista muutos Open HVACin <b>eh800-l1 build</b> -komennolla ennen käyttöä. Pidä projektit ja mittaukset yksityisinä.|This page runs offline. Saving downloads a JSON file to your computer. The controller stays unchanged. Check the project with <b>eh800-l1 build</b> before using it. Keep projects and measurements private.}}</footer>
+</main>
+<script>
+"use strict";
+const data=/*DATA*/null, base=data.base, xs=base.outdoor_dC, limits=base.limits_dC;
+const $=id=>document.getElementById(id);
+const fmt=(n,d=1)=>n.toLocaleString("{{fi-FI|en-GB}}",{minimumFractionDigits:d,maximumFractionDigits:d});
+const tc=n=>fmt(n)+" °C", stamp=s=>s.slice(8,10)+"."+s.slice(5,7)+"."+s.slice(0,4)+"{{ klo | at }}"+s.slice(11,16);
+const days=["{{Maanantai|Monday}}","{{Tiistai|Tuesday}}","{{Keskiviikko|Wednesday}}","{{Torstai|Thursday}}","{{Perjantai|Friday}}","{{Lauantai|Saturday}}","{{Sunnuntai|Sunday}}"];
+const last=data.rows[data.rows.length-1];
+$("stamp").textContent="V3.1.3   ·   {{Viimeisin näyte|Latest sample}} "+stamp(last[0]);
+$("limits").textContent="{{Menoveden rajat|Supply limits}} "+tc(limits[0]/10)+" – "+tc(limits[1]/10)+". {{Muokkaa kokonaisin astein. Pidä käyrä laskevana tai tasaisena.|Use whole degrees. Keep the curve flat or falling.}}";
+$("weather").min=xs[0];$("weather").max=xs[4];$("weather").value=Math.round(last[1]*10);
+const inputs=xs.map((x,i)=>{
+  const tr=$("settings").insertRow();
+  tr.insertCell().textContent=tc(x/10);
+  tr.insertCell().textContent=fmt(base.supply_dC[i]/10);
+  const el=document.createElement("input");el.type="number";el.step="1";el.min=Math.ceil(limits[0]/10);el.max=Math.floor(limits[1]/10);
+  el.setAttribute("aria-label","{{Menovesi, ulkona |Supply when outdoors is }}"+tc(x/10));el.oninput=update;
+  tr.insertCell().append(el);return el;
+});
+let week=[], project;
+function drawWeek(){
+  $("events").replaceChildren();
+  days.forEach((name,day)=>{
+    const card=document.createElement("div");card.className="day";
+    const title=document.createElement("div");title.className="row between";
+    const b=document.createElement("b");b.textContent=name;title.append(b);
+    const add=document.createElement("button");add.textContent="{{+ Lisää|+ Add}}";add.onclick=()=>{
+      let h=0;while(h<24&&week.some(e=>e[0]===day&&e[1]===h&&e[2]===0))h++;
+      if(h>=24)return;
+      week.push([day,h,0,0]);drawWeek();update();
+    };
+    title.append(add);card.append(title);
+    week.filter(e=>e[0]===day).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).forEach((e,i)=>{
+      const box=document.createElement("div");box.className="row";
+      const t=document.createElement("input");t.type="time";
+      t.setAttribute("aria-label",name+" "+(i+1)+"{{ kellonaika| time}}");
+      t.value=[e[1],e[2]].map(n=>String(n).padStart(2,"0")).join(":");
+      t.onchange=()=>{const v=t.value.split(":");e[1]=t.value?Number(v[0]):-1;e[2]=t.value?Number(v[1]):-1;update()};
+      const l=document.createElement("select");l.setAttribute("aria-label",name+" "+(i+1)+"{{ taso| level}}");
+      [0,2].forEach(n=>l.add(new Option("{{Taso |Level }}"+n,n)));l.value=e[3];l.onchange=()=>{e[3]=Number(l.value);update()};
+      const del=document.createElement("button");del.textContent="{{Poista|Remove}}";del.className="del";
+      del.onclick=()=>{week=week.filter(v=>v!==e);drawWeek();update()};
+      box.append(t,l,del);card.append(box);
+    });
+    $("events").append(card);
+  });
+}
+function load(p){
+  inputs.forEach((el,i)=>el.value=p.supply_dC[i]/10);
+  week=p.week.map(e=>e.slice());drawWeek();update();
+}
+function model(ys,x){
+  const i=xs.slice(1).findIndex(b=>x<=b);
+  if(i<0||x<xs[0])return null;
+  const y=ys[i]+(x-xs[i])*(ys[i+1]-ys[i])/(xs[i+1]-xs[i]);
+  return Math.max(limits[0],Math.min(limits[1],y))/10;
+}
+const teal="#026c63",orange="#ba551f",grey="#6f8492";
+function graph(id,lo,hi,min,max,ticks){
+  const el=$(id), w=Math.max(266,Math.round(el.clientWidth)), h=id==="plot"?254:190;
+  el.setAttribute("viewBox","0 0 "+w+" "+h);
+  const x=v=>39+(v-lo)/(hi-lo||1)*(w-66),y=v=>h-29-(v-min)/(max-min||1)*(h-49);
+  let s="";
+  function line(a,b,c,d,color="#e1e9e7"){s+='<path stroke="'+color+'" d="M'+a+" "+b+" L"+c+" "+d+'"/>'}
+  function text(a,b,value,anchor){s+='<text x="'+a+'" y="'+b+'" fill="#516771" font-size="12" text-anchor="'+anchor+'">'+value+'</text>'}
+  for(let i=0;i<5;i++){
+    const v=min+i*(max-min)/4;line(39,y(v),w-27,y(v));text(32,y(v)+4,fmt(v,Number.isInteger(v)?0:1)+"°","end");
+  }
+  ticks.forEach(([v,label])=>text(x(v),h-6,label,"middle"));
+  return {x,y,line,plot(points,color,dash=false){
+    s+='<polyline fill="none" stroke-linejoin="round" stroke="'+color+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 4" ':'')+'points="'+points.map(([a,b])=>x(a).toFixed(2)+","+y(b).toFixed(2)).join(" ")+'"/>';
+  },dot(a,b,r,color){s+='<circle cx="'+x(a)+'" cy="'+y(b)+'" r="'+r+'" stroke="white" stroke-width="2" fill="'+color+'"/>'},show(){el.innerHTML=s}};
+}
+function draw(ys){
+  const x=Number($("weather").value),y=model(ys,x);
+  $("outdoor").textContent=tc(x/10);$("target").textContent=tc(y);
+  const top=Math.ceil(Math.max(...ys,...base.supply_dC)/200)*20;
+  const g=graph("plot",xs[0],xs[4],0,top,xs.map(n=>[n,fmt(n/10,n%10?1:0)+"°"]));
+  g.line(g.x(x),g.y(0),g.x(x),g.y(y),"#c18255");
+  g.plot(xs.map(n=>[n,model(ys,n)]),teal);
+  g.plot(xs.map(n=>[n,model(base.supply_dC,n)]),grey,true);
+  xs.forEach(n=>g.dot(n,model(ys,n),5,teal));g.dot(x,y,6,orange);g.show();
+  const rows=data.rows.slice(-Number($("window").value)),n=rows.length;
+  const calc=rows.map(r=>model(ys,Math.round(r[1]*10))),recorded=rows.map(r=>r[4]);
+  const err=calc.map((v,i)=>Math.abs(v-recorded[i]));
+  $("dates").textContent=stamp(rows[0][0])+" – "+stamp(rows[n-1][0]);
+  $("mae").textContent=fmt(err.reduce((a,b)=>a+b,0)/n,2)+" °C";
+  $("peak").textContent=fmt(Math.max(...err),2)+" °C";
+  $("within").textContent=err.filter(e=>e<=.2000001).length+" / "+n;
+  const count=innerWidth<580?2:4;
+  const ticks=Array.from(new Set(Array.from({length:count+1},(_,i)=>Math.round(i*(n-1)/count)))).map(i=>{
+    const d=rows[i][0];return [i,n<=144?d.slice(11,16):d.slice(8,10)+"."+d.slice(5,7)+"."];
+  });
+  const a=Math.floor(Math.min(...calc,...recorded)-.3),b=Math.ceil(Math.max(...calc,...recorded)+.3);
+  const chart=graph("trace",0,n-1,a,a+Math.ceil((b-a)/4)*4,ticks);
+  chart.plot(recorded.map((v,i)=>[i,v]),orange);chart.plot(calc.map((v,i)=>[i,v]),teal);chart.show();
+}
+function update(){
+  const ys=inputs.map(el=>el.value===""?NaN:el.valueAsNumber*10);
+  const changed=ys.map((v,i)=>v!==base.supply_dC[i]);
+  inputs.forEach((el,i)=>el.closest("tr").classList.toggle("changed",changed[i]));
+  const events=week.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]);
+  const raw=events.map(([d,h,m,l])=>d+","+h+","+m+":"+l).join("\n\r");
+  const times=events.map(([d,h,m])=>d*1440+h*60+m);
+  const different=JSON.stringify(events)!==JSON.stringify(base.week);
+  $("space").textContent=events.length+" {{tapahtumaa|events}} · "+raw.length+" / 400 {{tavua|bytes}}";
+  let error="";
+  if(ys.some((v,i)=>!Number.isInteger(v)||(changed[i]&&v%10!==0)))error="{{Syötä käyräpisteet kokonaisina asteina.|Enter curve points in whole degrees.}}";
+  else if(changed.some(Boolean)&&ys.some((v,i)=>v<limits[0]||v>limits[1]||(i>0&&v>ys[i-1])))error="{{Tarkista käyrän suunta ja menoveden rajat.|Check the curve direction and supply limits.}}";
+  else if(!events.length||events.some(e=>e[1]<0||e[2]<0))error="{{Tarkista viikon kytkentäajat.|Check the weekly events.}}";
+  else if(new Set(times).size!==events.length)error="{{Samalle hetkelle on kaksi kytkentää.|Two events share a time.}}";
+  else if(raw.length>=400)error="{{Ohjelma ylittää 400 tavun tiedostokoon.|The schedule exceeds the 400-byte file limit.}}";
+  $("save").disabled=!!error;$("state").className=error?"error":"";
+  const n=changed.filter(Boolean).length;
+  $("state").textContent=error||(n||different?"{{Luonnoksessa muutettuja käyräpisteitä |Curve points changed in draft · }}"+n+(different?" · {{Viikko-ohjelma muuttui|Weekly schedule changed}}":"")+". {{Säädin on ennallaan.|The controller is unchanged.}}":"{{Luonnos vastaa luettuja arvoja.|The draft matches the recorded values.}}");
+  project=error?null:{...base,supply_dC:ys,week:events};
+  $("plot").style.opacity=$("history").style.opacity=error?".35":"1";
+  if(!error&&!$("curve").hidden)draw(ys);
+}
+function tab(weekly){
+  $("week").hidden=!weekly;$("curve").hidden=weekly;
+  $("curveTab").setAttribute("aria-pressed",!weekly);$("weekTab").setAttribute("aria-pressed",weekly);update();
+}
+$("curveTab").onclick=()=>tab(false);$("weekTab").onclick=()=>tab(true);
+$("reset").onclick=()=>load(base);$("window").onchange=update;$("weather").oninput=update;
+$("save").onclick=()=>{
+  update();if(!project)return;
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(new Blob([JSON.stringify(project,null,2)+"\n"],{type:"application/json"}));
+  link.download="EH800B-L1.json";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),4000);
+};
+window.addEventListener("resize",update);load(data.project);
+</script>
+</html>

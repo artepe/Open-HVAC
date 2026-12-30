@@ -60,6 +60,19 @@ class EH800Names(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def test_eh800_tuning_units_and_unconfirmed_d_time(self):
+        from eh800_tool import scale_hint, explain_of
+        for loop in ("L1_", "L2_"):
+            self.assertEqual(scale_hint(loop + "SAATIMEN_P_ALUE", 2, 600), (1.0, "°C", 0))
+            self.assertEqual(scale_hint(loop + "SAATIMEN_I_AIKA", 5, 300), (1.0, "s", 0))
+            self.assertEqual(scale_hint(loop + "SAATIMEN_D_AIKA", 0, 100), (1.0, "", 0))
+            key = loop + "MENOVEDEN_MAKS_MUUTOSNOPEUS"
+            self.assertEqual(scale_hint(key, 1, 50), (0.1, "°C/min", 1))
+            self.assertIn("per minute", explain_of(key))
+        self.assertEqual(scale_hint("TRENDI_PAIVITYS_JAKSO", 30, 21600), (1.0, "s", 0))
+        self.assertEqual(scale_hint("L2_MOOTTORIN_AJOAIKA", 5, 300), (1.0, "s", 0))
+        self.assertEqual(scale_hint("MP_SUUNNANVAIHTO_VALYS", 0, 150), (0.1, "%", 1))
+
     def test_names_and_one_word_rule(self):
         rows = {r["id"]: r for r in self.tool.handle("names", {})["rows"]}
         self.assertEqual(rows[131]["text"], "L1")
@@ -74,6 +87,21 @@ class EH800Names(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.tool.handle("rename", {"id": 402, "text": "salasana", "authorized": True})
         self.assertEqual(self.dev.writes, [])
+
+    def test_stored_padding_blocks_renaming_and_undo(self):
+        args = dict(id=131, text="Lattia", authorized=True, expected="L1")
+        self.dev.files["suomi.edt"] = b"230|L1\r\n" + b"\x1a" * 120
+        with self.assertRaisesRegex(ValueError, "padding"):
+            self.tool.handle("rename", args)
+        self.assertFalse(self.dev.writes)
+        self.dev.files["suomi.edt"] = b"230|L1\r\n"
+        self.dev.download_from_device = lambda name: self.dev.files[name].ljust(128, b"\x1a")
+        out = self.tool.handle("rename", args)
+        self.assertEqual(out["result"], "ok")
+        self.dev.files["suomi.edt"] += b"\x1a"
+        with self.assertRaisesRegex(ValueError, "padding"):
+            self.tool.handle("undo", dict(undo=out["id"], authorized=True))
+        self.assertEqual(len(self.dev.writes), 1)
 
     def test_rename_and_undo(self):
         out = self.tool.handle("rename", {"id": 131, "text": "Lattia", "authorized": True, "expected": "L1"})

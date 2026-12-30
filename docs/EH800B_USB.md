@@ -11,6 +11,7 @@
 - The USB commands were tested on an EH-800B with firmware V3.1.3 in December 2026. See the [protocol reference](EH800B_USB_PROTOCOL.md) for the scope of those tests. The 1.0.1 error handling was tested with simulated replies.
 - The 15 number entities use the same property numbers, names and limits as the controller's own property list.
 - The USB driver is covered by unit tests.
+- See the [December USB tests and firmware status](ouman/eh800b/README.md) for the Advanced source tools, tested property IDs and the limits of file recovery.
 - Compared with v0.1.2, this version fixes three problems. The sensor platform no longer calls a config-entry-only refresh, which current Home Assistant rejects for YAML platforms. Number entities read their real values with `GET PROPERTY` instead of showing built-in starting values. A late reply to an earlier command no longer hides the reply the driver is waiting for.
 
 ## What it provides
@@ -24,7 +25,7 @@
 
 - Every write is saved to the controller's flash straight away, and the integration has no undo. Write down the current value before you change it.
 - A change requires a matching current reading and a value within the documented and controller limits. The driver sends at most one `SET PROPERTY` and verifies the result with a separate read. If confirmation fails, the entity becomes unavailable until the next successful read. Check the panel before attempting another change.
-- Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Property 92 (manual valve position) moves the real valve when the controller is in manual mode; don't drive it from an automation. See the [PID and valve notes](PID_KNOWN_ISSUES.md).
+- Change the PID values (P band, I time, D time) in small steps and watch the supply temperature. Property 92 (manual valve position) can be followed by delayed valve motion even after restoring the old value. Keep it out of automations. See the [PID and valve notes](PID_KNOWN_ISSUES.md).
 - Use one program at a time on the USB port. Stop Home Assistant's polling before you use another tool on the shell, and don't send `KEYECHO`: it restarts the controller.
 
 ## Security — networked EH-800

@@ -40,6 +40,7 @@ COMPONENTS = {
         "tools/daikin/recording.py"]),
     "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
         "custom_components/ouman_eh800/*", "docs/EH800B_USB.md", "docs/EH800B_USB_PROTOCOL.md",
+        "docs/ouman/eh800b/README.md", "tools/eh800/README.md",
         "docs/PID_KNOWN_ISSUES.md", "examples/*", "configuration.example.yaml"]),
     "ouflex": ("1.0.1", "docs/releases/ouflex.md", [
         "custom_components/ouman_ouflex/*", "tools/outool/*", "docs/ouman/ouflex/*"]),
@@ -75,6 +76,9 @@ COMPONENTS["advanced"] = ("1.2.0", "docs/ADVANCED.md", [
     "advanced.py", "docs/ADVANCED_FI.md", "docs/HOME_ASSISTANT.md", "docs/SERVICE_DESK.md",
     "docs/ouman/ouflex/ouflex-a.md", "docs/ouman/ouflex/compiler/*.json",
     "docs/ouman/ouflex/compiler/APPLICATION.md", "docs/ouman/ouflex/compiler/CLOCK.md",
+    "docs/ouman/eh800b/README.md", "docs/PID_KNOWN_ISSUES.md",
+    "tools/eh800/*.py", "tools/eh800/editor.html", "tools/eh800/display.html",
+    "tools/eh800/pi.html", "tools/eh800/README.md",
     "tools/advanced/console.py", "tools/advanced/workbench.py", "tools/advanced/studio.html",
     "tools/advanced/points.py", "tools/advanced/mango.py", "docs/EH800B_USB.md",
     "docs/EH800B_USB_PROTOCOL.md", "tools/service_pro/service/eh800_tool.py",

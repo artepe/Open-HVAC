@@ -140,6 +140,10 @@ The tests add no new controls. The browser panel changes 21 setpoints, and the H
 
 **New installation? Use [Open HVAC](#home-assistant).** On the current source branch it has the same measurements and settings and a setup dialog. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).
 
+**[EH-800B V3.1.3 bench results and firmware status](docs/ouman/eh800b/README.md)** · The December test verified changes and restoration for 120 numeric settings and all 18 display images over USB. Manual position 92 was followed by delayed movement in the reported position. Read the [valve notes](docs/PID_KNOWN_ISSUES.md) before making changes.
+
+The [Advanced source tools](tools/eh800/README.md) let you edit a local L1 curve and weekly program, replay valve readings, edit B2 graphics and check a 33-file USB export. The L1 writer accepts one confirmed supply point. The controller executable was absent from the export.
+
 The `ouman_eh800` integration polls the controller's measurements every 15 seconds and exposes 15 L1 settings (supply limits, PID, 5-point curve, summer shutoff, manual valve position, supply setpoint and fine adjustment) as number entities.
 
 1. Copy [custom_components/ouman_eh800](custom_components/ouman_eh800) to `/config/custom_components/`.

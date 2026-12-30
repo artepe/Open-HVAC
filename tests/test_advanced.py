@@ -61,7 +61,8 @@ def run(unpacked, *argv):
 
 
 def test_extracted_commands(unpacked, tmp_path):
-    for command in ("studio", "ouflex", "plant", "compiler", "points", "eh203", "eh800", "mango", "airfi", "c203", "s203",
+    for command in ("studio", "ouflex", "plant", "compiler", "points", "eh203", "eh800", "eh800-l1", "eh800-display", "eh800-pi", "eh800-verify",
+                    "mango", "airfi", "c203", "s203",
                     "f1345", "f1355", "nibe", "thermia", "daikin", "fidelix", "desk"):
         run(unpacked, command, "--help")
     assert len(run(unpacked, "s203", "list").splitlines()) == 302
