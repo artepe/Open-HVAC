@@ -66,6 +66,7 @@ EXCLUDE = ["*/.gitignore", "*/__pycache__/*"]
 # Ship the same drivers as the command line tools. Never bundle local maps,
 # captures, settings, firmware or additional files from the build machine.
 HA_DRIVERS = (
+    "tools/airfi/airfi.py",
     "ouman_203.py", "ouman_native/eh203.py", "ouman_native/eh203_alarms.py",
     "ouman_native/__init__.py", "ouman_native/profile.py",
     "ouman_native/serial_client.py", "ouman_native/protocol.py",

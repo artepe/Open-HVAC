@@ -1,11 +1,11 @@
-"""Blocking Ouman operations. Each poll owns and closes its transport."""
+"""Blocking controller operations. Each poll owns and closes its transport."""
 from __future__ import annotations
 
 import json
 import math
 import os
 
-from .drivers import c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
+from .drivers import airfi, c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
 from .drivers.ouman import PROPS as EH800_SETTINGS, OumanUSB, signed
 from .drivers.eh800_names import NAMES as EH800_NAMES
 from .drivers.ouman_native import eh203
@@ -257,8 +257,24 @@ def journal(path):
     return add
 
 
+def airfi_points(data):
+    values = airfi.snapshot(tcp_client(data))
+    for key, name in airfi.TEMPERATURES.items():
+        yield Point(key, name, values[key], "°C")
+    for key, name in airfi.FLAGS.items():
+        yield Point(key, name, values[key], binary=True)
+    for key, (_, name) in airfi.PRESETS.items():
+        yield Point(key, name, values[key], "%")
+    for key, name in airfi.OTHER.items():
+        setting = None
+        if key == "fan_level" and data.get("allow_writes") is True:
+            setting = Setting(1, 5, 1, "select", airfi.LEVELS)
+        unit = {"humidity": "%", "bypass_delay": "min"}.get(key)
+        yield Point(key, name, values[key], unit, setting=setting)
+
+
 def poll(data):
-    readers = {"eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
+    readers = {"airfi60": airfi_points, "eh800": eh800, "eh201v": native, "eh203_native": eh203_native,
                "c203_usb": usb, "s203_usb": usb,
                "c203_rtu": rtu, "ouflex": ouflex}
     profile = data["profile"]
@@ -275,6 +291,8 @@ def comparable(data):
     Prefer numeric settings. For a switch or list, show the codes to enter alongside its name.
     """
     profile = data["profile"]
+    if profile == "airfi60":
+        return {"fan_level": "Current fan level (1 to 5)"}
     if profile == "eh800":
         return {f"setting_{number}": name for number, name, *_ in EH800_SETTINGS}
     if profile == "ouflex":
@@ -295,6 +313,11 @@ def comparable(data):
 def reading(data, key):
     """One fresh value of a setting. The Modbus models are identified first."""
     data = {**data, "allow_writes": True}
+    if data["profile"] == "airfi60":
+        values = airfi.snapshot(tcp_client(data))
+        if key != "fan_level" or not values["fan_level"] or values["fan_level"] != values["fan_request"]:
+            raise ValueError("Verify a stable Airfi fan level from 1 to 5")
+        return values["fan_level"]
     if data["profile"] == "eh800":
         number, scale = eh800_property(key)
         return signed(OumanUSB(data["device"]).get_property(number)[4]) / scale
@@ -314,6 +337,10 @@ def write(data, key, value, expected):
     """Change one setting. Every driver reads it first, writes once and reads it back."""
     if data["profile"] not in CONTROLLABLE or data.get("allow_writes") is not True:
         raise ValueError("Writes are disabled")
+    if data["profile"] == "airfi60":
+        if key != "fan_level":
+            raise ValueError("Only the ordinary Airfi fan level is available in Home Assistant")
+        return airfi.change(tcp_client(data), key, value, expected=expected, confirmed=True)
     if data["profile"] == "eh800":
         return eh800_write(data, key, value, expected)
     if data["profile"] == "ouflex":

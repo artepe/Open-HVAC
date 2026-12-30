@@ -172,3 +172,16 @@ SHEETS.append(Sheet(
     "AA101-X10 terminal 7 carries 12 V. Leave it unused for this separately powered gateway. "
     "Do not use the pump cascade terminals 1-6. A missing MODBUS 40 responder can trigger an alarm.",
     (F1355, ("Open-HVAC gateway guide", ROOT + "modules/nibe-f1355/README.md"))))
+
+SHEETS.append(Sheet(
+    "airfi-model-60", "Airfi Model 60", "Modbus TCP", "Application 3.02  /  Map 2.5", "lan",
+    "Connect the Ethernet port to a trusted local network. Check the unit address, model and "
+    "firmware. Use a single polling client.",
+    "Select Airfi Model 60. Enter the local address, TCP port (normally 502) and unit ID "
+    "(normally 1). Start in monitoring mode.",
+    "Compare outdoor air and supply air readings with the panel. Enable fan level changes "
+    "only after verifying the displayed fan level. Check the next update for overrides.",
+    "The controller can reselect its own level. Do not send repeated commands to compete "
+    "with automatic control. Keep the port local. Preset percentages do not measure airflow.",
+    (("Airfi register map 2.5", "https://shop.airfi.fi/wp-content/uploads/2020/06/Airfi-Modbus-Rekisterikartta-v.-2.5.pdf"),
+     ("Airfi support notes", ROOT + "tools/airfi/README.md"))))

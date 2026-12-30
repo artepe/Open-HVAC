@@ -3,9 +3,9 @@
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps and Thermia Mega heat pumps. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
+Local, open-source tools for reading and controlling Ouman heating controllers, NIBE F1345/F1355 and S1255 heat pumps, Thermia Mega heat pumps and Airfi Model 60 ventilation units. Keep the controller you already have and connect it to Home Assistant or your own scripts, over USB, Modbus or the controller's native protocol. No cloud service is involved.
 
-Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia, Daikin or Fidelix.
+Open-HVAC is an independent project. It is not affiliated with or endorsed by Ouman Oy, NIBE, Thermia, Daikin, Fidelix or Airfi.
 
 ## Install Open-HVAC
 
@@ -18,9 +18,9 @@ If you are unsure what to do, use an AI assistant to guide you through installat
 
 ## Home Assistant
 
-The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch it can also change settings of six Modbus TCP profiles, the EH-800 and Ouflex, after a value from the controller's own panel has matched a fresh reading. Monitoring-only profiles stay read-only. The separate EH-800 and Ouflex integrations keep working, and there is a guide for [moving to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
+The [Open HVAC integration](docs/HOME_ASSISTANT.md) covers the controllers below. The EH-203 virtual display runs separately from Home Assistant. Use its setup wizard to add a controller. On the current source branch it can also change settings of six Ouman Modbus TCP profiles, the EH-800, Ouflex and the Airfi fan level, after a value from the controller's own panel has matched a fresh reading. Monitoring-only profiles stay read-only. The separate EH-800 and Ouflex integrations keep working, and there is a guide for [moving to Open HVAC](docs/MOVE_TO_OPEN_HVAC.md).
 
-Download the ready-made Home Assistant ZIP above. It contains the complete integration, the F1345 Mac relay and an illustrated English guide for each connection. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**. The build step includes the shared drivers.
+Download the ready-made Home Assistant ZIP above for the released profiles. **For Airfi Model 60, [build the ZIP from the current source](docs/HOME_ASSISTANT.md#install).** The ZIP includes the shared drivers, the F1345 Mac relay and illustrated English instructions. Copy `custom_components/open_hvac` **from the ZIP** into `/config/custom_components/`, restart and select **Settings → Devices & services → Add integration → Open HVAC**.
 
 ## Supported controllers
 
@@ -36,6 +36,7 @@ Download the ready-made Home Assistant ZIP above. It contains the complete integ
 | [NIBE F1345](tools/service_pro/nibe/README.md) | USB service console (EMMY COM), macOS | Service Pro view: overview, compressors, settings, snapshots and register discovery | ✅ |
 | [NIBE Service Pro](tools/nibe_wifi/README.md) | S1255 Modbus TCP or F1355 via NibeGW | Finnish macOS and browser dashboard, register search, change log and S1255 phone sharing over Tailscale | Experimental. Demo and loopback tests only. Live connections start read-only. |
 | [NIBE F1355](modules/nibe-f1355/README.md) | NibeGW / RS485; separate USB research | Experimental reader, SCADA and settings tool; [USB hardware evidence](modules/development/nibe-direct-usb/README.md) | USB: selected setting verified; NibeGW: experimental |
+| [Airfi Model 60](tools/airfi/README.md) | Modbus TCP | Home Assistant, local JSON snapshots, fan levels and alarms (application 3.02, map 2.5) | Optional fan selector. Single motor presets via CLI only (experimental). |
 | [Thermia Mega](#thermia-mega) | Modbus TCP | Recorder that makes a page about each alarm, command line, simulated pump. Reading tested on two real pumps (Mega M and Mega S) | Experimental: 11 settings on Genesis 12. Heating curve changed on two real pumps |
 
 Compare readings with the controller panel before using controls. Current source offers known controls during initial setup, with device verification; existing monitoring entries keep their permissions. For released Open HVAC 1.0.1, enable optional setpoint changes in **Configure** after checking the device. See the [installation and upgrade guide](docs/HOME_ASSISTANT.md) and [hardware test notes](docs/ouman/bench/README.md).
@@ -214,6 +215,7 @@ ouman_203.py         Modbus tables and setpoint writes for EH-20x and the 203 fa
 ouman_native/        EH-201/V native serial reader
 tools/outool/        Ouflex native RPC client and project decoder
 tools/service_pro/   C203, S203 and NIBE F1345 Service Pro tools
+tools/airfi/         Airfi Model 60 monitoring and optional fan control
 tools/daikin/        Daikin EWYE-CZ alarm recorder (experimental)
 tools/fidelix/       Offline alarm and measurement summaries for Fidelix FX-3000-C
 tools/thermia/       Thermia Mega recorder, alarm pages and experimental settings

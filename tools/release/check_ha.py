@@ -374,6 +374,42 @@ async def check(root):
         from custom_components.open_hvac import ouman
         from custom_components.open_hvac.profiles import PROFILES
 
+        inputs = {1: 150, 2: 302, 3: 250, 4: 65501, 6: 210, 7: 55, 8: 168, 23: 40, 24: 3, 28: 170}
+        holding = {**dict.fromkeys(range(35, 45), 50), 1: 3, 47: 22, 48: 9, 49: 5, 50: 14}
+
+        def airfi_read(address, count, function):
+            words = {4: inputs, 3: holding}[function]
+            return [words.get(n, 0) for n in range(address, address + count)]
+
+        def airfi_write(address, values, function):
+            assert (address, values, function) == (1, [4], 6)
+            holding[1] = inputs[24] = values[0]
+
+        with patch.object(ouman, "tcp_client") as build_airfi:
+            fan = build_airfi.return_value
+            fan.read.side_effect = airfi_read
+            fan.write.side_effect = airfi_write
+            entry = await add("airfi60", {"host": "airfi.invalid"})
+            assert entry.runtime_data.data["outdoor"].value == -3.5
+            assert not hass.states.async_all("select") and not hass.states.async_all("number")
+            options = hass.config_entries.options
+            setup = await options.async_init(entry.entry_id)
+            confirm = {"allow_writes": True, "confirmed": True, "setting": "fan_level", "panel_value": 3}
+            wrong = await options.async_configure(setup["flow_id"], {**confirm, "panel_value": 2})
+            assert wrong["errors"]["base"] == "panel_mismatch", wrong
+            result = await options.async_configure(setup["flow_id"], confirm)
+            assert result["type"] == "create_entry", result
+            await hass.async_block_till_done()
+            fan.write.assert_not_called()
+            selector, = hass.states.async_all("select")
+            assert selector.state == "3 - Home" and not hass.states.async_all("number")
+            await hass.services.async_call("select", "select_option", {
+                "entity_id": selector.entity_id, "option": "4 - Boost"}, blocking=True)
+            await entry.runtime_data.async_refresh()
+            assert hass.states.get(selector.entity_id).state == "4 - Boost"
+            fan.write.assert_called_once_with(1, [4], 6)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+
         with patch.object(ouman.OumanUSB, "measurements", return_value=[(2, "C")] * 28):
             await monitor("eh800", {"device": "/dev/fake-eh800"}, "measurement_1", 2)
         path = Path(__file__).resolve().parents[2] / "tests/fixtures/ouman_eh201v/frames.json"

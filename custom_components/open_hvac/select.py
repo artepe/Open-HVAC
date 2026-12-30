@@ -1,4 +1,4 @@
-"""Settings with a list of named values, from the Ouflex point map."""
+"""Settings with a list of named values."""
 from homeassistant.components.select import SelectEntity
 
 from .entity import OpenHVACEntity, setup_points
