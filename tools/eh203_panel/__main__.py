@@ -15,9 +15,12 @@ import webbrowser
 from ouman_native.protocol import ProtocolError
 from ouman_native.serial_client import Client
 from .display import archive, checked, demo_blocks, describe, sample, trend_row
+from .programs import ACTIONS, write_action
 from .writer import FIELDS, Journal, Simulated, WriteRefused, write_field
 
-PUBLIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("index.html", "text/html"), "/panel.js": ("panel.js", "text/javascript"), "/lcd.js": ("lcd.js", "text/javascript"),
+PUBLIC = {"/icon.svg": ("icon.svg", "image/svg+xml"), "/": ("emergency.html", "text/html"),
+          "/en": ("index.html", "text/html"), "/emergency.js": ("emergency.js", "text/javascript"),
+          "/emergency.css": ("emergency.css", "text/css"), "/panel.js": ("panel.js", "text/javascript"), "/lcd.js": ("lcd.js", "text/javascript"),
           "/panel.css": ("panel.css", "text/css")}
 ROOT = Path(__file__).parent
 
@@ -36,6 +39,9 @@ class Monitor:
         self.journal = Journal(journal)
         self.sim = sim  # (Simulated, clock stamp) in demo mode
         self.revision = 0
+        self.generation = 0
+        self.needs_poll = False
+        self.last_sample = 0
         self.at_clock = None
         self.wake = threading.Event()
         self.paused = threading.Event()
@@ -63,10 +69,11 @@ class Monitor:
     def snapshot(self):
         with self.lock:
             self.last_seen = time.monotonic()
-            return dict(**self.state, usb=self.port_present(), archive=bool(self.archive),
+            version = 216 if self.sim else self.cache[1][8] if self.cache else 0
+            return dict(**self.state, generation=self.generation, needs_poll=self.needs_poll, usb=self.port_present(), archive=bool(self.archive),
                         demo=self.port is None, revision=self.revision,
                         writes=dict(enabled=self.writes, simulated=self.sim is not None,
-                                    fields={k: f.public() for k, f in FIELDS.items()},
+                                    fields={k: f.public(version) for k, f in FIELDS.items()},
                                     journal=self.journal.recent()),
                         paused=self.paused.is_set(),
                         history=list(self.history), wait=max(0, round(self.next_read-self.last_seen)))
@@ -115,11 +122,19 @@ class Monitor:
             self.next_read = time.monotonic()+12
             print(self.state["last_try"], type(err).__name__, str(err), flush=True)
         else:
-            changed = not self.cache or self.cache[1] != data[1]
             with self.lock:
+                if revision != self.revision:
+                    self.state.update(progress=None)
+                    self.last_full = 0
+                    self.wake.set()
+                    return
+                changed = not self.cache or self.cache[1] != data[1]
+                self.last_sample = time.monotonic()
                 if changed:
+                    self.generation += 1
                     self.history.clear()
                 if full or changed:
+                    self.needs_poll = False
                     self.last_full = start
                     self.state.update(config_time=view["time"])
                 self.cache = data
@@ -130,43 +145,67 @@ class Monitor:
             self.next_read = max(start+20, time.monotonic()+3)
         self.last_done = time.monotonic()
 
-    def write(self, key, value, expected, undo=None):
+    def write(self, key, value, expected, undo=None, generation=None):
         if not self.writes:
             raise WriteRefused("Writes are off. Restart the panel without --read-only")
+        special = key in ACTIONS
+        if special and (undo or generation is None):
+            raise WriteRefused("Read the controller first")
+
+        def send(client, identity):
+            if special:
+                return write_action(client, identity, key, value, expected)
+            return write_field(client, identity, key, value, expected, undo=undo)
+
         self.journal.ready()
         with self.io:
+            if generation is not None and generation != self.generation:
+                raise WriteRefused("A different controller answered. Reload the panel")
+            if undo and undo.get("generation") != self.generation:
+                raise WriteRefused("The controller changed after this edit")
             if self.sim:
                 sim, stamp = self.sim
                 identity = sim.blocks[1]
-                entry = write_field(sim.client(checked), identity, key, value, expected, undo=undo)
+                entry = send(sim.client(checked), identity)
             else:
-                if not self.cache:
+                if (not self.cache or self.needs_poll or self.paused.is_set() or self.state["error"]
+                        or time.monotonic() - self.last_sample > 65):
                     raise WriteRefused("Read the controller first")
                 if not self.port_present():
                     raise WriteRefused("Serial port unavailable")
+                if not special and (key not in FIELDS or FIELDS[key].id not in self.cache):
+                    raise WriteRefused("This setting is not writable")
                 identity = self.cache[1]
                 with Client(self.port, gap=0.5, strict=True, response_decoder=checked) as client:
-                    entry = write_field(client, identity, key, value, expected, undo=undo)
-        entry = self.journal.add(dict(entry, simulated=bool(self.sim), undo_of=undo and undo["n"]))
-        print(entry["time"], "WRITE", key, entry["old"], "->", entry["new"], entry["result"], flush=True)
-        now = datetime.now().astimezone()
-        with self.lock:
-            if self.sim:
-                view = describe(sim.blocks, now, stamp)
-                self.archive = dict(self.archive, view=view)
-            elif entry["after"]:
-                data = dict(self.cache)
-                data[entry["id"]] = bytes.fromhex(entry["after"])
-                self.cache = data
-                self.state.update(view=describe(data, now, self.at_clock), config_time=now.isoformat())
-            self.revision += 1
-        if not self.sim and not self.paused.is_set():
-            self.wake.set()  # Confirm with a full polling cycle.
+                    entry = send(client, identity)
+            entry = self.journal.add(dict(entry, simulated=bool(self.sim), generation=self.generation,
+                                          undo_of=undo and undo["n"]))
+            print(entry["time"], "WRITE", key, entry["old"], "->", entry["new"], entry["result"], flush=True)
+            with self.lock:
+                if self.sim:
+                    if key == "sync_clock" and entry["result"] == "pending":
+                        stamp = datetime.now().astimezone()
+                        self.sim = (sim, stamp)
+                    view = describe(sim.blocks, stamp, stamp)
+                    self.archive = dict(self.archive, view=view)
+                else:
+                    # Do not relabel old measurements as new. Dependent blocks can change
+                    # asynchronously, so wait for an entire fresh sample before another edit.
+                    if entry["result"] == "verified" and not special:
+                        data = dict(self.cache)
+                        data[entry["id"]] = bytes.fromhex(entry["after"])
+                        self.cache = data
+                        when = datetime.fromisoformat(self.state["view"]["time"])
+                        self.state.update(view=describe(data, when, self.at_clock))
+                    self.needs_poll = True
+                    self.last_full = 0
+                    self.wake.set()
+                self.revision += 1
         return entry
 
     def undo(self, n):
         entry = self.journal.get(n)
-        if entry["result"] != "verified":
+        if entry["result"] != "verified" or entry.get("action"):
             raise WriteRefused("Only verified changes can be undone")
         if any(e.get("undo_of") == n and e["result"] == "verified" for e in self.journal.recent(10**6)):
             raise WriteRefused("This change was already undone")
@@ -218,7 +257,7 @@ class Handler(BaseHTTPRequestHandler):
         elif self.path == "/api/archive" and self.server.monitor.archive:
             data = self.server.monitor.archive
         elif self.path == "/api/health":
-            data = {"app": "openhvac-eh203-panel", "ui": 2}
+            data = {"app": "openhvac-eh203-panel", "ui": 3, "demo": self.server.monitor.sim is not None}
         else:
             return self.send_error(404)
         self.send_data(json.dumps(data, ensure_ascii=False).encode())
@@ -253,7 +292,8 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/undo":
                 entry = monitor.undo(body.get("n"))
             else:
-                entry = monitor.write(str(body["key"]), body["value"], str(body["expected"]))
+                entry = monitor.write(str(body["key"]), body["value"], str(body["expected"]),
+                                      generation=body.get("generation"))
         except WriteRefused as err:
             return self.send_data(json.dumps({"error": str(err)}).encode(), status=409)
         except (KeyError, TypeError, AttributeError, json.JSONDecodeError):

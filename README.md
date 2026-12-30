@@ -136,7 +136,7 @@ Writes over RS-232 were tested in December 2026 on one isolated EH-203, 2.16, bu
 | DHW boost | **Do not write one.** It started, but [its "off" event did not end it](docs/ouman/eh203/2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). No DHW sensor was in use |
 | Relay schedule blocks | **Do not write them in normal use.** They kept 16 events apart, not 28. One write of 14 times was acknowledged, but stored differently, and it changed three other blocks |
 
-The tests add no new controls. The browser panel changes 21 setpoints, and the Home Assistant RS-232 profile only reads. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
+The Finnish [emergency display](tools/eh203_panel/README.md) supports all 88 mapped settings on 2.16, three circuit modes, two relay overrides, simple heating schedules and clock sync. The Home Assistant RS-232 profile remains read-only. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
 
 ## EH-800B
 

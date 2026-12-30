@@ -27,7 +27,7 @@
     const nice = key => NAMES[key] || curveName(key) || key;
     const view = () => live.view || null;
     const writes = () => live.writes || { enabled: false, fields: {}, journal: [] };
-    const writable = key => writes().enabled && !!writes().fields[key];
+    const writable = key => writes().enabled && writes().fields[key]?.supported !== false && !!writes().fields[key] && fresh() && !failed && !live.needs_poll;
     const field = key => view()?.fields?.find(f => f.key === key)?.value;
     const fresh = () => !!(live.running && view() && !live.error && !live.paused && Date.now() - Date.parse(view().time) < 55000);
     const badge = () => !live.running ? 'Off' : fresh() ? 'RS-232' : live.paused ? 'Paused' : 'Waiting';
@@ -73,6 +73,11 @@
         $('e3Read').hidden = !live.running;
         $('e3Port').disabled = $('e3Ports').disabled = $('e3Writes').disabled = live.running || busy;
         if (live.running) $('e3Writes').checked = !!writes().enabled;
+        // Reuse Studio's reader and write journal. Never launch a second serial session here.
+        const panel = $('e3Full');
+        panel.hidden = !live.running || !Number.isInteger(live.panel_port) || failed;
+        if (!panel.hidden) panel.href = `http://127.0.0.1:${live.panel_port}/`;
+        else panel.removeAttribute('href');
         $('e3Panel').innerHTML = display.html();
         $('e3Side').hidden = !v;
         if (!v) return;
@@ -120,7 +125,7 @@
         const names = { verified: 'Verified', not_applied: 'Not applied', mismatch: 'Readback differs', unknown: 'Unknown' };
         $('e3Journal').innerHTML = changes.length ? changes.map(e => `<div class="e3-row"><span>${esc(e.time.slice(11, 19))} · ${esc(nice(e.key))}${e.undo_of ? ` <small>(undo of #${e.undo_of})</small>` : ''}</span>
             <span class="e3-edit">${esc(e.old)} → ${esc(e.new)} ${esc(e.unit)} · <span class="${e.result === 'verified' ? 'e3-ok' : 'e3-bad'}">${names[e.result] || esc(e.result)}</span>
-            ${e.result === 'verified' && !e.undo_of && !undone.has(e.n) && writes().enabled ? `<button data-e3undo="${e.n}">Undo</button>` : ''}</span></div>`).join('')
+            ${!e.action && e.result === 'verified' && !e.undo_of && !undone.has(e.n) && writable(e.key) && e.generation === live.generation ? `<button data-e3undo="${e.n}">Undo</button>` : ''}</span></div>`).join('')
             : '<p class="muted">No changes yet.</p>';
     }
 
@@ -169,9 +174,10 @@
             const key = b.dataset.e3write, input = root.querySelector(`[data-e3key="${key}"]`);
             const item = view().fields.find(f => f.key === key);
             if (input.value === '' || Number(input.value) === Number(item.value)) return message('Enter a new value first.');
-            return guard(async () => { await writeValue({ key, value: input.value, expected: item.raw }); await poll(true); })();
+            if (!writable(key) || !window.confirm(`${nice(key)} · ${item.value} → ${input.value}\nWrite to controller?`)) return;
+            return guard(async () => { await writeValue({ key, value: input.value, expected: item.raw, generation: live.generation }); await poll(true); })();
         }
-        if (b.dataset.e3undo) return guard(async () => {
+        if (b.dataset.e3undo && window.confirm("Restore the previous controller value?")) return guard(async () => {
             const e = await call('undo', { n: Number(b.dataset.e3undo) });
             message(e.result === 'verified' ? `Undone: ${nice(e.key)} is ${e.new} again.` : 'Undo was not verified. Check the controller.', e.result === 'verified');
             await poll(true);
