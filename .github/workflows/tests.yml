@@ -19,6 +19,11 @@ jobs:
       - run: pip install -r requirements-dev.txt homeassistant==2026.12.2 home-assistant-frontend==20261125.5
       - run: python tools/release/build_releases.py home-assistant ouflex eh800b service-desk
       - run: python tools/release/check_ha.py dist/open-hvac-{home-assistant,eh800b,ouflex}-*.zip
+      - name: Boot the Marketplace distribution with its own manifest
+        run: |
+          python tools/release/build_hacs.py "$RUNNER_TEMP/marketplace"
+          python -c 'import os, shutil; shutil.make_archive("dist/marketplace", "zip", os.environ["RUNNER_TEMP"], "marketplace")'
+          python tools/release/check_ha.py --marketplace dist/marketplace.zip
       - name: Compare both packaged Service Desk demos
         run: |
           unzip -p dist/open-hvac-service-desk-*.zip '*/Service-Desk.html' > dist/demo.html
@@ -74,9 +79,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # Home Assistant has pyserial of its own from 2026.11 on, so hassfest rejects listing it.
-      # Versions 2026.3 to 2026.10 still need the line. Everything else is checked as it is.
-      - run: sed -i -E 's/"pyserial[^"]*"//' custom_components/*/manifest.json
+      # Only the standalone EH-800 integration declares pyserial for pre-2026.11 installs.
+      - run: sed -i -E 's/"pyserial[^"]*"//' custom_components/ouman_eh800/manifest.json
       - uses: home-assistant/actions/hassfest@master
 
   test:

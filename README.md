@@ -2,6 +2,7 @@
 
 [![Tests](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml/badge.svg)](https://github.com/artepe/Open-HVAC/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Open Open HVAC in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration)
 
 Check heating, heat pumps and ventilation from one local workspace. **Service Desk** brings Ouman, Airfi and NIBE readings into Home Assistant. For a service visit without a live connection, compare saved Thermia, Daikin and Fidelix records in your browser.
 
@@ -25,7 +26,7 @@ python3 -m tools.service_desk --example --out Recorded-Visit.html
 
 | I want to… | Start here |
 | --- | --- |
-| Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then choose the [right ZIP](#home-assistant) |
+| Connect a controller to Home Assistant | Check the [17 connection profiles](docs/HOME_ASSISTANT.md#select-a-connection), then [install from Marketplace or a ZIP](#home-assistant) |
 | Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
 | See which settings I can change | [Control comparison](docs/CONTROL_COMPARISON.md) · [Supported controllers](#supported-controllers) |
 | Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
@@ -36,6 +37,10 @@ python3 -m tools.service_desk --example --out Recorded-Visit.html
 
 ## Home Assistant
 
+**[Install Open HVAC from Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration)** on Home Assistant 2026.11 or later. Open the link as an administrator, connect GitHub if prompted and add the repository. Select **Install** and restart Home Assistant. [Setup and manual link instructions](docs/HOME_ASSISTANT.md#marketplace)
+
+Use the [Marketplace release](https://github.com/artepe/open-hvac-marketplace/releases/latest) for updates. For a manual installation or the illustrated wiring guides, choose a ZIP below.
+
 | Build | When to use it |
 | --- | --- |
 | [1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) | Service Desk, Airfi Model 60, Ouflex A and optional controls on nine of the 17 profiles. Tested with simulated equipment. |
@@ -45,7 +50,7 @@ python3 -m tools.service_desk --example --out Recorded-Visit.html
 1. Extract the ZIP. Copy the complete `custom_components/open_hvac` folder, including `drivers`, into your Home Assistant `custom_components` directory.
 2. Restart Home Assistant and open **Settings → Devices & services → Add integration → Open HVAC**.
 3. Choose the exact controller and connection. Start with monitoring. Compare two updates with the panel before enabling any controls.
-4. With the preview installed, sign in as an administrator and open **Open HVAC** in the sidebar. Choose **Set baseline** to compare readings during the visit.
+4. With Marketplace or the preview installed, sign in as an administrator and open **Open HVAC** in the sidebar. Choose **Set baseline** to compare readings during the visit.
 
 Existing EH-800 or Ouflex user? See the [migration guide](docs/MOVE_TO_OPEN_HVAC.md) before switching. Connect only one integration to each serial port or TCP unit.
 

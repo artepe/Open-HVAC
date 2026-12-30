@@ -8,6 +8,7 @@ import pytest
 
 from tools.release import build_hacs
 from tools.release.build_releases import build, tracked
+from tools.release.check_ha import unpack
 
 INTEGRATION = build_hacs.INTEGRATION
 
@@ -32,24 +33,74 @@ def test_integration_is_the_released_one(repository, tmp_path):
         released = {n.removeprefix(prefix): z.read(n) for n in z.namelist() if n.startswith(prefix)}
     built = {str(p.relative_to(folder / INTEGRATION)): p.read_bytes()
              for p in (folder / INTEGRATION).rglob("*") if p.is_file()}
+    # Only the manual ZIP targets releases before Home Assistant bundled pyserial.
+    packaged_manifest = json.loads(released.pop("manifest.json"))
+    assert packaged_manifest.pop("requirements") == ["pyserial>=3.5"]
+    manifest = built.pop("manifest.json")
+    assert manifest == (build_hacs.ROOT / INTEGRATION / "manifest.json").read_bytes()
+    assert json.loads(manifest) == packaged_manifest
     assert built == released
     assert "drivers/ouman_native/eh203.py" in built
     assert [p.name for p in (folder / "custom_components").iterdir()] == ["open_hvac"]
-    assert json.loads(built["manifest.json"])["version"] == version
+    assert packaged_manifest["version"] == version
+    assert archive.stem == f"open-hvac-home-assistant-{version}"
 
 
 def test_files_that_hacs_and_home_assistant_need(repository):
     folder, _ = repository
     manifest = json.loads((folder / INTEGRATION / "manifest.json").read_text())
     assert {"domain", "documentation", "issue_tracker", "codeowners", "name", "version"} <= set(manifest)
-    # An exact version could keep Home Assistant from updating the library that it shares.
-    assert manifest["requirements"] == ["pyserial>=3.5"]
-    assert re.fullmatch(r"\d{4}\.\d+\.\d+", json.loads((folder / "hacs.json").read_text())["homeassistant"])
+    assert manifest["domain"] == "open_hvac"
+    assert manifest["categories"] == ["climate", "hubs_protocols.building_automation"]
+    assert manifest["connectivity"] == ["modbus", "network", "serial"]
+    assert json.loads((folder / "hacs.json").read_text()) == {
+        "name": manifest["name"], "homeassistant": "2026.11.0"}
     for name, size in ("icon.png", 256), ("icon@2x.png", 512):
         header = (folder / INTEGRATION / "brand" / name).read_bytes()[:24]
         assert header.startswith(b"\x89PNG") and struct.unpack(">II", header[16:]) == (size, size)
     readme = (folder / "README.md").read_text()
     assert not re.findall(r"\]\((?!https://|LICENSE\))", readme)  # The other files are not there.
+
+
+def test_marketplace_install_links_and_validation(repository):
+    folder, _ = repository
+    link = ("https://my.home-assistant.io/redirect/marketplace_repository/"
+            "?owner=artepe&repository=open-hvac-marketplace&category=integration")
+    for guide in (folder / "README.md", build_hacs.ROOT / "README.md",
+                  build_hacs.ROOT / "docs/HOME_ASSISTANT.md", build_hacs.ROOT / "docs/GETTING_STARTED.md"):
+        assert link in guide.read_text()
+    page = (folder / "README.md").read_text()
+    before, install = page.split("<!-- ha-marketplace:exclude-start -->")
+    github, after = install.split("<!-- ha-marketplace:exclude-end -->")
+    assert link in github and link not in before + after
+    assert "config_flow_start/?domain=open_hvac" in after
+    checks = (folder / ".github/workflows/validate.yml").read_text()
+    assert "hacs/action@" in checks and "category: integration" in checks
+    assert "home-assistant/actions/hassfest@" in checks and "ignore:" not in checks
+
+
+def test_github_release_archive(repository, tmp_path):
+    folder, version = repository
+    archive = tmp_path / "source.zip"
+    root = f"open-hvac-marketplace-{version}"
+    with ZipFile(archive, "w") as z:
+        z.writestr(f"{root}/", "")
+        for file in folder.rglob("*"):
+            z.write(file, f"{root}/{file.relative_to(folder)}")
+    unpack(archive, tmp_path / "config")
+    for name in ("manifest.json", "drivers/airfi.py", "desk/desk.js"):
+        assert (tmp_path / "config" / INTEGRATION / name).read_bytes() == (folder / INTEGRATION / name).read_bytes()
+
+
+@pytest.mark.parametrize("name", ["root/../outside", "no-wrapper", "second-root/file"])
+def test_rejects_bad_archive_paths(tmp_path, name):
+    archive = tmp_path / "source.zip"
+    with ZipFile(archive, "w") as z:
+        z.writestr("root/README.md", "doc")
+        z.writestr(name, "bad")
+    with pytest.raises(ValueError):
+        unpack(archive, tmp_path / "config")
+    assert not (tmp_path / "outside").exists()
 
 
 def test_refuses_its_own_repository_and_another_version(tmp_path):

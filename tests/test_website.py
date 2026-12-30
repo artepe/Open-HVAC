@@ -38,6 +38,8 @@ def test_standalone_website(tmp_path):
         refs.feed(html)
         assert "Service-Desk.html" in refs.urls
         assert "Recorded-Visit.html" in refs.urls
+        assert ("https://my.home-assistant.io/redirect/marketplace_repository/"
+                "?owner=artepe&repository=open-hvac-marketplace&category=integration") in refs.urls
         for url in refs.urls:
             target = urlsplit(url)
             if target.netloc == "github.com":

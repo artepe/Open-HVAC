@@ -28,7 +28,7 @@ RELEASE_TERMS = (
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
-    "home-assistant": ("1.1.1", "docs/HOME_ASSISTANT.md", [
+    "home-assistant": ("1.2.0", "docs/HOME_ASSISTANT.md", [
         "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
@@ -182,6 +182,11 @@ def _build(name, out, files):
 
         for f in chosen:
             data = source_bytes(f)
+            if f == "custom_components/open_hvac/manifest.json":
+                # The manual ZIP also supports Core 2026.3–10, before pyserial was built in.
+                integration = json.loads(data)
+                integration.setdefault("requirements", []).append("pyserial>=3.5")
+                data = (json.dumps(integration, indent=2) + "\n").encode()
             add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
         if "tools/release/check_package.py" not in files:
             raise ValueError("Missing tracked package checker")

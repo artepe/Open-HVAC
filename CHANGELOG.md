@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Open HVAC 1.2.0 for Home Assistant Marketplace
+
+- [Install Open HVAC](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration) with its drivers and Service Desk on Home Assistant 2026.11 or later. The [distribution repository](https://github.com/artepe/open-hvac-marketplace) contains just the Open HVAC integration.
+- Added climate and building automation categories and Modbus, local network and serial connectivity filters. The manual ZIP continues to include the serial dependency for earlier Home Assistant versions.
+- The Home Assistant integration check now accepts the source ZIP of a Marketplace release. [Release procedure](docs/releases/hacs.md)
+
 ## Unreleased
 
 ### Service visits and package checks

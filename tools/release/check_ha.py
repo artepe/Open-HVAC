@@ -1,6 +1,7 @@
 """Boot a temporary Home Assistant Core instance from the install ZIPs, without hardware.
 
 usage: python tools/release/check_ha.py HOME_ASSISTANT.zip [OUFLEX.zip EH800B.zip]
+       python tools/release/check_ha.py --marketplace MARKETPLACE_GITHUB_SOURCE.zip
 """
 import asyncio
 from contextlib import contextmanager
@@ -730,15 +731,53 @@ async def check(root):
         await hass.async_stop(force=True)
 
 
+def unpack(path, folder):
+    """Unpack a trusted release or GitHub source ZIP below its single wrapper directory."""
+    with zipfile.ZipFile(path) as archive:
+        roots = set()
+        for item in archive.infolist():
+            if item.is_dir():
+                continue
+            member = Path(item.filename)
+            if member.is_absolute() or ".." in member.parts or len(member.parts) < 2:
+                raise ValueError(f"Invalid archive path: {item.filename}")
+            roots.add(member.parts[0])
+            if len(roots) != 1:
+                raise ValueError("Expected one package folder")
+            target = folder.joinpath(*member.parts[1:])
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(archive.read(item))
+
+
+def install_marketplace(path, folder):
+    """Use Core's Marketplace parser and installer on a trusted GitHub source ZIP."""
+    from homeassistant.components.marketplace.repositories.base import RepositoryArchive, RepositoryManifest
+    from homeassistant.components.marketplace.repositories.integration import _check_loadable_manifest
+    from homeassistant.components.marketplace.utils.filters import get_first_directory_in_directory
+
+    archive = RepositoryArchive(Path(path).read_bytes())
+    listing = RepositoryManifest.from_dict(json.loads(archive.read("hacs.json")))
+    assert listing.name == "Open HVAC" and listing.homeassistant == "2026.11.0"
+    domain = get_first_directory_in_directory(archive.tree, "custom_components")
+    assert domain == "open_hvac"
+    relative = f"custom_components/{domain}"
+    target = folder / relative
+    archive.extract_directory(relative, str(target))
+    _check_loadable_manifest(target, domain)
+    print(f"Marketplace: {listing.name} extracted and validated for {domain}")
+
+
 def main(archives):
     with tempfile.TemporaryDirectory() as tmp:
-        for path in archives:  # Every package goes to one configuration folder, as in Home Assistant.
-            with zipfile.ZipFile(path) as archive:
-                for name in archive.namelist():
-                    target = Path(tmp, *Path(name).parts[1:])
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    target.write_bytes(archive.read(name))
         folder = Path(tmp)
+        if archives[:1] == ["--marketplace"]:
+            _, release = archives
+            install_marketplace(release, folder)
+        else:
+            for path in archives:  # Manual packages can share one configuration folder.
+                unpack(path, folder)
+        if not (folder / "custom_components/open_hvac/manifest.json").is_file():
+            raise ValueError("Missing Open HVAC integration")
         sys.path.insert(0, tmp)
         complaints = Complaints()
         logging.getLogger().addHandler(complaints)

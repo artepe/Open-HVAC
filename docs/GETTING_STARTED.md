@@ -6,7 +6,8 @@ To try Open-HVAC without hardware, [download Service-Desk.html](https://github.c
 
 | What you want | Start here |
 | --- | --- |
-| Use Service Desk, Airfi Model 60 or Ouflex A | [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) |
+| Use Open HVAC in Home Assistant 2026.11 or later | [Install from Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration) · [Setup](HOME_ASSISTANT.md#marketplace) |
+| Install manually or get the illustrated PDF guides | [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) |
 | Compare saved Thermia, Daikin or Fidelix records | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Guide](SERVICE_DESK.md) |
 | Review saved Fidelix data | [Run the offline example](../tools/fidelix/README.md#try-it) |
 | See heating data in Home Assistant with a released profile | [Download the Home Assistant integration ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) |
@@ -17,6 +18,10 @@ To try Open-HVAC without hardware, [download Service-Desk.html](https://github.c
 A ZIP is a compressed folder. Download it, extract it using your computer's file manager and open the extracted folder. The 1.1.1 preview was exercised with simulated devices. See [all releases](https://github.com/artepe/Open-HVAC/releases) for newer packages.
 
 ## 2. Install in Home Assistant
+
+**Marketplace** is the simplest installation on Home Assistant 2026.11 or later. [Follow the four steps](HOME_ASSISTANT.md#marketplace) to add the repository, install, restart and configure. You can skip the ZIP instructions below.
+
+### Manual installation from a ZIP
 
 **You need:** an existing running Home Assistant installation, access to its configuration files and a controller supported by one of the [connection profiles](HOME_ASSISTANT.md#select-a-connection). If you are new to Home Assistant itself, start with the [Home Assistant installation guide](https://www.home-assistant.io/installation/).
 

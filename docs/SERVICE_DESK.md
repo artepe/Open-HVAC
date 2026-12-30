@@ -2,6 +2,8 @@
 
 Use one screen to check readings, review alarm indicators and compare a controller before and after a service visit. The Home Assistant panel follows existing connections. The offline viewer works with saved records on your own computer.
 
+For live connections, [install Open HVAC in Home Assistant Marketplace](HOME_ASSISTANT.md#marketplace). Sign in as an administrator and choose **Open HVAC** in the sidebar. The offline examples below run separately in a browser.
+
 ## Try it in a minute
 
 Open **Service-Desk.html** from either extracted 1.1.1 ZIP. From a Git checkout, open [tools/service_desk/index.html](../tools/service_desk/index.html) locally. The demo has no network connection. Reload it to undo all simulated changes.

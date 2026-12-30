@@ -6,6 +6,21 @@ In the ZIP, open **guides/Open-HVAC-Installation.pdf** for a clickable index of 
 
 ## Install
 
+### Marketplace
+
+[![Open Open HVAC in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration)
+
+Home Assistant 2026.11 and later can install the integration, Service Desk and all the required drivers together. Back up your configuration first. If you previously installed Open HVAC by hand, Marketplace manages the same `custom_components/open_hvac` folder. Keep a single copy.
+
+1. As an administrator, [open the Marketplace entry](https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&repository=open-hvac-marketplace&category=integration). Connect GitHub if prompted. You can also open **Settings → Marketplace → Add from link**, enter `https://github.com/artepe/open-hvac-marketplace` and select **Integration**.
+2. Select **Install**, then restart Home Assistant.
+3. [Add Open HVAC](https://my.home-assistant.io/redirect/config_flow_start/?domain=open_hvac), or use **Settings → Devices & services → Add integration → Open HVAC**. Select the [exact model, firmware and connection](#select-a-connection). Reuse existing entries after an upgrade.
+4. Start with monitoring. Clear any preselected permission to change settings. Compare two updates with the controller before enabling controls. Review the [MODBUS-200 alarm warning](#ouman) before connecting that card.
+
+Marketplace provides updates. Keep GitHub connected for updates to repositories added from a link. The illustrated PDF guides, F1345 Mac relay and offline demo are available in the manual ZIP.
+
+### Manual ZIP
+
 For Service Desk, Airfi Model 60 and Ouflex A, download the [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) or build from source. The [earlier 1.0.1 ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) has a smaller set of profiles. Follow the [beginner installation guide](GETTING_STARTED.md). Back up your configuration before upgrading.
 
 1. Unzip the **Home Assistant** archive. Copy the complete `custom_components/open_hvac` folder, including `drivers`, to `/config/custom_components/open_hvac`. Leave the separate tools folder on your computer.
@@ -15,7 +30,7 @@ For Service Desk, Airfi Model 60 and Ouflex A, download the [Home Assistant 1.1.
 
 ### Open Service Desk
 
-With the 1.1.1 preview, sign in as an administrator and choose **Open HVAC** in the Home Assistant sidebar. Use **Set baseline** before servicing, then **Changed** to see differences. The [Service Desk guide](SERVICE_DESK.md) describes the one-time preview, trends, connection status and summary export. Open **Service-Desk.html** on your computer to try the same controls on synthetic data.
+With Marketplace or the 1.1.1 preview, sign in as an administrator and choose **Open HVAC** in the Home Assistant sidebar. Use **Set baseline** before servicing, then **Changed** to see differences. The [Service Desk guide](SERVICE_DESK.md) describes the one-time preview, trends, connection status and summary export. Open **Service-Desk.html** from the ZIP on your computer to try the same controls on synthetic data.
 
 ### Build from source
 
@@ -72,7 +87,7 @@ Only documented settings can be changed. Each change checks limits and the previ
 
 ## Airfi Model 60
 
-Use the 1.1.1 preview or build from source. Choose **Airfi Model 60** and enter the unit address, port (normally 502) and unit ID (normally 1). Confirm the model on the nameplate. The driver checks for hardware 1.50, application 3.02 and map 2.5. These version numbers alone cannot identify the model.
+Use Marketplace, the 1.1.1 preview or a source build. Choose **Airfi Model 60** and enter the unit address, port (normally 502) and unit ID (normally 1). Confirm the model on the nameplate. The driver checks for hardware 1.50, application 3.02 and map 2.5. These version numbers alone cannot identify the model.
 
 Monitoring is the default. To enable the fan level selector, verify the level shown on the panel against a fresh reading during setup or in Configure. Settings are applied once. If another controller selects a different level the next poll shows it. Avoid repeated write automations. Commissioning values are sensors in Home Assistant. See the [Airfi guide](../tools/airfi/README.md) for limitations and the separate command line tool.
 

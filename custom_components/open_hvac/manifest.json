@@ -2,12 +2,13 @@
   "domain": "open_hvac",
   "name": "Open HVAC",
   "after_dependencies": ["frontend", "http", "panel_custom", "websocket_api"],
+  "categories": ["climate", "hubs_protocols.building_automation"],
   "codeowners": ["@artepe"],
   "config_flow": true,
+  "connectivity": ["modbus", "network", "serial"],
   "documentation": "https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md",
   "integration_type": "device",
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/artepe/Open-HVAC/issues",
-  "requirements": ["pyserial>=3.5"],
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

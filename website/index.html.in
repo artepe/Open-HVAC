@@ -152,9 +152,10 @@
       <div class="wrap">
         <p class="kicker">Open-HVAC &nbsp; / &nbsp; {{Lataukset|Downloads}}</p>
         <h2>{{Ota käyttöön.|Get started.}}</h2>
-        <p>{{Esijulkaisu 1.1.1 on testattu simuloiduilla laitteilla. Lue mallikohtaiset ohjeet ennen kytkentää.|Preview 1.1.1 was tested with simulated devices. Read the guide for your model before connecting.}}</p>
+        <p>{{Asenna Open HVAC Marketplace-kaupasta Home Assistant 2026.11:een tai uudempaan. ZIP-paketit ovat version 1.1.1 esijulkaisuja. Lue mallikohtainen ohje ennen kytkentää.|Install Open HVAC from Marketplace on Home Assistant 2026.11 or later. ZIP downloads contain the 1.1.1 preview. Check the guide for your model before connecting.}}</p>
         <div class="actions">
-          <a class="action" href="https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip"><svg aria-hidden="true"><use href="#download"/></svg>Home Assistant ZIP</a>
+          <a class="action" href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=artepe&amp;repository=open-hvac-marketplace&amp;category=integration">{{Avaa Marketplace|Open Marketplace}}</a>
+          <a class="action outline" href="https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip"><svg aria-hidden="true"><use href="#download"/></svg>Home Assistant ZIP</a>
           <a class="action outline" href="https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip"><svg aria-hidden="true"><use href="#download"/></svg>Service Desk ZIP</a>
         </div>
         <div class="guides">
