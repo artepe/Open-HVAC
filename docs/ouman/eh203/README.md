@@ -9,6 +9,7 @@ or a physical output measurement.
 | [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 RS-232 survey](2.16/survey-20261229.md) | [256 parameter IDs](2.16/ids-20261229.csv), [1,282 payload positions](2.16/bytes-20261229.csv), proposed fields and event timing |
+| [2.16 timing study](2.16/observations-20261230.md) · [Outdoor delay](2.16/delay-20261230.md) | Room term before the target, repeated seconds, and signed rounding in the delayed curve |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
 | [2.16 clock, weekday and schedules](2.16/clock-schedules-20261227.md) | Setting the time and the weekday, what a schedule does and when, relay timers |
 | [2.16 temperatures from the serial line](2.16/bus-measurements-20261227.md) | Giving the controller an outdoor or room temperature over RS-232, what it does with it, and what survives a restart |
