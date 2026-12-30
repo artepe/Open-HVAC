@@ -236,6 +236,7 @@ tools/thermia/       Thermia Mega recorder, alarm pages and experimental setting
 modules/nibe-f1355/  Experimental F1355 NibeGW module
 modules/development/nibe-direct-usb/  F1355 USB research status
 docs/                Protocol references and bench results
+website/             Finnish and English project site with the offline Service Desk demo
 examples/            Home Assistant dashboard and automation examples
 tests/               Unit tests with fixtures and simulators; no hardware needed
 ```

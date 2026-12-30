@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="{{fi|en}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0c0f">
+  <title>Open-HVAC — {{Rakennusautomaation huoltotyökalu|Building automation service tools}}</title>
+  <meta name="description" content="{{Open-HVAC on avoimen lähdekoodin huoltotyökalu lämmitykselle, ilmanvaihdolle ja lämpöpumpuille. Kokeile selaimessa ilman laitteita.|Open-source service tools for heating, ventilation and heat pumps. Explore Open-HVAC in your browser without equipment.}}">
+  <meta property="og:title" content="Open-HVAC — {{Monta merkkiä. Yksi työkalu.|Many brands. One toolkit.}}">
+  <meta property="og:description" content="{{Tutki mittauksia, vertaile muutoksia ja tee huoltoraportti. Kokeile neljää simuloitua laitetta selaimessa.|Review readings, compare changes and prepare a service report. Try four simulated devices in your browser.}}">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/controls.webp">
+  <link rel="alternate" hreflang="fi" href="index.html">
+  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/site.css">
+  <script defer src="assets/site.js"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">{{Siirry sisältöön|Skip to content}}</a>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 3.5 19 12 6 20.5Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+    <symbol id="github" viewBox="0 0 24 24">
+      <path fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.63 22.41c.58.1.79-.25.79-.55v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.2 1.77 1.2 1.02 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.53-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.8 1.19 1.83 1.19 3.08 0 4.42-2.69 5.38-5.26 5.67.42.35.78 1.06.78 2.14v3.11c0 .31.2.66.79.55A11.5 11.5 0 0 0 12 .7Z"/>
+    </symbol>
+  </svg>
+
+  <header class="masthead">
+    <div class="bar">
+      <a class="logo" href="#top"><img src="assets/mark.svg" alt="" width="44" height="44">Open-HVAC</a>
+      <span class="signature">{{Rakennusautomaatio<br> Avoin lähdekoodi|Building automation<br> Open source}}</span>
+      <nav id="navigation" aria-label="{{Päävalikko|Main navigation}}">
+        <a href="#desk">Service Desk</a>
+        <a href="#devices">{{Laitetuki|Devices}}</a>
+        <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md">{{Ohjeet|Guides}}</a>
+        <a class="repo" href="https://github.com/artepe/Open-HVAC"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
+        <a class="mobile-download" href="#downloads">{{Lataukset|Downloads}}</a>
+      </nav>
+      <div class="languages" role="group" aria-label="{{Kieli|Language}}">
+        <a lang="fi" hreflang="fi" aria-label="FI – Suomi" href="index.html" aria-current="{{page|false}}">FI</a>
+        <a lang="en" hreflang="en" aria-label="EN – English" href="en.html" aria-current="{{false|page}}">EN</a>
+      </div>
+      <a class="action compact" href="#downloads">{{Lataa|Download}}<svg aria-hidden="true"><use href="#download"/></svg></a>
+      <button class="menu" aria-label="{{Valikko|Menu}}" aria-expanded="false" aria-controls="navigation">
+        <span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="headline">
+      <img class="hero-image" src="assets/controls.webp" width="1672" height="941" alt="" fetchpriority="high">
+      <div class="wrap hero-inner">
+        <div class="hero-copy">
+          <h1 id="headline">{{Monta merkkiä.|Many brands.}}<br><em>{{Yksi työkalu.|One toolkit.}}</em></h1>
+          <p>{{Open-HVAC yhdistää lämmityksen, ilmanvaihdon ja lämpöpumppujen huollon yhteen näkymään. Tutki mittauksia ja tarkista säädöt paikan päällä ilman pilvipalvelua.|Open-HVAC brings heating, ventilation and heat pump service into one view. Inspect readings and verify settings on site, without a cloud connection.}}</p>
+          <div class="actions">
+            <a class="action demo-link" href="Service-Desk.html">{{Kokeile selaimessa|Try the demo}}</a>
+            <a class="action outline" href="#devices">{{Tutustu laitetukeen|Explore devices}}</a>
+          </div>
+        </div>
+        <span class="vertical" aria-hidden="true">Open-HVAC &nbsp; / &nbsp; Field service</span>
+        <button class="watch" data-film aria-haspopup="dialog">
+          <span class="play"><svg aria-hidden="true"><use href="#play"/></svg></span>
+          <span>{{Katso huoltoesimerkki|Watch a service check}}<small>Airfi Model 60 &nbsp; / &nbsp; 00:20</small></span>
+        </button>
+      </div>
+    </section>
+
+    <nav class="brands" aria-label="{{Laitemerkit|Manufacturers}}">
+      <a href="#ouman">Ouman</a><a href="#airfi">Airfi</a><a href="#nibe">NIBE</a>
+      <a href="#fidelix">Fidelix</a><a href="#thermia">Thermia</a><a href="#daikin">Daikin</a>
+    </nav>
+
+    <section id="desk" class="paper section">
+      <div class="wrap">
+        <div class="split introduction">
+          <div class="prose">
+            <p class="kicker">Open-HVAC &nbsp; / &nbsp; Service Desk</p>
+            <h2>{{Näe, mikä|See what}}<br><em>{{muuttui.|changed.}}</em></h2>
+            <p>{{Tallenna lähtötilanne huoltokäynnin alussa. Vertaa seuraavaa lukemaa aiempaan, tarkista hälytykset ja tallenna käynnistä raportti.|Capture a baseline as you arrive. Compare the next reading with the original, check alarm indicators and save a report of the visit.}}</p>
+            <p>{{Kokeile puhallintehon muutosta tai etsi puuttuva anturitieto. Englanninkielisessä demossa on neljä simuloitua laitetta.|Try changing the fan level or find a missing sensor reading. The demo gives you four simulated devices to explore.}}</p>
+            <a class="action demo-link" href="Service-Desk.html">{{Avaa Service Desk|Launch Service Desk}}</a>
+          </div>
+          <a class="product demo-link" href="Service-Desk.html" aria-label="{{Kokeile Service Desk -demoa|Open the interactive Service Desk demo}}">
+            <img src="assets/service-desk.png" loading="lazy" alt="{{Service Desk näyttää neljä säädintä ja menoveden lämpötilan muutoksen.|Service Desk showing four controllers and a supply water temperature trend.}}" width="1344" height="1100">
+          </a>
+        </div>
+        <dl class="facts">
+          <div><dt>{{Yhteysprofiilia Home Assistantiin|Home Assistant connection profiles}}</dt><dd>17</dd></div>
+          <div><dt>{{Profiilia, joissa voi ottaa ohjauksen käyttöön|Profiles with optional controls}}</dt><dd>9</dd></div>
+          <div><dt>{{Laitemerkkiä tiedostojen vertailuun|Brands supported through saved files}}</dt><dd>3</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section id="devices" class="devices section">
+      <div class="wrap split">
+        <div class="support">
+          <p class="kicker">{{Laitetuki|Supported devices}} &nbsp; / &nbsp; {{Esijulkaisu|Preview}} 1.1.1</p>
+          <h2>{{Mitä voit|What can}}<br><em>{{ohjata?|you control?}}</em></h2>
+          <p>{{Valitse merkki ja tarkista mallikohtainen tuki. Home Assistantissa aloitat seurannasta. Tuetuissa malleissa voit ottaa ohjauksen käyttöön tarkistuksen jälkeen.|Select a brand to see model support. Home Assistant starts in monitoring mode. On supported models you can enable controls after verification.}}</p>
+          <img src="assets/service.webp" alt="{{Huoltoteknikko tutkii automaatiokeskuksen mittauksia kannettavalla tietokoneella.|A technician reviewing readings beside an automation cabinet.}}" loading="lazy" width="1672" height="941">
+        </div>
+        <div class="catalogue">
+          <details id="ouman" name="brand" open>
+            <summary>Ouman <small>{{Lämmitys ja automaatio|Heating &amp; automation}}</small></summary>
+            <p>{{EH-800- ja EH-800B-säätimissä on 15 säädettävää L1-piirin asetusta. Alkuperäinen Ouflex tukee määritettyjen pisteiden ohjausta. Ouflex A tukee vain seurantaa.|The EH-800 and EH-800B offer 15 adjustable L1 settings. The original Ouflex supports mapped controls. Ouflex A is for monitoring only.}}</p>
+            <p>{{Kuusi Modbus-profiilia tukee asetusarvojen muutoksia tietyillä ohjelmistoversioilla. Tarkista mallin lisäksi liitäntä.|Six Modbus profiles support setpoint changes on specific firmware versions. Check both the model and the interface.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md#ouman">{{Oumanin yhteydet ja rajoitukset|Ouman connections and limits}}</a>
+          </details>
+          <details id="airfi" name="brand">
+            <summary>Airfi <small>{{Ilmanvaihto|Ventilation}}</small></summary>
+            <p>{{Model 60 näyttää mittaukset ja hälytystilat Modbus TCP:n kautta. Voit valita puhallintason 1–5. Tarkista myös seuraava lukema, sillä toinen ohjaus voi muuttaa tasoa.|Model 60 reports readings and alarm states over Modbus TCP. You can select a fan level from 1 to 5. Check the next reading, since another control can change the level.}}</p>
+            <button type="button" class="inline" data-film aria-haspopup="dialog">{{Katso simuloitu säätö|Watch a simulated change}}</button>
+            <a href="https://github.com/artepe/Open-HVAC/tree/main/tools/airfi">{{Airfin ohjeet|Airfi guide}}</a>
+          </details>
+          <details id="nibe" name="brand">
+            <summary>NIBE <small>{{Lämpöpumput|Heat pumps}}</small></summary>
+            <p>{{Home Assistant näyttää F1345:n mittaukset Service Pro -välityksen ja F1355:n tiedot NibeGW:n kautta. Molemmat ovat Service Deskissä vain seurattavissa. F1345:n asetuksia voi muuttaa erillisellä Macin Service Pro -työkalulla.|Home Assistant monitors the F1345 via a Service Pro relay and the F1355 via NibeGW. Both are monitor-only in Service Desk. A separate Service Pro tool for Mac offers F1345 settings.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/tree/main/tools/service_pro/nibe">NIBE Service Pro</a>
+          </details>
+          <details id="fidelix" name="brand">
+            <summary>Fidelix <small>{{Hälytykset ja mittaukset|Alarms &amp; readings}}</small></summary>
+            <p>{{Avaa FX-3000-C:n suomenkieliset hälytys- ja mittauslistat CSV-tiedostoina. Erottele aktiiviset ja kuittaamattomat hälytykset. Tiedostojen tarkastelu ei avaa yhteyttä alakeskukseen.|Review Finnish FX-3000-C alarm and measurement CSV exports. Distinguish active alarms from pending acknowledgements. Reviewing files opens no connection to the controller.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/tree/main/tools/fidelix">{{Fidelixin tiedostomuodot|Fidelix file formats}}</a>
+          </details>
+          <details id="thermia" name="brand">
+            <summary>Thermia <small>{{Maalämpö|Ground source heat}}</small></summary>
+            <p>{{Vertaa saman Thermia Mega -lämpöpumpun kahta JSON-tallennetta ennen huoltoa ja sen jälkeen. Service Desk näyttää lukemien erot paikallisesti.|Compare two JSON scans of the same Thermia Mega heat pump taken before and after service. Service Desk shows the differences locally.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/tree/main/tools/thermia">{{Thermian tallennusohje|Thermia recording guide}}</a>
+          </details>
+          <details id="daikin" name="brand">
+            <summary>Daikin <small>{{Ilma-vesilämpöpumput|Air-to-water heat pumps}}</small></summary>
+            <p>{{Tutki EWYE-CZ:n CSV-tallenteen lämpötilakäyrää ja myös tallennuksen aikana poistuneita hälytyksiä. Kokeellinen tuki perustuu simuloituihin testeihin.|Inspect temperature trends in an EWYE-CZ recording and alarms that cleared during the capture. This experimental CSV support has been tested with simulations.}}</p>
+            <a href="https://github.com/artepe/Open-HVAC/tree/main/tools/daikin">{{Daikinin tallennusohje|Daikin recording guide}}</a>
+          </details>
+          <a class="compare" href="https://github.com/artepe/Open-HVAC/blob/main/docs/CONTROL_COMPARISON.md">{{Vertaa kaikkia ohjaustapoja|Compare all control options}}</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="downloads section" id="downloads">
+      <img class="plant" src="assets/plant.webp" loading="lazy" width="1672" height="941" alt="">
+      <div class="wrap">
+        <p class="kicker">Open-HVAC &nbsp; / &nbsp; {{Lataukset|Downloads}}</p>
+        <h2>{{Ota käyttöön.|Get started.}}</h2>
+        <p>{{Esijulkaisu 1.1.1 on testattu simuloiduilla laitteilla. Lue mallikohtaiset ohjeet ennen kytkentää.|Preview 1.1.1 was tested with simulated devices. Read the guide for your model before connecting.}}</p>
+        <div class="actions">
+          <a class="action" href="https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip"><svg aria-hidden="true"><use href="#download"/></svg>Home Assistant ZIP</a>
+          <a class="action outline" href="https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip"><svg aria-hidden="true"><use href="#download"/></svg>Service Desk ZIP</a>
+        </div>
+        <div class="guides">
+          <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md">{{Asennusohje|Installation guide}}</a>
+          <a href="https://github.com/artepe/Open-HVAC/blob/main/docs/SERVICE_DESK.md">{{Service Deskin käyttö|Service Desk guide}}</a>
+          <a href="https://github.com/artepe/Open-HVAC/releases">{{Kaikki julkaisut|All releases}}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <a class="logo" href="#top"><img src="assets/mark.svg" alt="" width="40" height="40">Open-HVAC</a>
+      <a href="license.txt">{{MIT-lisenssi|MIT license}}</a>
+      <a href="https://github.com/artepe/Open-HVAC/issues/new?template=controller_report.yml">{{Ilmoita laitemalli|Report a controller}}</a>
+      <a href="https://github.com/artepe/Open-HVAC">GitHub</a>
+      <a href="#top">{{Takaisin alkuun|Back to top}}</a>
+    </div>
+  </footer>
+
+  <dialog id="demo" aria-labelledby="demo-title">
+    <div class="dialog-bar">
+      <span id="demo-title">Service Desk <small>{{Simulaatio|Simulation}} &nbsp; / &nbsp; EN</small></span>
+      <a href="Service-Desk.html" target="_blank" rel="noopener">{{Avaa välilehdessä|Open in new tab}}</a>
+      <button class="close" autofocus aria-label="{{Sulje demo|Close demo}}"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <iframe title="{{Service Desk, englanninkielinen simulaatio|Service Desk simulation}}" lang="en"></iframe>
+  </dialog>
+
+  <dialog id="film" aria-labelledby="film-title">
+    <div class="dialog-bar">
+      <span id="film-title">Airfi Model 60 <small>{{Simulaatio|Simulation}}</small></span>
+      <button class="close" autofocus aria-label="{{Sulje esimerkki|Close example}}"><svg aria-hidden="true"><use href="#close"/></svg></button>
+    </div>
+    <div class="sequence">
+      <div class="reading">
+        <span>{{Puhallintaso|Fan level}}</span>
+        <strong id="level">3</strong> / 5
+      </div>
+      <svg class="trace" viewBox="0 0 640 130" preserveAspectRatio="none" aria-hidden="true">
+        <path class="grid" d="M0 25H640 M0 105H640 M160 0V130 M320 0V130 M480 0V130"/>
+        <path class="requested" d="M160 25H640"/>
+        <path id="line" d="M0 105"/>
+      </svg>
+      <div class="captions" aria-live="polite">
+        <div>
+          <h3>{{Lähtötilanne|Baseline}}</h3>
+          <p>{{Laite ilmoittaa puhallintasoksi 3. Tallenna arvo vertailua varten.|The unit reports fan level 3. Save the value for comparison.}}</p>
+        </div>
+        <div hidden>
+          <h3>{{Tehostus päälle|Boost requested}}</h3>
+          <p>{{Valitse taso 4 ja vahvista muutos. Säädin ilmoittaa heti arvon 4.|Choose level 4 and confirm. The controller immediately reports 4.}}</p>
+        </div>
+        <div hidden>
+          <h3>{{Ensimmäinen tarkistus|First check}}</h3>
+          <p>{{Seuraava lukema on edelleen 4. Se vastaa pyydettyä puhallintasoa.|The next reading is still 4. It matches the requested fan level.}}</p>
+        </div>
+        <div hidden>
+          <h3>{{Taso palasi ennalleen|Back to level 3}}</h3>
+          <p>{{Laite ilmoittaa taas tason 3. Tarkista muut ohjaukset ja hälytykset ennen uutta muutosta.|The unit reports 3 again. Check other controls and alarms before making another change.}}</p>
+        </div>
+      </div>
+    </div>
+    <div class="timeline">
+      <button id="toggle">
+        <span>{{Tauko|Pause}}</span><span hidden>{{Jatka|Resume}}</span><span hidden>{{Uudelleen|Replay}}</span>
+      </button>
+      <input type="range" min="0" max="20" value="0" step="0.1" aria-label="{{Toistokohta sekunteina|Playback position in seconds}}">
+      <span><span id="elapsed">00:00</span> / 00:20</span>
+    </div>
+  </dialog>
+</body>
+</html>
