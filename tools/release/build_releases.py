@@ -28,7 +28,7 @@ RELEASE_TERMS = (
 
 # component: (version, readme inside the archive, tracked paths to include)
 COMPONENTS = {
-    "home-assistant": ("1.2.0", "docs/HOME_ASSISTANT.md", [
+    "home-assistant": ("1.3.0", "docs/HOME_ASSISTANT.md", [
         "custom_components/open_hvac/*", "docs/MOVE_TO_OPEN_HVAC.md", "tools/service_pro/nibe/ha_relay.py",
         "tools/service_pro/nibe/f1345_points.py", "tools/service_pro/nibe/nibe_emmy.py",
         "tools/service_pro/nibe/emmy_session.py", "modules/nibe-f1355/LOG.SET"]),
@@ -71,7 +71,7 @@ COMPONENTS = {
 }
 # Advanced includes the installable Home Assistant component and a separate local workbench.
 # Enumerate the compiler modules explicitly. No live application loader or vendor inputs.
-COMPONENTS["advanced"] = ("1.2.0", "docs/ADVANCED.md", [
+COMPONENTS["advanced"] = ("1.3.0", "docs/ADVANCED.md", [
     *COMPONENTS["home-assistant"][2], *COMPONENTS["service-desk"][2], *COMPONENTS["eh203-panel"][2],
     "advanced.py", "docs/ADVANCED_FI.md", "docs/HOME_ASSISTANT.md", "docs/SERVICE_DESK.md",
     "docs/ouman/ouflex/ouflex-a.md", "docs/ouman/ouflex/compiler/*.json",

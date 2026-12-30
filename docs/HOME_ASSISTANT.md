@@ -26,9 +26,27 @@ Marketplace provides updates. Keep GitHub connected for updates to repositories 
 For Service Desk, Airfi Model 60 and Ouflex A, download the [Home Assistant 1.1.1 preview ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-home-assistant-1.1.1.zip) or build from source. The [earlier 1.0.1 ZIP](https://github.com/artepe/Open-HVAC/releases/download/home-assistant-v1.0.1/open-hvac-home-assistant-1.0.1.zip) has a smaller set of profiles. Follow the [beginner installation guide](GETTING_STARTED.md). Back up your configuration before upgrading.
 
 1. Unzip the **Home Assistant** archive. Copy the complete `custom_components/open_hvac` folder, including `drivers`, to `/config/custom_components/open_hvac`. Leave the separate tools folder on your computer.
-2. Restart Home Assistant. Open **Settings → Devices & services → Add integration → Open HVAC**.
+2. Restart Home Assistant. Check [USB discovery](#usb-discovery) first for supported Ouman units. For manual setup, open **Settings → Devices & services → Add integration → Open HVAC**.
 3. Pick the exact model, application version and connection. Add one entry per device. A serial port or UDP listening port can only be used by one entry.
 4. Open the device and compare its readings with the panel. Wait for a second update. Missing measurements appear as unavailable. NIBE entries initially show just a telemetry indicator.
+
+### USB discovery
+
+Available in the **1.3.0 source builds** of Open HVAC and Advanced. [Build the ZIP](#build-from-source) and install the complete integration first. Earlier release ZIPs use manual setup.
+
+1. Make the USB port visible to Home Assistant itself. Pass it through to the container or VM if needed. Stop other serial tools and any separate EH-800 integration using the port.
+2. Connect the controller. [Home Assistant USB discovery](https://www.home-assistant.io/integrations/usb/) must be enabled. If your system only scans at startup, restart Home Assistant with the cable connected.
+3. In **Settings → Devices & services**, open the discovered Ouman device. Check the model, application version and port. The channel and setting counts describe the selected profile. Some circuits may be inactive.
+4. Confirm to read the measurements and add the device for monitoring. No setting changes are sent. Compare the readings with the panel. Enable supported controls separately through **Configure** if needed.
+
+| USB controller | How discovery identifies it | If the port changes |
+| --- | --- | --- |
+| EH-800 / EH-800B | Reads the model, version and eight-digit controller number with `DEVINFO`. Stores a digest of the number. | A newly discovered entry follows the same unit only when its model and version also match. Its entity IDs and permissions stay the same. |
+| C203 1.5.4 / S203 16M 3.0.10 | Reads object 1, properties 28 and 12 on the shared Mini USB interface. | USB serial numbers can repeat. The entry uses the physical socket path when available, otherwise the local serial device. Recheck the connection after moving or replacing equipment. |
+
+Keep existing manual entries. Discovery skips ports already configured in Open HVAC, including aliases. Automatic relocation applies to entries created by USB discovery. If you change firmware or replace a controller, disable changes and verify the identity again before using controls. Two identical C203 or S203 units at the same socket cannot be distinguished reliably.
+
+If no device appears, check the USB connection, serial permissions and model. You can still [select a connection](#select-a-connection) manually. Generic serial adapters, Modbus RTU, TCP and UDP connections use manual setup.
 
 ### Open Service Desk
 
@@ -77,7 +95,7 @@ For TCP enter the controller or gateway address and port, normally 502. Match th
 
 **MODBUS-200 alarm warning.** The card automatically acknowledges alarms when updating registers 254 and 255. This can silence the controller's local alarm even in monitoring mode. Verify alarm delivery independently before commissioning. See [Ouman's manual, page 7](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=7).
 
-**Changes to settings.** The six Ouman Modbus TCP setpoint profiles, the EH-800 and Ouflex support setting changes. Airfi has an optional fan level selector. Setup asks for permission, and **Open HVAC → Configure** changes it later. Check the model, version and address on the controller, pick a setting and enter the value that the controller's own panel shows for it. The value must match a fresh reading. The box is ticked in advance for the six Ouman setpoint profiles and clear for Airfi, the EH-800 and Ouflex, but nothing is allowed before the value matches. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear the box and save to return to monitoring. Existing entries keep their permissions.
+**Changes to settings.** The six Ouman Modbus TCP setpoint profiles, the EH-800 and Ouflex support setting changes. Airfi has an optional fan level selector. Manual setup asks for permission, and **Open HVAC → Configure** changes it later. Check the model, version and address on the controller, pick a setting and enter the value that the controller's own panel shows for it. The value must match a fresh reading. The box is ticked in advance for the six Ouman setpoint profiles and clear for Airfi, the EH-800 and Ouflex, but nothing is allowed before the value matches. A203, C203 and S203 rely on your model and version check. EH models also require the gateway to pass [FC43 identification](https://ouman.fi/documentbank/MODBUS-200__manual__en.pdf#page=24). If identification fails, leave changes off. Clear the box and save to return to monitoring. Existing entries keep their permissions.
 
 Only documented settings can be changed. Each change checks limits and the previous reading, writes at most once and checks readback. Inspect the panel after a failed change. When you allow changes, the settings become number, select or switch entities and their sensors are removed. The opposite happens when you turn changes off. Check your automations after that. Ouman readings refresh every 30 seconds. Never run two integrations against the same serial port.
 

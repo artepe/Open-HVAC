@@ -5,6 +5,7 @@ import json
 import math
 import os
 
+from . import usb_identity
 from .drivers import airfi, c203_rtu, c203_usb, modbus, ouman_203, pointmap, s203_usb
 from .drivers.ouman import PROPS as EH800_SETTINGS, OumanUSB, signed
 from .drivers.eh800_names import NAMES as EH800_NAMES
@@ -130,6 +131,7 @@ def eh203_native(data):
 
 
 def eh800(data):
+    usb_identity.verify_eh800(data)
     readings = OumanUSB(data["device"]).measurements()
     if len(readings) != 28:
         raise OSError("Incomplete EH-800 measurement list")
@@ -166,6 +168,7 @@ def eh800_property(key):
 
 
 def eh800_write(data, key, value, expected):
+    usb_identity.verify_eh800(data)
     number, scale = eh800_property(key)
     raw = round(value * scale)
     if raw / scale != value:
@@ -353,6 +356,7 @@ def reading(data, key):
             raise ValueError("Verify a stable Airfi fan level from 1 to 5")
         return values["fan_level"]
     if data["profile"] == "eh800":
+        usb_identity.verify_eh800(data)
         number, scale = eh800_property(key)
         return signed(OumanUSB(data["device"]).get_property(number)[4]) / scale
     if data["profile"] == "ouflex":

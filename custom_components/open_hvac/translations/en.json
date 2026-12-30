@@ -36,6 +36,10 @@
           "setting": "Setting to compare",
           "panel_value": "Value on the controller's panel"
         }
+      },
+      "usb_confirm": {
+        "title": "Add {model} via USB?",
+        "description": "Application version {firmware} on {device}.\n\nThis profile has {points} measurement channels and supports changes to {settings} settings in this edition. Only monitoring is enabled at setup. To enable supported changes later, open the integration options and compare a reading with the controller panel."
       }
     },
     "error": {
@@ -50,8 +54,11 @@
       "map_mismatch": "The controller does not have the registers of this point map. The description stored on the controller can be from an earlier application. Paste a map of the application that runs on it now."
     },
     "abort": {
-      "already_configured": "This connection is already configured."
-    }
+      "already_configured": "This connection is already configured.",
+      "unsupported_usb": "Could not verify a supported Ouman USB model and application version.",
+      "usb_unavailable": "The USB controller is unavailable. Close other serial tools and reconnect the controller."
+    },
+    "flow_title": "{model}"
   },
   "options": {
     "step": {
