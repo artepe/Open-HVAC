@@ -5,6 +5,7 @@ import re
 from shutil import copyfile
 
 from tools.release.desk import page
+from tools.service_desk.example import sample_visit
 
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parent
@@ -22,7 +23,12 @@ def build(output):
         copyfile(SOURCE / "assets" / name, assets / name)
     copyfile(ROOT / "docs/service-desk.png", assets / "service-desk.png")
     copyfile(ROOT / "LICENSE", output / "license.txt")
-    (output / "Service-Desk.html").write_bytes(page(lambda path: (ROOT / path).read_bytes()))
+
+    def read(path):
+        return (ROOT / path).read_bytes()
+
+    (output / "Service-Desk.html").write_bytes(page(read))
+    (output / "Recorded-Visit.html").write_bytes(page(read, sample_visit()))
     template = (SOURCE / "index.html.in").read_text(encoding="utf-8")
     for filename, variant in (("index.html", 2), ("fi.html", 1)):
         html = re.sub(r"\{\{([^{}|]+)\|([^{}|]+)\}\}", rf"\g<{variant}>", template)

@@ -46,11 +46,18 @@ def fidelix(alarms=None, measurements=None):
     return device("fidelix", "Fidelix FX-3000-C · List totals", points)
 
 
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate field in Thermia scan")
+    return fields
+
+
 def scan(stream):
     """Use the bundled Genesis map, never user-supplied names, units or scaling."""
-    doc = json.load(stream)
+    doc = json.load(stream, object_pairs_hook=_unique_fields)
     version = doc["map"]
-    if version not in VERSIONS or not doc["readings"]:
+    if version not in VERSIONS or not isinstance(doc["readings"], list) or not doc["readings"]:
         raise ValueError("Expected a Thermia scan with a known register map")
     registers = {(p["fc"], p["address"]): p for p in inventory(version)}
     values = {}
@@ -60,13 +67,20 @@ def scan(stream):
             raise ValueError("Unexpected or duplicate Thermia register")
         row = registers[key]
         value = None
+        if not isinstance(item["status"], str) or not item["status"].strip():
+            raise ValueError("Missing Thermia read status")
         if item["status"] == "ok":
             if not re.fullmatch(r"[a-fA-F0-9]{4}", item["raw"]):
                 raise ValueError("Expected one Thermia word")
             kind = "u16" if row["word"] or fc < 3 else "s16"
-            value = Point(fc, address, row["name"], kind, row["divisor"]).decode([int(item["raw"], 16)])
+            word = int(item["raw"], 16)
+            if fc < 3 and word not in (0, 1):
+                raise ValueError("Expected one Thermia bit")
+            value = Point(fc, address, row["name"], kind, row["divisor"]).decode([word])
             if type(item["value"]) not in (int, float) or value != item["value"]:
                 raise ValueError("Thermia value does not match the saved word")
+        elif item.get("value") is not None or item.get("raw") is not None:
+            raise ValueError("A failed read cannot supply a value")
         values[key] = value
     return version, values, registers
 
@@ -96,17 +110,29 @@ DAIKIN_POINTS = {
     "c2_state": ("Circuit 2 state", None), "c1_capacity_pct": ("Circuit 1 capacity", "%"),
     "c2_capacity_pct": ("Circuit 2 capacity", "%"),
 }
+DAIKIN_EXTRA = {
+    "pump_pct": ("Pump speed", "%"), "unit_dp_kPa": ("Unit pressure drop", "kPa"),
+    "c1_compressor": ("Circuit 1 compressor", None), "c2_compressor": ("Circuit 2 compressor", None),
+    "c1_rla_pct": ("Circuit 1 RLA", "%"), "c2_rla_pct": ("Circuit 2 RLA", "%"),
+}
+HISTORY_LIMIT = 180
 
 
 def daikin(stream):
-    """Use complete scans. Keep first, last and 180 recent samples, even for long recordings."""
+    """Keep bounded sample and event histories with counts over the whole recording."""
     rows = csv.DictReader(stream, strict=True)
     if not rows.fieldnames or len(set(rows.fieldnames)) != len(rows.fieldnames):
         raise ValueError("Invalid Daikin headers")
+    if ("pump_pct" in rows.fieldnames) != ("unit_dp_kPa" in rows.fieldnames):
+        raise ValueError("Incomplete pump telemetry")
+    signals = {**DAIKIN_POINTS, **{k: v for k, v in DAIKIN_EXTRA.items() if k in rows.fieldnames}}
     first = previous = source = None
-    samples = deque(maxlen=180)
+    samples = deque(maxlen=HISTORY_LIMIT)
+    events = deque(maxlen=HISTORY_LIMIT)
+    prior = set()
     seen = set()
-    for row in rows:
+    appeared = cleared = 0
+    for number, row in enumerate(rows, 1):
         if None in row or None in row.values():
             raise ValueError("Incomplete recording")
         start, end = (datetime.fromisoformat(row[k]) for k in ("start_utc", "end_utc"))
@@ -119,20 +145,44 @@ def daikin(stream):
         if not all(0 <= word <= 65535 for word in words.values()):
             raise ValueError("Invalid alarm word")
         active = active_alarms(words)
-        seen.update(active)
-        values = {k: float(row[k]) for k in DAIKIN_POINTS}
+        values = {k: float(row[k]) for k in signals}
         if not all(math.isfinite(v) and abs(v) <= 65535 for v in values.values()):
             raise ValueError("Invalid Daikin reading")
         if first is None:
             first, initial, source, origin = values, active, row["source"], end
-        samples.append((round((end - origin).total_seconds() * 1000), values))
+        elapsed = round((end - origin).total_seconds() * 1000)
+        samples.append((elapsed, values))
+        # Always derive changes from the raw alarm words. Free-text CSV columns
+        # and absolute times never enter the page or the exported report.
+        for label in sorted(active ^ prior):
+            if number == 1:
+                state = "initial"
+            elif label in active:
+                state = "appeared"
+                appeared += 1
+            else:
+                state = "cleared"
+                cleared += 1
+            events.append(dict(t=elapsed, scan=number, label=label, state=state))
+        seen.update(active)
+        prior = active
     if first is None:
         raise ValueError("No complete Daikin scans")
     points = [dict(key=k, name=name, unit=unit, value=values[k], before=first[k],
                    samples=[dict(t=t, v=sample[k]) for t, sample in samples])
-              for k, (name, unit) in DAIKIN_POINTS.items()]
+              for k, (name, unit) in signals.items()]
     for label in sorted(seen):
         points.append(dict(key=label, name=label + " · Seen in recording", before=label in initial,
                            value=label in active, alert=label in active, beforeAlert=label in initial))
     title = "Demo recording" if source == "demo" else "Recorded scans"
-    return device("daikin", f"Daikin EWYE-CZ · {title}", points)
+    if number == 1:
+        for point in points:
+            point.pop("before")
+            point.pop("beforeAlert", None)
+    result = device("daikin", f"Daikin EWYE-CZ · {title}", points)
+    result["recording"] = dict(
+        scans=number, elapsed=elapsed, initial=len(initial), final=len(active),
+        distinct=len(seen), intermediate=len(seen - initial - active),
+        appeared=appeared, cleared=cleared, events=list(events),
+    )
+    return result

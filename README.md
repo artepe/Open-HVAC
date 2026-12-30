@@ -9,6 +9,16 @@ Check heating, heat pumps and ventilation from one local workspace. **Service De
 
 Open the downloaded HTML file in a browser. Try a simulated fan change, check the next reading and choose **Service report** to save a text summary or print a PDF. No account, controller or installation is required.
 
+**New on main** · Review a [three-brand sample visit](docs/SERVICE_DESK.md#replay-a-three-brand-visit) without hardware. Two Daikin alarms appear and clear between scans. Thermia loses a reading. Fidelix shows why an acknowledged alarm may still be active.
+
+From the repository root with Python 3.10 or later, run the command below and open `Recorded-Visit.html`. This example uses only the Python standard library.
+
+```sh
+python3 -m tools.service_desk --example --out Recorded-Visit.html
+```
+
+[How to verify the results](docs/VALIDATION.md) · [Check an extracted package](docs/GETTING_STARTED.md#check-a-package-or-installed-integration) · [Build the project website](website/README.md)
+
 ![Open-HVAC Service Desk with four simulated controllers, a supply temperature trend and before-and-after readings](docs/service-desk.png)
 
 ## Install Open-HVAC

@@ -15,6 +15,11 @@ async function visit(browser, width) {
   await page.getByText("Offline demo",{exact:true}).waitFor();
   assert.equal(await page.locator("#devices button").count(),4);
   assert(await page.locator("open-hvac-desk").evaluate(el=>el.scrollWidth===el.clientWidth));
+  await page.locator('[data-review="attention"]').click();
+  assert.equal(await page.locator("#overview button").count(),2);
+  await page.locator("#overview button").filter({hasText:"NIBE"}).click();
+  assert.match(await page.locator("#table").innerText(),/Unavailable/);
+  await page.locator("#devices button").first().click();
   await page.locator("#baseline").click();
   await button("Replace baseline").click();
   await button("Changed").click();
@@ -32,6 +37,10 @@ async function visit(browser, width) {
   await button("Changed").click();
   assert.match(await page.locator("#table").innerText(),/21\.5/);
   assert.match(await page.locator("#log").innerText(),/Read back/);
+  await page.locator('[data-review="changed"]').click();
+  assert.equal(await page.locator("#overview button").count(),1);
+  await page.locator("#overview button").click();
+  assert.match(await page.locator("#table").innerText(),/21\.5/);
   await page.locator("#devices button").nth(1).click();
   await button("Edit Reported fan level").click();
   await page.locator("#value").selectOption("4");
@@ -82,6 +91,10 @@ async function visit(browser, width) {
     await desk.update();
   });
   assert.equal(await page.locator("open-hvac-desk img, open-hvac-desk script").count(),0);
+  await page.locator('[data-review="attention"]').click();
+  assert.equal(await page.locator("#overview img, #overview script").count(),0);
+  assert.match(await page.locator("#overview").innerText(),/<img src=x>/);
+  await page.locator('[data-review="attention"]').click();
   await button("Service report").click();
   await paper.locator("article").first().waitFor();
   const followup=await paper.locator("body").innerText();
@@ -119,6 +132,54 @@ async function visit(browser, width) {
   await page.close();
 }
 
+async function sampleVisit(browser, path, width) {
+  const page=await browser.newPage({viewport:{width,height:880},offline:true,acceptDownloads:true});
+  const errors=[];
+  page.on("pageerror", e=>errors.push(e.message));
+  page.on("request", r=>{ if(/^https?:/.test(r.url())) errors.push("external request"); });
+  page.setDefaultTimeout(5000);
+  await page.goto(pathToFileURL(path).href);
+  await page.getByText("Simulated archive",{exact:true}).waitFor();
+  assert.equal(await page.locator("#devices button").count(),3);
+  assert.equal(await page.locator(".edit,[data-tab=control]").count(),0);
+  await page.locator("#recording summary").click();
+  assert.equal(await page.locator("#recording .event").count(),5);
+  const recording=await page.locator("#recording").innerText();
+  assert.match(recording,/2 only between first and last scan/);
+  assert.match(recording,/Scan 3 · \+10 s/);
+  assert.match(recording,/Scan 4 · \+15 s/);
+  assert.equal(await page.locator("#recording .event").filter({hasText:"Cleared"}).count(),2);
+  await page.locator("[data-review=attention]").click();
+  assert.equal(await page.locator("#overview button").count(),3);
+  assert(await page.locator("open-hvac-desk").evaluate(el=>el.scrollWidth===el.clientWidth));
+  await page.locator("#overview button").filter({hasText:"Thermia"}).click();
+  assert.equal(await page.locator("#recording").isVisible(),false);
+  assert.match(await page.locator("#table").innerText(),/Unavailable/);
+  await page.locator("[data-review=changed]").click();
+  assert.equal(await page.locator("#overview button").count(),2);
+  await page.locator("#overview button").filter({hasText:"Thermia"}).click();
+  assert.doesNotMatch(await page.locator("#table").innerText(),/Unavailable/);
+  assert.match(await page.locator("#table").innerText(),/39\.4/);
+  await page.locator("#report").click();
+  const paper=page.frameLocator("#paper");
+  await paper.locator("article").first().waitFor();
+  assert.equal(await paper.locator("article").count(),3);
+  const download=page.waitForEvent("download");
+  await page.locator("#download").click();
+  const text=await readFile(await (await download).path(),"utf8");
+  for(const copy of [text,await paper.locator("body").innerText()]) {
+    assert.match(copy,/SIMULATED RECORDS/);
+    assert.match(copy,/3 distinct across 5 scans/);
+    assert.match(copy,/2 seen only between first and last scan/);
+    assert.match(copy,/1 lost/);
+    assert.match(copy,/Active alarms\s+1/);
+    assert.match(copy,/Pending acknowledgements\s+1/);
+    assert.doesNotMatch(copy,/398\.8|Low pressure ratio|39\.4|Scan 3|2026-/);
+  }
+  assert.deepEqual(errors,[]);
+  await page.close();
+}
+
 (async()=>{
   const browser=await chromium.launch({channel:"chrome",headless:true});
   try {
@@ -132,7 +193,8 @@ async function visit(browser, width) {
       await page.locator("#report").click();
       const paper=page.frameLocator("#paper");
       await paper.locator("article").first().waitFor();
-      assert.match(await paper.locator("body").innerText(),/Indicator changes/);
+      assert.match(await paper.locator("body").innerText(),/Indicator changes \(first vs last\)/);
+      assert.match(await paper.locator("body").innerText(),/2 seen only between first and last scan/);
       await page.locator("#closeReport").click();
       // A list total is already an aggregate. Never report it as a single alarm.
       await page.evaluate(async()=>{
@@ -151,6 +213,12 @@ async function visit(browser, width) {
       assert.match(counts,/Active alarms\s+12/);
       assert.match(counts,/Pending acknowledgements\s+4/);
       assert.doesNotMatch(counts,/Site label|Private|123456/);
+      await page.locator("#closeReport").click();
+      await page.locator("[data-review=attention]").click();
+      assert.match(await page.locator("#overview").innerText(),/12 active · 4 awaiting acknowledgement/);
+    }
+    if(process.argv[4]) {
+      for(const width of [390,1280]) await sampleVisit(browser,process.argv[4],width);
     }
     console.log("Service Desk mobile, desktop, comparison, preview, report and disconnect passed");
   } finally { await browser.close(); }

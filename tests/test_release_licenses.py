@@ -5,6 +5,7 @@ from pathlib import Path
 import posixpath
 import re
 import subprocess
+import sys
 from zipfile import ZipFile
 
 import pytest
@@ -55,14 +56,25 @@ def test_release_license(name, tmp_path):
             for link in RELATIVE_LINK.findall(package.read(page).decode("utf-8")):
                 target = posixpath.normpath(posixpath.join(posixpath.dirname(page), link))
                 assert any(n == target or n.startswith(target + "/") for n in names), (page, link)
+        package.extractall(tmp_path)
+    checker = tmp_path / archive.stem / "check_package.py"
+    result = subprocess.run([sys.executable, "-I", "-S", str(checker)], cwd=tmp_path,
+                            capture_output=True, text=True, check=True)
+    assert f"{len(names) - 1} matched" in result.stdout
+
+
+def demo_sources(root):
+    files = ["driver.py", "guide.md", "LICENSE", "tools/release/check_package.py"]
+    for path in files:
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text("example")
+    return files
 
 
 def test_build_revision_and_reproducibility(tmp_path, monkeypatch):
     monkeypatch.setattr(build_releases, "ROOT", tmp_path)
     monkeypatch.setitem(COMPONENTS, "demo", ("1", "guide.md", ["driver.py"]))
-    files = ["driver.py", "guide.md", "LICENSE"]
-    for path in files:
-        (tmp_path / path).write_text("example")
+    files = demo_sources(tmp_path)
 
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=tmp_path, text=True).strip()
@@ -117,9 +129,7 @@ def test_failed_build_preserves_previous_package(tmp_path, monkeypatch):
     root.mkdir()
     monkeypatch.setattr(build_releases, "ROOT", root)
     monkeypatch.setitem(COMPONENTS, "demo", ("1", "guide.md", ["driver.py"]))
-    files = ["driver.py", "guide.md", "LICENSE"]
-    for path in files:
-        (root / path).write_text("example")
+    files = demo_sources(root)
     archive = build("demo", tmp_path, files)
     previous = archive.read_bytes()
     (root / "guide.md").unlink()

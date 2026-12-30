@@ -15,8 +15,6 @@
   <link rel="alternate" hreflang="fi" href="fi.html">
   <link rel="alternate" hreflang="x-default" href="index.html">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
-  <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/site.css">
   <script defer src="assets/site.js"></script>
 </head>
@@ -85,8 +83,11 @@
             <p class="kicker">Open-HVAC &nbsp; / &nbsp; Service Desk</p>
             <h2>{{Näe, mikä|See what}}<br><em>{{muuttui.|changed.}}</em></h2>
             <p>{{Tallenna lähtötilanne huoltokäynnin alussa. Vertaa seuraavaa lukemaa aiempaan, tarkista hälytykset ja tallenna käynnistä raportti.|Capture a baseline as you arrive. Compare the next reading with the original, check alarm indicators and save a report of the visit.}}</p>
-            <p>{{Kokeile puhallintehon muutosta tai etsi puuttuva anturitieto. Englanninkielisessä demossa on neljä simuloitua laitetta.|Try changing the fan level or find a missing sensor reading. The demo gives you four simulated devices to explore.}}</p>
-            <a class="action demo-link" href="Service-Desk.html">{{Avaa Service Desk|Launch Service Desk}}</a>
+            <p>{{Kokeile puhallintehon muutosta neljän laitteen demossa. Avaa sitten simuloitu huoltokäynti ja etsi Daikinin hälytyshistoriasta kaksi hälytystä, jotka ehtivät poistua ennen viimeistä lukemaa.|Try a fan adjustment in the four-device demo. Then open the sample visit and find the two Daikin alarms that cleared before the final scan.}}</p>
+            <div class="actions">
+              <a class="action demo-link" href="Recorded-Visit.html">{{Avaa huoltokäynti|Open sample visit}}</a>
+              <a class="demo-link inline" href="Service-Desk.html">{{Kokeile säätöä|Try a setting change}}</a>
+            </div>
           </div>
           <a class="product demo-link" href="Service-Desk.html" aria-label="{{Kokeile Service Desk -demoa|Open the interactive Service Desk demo}}">
             <img src="assets/service-desk.png" loading="lazy" alt="{{Service Desk näyttää neljä säädintä ja menoveden lämpötilan muutoksen.|Service Desk showing four controllers and a supply water temperature trend.}}" width="1344" height="1100">

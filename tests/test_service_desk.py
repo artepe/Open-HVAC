@@ -1,4 +1,5 @@
 """Exercise offline adapters, redaction, single-file assembly and the release payload."""
+from datetime import datetime, timedelta, timezone
 import io
 import json
 import subprocess
@@ -11,8 +12,9 @@ from tools.daikin.__main__ import demo, record
 from tools.fidelix import ALARM_HEADER
 from tools.release.build_releases import build, source_bytes, tracked
 from tools.release.desk import page
-from tools.service_desk import daikin, fidelix, thermia
+from tools.service_desk import HISTORY_LIMIT, daikin, fidelix, thermia
 from tools.service_desk.__main__ import main
+from tools.service_desk.example import sample_visit
 
 
 def recording():
@@ -38,6 +40,71 @@ def test_daikin_separates_active_from_intermediate_alarms():
     assert len(view["points"][0]["samples"]) == 5
     assert view["points"][0]["samples"][0]["t"] == 0
     assert "private" not in json.dumps(view) and "2026-" not in json.dumps(view)
+    history = view["recording"]
+    assert history["scans"] == 5 and history["elapsed"] == 20000
+    assert history["distinct"] == 3 and history["intermediate"] == 2
+    assert (history["initial"], history["appeared"], history["cleared"], history["final"]) == (0, 3, 2, 1)
+    assert [(event["t"], event["state"]) for event in history["events"]] == [
+        (10000, "appeared"), (10000, "appeared"), (15000, "cleared"), (15000, "cleared"),
+        (20000, "appeared"),
+    ]
+    pressure = next(p for p in view["points"] if p["key"] == "unit_dp_kPa")
+    assert pressure["before"] == 39 and pressure["value"] == 0
+
+
+def test_recording_uses_words_not_supplied_labels_and_does_not_invent_baselines():
+    stamp, _, words = next(demo())
+    words.pop(153)
+    words.pop(157)
+    words[299] = 2048
+    stream = io.StringIO()
+    record([(stamp, stamp, words)], stream, "private source", verbose=False)
+    text = stream.getvalue().replace("Water flow loss", "private annotation")
+    view = daikin(io.StringIO(text))
+    assert "private" not in json.dumps(view)
+    assert view["recording"]["appeared"] == view["recording"]["cleared"] == 0
+    assert view["recording"]["initial"] == view["recording"]["final"] == 1
+    assert view["recording"]["events"] == [
+        {"scan": 1, "t": 0, "state": "initial", "label": "Unit Water flow loss [299.11]"},
+    ]
+    assert all("before" not in p and p["key"] != "pump_pct" for p in view["points"])
+    with pytest.raises(ValueError, match="pump"):
+        daikin(io.StringIO(recording().replace("pump_pct", "not_pump_pct")))
+
+
+def test_repeated_alarms_keep_whole_recording_counts_after_history_rolls_over():
+    origin = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    words = next(demo())[2]
+    stream = io.StringIO()
+    length = HISTORY_LIMIT * 2 + 1
+
+    def samples():
+        for i in range(length):
+            stamp = (origin + timedelta(seconds=i)).isoformat()
+            yield stamp, stamp, {**words, 296: 1 << 6 if i % 2 else 0}
+
+    record(samples(), stream, "test", verbose=False)
+    stream.seek(0)
+    view = daikin(stream)
+    history = view["recording"]
+    assert len(history["events"]) == len(view["points"][0]["samples"]) == HISTORY_LIMIT
+    assert history["distinct"] == history["intermediate"] == 1
+    assert history["appeared"] == history["cleared"] == HISTORY_LIMIT
+    assert history["events"][-1] == {
+        "t": 1000 * (length - 1), "state": "cleared", "scan": length, "label": "Unit Unknown [296.6]",
+    }
+
+
+def test_thermia_refuses_ambiguous_documents_and_invalid_alarm_bits():
+    duplicate = scan().getvalue().replace('"map":', '"map": "14", "map":')
+    with pytest.raises(ValueError, match="Duplicate field"):
+        thermia(scan(), io.StringIO(duplicate))
+    failed = scan().getvalue().replace('"ok"', '"timeout"')
+    with pytest.raises(ValueError, match="failed read"):
+        thermia(scan(), io.StringIO(failed))
+    malformed = {"fc": 2, "address": 9, "status": "ok", "raw": "0002", "value": 2}
+    with pytest.raises(ValueError, match="bit"):
+        thermia(scan(), io.StringIO(json.dumps({"map": "12", "readings": [malformed]})))
 
 
 @pytest.mark.parametrize("old,new", [("private input", "another source"), ("42.5", "nan"),
@@ -98,3 +165,15 @@ def test_packaged_viewer_can_create_a_report_with_no_install(tmp_path):
     subprocess.run([sys.executable, "-S", "-m", "tools.service_desk", "--out", str(report),
                     "--daikin", str(data)], cwd=root, check=True)
     assert report.read_bytes() == page(source_bytes, [daikin(io.StringIO(recording()))])
+    sample = tmp_path / "example.html"
+    subprocess.run([sys.executable, "-S", "-m", "tools.service_desk", "--example", "--out", str(sample)],
+                   cwd=root, check=True)
+    devices = sample_visit()
+    assert [d["profile"] for d in devices] == ["daikin", "thermia", "fidelix"]
+    assert all(d["simulated"] and d["access"] == "monitor" for d in devices)
+    assert sample.read_bytes() == page(source_bytes, devices)
+    assert b"2026-01-01" not in sample.read_bytes()
+    for inputs in (["--demo"], ["--alarms", "missing.csv"]):
+        with pytest.raises(SystemExit):
+            main(["--example", *inputs, "--out", str(tmp_path / "mixed.html")])
+    assert not (tmp_path / "mixed.html").exists()

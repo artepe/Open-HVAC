@@ -215,7 +215,9 @@ h2 { font-size: clamp(3rem, 5.2vw, 6.6rem); margin-left: -.035em; text-wrap: bal
   text-wrap: pretty;
 }
 .split h2 + p:not(.kicker) { margin-top: 1.8rem }
-.prose .action { margin-top: 1.75rem }
+.prose .actions { margin-top: 1.75rem; gap: 1.35rem }
+.prose .inline { margin-right: 0 }
+.prose .inline:hover { color: var(--rust) }
 .product { display: block; position: relative; z-index: 0 }
 .product::before { content: ""; position: absolute; inset: 9% -3% -3% 12%; background: var(--flame); z-index: -1 }
 .product img { width: 100%; box-shadow: 0 1.35rem 3rem #14171a38; transition: transform .3s }

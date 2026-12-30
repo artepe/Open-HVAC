@@ -4,6 +4,14 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Service visits and package checks
+
+- Review attention and changed readings across controllers and open the affected device directly. Try the [three-brand example](docs/SERVICE_DESK.md#replay-a-three-brand-visit) offline.
+- Show Daikin alarm transitions, including alarms absent at both ends of a recording. Retain the latest 180 events and report counts for the full recording. Include recorded pump and compressor data.
+- Reject ambiguous Thermia fields and failed reads carrying values. Single-scan Daikin files no longer compare a reading to itself.
+- Check package contents and copied Home Assistant integrations locally with [the included checker](docs/GETTING_STARTED.md#check-a-package-or-installed-integration).
+- The [project website](website/README.md) opens in English and includes both browser demos. Finnish remains available.
+
 ### Service Desk and Home Assistant 1.1.1 preview
 
 - Recheck the single-use preview after waiting for a poll. If the caller disconnects during a write, finish tracking that attempt before allowing another operation.

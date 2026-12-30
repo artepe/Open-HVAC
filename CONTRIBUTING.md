@@ -61,6 +61,9 @@ It does not require the configuration directory from a running installation.
 The normal pytest run also checks guide links, tracked JSON files, private
 identifiers and package contents without contacting GitHub.
 
+See [local validation](docs/VALIDATION.md) for the two synthetic field visits,
+the extracted package checks and the mobile and desktop browser tests.
+
 ## Rules for write paths
 
 Every new write must:

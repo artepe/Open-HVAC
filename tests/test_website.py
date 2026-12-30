@@ -37,6 +37,7 @@ def test_standalone_website(tmp_path):
         refs = References()
         refs.feed(html)
         assert "Service-Desk.html" in refs.urls
+        assert "Recorded-Visit.html" in refs.urls
         for url in refs.urls:
             target = urlsplit(url)
             if target.netloc == "github.com":
@@ -57,3 +58,7 @@ def test_standalone_website(tmp_path):
     assert '<open-hvac-desk mode="demo">' in demo
     assert "<script src=" not in demo
     assert (ROOT / "tools/service_desk/demo.js").read_text(encoding="utf-8") in demo
+    visit = (tmp_path / "Recorded-Visit.html").read_text(encoding="utf-8")
+    assert '<open-hvac-desk mode="saved">' in visit
+    assert "<script src=" not in visit
+    assert visit.count('"simulated":true') == 3

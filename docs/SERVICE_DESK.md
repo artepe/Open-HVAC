@@ -12,6 +12,27 @@ Open **Service-Desk.html** from either extracted 1.1.1 ZIP. From a Git checkout,
 4. Choose **NIBE F1345 → Attention** for a missing sensor. Open **Ouman Ouflex A → Attention** for an active alarm that is also waiting for acknowledgement.
 5. Choose **Service report**. Review the summary and try **Save text** or **Print / PDF**.
 
+## Replay a three-brand visit
+
+The following features are on `main` after the 1.1.1 preview. From the repository root or a newly built Service Desk package, run the following command with Python 3.10 or later. No additional libraries or devices are needed.
+
+```sh
+python3 -m tools.service_desk --example --out Recorded-Visit.html
+```
+
+Open the new HTML file. The **Simulated archive** label distinguishes this synthetic example from a field recording. The same readers process both. The example runs without network access, and all controls are disabled.
+
+| Where to look | What to verify |
+| --- | --- |
+| Daikin EWYE-CZ · Alarm history | Both circuits show a low pressure ratio at +10 s. Both clear at +15 s. Water flow loss appears at +20 s. A first-to-last comparison alone misses the first two alarms. |
+| Points needing attention · Thermia Mega | The brine inlet reading is unavailable. The report counts it as lost. Select **Changed** to see the supply temperature rise from 38.1 to 39.4 °C. |
+| Points needing attention · Fidelix | One alarm is active and acknowledged. Another has returned to normal and still awaits acknowledgement. |
+| Service report | Three sources, three distinct Daikin alarms, two seen only between the first and last scans, and one lost Thermia reading. The report identifies the data as simulated. |
+
+![Recorded visit with scan-relative alarm events from both Daikin circuits and the pressure drop trend](recorded-visit.png)
+
+In either demo or a live visit, choose **Points needing attention** to review all controllers together. Select a row to open the corresponding **Attention** list. Missing connections appear even when there are no points to count. The summary counts flagged points once. A Fidelix list total can represent many individual alarms. **Changed readings** lists only controllers with differences between two usable values.
+
 ## Connect controllers
 
 Install the [Home Assistant package](HOME_ASSISTANT.md) and add a connection for each controller. Give identical controllers distinct names in **Devices & services**. Sign in as an administrator and choose **Open HVAC** in the sidebar. The panel needs the Home Assistant frontend. Entities also work on a headless installation.
@@ -62,9 +83,11 @@ python3 -m tools.service_desk --thermia ../before.json ../after.json --alarms ..
 | --- | --- |
 | [Fidelix FX-3000-C](../tools/fidelix/README.md#input-format) | One or both Finnish CSV lists. Activity and acknowledgement are counted independently. Measurement value and mode changes are separate totals. Filtered lists describe only their visible rows. |
 | [Thermia Mega](../tools/thermia/README.md#commands) | Two JSON files from **scan** for the same unit, in chronological order. The register map and selection must match. Labels, units and scaling come from the included map. Failed readings stay missing. Verify the unit and order yourself because scans carry no device identity or time. |
-| [Daikin EWYE-CZ](../tools/daikin/README.md#capture-a-fault) | One recorder CSV. Compare the first and last complete scans. The chart uses the latest 180 observations. Each alarm seen in the recording has a row, even if it cleared before the final scan. |
+| [Daikin EWYE-CZ](../tools/daikin/README.md#capture-a-fault) | One recorder CSV. Compare the first and last complete scans. The chart uses the latest 180 observations. Pump speed and unit pressure drop are included when the recording contains both. A single scan has no comparison. |
 
-These files never open a connection. Keep the generated HTML private because it contains readings.
+**Alarm history** on `main` derives events from each scan's alarm words. The viewer keeps the latest 180 events and counts all transitions across the entire recording. An alarm active in the first scan has an unknown start time. A reappearance contributes another transition but still counts as one distinct alarm. **Transient alarms** counts distinct alarms absent at both endpoints. Elapsed times measure when scans finished. Events between consecutive scans can go unobserved.
+
+These files never open a connection. Keep HTML generated from real inputs private because it contains readings. Use a directory outside the checkout for real records.
 
 ## Share a service report
 

@@ -39,6 +39,21 @@ If **Open HVAC** does not appear, check that the two files in step 4 exist and t
 
 Read the detailed [Home Assistant integration guide](HOME_ASSISTANT.md) before enabling any optional setpoint controls. Existing MODBUS-200 adapters have a documented automatic alarm acknowledgement behavior, covered in the guide.
 
+## Check a package or installed integration
+
+Packages built from `main` after 1.1.1 include `check_package.py`. Open a terminal in the extracted folder containing `BUILD.json` and use Python 3.10 or later. Use packages from a trusted source. The checker compares files to the included manifest and cannot authenticate the publisher.
+
+```sh
+python3 -I -S check_package.py
+python3 -I -S check_package.py --installed /config/custom_components/open_hvac
+```
+
+The second command is optional. Run it where the installed files are visible, replacing the example path with the actual integration directory. For the standalone integrations use the matching `ouman_eh800` or `ouman_ouflex` package and folder.
+
+The first check covers all files listed in the package manifest. The installation check compares only the integration subtree and also counts leftover code. It ignores Python caches and unrelated notes. It prints counts and never modifies files, starts Home Assistant or connects to a controller. Exit codes are 0 for a match, 1 for differences and 2 for an invalid manifest or directory selection.
+
+If the package already differs, extract a fresh copy. If only the installation differs, check that you selected the same build and copied the entire integration including its drivers. Back up any local changes before replacing files.
+
 ## 3. Try the EH-203 browser display without hardware
 
 The demo generates example heating data inside your computer. It is a useful first step before connecting a serial cable.

@@ -36,7 +36,8 @@ COMPONENTS = {
         "tools/service_desk/*.py", "tools/service_desk/index.html", "tools/service_desk/demo.js",
         "tools/release/desk.py", "custom_components/open_hvac/desk/desk.js",
         "tools/fidelix/__init__.py", "tools/thermia/__init__.py", "tools/thermia/points.py",
-        "tools/thermia/registers.json", "tools/daikin/__init__.py", "tools/daikin/profile.py"]),
+        "tools/thermia/registers.json", "tools/daikin/__init__.py", "tools/daikin/profile.py",
+        "tools/daikin/recording.py"]),
     "eh800b": ("1.0.1", "docs/EH800B_USB.md", [
         "custom_components/ouman_eh800/*", "docs/EH800B_USB.md", "docs/EH800B_USB_PROTOCOL.md",
         "docs/PID_KNOWN_ISSUES.md", "examples/*", "configuration.example.yaml"]),
@@ -182,7 +183,10 @@ def _build(name, out, files):
         for f in chosen:
             data = source_bytes(f)
             add(f, relink(data, f, f, packed) if f.endswith(".md") else data)
-        extra = [("LICENSE", "LICENSE"), (readme, "README.md")]
+        if "tools/release/check_package.py" not in files:
+            raise ValueError("Missing tracked package checker")
+        extra = [("LICENSE", "LICENSE"), (readme, "README.md"),
+                 ("tools/release/check_package.py", "check_package.py")]
         if name in ("home-assistant", "service-desk"):
             if __package__:
                 from .desk import page
@@ -206,7 +210,11 @@ def _build(name, out, files):
         for src, dst in extra:
             data = source_bytes(src)
             if dst == "README.md":
-                data = relink(data, src, dst, packed).rstrip() + RELEASE_TERMS.encode("utf-8")
+                check = ("\n\n## Check the extracted package\n\n"
+                         "Run `python3 -I -S check_package.py` from the extracted folder with Python 3.10 "
+                         "or later to check the packaged files against `BUILD.json`. "
+                         "This local check does not authenticate the publisher.\n")
+                data = relink(data, src, dst, packed).rstrip() + (check + RELEASE_TERMS).encode("utf-8")
             add(dst, data)
         manifest = {"component": name, "version": version, "commit": commit,
                     "tracked_dirty": dirty, "sha256": hashes}

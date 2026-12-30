@@ -69,6 +69,7 @@ document.querySelectorAll(".demo-link").forEach(link => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !demo.showModal) return;
     event.preventDefault();
     frame.src = link.href;
+    demo.querySelector("a").href = link.href;
     demo.showModal();
   });
 });
