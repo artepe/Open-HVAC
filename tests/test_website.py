@@ -25,10 +25,15 @@ class References(HTMLParser):
 
 def test_standalone_website(tmp_path):
     build(tmp_path)
-    for lang, name in (("fi", "index.html"), ("en", "en.html")):
+    assert (tmp_path / "en.html").read_bytes() == (tmp_path / "index.html").read_bytes()
+    for lang, name in (("en", "index.html"), ("fi", "fi.html")):
         html = (tmp_path / name).read_text(encoding="utf-8")
         assert f'<html lang="{lang}">' in html
         assert html.count('aria-current="page"') == 1
+        assert f'href="{name}" aria-current="page"' in html
+        assert f'rel="canonical" href="{name}"' in html
+        assert 'hreflang="en" href="index.html"' in html
+        assert 'hreflang="fi" href="fi.html"' in html
         refs = References()
         refs.feed(html)
         assert "Service-Desk.html" in refs.urls

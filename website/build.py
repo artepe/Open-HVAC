@@ -24,11 +24,13 @@ def build(output):
     copyfile(ROOT / "LICENSE", output / "license.txt")
     (output / "Service-Desk.html").write_bytes(page(lambda path: (ROOT / path).read_bytes()))
     template = (SOURCE / "index.html.in").read_text(encoding="utf-8")
-    for filename, variant in (("index.html", 1), ("en.html", 2)):
+    for filename, variant in (("index.html", 2), ("fi.html", 1)):
         html = re.sub(r"\{\{([^{}|]+)\|([^{}|]+)\}\}", rf"\g<{variant}>", template)
         if "{{" in html or "}}" in html:
             raise ValueError(f"Incomplete translation in {filename}")
         (output / filename).write_text(html, encoding="utf-8")
+    # Keep existing links to the original English page working, including offline.
+    copyfile(output / "index.html", output / "en.html")
 
 
 if __name__ == "__main__":

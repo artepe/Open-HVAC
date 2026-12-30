@@ -10,8 +10,10 @@
   <meta property="og:description" content="{{Tutki mittauksia, vertaile muutoksia ja tee huoltoraportti. Kokeile neljää simuloitua laitetta selaimessa.|Review readings, compare changes and prepare a service report. Try four simulated devices in your browser.}}">
   <meta property="og:type" content="website">
   <meta property="og:image" content="assets/controls.webp">
-  <link rel="alternate" hreflang="fi" href="index.html">
-  <link rel="alternate" hreflang="en" href="en.html">
+  <link rel="canonical" href="{{fi.html|index.html}}">
+  <link rel="alternate" hreflang="en" href="index.html">
+  <link rel="alternate" hreflang="fi" href="fi.html">
+  <link rel="alternate" hreflang="x-default" href="index.html">
   <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
   <link rel="preload" href="assets/oswald.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/montserrat.woff2" as="font" type="font/woff2" crossorigin>
@@ -41,8 +43,8 @@
         <a class="mobile-download" href="#downloads">{{Lataukset|Downloads}}</a>
       </nav>
       <div class="languages" role="group" aria-label="{{Kieli|Language}}">
-        <a lang="fi" hreflang="fi" aria-label="FI – Suomi" href="index.html" aria-current="{{page|false}}">FI</a>
-        <a lang="en" hreflang="en" aria-label="EN – English" href="en.html" aria-current="{{false|page}}">EN</a>
+        <a lang="en" hreflang="en" aria-label="EN – English" href="index.html" aria-current="{{false|page}}">EN</a>
+        <a lang="fi" hreflang="fi" aria-label="FI – Suomi" href="fi.html" aria-current="{{page|false}}">FI</a>
       </div>
       <a class="action compact" href="#downloads">{{Lataa|Download}}<svg aria-hidden="true"><use href="#download"/></svg></a>
       <button class="menu" aria-label="{{Valikko|Menu}}" aria-expanded="false" aria-controls="navigation">

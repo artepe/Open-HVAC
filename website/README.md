@@ -11,7 +11,7 @@ python3 -m website.build
 python3 -m http.server 8080 --bind 127.0.0.1 --directory dist/website
 ```
 
-Open [the Finnish page](http://127.0.0.1:8080/) or [the English page](http://127.0.0.1:8080/en.html). The files can also be opened directly from disk. For static hosting, copy the contents of `dist/website` to an empty web root. No server-side code, telemetry, account or controller is required.
+Open [the English homepage](http://127.0.0.1:8080/) or choose **FI** for [Finnish](http://127.0.0.1:8080/fi.html). Existing links to `en.html` still work. You can also open `index.html` directly from disk. For static hosting, copy the contents of `dist/website` to an empty web root. No server-side code, telemetry, account or controller is required.
 
 ## Update
 
