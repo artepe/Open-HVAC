@@ -31,3 +31,21 @@ def test_platform_comparison_scope():
     assert comparison["direct_files"] + comparison["factory_backup_files"] == comparison["matching_files"] == 43
     assert comparison["full_flash_read"] is False
     assert comparison["running_executable_verified"] is False
+
+
+def test_u15_geometry_is_separate_from_the_reference_dataflash_layout():
+    nand = DATA["u15"]
+    page = nand["data_bytes_per_page"]
+    pages = nand["blocks"] * nand["pages_per_block"]
+    assert page * pages == nand["nominal_data_bytes"] == 256 * 1024**2
+    assert nand["spare_bytes_per_page"] * pages == 8 * 1024**2
+    first = DATA["inferred_dataflash_partitions"][0]["bytes"]
+    assert divmod(first, page) == (8, 512)
+    assert divmod(first, page + nand["spare_bytes_per_page"]) == (8, 0)
+    assert nand["nand_read"] is False
+    assert nand["mtd_mapping_confirmed"] is False
+    for image in DATA["kernels"]:
+        setup = image["emulated_board_init"]
+        assert setup["parallel_driver"] == "physmap-flash"
+        assert setup["spi_flash_driver"] == "mtd_dataflash"
+        assert setup["nand_registration_observed"] is False

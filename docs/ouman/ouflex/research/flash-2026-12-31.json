@@ -1,5 +1,5 @@
 {
-  "scope": "Legacy Ouflex bench. Reference kernel defaults only. Physical flash identity and active kernel unconfirmed.",
+  "scope": "Original Ouflex reference kernel defaults and a U15 package marking. Active kernel and storage assignments remain unconfirmed.",
   "device": "2.3.3",
   "platform": "1.8.6",
   "firmware_label": "1.0.10",
@@ -47,7 +47,12 @@
         "0x2a8f40",
         "0x2a8f58",
         "0x2a8f70"
-      ]
+      ],
+      "emulated_board_init": {
+        "parallel_driver": "physmap-flash",
+        "spi_flash_driver": "mtd_dataflash",
+        "nand_registration_observed": false
+      }
     },
     {
       "device_package": "2.3.0",
@@ -65,7 +70,12 @@
         "0x3515d4",
         "0x3515f0",
         "0x35160c"
-      ]
+      ],
+      "emulated_board_init": {
+        "parallel_driver": "physmap-flash",
+        "spi_flash_driver": "mtd_dataflash",
+        "nand_registration_observed": false
+      }
     }
   ],
   "inferred_dataflash_partitions": [
@@ -93,5 +103,16 @@
   "updater_targets": {
     "U-Boot": "mtd4",
     "Kernel": "mtd5"
+  },
+  "u15": {
+    "identification": "Board photograph, part family inferred from marking",
+    "part_family": "MT29F2G08ABAEA",
+    "data_bytes_per_page": 2048,
+    "spare_bytes_per_page": 64,
+    "pages_per_block": 64,
+    "blocks": 2048,
+    "nominal_data_bytes": 268435456,
+    "nand_read": false,
+    "mtd_mapping_confirmed": false
   }
 }
