@@ -28,8 +28,11 @@ Later the same day the controller ran [OmaLampo](research/OMALAMPO-2026-12-29.md
 and internal valve commands. It took two starts. The [full three-circuit design](compiler/APPLICATION.md)
 was tested in simulation only.
 
-The
-[display notes](display/README.md) cover the integrated display firmware and
+The [31 December flash map and boot checks](research/FLASH-2026-12-31.md)
+explain which files matched the controller, where the kernel is likely stored
+and why the observed clock jump alone cannot diagnose a failed update.
+
+The [display notes](display/README.md) cover the integrated display firmware and
 start image. The [console notes](console/README.md) cover the Linux console, the serial
 ports and the open question of the mini-USB connector. The [project notes](project/README.md) describe the Ouflex Tool project stored on
 the controller and an offline reader for it. The [offline connection analyzer](offline/README.md) explains how to follow a

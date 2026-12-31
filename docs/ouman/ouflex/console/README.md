@@ -25,6 +25,10 @@ Sources:
 | `ouflex_usbdev.ko` exposes one GPIO input and one GPIO output through a character device. It is not a serial driver | P, A |
 | The boot log shows U-Boot 1.1.6, Linux 2.6.38.8, ARM920T, AT91RM9200, AT45DB321, ttyS0 at 115200 and UBIFS | L |
 
+See the [31 December flash map](../research/FLASH-2026-12-31.md) for the
+partition sizes found in both legacy kernels and the limits of identifying
+a physical chip from a driver.
+
 ### USB connection test
 
 The bench unit's mini-USB connector was cabled to a Mac (macOS 27.2) through a USB hub on 2026-12-22.

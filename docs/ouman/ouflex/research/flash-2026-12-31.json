@@ -1,0 +1,97 @@
+{
+  "scope": "Legacy Ouflex bench. Reference kernel defaults only. Physical flash identity and active kernel unconfirmed.",
+  "device": "2.3.3",
+  "platform": "1.8.6",
+  "firmware_label": "1.0.10",
+  "hardware_label": "1.0.1",
+  "platform_comparison": {
+    "direct_files": 42,
+    "factory_backup_files": 1,
+    "matching_files": 43,
+    "total_bytes": 3148097,
+    "running_executable_verified": false,
+    "full_flash_read": false
+  },
+  "vendor_tool": "Ouflex Tool 2.13.6",
+  "release_files": [
+    {
+      "file": "DeviceUpdate_v2.3.3.zip",
+      "bytes": 2311848,
+      "sha256": "d19771feaabd77d55580bc023e790f55901e0c907eac33bf42faa88308e30a65"
+    },
+    {
+      "file": "Device_v1.8.6.zip",
+      "bytes": 1123243,
+      "sha256": "0f2dbe3b7323eb7eecdefca53e817fa01a1a3a595c3c9dc2900a06e46a7e8cac"
+    },
+    {
+      "file": "platform",
+      "bytes": 1659520,
+      "sha256": "d773a758239c818bb51521f76ec9ab1410374e8ca2f4a0073c95594c29c9b901"
+    }
+  ],
+  "kernels": [
+    {
+      "device_package": "2.2.1",
+      "linux": "2.6.27",
+      "file": "kernel/kernel_2.6.27-0.9.bin",
+      "bytes": 2826216,
+      "sha256": "59e859f522ab584224ebf445aece110b6d5380f9d6817266a205d0bbb2f27b89",
+      "header_and_payload_crc32_match": true,
+      "rootfs_window_bytes": 8388608,
+      "dataflash_driver_branch": "AT45DB321B",
+      "pages": 8192,
+      "page_bytes": 528,
+      "partition_table_file_offsets": [
+        "0x2a8f28",
+        "0x2a8f40",
+        "0x2a8f58",
+        "0x2a8f70"
+      ]
+    },
+    {
+      "device_package": "2.3.0",
+      "linux": "2.6.38",
+      "file": "kernel/uImage-2.6.38-0.1.bin",
+      "bytes": 3520736,
+      "sha256": "51af2ef5b040b81062296e53a7425ada97b8ac54f286f8e1528b65495ec19ba7",
+      "header_and_payload_crc32_match": true,
+      "rootfs_window_bytes": 8388608,
+      "dataflash_driver_branch": "AT45DB321B",
+      "pages": 8192,
+      "page_bytes": 528,
+      "partition_table_file_offsets": [
+        "0x3515b8",
+        "0x3515d4",
+        "0x3515f0",
+        "0x35160c"
+      ]
+    }
+  ],
+  "inferred_dataflash_partitions": [
+    {
+      "name": "ROM-boot",
+      "pages": 32,
+      "bytes": 16896
+    },
+    {
+      "name": "Environment",
+      "pages": 32,
+      "bytes": 16896
+    },
+    {
+      "name": "U-Boot",
+      "pages": 448,
+      "bytes": 236544
+    },
+    {
+      "name": "Kernel",
+      "pages": 7680,
+      "bytes": 4055040
+    }
+  ],
+  "updater_targets": {
+    "U-Boot": "mtd4",
+    "Kernel": "mtd5"
+  }
+}
