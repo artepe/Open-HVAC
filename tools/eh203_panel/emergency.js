@@ -1,11 +1,12 @@
 "use strict";
 // This page rebuilds the menu from confirmed readings. No keypress ever goes to the serial port.
+const studio = window.EH203Studio;
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const n = (v, d=0) => v == null ? "—" : Number(v).toLocaleString("fi-FI",{minimumFractionDigits:d,maximumFractionDigits:Math.max(2,d)});
 const tm = iso => iso ? new Date(iso).toLocaleTimeString("fi-FI",{hour12:false}).replaceAll(".",":") : "—";
 const day = ["su","ma","ti","ke","to","pe","la"];
-const tabs = ["Varanäyttö","Mittaukset","Asetukset","Säätökäyrät","Ohjaukset","Kello ja ohjelmat","Muutosloki","Yhteys"];
+const tabs = [studio?"Etupaneeli":"Varanäyttö","Mittaukset","Asetukset","Säätökäyrät","Ohjaukset","Kello ja ohjelmat","Muutosloki","Yhteys"];
 const sensors = {outdoor:"Ulkolämpötila",l1_supply:"L1 · Menovesi",l1_room:"L1 · Huone",l1_return:"L1 · Paluuvesi",
   l2_supply:"L2 · Menovesi",l2_room_bus:"L2 · Väylän huonearvo",dhw_supply:"LV · Käyttövesi",dhw_return:"LV · Kierto / ennakointi",
   t6:"Mittaus 6",t9:"Mittaus 9",t10:"Mittaus 10",t11:"Mittaus 11"};
@@ -23,6 +24,7 @@ const field=k=>data[k]?.value;
 const raw=id=>v?.raw[id]?.split(" ").map(h=>parseInt(h,16))||[];
 const healthy=()=>!!v&&!failed&&(live.demo||(!live.paused&&!live.error&&live.usb&&Date.now()-Date.parse(v.time)<65000));
 const editable=k=>!!(healthy()&&live.writes?.enabled&&!busy&&!live.needs_poll&&data[k]&&cfg[k]?.supported&&
+  !(live.water_lock&&k.startsWith("dhw_"))&&
   (!cfg[k].control||(!data[k].timer&&cfg[k].choices[field(k)]!=null)));
 const face=EH203Display({fi:true,view:()=>v, live:()=>live, writes:()=>live.writes||{fields:{}}, writable:editable, terms,
   render:()=>render(true), badge:()=>live.demo?"Demo":healthy()?"RS-232":v?"Vanha":"Odotus",fresh:healthy,
@@ -93,6 +95,7 @@ function front(){
   return box("",`<div class="seg">${["L1 · Lämmitys","L2 · Lämmitys","LV · Käyttövesi"].map((x,i)=>`<button data-choose="${i}" aria-pressed="${face.circuit===i}" ${face.editing?"disabled":""}>${x}</button>`).join("")}</div>${face.html()}<div class="keyhint">${hint}</div>`,"face");
 }
 function overview(){
+  if(studio)return studio.overview();
   const quick=`<div class="spread"><h2>Pikasäädöt</h2>${go(2,"Kaikki asetukset")}</div>`+
     ["l1_room_setpoint","l2_room_setpoint","dhw_setpoint","l1_night_reduction","l2_night_reduction"].map(k=>setting(k,null,true)).join("")+
     `<div class="spread" style="margin-top:19px"><h2>Ohjaustavat</h2>${go(4,"Ohjaukset")}</div><div class="chips">${circuits.map((p,i)=>
@@ -260,7 +263,7 @@ function connect(){
     stat("Koonti",esc(v?.device?.build_date||"—"))+stat("Onnistuneet lukukierrokset",live.demo?"—":live.rounds+" / "+live.attempts)+
     stat("Viimeisin mittaus",tm(v?.time))+stat("Asetusten luku",tm(live.config_time))+
     (v?`<details><summary>Luetut lohkot · ${Object.keys(v.raw).length} kpl</summary><pre class="raw">${Object.entries(v.raw).map(([k,b])=>esc(k.padStart(2,"0")+"  "+b)).join("\n")}</pre></details>`:""))}
-    ${box("Jos oma näyttö on pimeä",`<p>Valitse säätimen RS-232-sovitin käynnistyksessä. Sulje muut saman portin lukijat ja valitse Yhdistä. Ensimmäiseen lukuun kuluu noin 25 sekuntia.</p>
+    ${box("Jos oma näyttö on pimeä",`<p>${studio?"Valitse Yhdistä säätimeen ja valitse RS-232-sovitin.":"Valitse säätimen RS-232-sovitin käynnistyksessä."} Sulje muut saman portin lukijat ja valitse Yhdistä. Ensimmäiseen lukuun kuluu noin 25 sekuntia.</p>
     <p>Jos yhteys ei avaudu, tarkista sovitin, säätimen virransyöttö ja PC-kaapeli valmistajan ohjeen mukaan. Näyttö tarvitsee toimivan säätimen ja sarjaliikenteen.</p>
     <p>Käytä Tauko-painiketta ennen kuin avaat toisen huolto-ohjelman. Odota, että käynnissä oleva pyyntö päättyy.</p>
     <p>Varmennus kertoo, mitä säädin palautti. Tarkista lämmityksen ja laitteiden toiminta erikseen.</p>
@@ -279,6 +282,7 @@ function render(force=false){
   $("access").textContent=demoMode?"Simulaatio · ei USB-yhteyttä":!live.writes?.enabled?"Vain luku":fresh&&!live.needs_poll?"Kirjoitus käytössä":"Kirjoitus odottaa lukua";
   $("source").textContent="Ouman EH-203"+(v?"  /  "+v.device.firmware:"")+"  ·  "+(demoMode?"Simulaatio":"RS-232");
   $("stamp").innerHTML=demoMode?"<b>Harjoitustila</b>Ei muuta säädintä":v?`<b>${fresh?"Luettu":"Vanha tieto"} ${tm(v.time)}</b>${live.progress?live.progress.join(" / ")+" lohkoa":esc($("access").textContent)}`:"";
+  studio?.render(live,failed,busy);
   let banners=[];
   if(!fresh){
     const reason=failed?"Paikallinen palvelin ei vastaa. Avaa varanäyttö uudelleen.":!live.usb?"Sarjasovitinta ei löydy. Tarkista USB-liitäntä.":paused?"Luku on tauolla. Valitse Yhdistä, kun portti on vapaa.":
@@ -288,6 +292,7 @@ function render(force=false){
   }else if(live.needs_poll)banners.push('<div class="strip">Tarkistetaan muutoksen jälkeen kaikki lohkot. Odota ennen seuraavaa muutosta.</div>');
   else if(!live.writes.enabled)banners.push('<div class="strip">Vain luku. Asetuksia ei voi muuttaa tässä istunnossa.</div>');
   else if(v.device.firmware!=="2.16")banners.push('<div class="strip warn">Laajennetut kirjoitukset on testattu versiolla 2.16. Tässä versiossa muokattavissa ovat vain tuetut perusasetukset.</div>');
+  if(live.water_lock&&v)banners.push('<div class="strip warn">Käyttöveden mittaus tai tavoite puuttuu. Käyttöveden säädöt on lukittu.</div>');
   if(v&&!demoMode){
     const bad=Object.keys(sensors).filter(k=>v.points[k]?.quality==="sensor_fault_marker");
     if(bad.length)banners.push(`<div class="strip warn">Anturivikakoodi · ${bad.map(k=>sensors[k]).join(", ")}. Tarkista, ovatko anturit käytössä.</div>`);
@@ -310,6 +315,7 @@ function render(force=false){
   if(selected)document.querySelector(`[data-cmd="${selected}"]`)?.focus({preventScroll:true});
 }
 async function request(path,body){
+  if(studio)return studio.request(path,body,live);
   const r=await fetch("/api/"+path,body?{method:"POST",headers:{"X-Panel":"refresh","Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
   if(!r.ok){
     let text="";
@@ -323,10 +329,22 @@ async function refresh(){
   try{
     const next=await request("state");
     if(id!==seq)return;
-    if(next.demo&&(!demo||live.revision!==next.revision))demo=await request("archive");
+    if(next.demo&&!next.view&&(!demo||live.revision!==next.revision))demo=await request("archive");
     if(id!==seq)return;
+    if(studio&&next.session!==live.session){
+      draft=null;$("edit").close();face.reset();previous="";page=0;trend="l1_supply";
+      $("notice").hidden=true;$("query").value=$("section").value=$("circuit").value="";
+      studio.changed();
+    }
+    if(studio&&live.session===next.session&&
+       (live.generation!==next.generation||live.revision!==next.revision)&&!busy&&(draft||face.editing)){
+      draft=null;$("edit").close();face.reset();
+      notify("Tiedot muuttuivat toisessa näkymässä. Tarkista arvo uudelleen.",true);
+    }
     if(live.generation!==next.generation)face.reset();
-    live=next;failed=false;v=live.demo?demo.view:live.view;rows=live.demo?demo.history:live.history;
+    live=next;failed=false;
+    const source=live.demo&&!live.view?demo:live;
+    v=source.view;rows=source.history;
     cfg=live.writes.fields;
     data=Object.fromEntries([...(v?.fields||[]),...(v?.controls||[])].map(f=>[f.key,f]));
     if($("section").length===1)for(const group of new Set(Object.values(cfg).filter(f=>!f.control).map(f=>f.group)))$("section").add(new Option(group,group));
@@ -355,6 +373,7 @@ function translate(text){
     [/pressure limits/i,"Tarkista järjestys alarajasta täyttörajaan, ylärajaan ja mittausalueeseen."],
     [/timer|unknown current/i,"Ohjaus on ajastettu tai tuntematon. Tarkista ohjaustila."],
     [/change log/i,"Muutoslokia ei voitu avata. Mitään ei lähetetty."],
+    [/Hot water locked/i,"Käyttöveden mittaus tai tavoite puuttuu. Säätö on lukittu."],
     [/not writable|writes are off/i,"Asetusta ei voi muuttaa tällä laiteversiolla tai tässä tilassa."],
     [/changed|different controller|read the controller/i,"Arvo, säädin tai yhteyden tila muuttui. Lue uudelleen ennen muutosta."],
     [/did not respond|serial|fetch|load failed/i,"Yhteyttä ei voitu varmistaa. Tarkista tulos lukemalla ennen uutta muutosta."]].find(([re])=>re.test(text));
@@ -449,6 +468,7 @@ document.addEventListener("click",ev=>{
   if(d.cmd)return face.key(d.cmd);
   if(d.trend){trend=d.trend;return render(true);}
   if(d.action)return openAction(d.action);
+  if(d.room&&studio)return studio.adjust(d.room,Number(d.direction));
   if(d.edit)return openEditor(d.edit);
   if(d.undo){
     const e=live.writes.journal.find(x=>x.n===Number(d.undo));
@@ -466,6 +486,7 @@ document.addEventListener("keydown",ev=>{
     if(ev.key==="Enter"&&ev.target.id==="entry"&&!ev.repeat){ev.preventDefault();review();}
     return;
   }
+  if(document.querySelector("dialog[open]")||ev.target.matches?.("input,select,textarea"))return;
   if(page!==0||busy||ev.metaKey||ev.altKey||ev.ctrlKey||!v)return;
   const cmd=EH203Display.keyFor(ev);
   if(!cmd||ev.key==="Enter"&&ev.target.tagName==="BUTTON"&&!ev.target.dataset.cmd)return;

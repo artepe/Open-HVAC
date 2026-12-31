@@ -1,9 +1,10 @@
 import SwiftUI
 
-struct StudioView: View {
+struct StudioView<ControllerPanel: View>: View {
     @ObservedObject var studio: StudioSession
     @StateObject private var launcher = ToolSession()
     @ObservedObject var design: DesignSession
+    @ViewBuilder let controllerPanel: () -> ControllerPanel
     @Environment(\.openWindow) private var openWindow
     @State private var appName = ""
     @State private var help = false
@@ -14,7 +15,7 @@ struct StudioView: View {
     private let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development build"
     private let icons: [StudioPage: String] = [
         .design: "flowchart", .graph: "square.3.layers.3d", .debug: "play.square.stack", .catalog: "books.vertical", .monitor: "waveform.path.ecg",
-        .alarms: "bell", .project: "clock.arrow.circlepath", .tool: "macwindow"
+        .alarms: "bell", .project: "clock.arrow.circlepath", .tool: "macwindow", .eh203: "dial.medium"
     ]
 
     var body: some View {
@@ -25,10 +26,14 @@ struct StudioView: View {
                     .frame(width: 39, height: 39).background(LinearGradient(colors: [.teal, .blue], startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Service Pro Studio").font(.title3.bold())
-                    Text(studio.page == .design ? design.state?.name ?? "" : studio.project.name + (studio.dirty ? "  •" : "")).foregroundStyle(.secondary).lineLimit(1)
+                    if studio.page == .eh203 {
+                        Text("Ouman EH-203  ·  Lämmityksen säätö").foregroundStyle(.secondary)
+                    } else {
+                        Text(studio.page == .design ? design.state?.name ?? "" : studio.project.name + (studio.dirty ? "  •" : "")).foregroundStyle(.secondary).lineLimit(1)
+                    }
                 }
                 Spacer()
-                if studio.page != .design { actions } else if studio.mode != .idle {
+                if studio.page != .design && studio.page != .eh203 { actions } else if studio.mode != .idle {
                     Button { studio.stop() } label: { Label("Stop · \(studio.mode.rawValue)", systemImage: "stop.fill") }.tint(.orange)
                 }
                 Button { openWindow(id: "service") } label: { Label("Service", systemImage: "rectangle.on.rectangle") }
@@ -48,12 +53,16 @@ struct StudioView: View {
                     case .alarms: StudioAlarms(studio: studio)
                     case .project: StudioVersions(studio: studio)
                     case .tool: StudioTool(launcher: launcher)
+                    case .eh203: controllerPanel()
                     }
                 }.frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             Divider()
             HStack(spacing: 10) {
-                if studio.page == .design { DesignStatus(design: design) } else { status }
+                if studio.page == .eh203 {
+                    Text("EH-203  ·  G  Vaihda piiriä     ↑ ↓  Selaa     − +  Muuta     Enter  OK     Esc  Palaa")
+                    Spacer()
+                } else if studio.page == .design { DesignStatus(design: design) } else { status }
                 Text("·  Local  /  \(version)").foregroundStyle(.secondary)
             }.font(.caption).padding(.horizontal, 16).padding(.vertical, 9)
         }

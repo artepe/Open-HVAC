@@ -12,7 +12,7 @@ repo="$(cd "$root/../.." && pwd)"
 template="$1/Contents"
 output="$2"
 shift 2
-c203="" s203="" ouflex="" eh203="" keep_catalog=false
+c203="" s203="" ouflex="" eh203="$repo" keep_catalog=false
 if [[ $# -gt 0 && "$1" != --* ]]; then c203="$1"; shift; fi
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -24,7 +24,10 @@ while [[ $# -gt 0 ]]; do
         *) usage ;;
     esac
 done
-if [[ -n "$eh203" && ! -f "$eh203/tools/eh203_panel/__main__.py" ]]; then echo "EH-203 panel not found in: $eh203" >&2; exit 2; fi
+if [[ ! -f "$eh203/tools/eh203_panel/__main__.py" ]] ||
+   ! grep -q 'EH203Studio' "$eh203/tools/eh203_panel/emergency.js"; then
+    echo "Select an OpenHVAC checkout with the Studio EH-203 console." >&2; exit 2
+fi
 if $keep_catalog && [[ -n "$c203$s203$ouflex" || ! -f "$template/Resources/Studio/catalog.json" || -L "$template/Resources/Studio/catalog.json" ]]; then
     echo 'Choose an existing Studio catalog or provide new maps, not both.' >&2
     exit 2
@@ -100,7 +103,7 @@ mv "$stage/catalog.json" "$res/Studio/catalog.json"
 swiftc -O -whole-module-optimization -parse-as-library "$root"/macos/*.swift -o "$contents/MacOS/OpenHVAC Service Pro"
 /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier org.openhvac.servicepro.studio' \
     -c 'Set :CFBundleDisplayName OpenHVAC Service Pro Studio' \
-    -c 'Set :CFBundleShortVersionString 0.13.0' -c 'Set :CFBundleVersion 17' \
+    -c 'Set :CFBundleShortVersionString 0.15.0' -c 'Set :CFBundleVersion 18' \
     -c 'Set :CFBundleName OpenHVAC Service Pro Studio' "$contents/Info.plist"
 codesign --force --deep --sign - "$stage/Studio.app"
 codesign --verify --deep --strict "$stage/Studio.app"

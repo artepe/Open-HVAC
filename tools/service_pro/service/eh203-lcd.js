@@ -218,8 +218,8 @@ function screenKey(cmd){
   if(cmd==="esc"){ if(ui.edit){ui.edit=null;} else if(ui.stack.length>1) ui.stack.pop(); return render(true); }
   if(s.type==="basic"){
     if(cmd==="ok") ui.stack.push({type:"select",sel:0});
-    else if(cmd==="plus") ui.stack.push({type:"Measurements",sel:0});
-    else if(cmd==="info") flash(writes().enabled?"Writes enabled":"Read only");
+    else if(cmd==="plus") ui.stack.push({type:fi?"Mittaukset":"Measurements",sel:0});
+    else if(cmd==="info") flash(fi&&live.demo?"Harjoitustila":writes().enabled?"Writes enabled":"Read only");
     return render(true);
   }
   if(ui.edit){
@@ -238,7 +238,7 @@ function screenKey(cmd){
       if(!writable(ui.edit.key)){ui.edit=null;flash(fi?"Lue uudelleen":"Read again");}
       else if(ui.edit.value===ui.edit.start){ui.edit=null;}
       else return screenWrite(ui.edit.key,ui.edit.value);
-    }else if(cmd==="info") flash(`${f.min}...${f.max} step ${f.step}`);
+    }else if(cmd==="info") flash(fi?f.min+"…"+f.max+" / "+f.step:f.min+"..."+f.max+" step "+f.step);
     return render(true);
   }
   const n=sc.rows.length;

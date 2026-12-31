@@ -2,7 +2,7 @@
 
 window.scada=(()=>{
     const names={
-        eh800:'Ouman EH-800 · USB',ouflexc:'Ouman C203 / S203 · USB',eh203:'Ouman EH-203 · RS-232',mango:'Mango R290 · Control',ouflex:'Ouman Ouflex · network',
+        eh800:'Ouman EH-800 · USB',ouflexc:'Ouman C203 / S203 · USB',eh203:'Ouman EH-203',mango:'Mango R290 · Control',ouflex:'Ouman Ouflex · network',
         overview:'Overview',process:'Process view',devices:'Devices',parameters:'Parameters',
         trend:'Trend',refrigeration:'Refrigeration calculations',electrical:'Electrical measurements',
         ai:'AI analysis',alarms:'Alarm rules',protocol:'Protocol analysis',recorder:'Recorder',
@@ -49,6 +49,13 @@ window.scada=(()=>{
         for(const node of document.querySelectorAll('[data-workspace]'))node.hidden=node.dataset.workspace!==page;
         for(const node of document.querySelectorAll('#scadaNav button'))node.setAttribute('aria-current',node.dataset.page===page?'page':'false');
         $('workspaceTitle').textContent=names[page];
+        if(page==='eh203'){
+            const frame=$('e3Console');
+            if(!frame.hasAttribute('src')){
+                frame.onload=()=>{if(active==='eh203')frame.contentWindow.focus();};
+                frame.src='/eh203';
+            }else frame.contentWindow.focus();
+        }
         if(page==='parameters')$('engineeringDetails').open=true;
         if(page==='reports')$('serviceHistory').open=true;
         if(page==='alarms'){ensureAlarmCondition();refreshAlarms();}
@@ -436,6 +443,6 @@ window.scada=(()=>{
         ['Tuya 3.5 / NIBE S / EH-800','Research · bench hardware verification open']
     ].map(fields=>{const tr=document.createElement('tr');tr.append(...fields.map(x=>text('td',x)));return tr;}));
     setInterval(()=>refresh(),2600);setInterval(()=>{if(active==='alarms')refreshAlarms();checkNotifications();},5500);
-    queueMicrotask(()=>navigate(names[location.hash.slice(1)]?location.hash.slice(1):'eh800'));
+    queueMicrotask(()=>navigate(names[location.hash.slice(1)]?location.hash.slice(1):'eh203'));
     return {option,selection,prefs,label,save,saveFile,print,useSeries};
 })();

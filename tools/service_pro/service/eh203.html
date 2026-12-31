@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="studio-token" content="__TOKEN__">
+  <link rel="icon" href="data:,">
+  <title>Ouman EH-203 · Service Pro Studio</title>
+  <link rel="stylesheet" href="/eh203/panel.css">
+  <link rel="stylesheet" href="/eh203/emergency.css">
+  <link rel="stylesheet" href="/eh203.css">
+  <script src="/eh203-lcd.js" defer></script>
+  <script src="/eh203.js" defer></script>
+  <script src="/eh203/emergency.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="shell mast">
+      <div class="identity">
+        <div class="cap" id="source">Ouman EH-203</div>
+        <h1 id="page" tabindex="-1">Etupaneeli</h1>
+      </div>
+      <div class="tools">
+        <span id="wifi" hidden></span>
+        <div class="connection"><span id="link" role="status">Avataan…</span><span id="mode"></span></div>
+        <button id="e3Reset" hidden>Aloita alusta</button>
+        <button id="e3Cable" hidden>Yhdistä säätimeen</button>
+        <button id="pause" hidden>Tauko</button>
+        <button id="refresh" hidden>Lue nyt</button>
+        <button id="e3Disconnect" hidden>Katkaise yhteys</button>
+      </div>
+    </div>
+    <nav class="shell" id="tabs" aria-label="Näkymät"></nav>
+  </header>
+  <main class="shell">
+    <div id="stamp" class="stamp" hidden></div>
+    <div id="banner" role="status"></div>
+    <div id="notice" role="alert" hidden></div>
+    <div id="filters" hidden>
+      <input id="query" type="search" placeholder="Hae asetusta, esim. huone tai paine" aria-label="Hae asetusta">
+      <select id="circuit" aria-label="Piiri"><option value="">Kaikki piirit</option><option>L1</option><option>L2</option><option>LV</option><option>Yhteiset</option></select>
+      <select id="section" aria-label="Asetusryhmä"><option value="">Kaikki ryhmät</option></select>
+      <button id="clear">Tyhjennä</button>
+    </div>
+    <section id="main"></section>
+    <footer><span>OpenHVAC &nbsp; / &nbsp; Service Pro Studio</span><span id="access"></span><span id="portName"></span></footer>
+  </main>
+  <dialog id="cable" aria-labelledby="cableTitle">
+    <div class="cap">Ouman EH-203 · RS-232</div>
+    <h2 id="cableTitle">Yhdistä säätimeen</h2>
+    <p>Valitse säätimen USB-sovitin. Sulje ensin muut samaa porttia käyttävät ohjelmat.</p>
+    <div class="ports"><select id="e3Port" aria-label="Sarjaportti"></select><button id="e3Ports">Hae uudelleen</button></div>
+    <label class="permissions"><input type="checkbox" id="e3Writes" autocomplete="off">Salli asetusten muuttaminen tässä istunnossa</label>
+    <p><small>Oletuksena voit vain lukea tietoja. Yhdistäminen päättää harjoituksen. Harjoituksen arvot eivät siirry säätimeen.</small></p>
+    <div id="cableInfo" role="status"></div>
+    <div class="actions"><button id="e3Cancel">Peruuta</button><button id="e3Connect" class="primary" disabled>Yhdistä</button></div>
+  </dialog>
+  <dialog id="edit" aria-labelledby="editTitle">
+    <div id="editor"></div>
+    <div id="problem" role="alert" hidden></div>
+    <div class="actions"><button id="cancel">Peruuta</button><button id="save" class="primary">Tarkista</button></div>
+  </dialog>
+</body>
+</html>

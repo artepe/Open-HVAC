@@ -1,193 +1,175 @@
-'use strict';
-// Ouman EH-203 over RS-232: the controller's front panel (shared EH203Display from
-// eh203-lcd.js), guarded setting changes and the change journal. Studio runs the
-// OpenHVAC EH-203 panel as a child process; this page talks to it via /api/eh203/*.
-(() => {
-    const $ = id => document.getElementById(id);
-    const call = (action, body = {}) => api('/api/eh203/' + action, body);
-    const esc = s => String(s ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-    let live = { running: false }, failed = false, busy = false, polling = null, last = '', rows = '';
+"use strict";
+// The shared emergency console owns the LCD, editors, graphs, keyboard and polling.
+// Studio adds the USB adapter chooser and binds every operation to the displayed session.
+window.EH203Studio = (() => {
+  const element = id => document.getElementById(id);
+  const token = document.querySelector('meta[name="studio-token"]').content;
+  const cable = element("cable"), port = element("e3Port"), allow = element("e3Writes");
+  const connectButton = element("e3Connect"), info = element("cableInfo");
+  let changing = false, discovering = false, current = {};
 
-    const NAMES = {
-        l1_room_setpoint: 'H1 room temperature', l2_room_setpoint: 'H2 room temperature', dhw_setpoint: 'Hot water temperature',
-        l1_night_reduction: 'H1 temperature drop', l2_night_reduction: 'H2 temperature drop',
-        l1_supply_min: 'H1 minimum supply', l2_supply_min: 'H2 minimum supply',
-        l1_supply_max: 'H1 maximum supply', l2_supply_max: 'H2 maximum supply',
-        l1_parallel_shift: 'H1 parallel shift', l2_parallel_shift: 'H2 parallel shift',
-    };
-    const curveName = key => {
-        const m = key.match(/^l([12])_curve_y(\d)$/);
-        if (!m) return null;
-        const five = field(`l${m[1]}_curve_type`) === '0';
-        const x = { 1: -20, 5: 20, 3: five ? Number(field(`l${m[1]}_curve_x3`)) : 0,
-                    2: Number(field(`l${m[1]}_curve_x2`)), 4: Number(field(`l${m[1]}_curve_x4`)) }[m[2]];
-        if (!five && (m[2] === '2' || m[2] === '4')) return null;  // not used by a 3-point curve
-        return `H${m[1]} curve at ${x > 0 ? '+' : ''}${x} °C`;
-    };
-    const nice = key => NAMES[key] || curveName(key) || key;
-    const view = () => live.view || null;
-    const writes = () => live.writes || { enabled: false, fields: {}, journal: [] };
-    const writable = key => writes().enabled && writes().fields[key]?.supported !== false && !!writes().fields[key] && fresh() && !failed && !live.needs_poll;
-    const field = key => view()?.fields?.find(f => f.key === key)?.value;
-    const fresh = () => !!(live.running && view() && !live.error && !live.paused && Date.now() - Date.parse(view().time) < 55000);
-    const badge = () => !live.running ? 'Off' : fresh() ? 'RS-232' : live.paused ? 'Paused' : 'Waiting';
-
-    async function writeValue(body) {
-        busy = true;
-        try {
-            const e = await call('write', body);
-            message(e.result === 'verified' ? `${nice(e.key)}: ${e.old} → ${e.new}, read back and verified.`
-                : e.result === 'not_applied' ? `${nice(e.key)}: the controller kept ${e.old}.`
-                : e.result === 'unknown' ? `${nice(e.key)}: the write was sent, but it could not be read back. Check the controller.`
-                : `${nice(e.key)}: the readback did not match. Check the controller.`, e.result === 'verified');
-            return e;
-        } catch (err) {
-            message(err.message);
-            err.refused = true;
-            throw err;
-        } finally { busy = false; }
-    }
-    const display = EH203Display({
-        view, live: () => live, writes, writable, write: writeValue,
-        refresh: () => poll(true), render: () => render(true), badge, fresh,
+  async function call(action, body = {}) {
+    const response = await fetch("/api/eh203/" + action, {
+      method: "POST", headers: {"X-OpenHVAC-Token": token, "Content-Type": "application/json"},
+      body: JSON.stringify(body)
     });
+    const data = await response.json();
+    if (!response.ok) throw Error(data.error || "Paikallinen palvelu ei vastaa.");
+    return data;
+  }
 
-    function message(text, ok) {
-        const m = $('e3Msg');
-        m.textContent = text || '';
-        m.style.color = ok ? 'var(--cyan)' : 'var(--orange)';
+  function request(action, body, state) {
+    if (action === "state") return call("open");
+    if (changing) throw Error("Session changed");
+    return call(action, {...body, session: state.session, generation: state.generation,
+      revision: state.revision, confirm: action === "write" || action === "undo"});
+  }
+
+  function changed() {
+    cable.close();
+    allow.checked = false;
+    port.replaceChildren();
+    window.scrollTo(0, 0);
+  }
+
+  function updateToolbar(state, offline, editing) {
+    current = state;
+    const demo = state.demo, active = state.running && !demo;
+    const disabled = changing || offline || editing;
+    element("e3Reset").hidden = element("e3Cable").hidden = !demo;
+    element("e3Disconnect").hidden = !active;
+    for (const id of ["e3Reset", "e3Cable", "e3Disconnect"]) element(id).disabled = disabled;
+    if (!active) element("pause").hidden = element("refresh").hidden = true;
+    if (changing || offline) element("pause").disabled = element("refresh").disabled = true;
+    element("mode").textContent = offline ? "Tarkista paikallinen palvelu" : demo ? "Ei laiteyhteyttä"
+      : state.writes?.enabled ? "Muutokset sallittu" : "Vain luku";
+    element("portName").textContent = state.serial || "";
+    element("stamp").hidden = !active || !state.view;
+    element("source").textContent = "Ouman EH-203" + (state.view ? "  /  " + state.view.device.firmware : "")
+      + (active ? "  ·  RS-232" : "");
+    connectButton.disabled = disabled || !demo || discovering || !port.value;
+  }
+
+  async function adapters() {
+    if (discovering || changing) return;
+    discovering = true;
+    allow.checked = false;
+    const previous = port.value, session = current.session;
+    element("e3Ports").disabled = port.disabled = connectButton.disabled = true;
+    port.replaceChildren(new Option("Haetaan…", ""));
+    info.textContent = "";
+    try {
+      const result = await call("ports");
+      if (session !== current.session || !cable.open) return;
+      port.replaceChildren(new Option(result.ports.length ? "Valitse sarjaportti" : "Ei sarjaportteja", ""));
+      for (const item of result.ports) {
+        const label = item.device + (item.description ? " · " + item.description : "");
+        port.add(new Option(label, item.device));
+      }
+      const match = result.ports.find(item => item.device === previous);
+      const usb = result.ports.filter(item => /usbserial|FT232|FTDI/i.test(item.device + item.description));
+      if (match || usb.length === 1) port.value = (match || usb[0]).device;
+      if (!result.ports.length) info.textContent = "Kytke USB-sovitin ja hae portit uudelleen.";
+    } catch {
+      port.replaceChildren(new Option("Porttihaku epäonnistui", ""));
+      info.textContent = "Tarkista USB-sovitin ja yritä uudelleen.";
+    } finally {
+      discovering = false;
+      element("e3Ports").disabled = port.disabled = false;
+      connectButton.disabled = !port.value;
     }
+  }
 
-    function render(force) {
-        const sig = JSON.stringify([live, display.sig(), failed]);
-        if (!force && sig === last) return;
-        last = sig;
-        const v = view();
-        $('e3Chip').textContent = !live.running ? 'Not connected'
-            : failed ? 'Studio service offline'
-            : fresh() ? `Connected · ${v.device.model} ${v.device.firmware}`
-            : live.error ? live.error : live.progress ? `Reading ${live.progress.join(' / ')}` : 'Waiting for the controller';
-        $('e3Chip').classList.toggle('ok', fresh());
-        $('e3Connect').hidden = live.running;
-        $('e3Disconnect').hidden = !live.running;
-        $('e3Read').hidden = !live.running;
-        $('e3Port').disabled = $('e3Ports').disabled = $('e3Writes').disabled = live.running || busy;
-        if (live.running) $('e3Writes').checked = !!writes().enabled;
-        // Reuse Studio's reader and write journal. Never launch a second serial session here.
-        const panel = $('e3Full');
-        panel.hidden = !live.running || !Number.isInteger(live.panel_port) || failed;
-        if (!panel.hidden) panel.href = `http://127.0.0.1:${live.panel_port}/`;
-        else panel.removeAttribute('href');
-        $('e3Panel').innerHTML = display.html();
-        $('e3Side').hidden = !v;
-        if (!v) return;
-        // Measurements
-        const P = v.points, sensors = [['Outdoor', 'outdoor'], ['H1 supply', 'l1_supply'], ['H1 room', 'l1_room'], ['H1 return', 'l1_return'],
-            ['H2 supply', 'l2_supply'], ['Hot water supply', 'dhw_supply'], ['Hot water circulation', 'dhw_return'],
-            ['Meas. 6', 't6'], ['Meas. 9', 't9'], ['Meas. 10', 't10'], ['Meas. 11', 't11']];
-        $('e3Meas').innerHTML = sensors.filter(([, k]) => P[k]?.value != null)
-            .map(([n, k]) => `<div class="e3-row"><span>${n}</span><b>${esc(P[k].value)} °C</b></div>`).join('')
-            + ['l1', 'l2', 'dhw'].map((k, i) => P[k + '_valve_command']?.value == null ? ''
-                : `<div class="e3-row"><span>Actuator ${['H1', 'H2', 'HW'][i]}</span><b>${P[k + '_valve_command'].value} %</b></div>`).join('')
-            || '<p class="muted">No sensors connected.</p>';
-        // Settings. The rows are rebuilt only when the list changes, so a value being typed stays.
-        const rank = k => { const i = ['l1_room_setpoint', 'l1_night_reduction', 'l1_supply_min', 'l1_supply_max', 'l1_parallel_shift',
-            'l2_room_setpoint', 'l2_night_reduction', 'l2_supply_min', 'l2_supply_max', 'l2_parallel_shift', 'dhw_setpoint'].indexOf(k);
-            return i < 0 ? 100 + (k.startsWith('l2') ? 10 : 0) + Number(k.slice(-1)) : i; };
-        const order = Object.keys(writes().fields).filter(k => field(k) != null && nice(k) !== k).sort((a, b) => rank(a) - rank(b));
-        const list = $('e3Settings'), shape = JSON.stringify(order.map(k => [k, nice(k), writable(k), writes().fields[k]]));
-        if (shape !== rows) {
-            rows = shape;
-            list.innerHTML = order.map(k => {
-                const f = writes().fields[k];
-                const control = writable(k)
-                    ? `<input type="number" data-e3key="${k}" min="${f.min}" max="${f.max}" step="${f.step}">
-                       <button class="e3-save" data-e3write="${k}">Write</button>`
-                    : '<span class="muted">Read only</span>';
-                return `<div class="e3-row"><span>${esc(nice(k))}<small>${f.min}…${f.max} ${esc(f.unit)}</small></span>
-                    <span class="e3-edit"><b data-e3value="${k}"></b>${control}</span></div>`;
-            }).join('');
-        }
-        for (const k of order) {
-            const input = list.querySelector(`[data-e3key="${k}"]`);
-            list.querySelector(`[data-e3value="${k}"]`).textContent = `${field(k)} ${writes().fields[k].unit}`;
-            if (!input) continue;
-            const typed = input.value !== input.defaultValue;
-            input.defaultValue = field(k);
-            if (!typed) input.value = field(k);
-        }
-        $('e3WriteNote').textContent = writes().enabled
-            ? 'Each write reads the block twice, checks the value is still the one shown, sends the block once and reads it back twice.'
-            : 'Setting changes are off. Disconnect, tick “Allow setting changes” and connect again.';
-        // Journal, newest first
-        const changes = writes().journal || [];
-        const undone = new Set(changes.filter(e => e.undo_of && e.result === 'verified').map(e => e.undo_of));
-        const names = { verified: 'Verified', not_applied: 'Not applied', mismatch: 'Readback differs', unknown: 'Unknown' };
-        $('e3Journal').innerHTML = changes.length ? changes.map(e => `<div class="e3-row"><span>${esc(e.time.slice(11, 19))} · ${esc(nice(e.key))}${e.undo_of ? ` <small>(undo of #${e.undo_of})</small>` : ''}</span>
-            <span class="e3-edit">${esc(e.old)} → ${esc(e.new)} ${esc(e.unit)} · <span class="${e.result === 'verified' ? 'e3-ok' : 'e3-bad'}">${names[e.result] || esc(e.result)}</span>
-            ${!e.action && e.result === 'verified' && !e.undo_of && !undone.has(e.n) && writable(e.key) && e.generation === live.generation ? `<button data-e3undo="${e.n}">Undo</button>` : ''}</span></div>`).join('')
-            : '<p class="muted">No changes yet.</p>';
+  async function change(action, options = {}) {
+    if (changing || busy || failed || !current.session || element("edit").open) return;
+    changing = true;
+    const session = current.session;
+    // Invalidate any earlier poll before switching sources.
+    ++seq;
+    busy = true;
+    port.disabled = allow.disabled = connectButton.disabled = element("e3Cancel").disabled = element("e3Ports").disabled = true;
+    if (action === "start") info.textContent = "Avataan sarjaporttia…";
+    document.querySelector("main").inert = true;
+    updateToolbar(current, false, true);
+    let error = "";
+    try {
+      await call(action, {session, ...options});
+    } catch (e) {
+      error = /changed|disconnect/i.test(e.message) ? "Istunto vaihtui. Tarkista yhteys uudelleen."
+        : "Yhteyden vaihto epäonnistui. Tarkista portti ja paikallinen palvelu.";
+    } finally {
+      allow.checked = false;
+      port.disabled = allow.disabled = element("e3Cancel").disabled = element("e3Ports").disabled = false;
+      await refresh();
+      changing = busy = false;
+      document.querySelector("main").inert = false;
+      // The panel renders once more after its controls are enabled.
+      render(true);
     }
-
-    async function poll(force) {
-        try {
-            live = await call('state');
-            failed = false;
-        } catch (err) { failed = true; }
-        if (!live.running && polling) { clearInterval(polling); polling = null; $('e3Writes').checked = false; }
-        render(force);
+    if (error) {
+      if (cable.open) info.textContent = error;
+      else notify(error, true);
     }
-    function startPolling() { if (!polling) polling = setInterval(poll, 2000); }
+  }
 
-    async function ports() {
-        const d = await call('ports');
-        const sel = $('e3Port'), current = sel.value || d.serial;
-        sel.innerHTML = d.ports.map(p => `<option value="${esc(p.device)}">${esc(p.device)}${p.description ? ' · ' + esc(p.description) : ''}</option>`).join('')
-            || '<option value="">No serial ports found</option>';
-        const guess = d.ports.find(p => p.device === current) || d.ports.find(p => /usbserial|FT232|FTDI/i.test(p.device + p.description));
-        if (guess) sel.value = guess.device;
-        if (sel.value !== current && !live.running) $('e3Writes').checked = false;
-        if (d.running) { startPolling(); poll(true); }
+  element("e3Cable").onclick = () => {
+    allow.checked = false;
+    cable.showModal();
+    adapters();
+  };
+  element("e3Ports").onclick = adapters;
+  element("e3Cancel").onclick = () => cable.close();
+  cable.oncancel = event => { if (changing) event.preventDefault(); };
+  port.onchange = () => { allow.checked = false; connectButton.disabled = !port.value; };
+  connectButton.onclick = () => {
+    if (port.value && !discovering) change("start", {port: port.value, writes: allow.checked});
+  };
+  element("e3Disconnect").onclick = () => change("stop");
+  element("e3Reset").onclick = () => {
+    if (window.confirm("Nollataanko harjoituksen asetukset ja muutosloki?")) change("reset");
+  };
+
+  function adjust(key, direction) {
+    if (!editable(key)) return;
+    const value = Number((Number(field(key)) + direction * cfg[key].step).toFixed(3));
+    openEditor(key, {value, review: true});
+  }
+  function heating(circuit) {
+    const title = circuit.toUpperCase(), key = circuit + "_room_setpoint", limits = cfg[key];
+    const room = circuit === "l1" ? "l1_room" : "l2_room_bus";
+    if (!limits || field(key) == null) return "";
+    function jump(k, label, cls = "") {
+      return `<button class="${cls}" data-edit="${k}" ${editable(k) ? "" : "disabled"}>${esc(label)} <span aria-hidden="true">›</span></button>`;
     }
-
-    function guard(fn) {
-        return async (...a) => { if (busy) return; busy = true; render(true); try { await fn(...a); } catch (e) { message(e.message); } finally { busy = false; render(true); } };
+    function step(direction) {
+      const next = Number(field(key)) + limits.step * direction;
+      const enabled = editable(key) && next >= limits.min && next <= limits.max;
+      const action = direction > 0 ? "Nosta" : "Laske";
+      return `<button class="adjust" data-room="${key}" data-direction="${direction}" aria-label="${title} · ${action} huonetavoitetta"
+        ${enabled ? "" : "disabled"}>${direction > 0 ? "+" : "−"}</button>`;
     }
-    $('e3Port').addEventListener('change', () => { $('e3Writes').checked = false; });
-    $('e3Ports').onclick = guard(ports);
-    $('e3Connect').onclick = guard(async () => {
-        if (!$('e3Port').value) throw Error('Select the serial port of the EH-203 adapter');
-        message('Starting… the first full read takes about 20 seconds.', true);
-        live = await call('start', { port: $('e3Port').value, writes: $('e3Writes').checked });
-        display.reset();
-        startPolling();
-    });
-    $('e3Disconnect').onclick = guard(async () => { live = await call('stop'); $('e3Writes').checked = false; message('Disconnected. The serial port is free.', true); });
-    $('e3Read').onclick = guard(async () => { await call('refresh'); message('Reading all values again…', true); });
-
-    const root = document.querySelector('[data-workspace="eh203"]');
-    root.addEventListener('click', ev => {
-        const b = ev.target.closest('button');
-        if (!b) return;
-        if (b.dataset.cmd) return display.key(b.dataset.cmd);
-        if (b.dataset.e3write) {
-            const key = b.dataset.e3write, input = root.querySelector(`[data-e3key="${key}"]`);
-            const item = view().fields.find(f => f.key === key);
-            if (input.value === '' || Number(input.value) === Number(item.value)) return message('Enter a new value first.');
-            if (!writable(key) || !window.confirm(`${nice(key)} · ${item.value} → ${input.value}\nWrite to controller?`)) return;
-            return guard(async () => { await writeValue({ key, value: input.value, expected: item.raw, generation: live.generation }); await poll(true); })();
-        }
-        if (b.dataset.e3undo && window.confirm("Restore the previous controller value?")) return guard(async () => {
-            const e = await call('undo', { n: Number(b.dataset.e3undo) });
-            message(e.result === 'verified' ? `Undone: ${nice(e.key)} is ${e.new} again.` : 'Undo was not verified. Check the controller.', e.result === 'verified');
-            await poll(true);
-        })();
-    });
-    document.addEventListener('keydown', ev => {
-        if (root.hidden || ev.altKey || ev.metaKey || ev.ctrlKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(ev.target.tagName)) return;
-        const cmd = EH203Display.keyFor(ev);
-        if (cmd && view() && !(ev.key === 'Enter' && ev.target.tagName === 'BUTTON')) { ev.preventDefault(); display.key(cmd); }
-    });
-    ports().catch(e => message(e.message));
-    render(true);
+    const night = circuit + "_night_reduction", shift = circuit + "_parallel_shift", mode = circuit + "_mode";
+    return `<section class="zone ${circuit}">
+      <div class="spread"><h3><span>${title}</span>Huonetavoite</h3>${jump(mode, fmt(mode), "mode")}</div>
+      <div class="temperature">
+        <div class="dial">${step(-1)}<button class="target" data-edit="${key}" aria-label="${title} · Huonetavoite ${esc(fmt(key))}"
+          ${editable(key) ? "" : "disabled"}>${n(field(key), 1)}<sup>°C</sup></button>${step(1)}</div>
+        <div class="values"><div>${v.routes?.[room] || room === "l2_room_bus" ? "Huone · väylä" : "Huone"} <b>${measure(room)}</b></div>
+          <div>Menotavoite <b>${measure(circuit + "_target")}</b></div></div>
+      </div>
+      <div class="aux">${jump(night, "Yöpudotus " + fmt(night))}${jump(shift, "Suuntaissiirto " + fmt(shift))}</div>
+    </section>`;
+  }
+  function overview() {
+    const water = live.water_lock ? '<span class="locked">Säätö lukittu</span>' :
+      `<button class="sub" data-edit="dhw_setpoint" ${editable("dhw_setpoint") ? "" : "disabled"}>${esc(fmt("dhw_setpoint"))} ›</button>`;
+    const quick = box("", `<div class="spread"><h2>Pikasäädöt</h2>${go(2,"Kaikki asetukset")}</div>
+      ${heating("l1")}${heating("l2")}<div class="spread water"><b>LV · Käyttövesi</b>${water}</div>`, "quick");
+    const note = live.demo ? "Harjoitustilassa mittaukset ovat esimerkkitietoja. Muutokset koskevat vain tätä harjoitusta."
+      : "Väylän huonelukema voi olla vanha. Näyttö muodostetaan luetuista arvoista. Paneeli ei valvo eikä kuittaa hälytyksiä.";
+    return `<div class="hero">${front()}${quick}</div>
+      <div class="meters">${["outdoor","l1_supply","l2_supply","dhw_supply"].map(meter).join("")}</div>
+      <p class="footnote">${note}</p>`;
+  }
+  return {request, render: updateToolbar, changed, overview, adjust};
 })();

@@ -78,6 +78,7 @@ class AddonTest(unittest.TestCase):
 
         inputs = Inputs()
         inputs.feed((PRO / "service" / "index.html").read_text(encoding="utf-8"))
+        inputs.feed((PRO / "service" / "eh203.html").read_text(encoding="utf-8"))
         for key in ("ehAuth", "ocAuth", "oxsAllow", "e3Writes"):
             self.assertIs(inputs.boxes.get(key), False, key)
 

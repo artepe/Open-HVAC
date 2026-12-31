@@ -28,7 +28,10 @@ def patch(root):
     edit(page,marker,(HERE/"c203.html").read_text(encoding="utf-8")+marker)
     edit(page,'<script src="/eh800.js"></script>','<script src="/eh800.js"></script><script src="/c203.js"></script>')
     edit(root/"scada.js","eh800:'Ouman EH-800","c203:'Ouman C203',eh800:'Ouman EH-800")
-    edit(root/"scada.js","location.hash.slice(1):'eh800'","location.hash.slice(1):'c203'")
+    launch = "location.hash.slice(1):'eh203'"
+    if launch not in (root / "scada.js").read_text(encoding="utf-8"):
+        launch = "location.hash.slice(1):'eh800'"
+    edit(root / "scada.js", launch, "location.hash.slice(1):'c203'")
     svc=root/"service.py"
     edit(svc,"from eh800_tool import EH800","from eh800_tool import EH800\nfrom c203_rtu import Service as C203Service")
     edit(svc,"/'Application Support'/'OpenHVAC Service Pro'","/'Application Support'/'OpenHVAC Service Pro C203'")
