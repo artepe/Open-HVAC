@@ -90,6 +90,10 @@ final class StudioSession: ObservableObject {
                 try open(url)
             }
         } catch { self.error = error.localizedDescription }
+        #if STUDIO_STANDALONE
+        // Opening a saved project above normally selects its diagram.
+        page = .eh203
+        #endif
     }
 
     var diagram: Diagram { project.diagrams[diagramIndex] }

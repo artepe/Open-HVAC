@@ -36,8 +36,13 @@ struct StudioView<ControllerPanel: View>: View {
                 if studio.page != .design && studio.page != .eh203 { actions } else if studio.mode != .idle {
                     Button { studio.stop() } label: { Label("Stop · \(studio.mode.rawValue)", systemImage: "stop.fill") }.tint(.orange)
                 }
+                #if STUDIO_STANDALONE
+                Button { openWindow(id: "service") } label: { Label("EH-203", systemImage: "rectangle.on.rectangle") }
+                    .keyboardShortcut("2", modifiers: [.command, .option]).help("Open EH-203 in a separate window")
+                #else
                 Button { openWindow(id: "service") } label: { Label("Service", systemImage: "rectangle.on.rectangle") }
                     .keyboardShortcut("2", modifiers: [.command, .option]).help("Open the service dashboard")
+                #endif
             }.controlSize(.large).padding(.horizontal, 18).padding(.vertical, 13)
             Divider()
             HStack(spacing: 0) {

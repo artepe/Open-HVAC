@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Service Pro Studio 0.15.0](tools/service_pro/README.md) for macOS
+
+- Added a standalone Apple silicon build with the native Studio, 98 public point templates and a Finnish EH-203 2.16 practice panel. No previous Service Pro app is required.
+- Shared the LCD menus, verified setting editor and schedule controls with the web panel. Changes in practice mode stay in memory. RS-232 sessions start read-only.
+- Kept private dashboard upgrades separate. Added tests for cancelled edits, undo, CSV, cross-window changes and session resets. Tested with synthetic readings only.
+
 ## Open HVAC 1.3.0 for Home Assistant and Advanced (source builds)
 
 - Added [USB discovery](docs/HOME_ASSISTANT.md#usb-discovery) for EH-800, EH-800B, C203 1.5.4 and S203 16M 3.0.10. Confirming a discovered unit starts monitoring with controls disabled.

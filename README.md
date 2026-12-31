@@ -167,6 +167,8 @@ Read the [setup guide](docs/EH800B_USB.md) and the [PID and valve notes](docs/PI
 
 The RPC client, compiler and application loader below target the **original Ouflex**.
 
+**[Service Pro Studio 0.15.0 for Apple silicon](tools/service_pro/README.md#service-pro-studio-0150-for-apple-silicon)** opens a Finnish EH-203 emulator with synthetic readings. Try the keypad, heating curves and weekly programs without a controller. A real RS-232 connection requires selecting a port and starts read-only.
+
 [Ouflex Engineering Studio and Service Pro Studio for macOS](tools/service_pro/README.md) add a native diagram editor, local project versions, an offline simulator, read-only Ouflex monitoring and service views for C203/S203 USB, EH-800B and the EH-203 RS-232 virtual display with guarded writes. The [compatibility report](docs/ouman/ouflex/studio/README.md) covers the experimental Wine launcher.
 
 **New installation? Use [Open HVAC](#home-assistant).** On the current source branch it reads the point map from the controller and has the same controls. The separate integration below gets fixes but no new features. See [how to move](docs/MOVE_TO_OPEN_HVAC.md).

@@ -2,6 +2,37 @@
 
 Studio is a local macOS module. The [technical report and experiments](../../docs/ouman/ouflex/studio/README.md) also describe the OuflexTool problems under Wine.
 
+## Service Pro Studio 0.15.0 for Apple silicon
+
+The standalone build opens **Ouman EH-203** in Finnish, with a simulated 2.16
+controller. **EH-203** at the top opens the same session in a second window.
+The sidebar also opens the diagram editor, the three-circuit design, local
+simulation, project versions and monitoring. The point library contains 98
+public templates.
+
+Use the macOS ARM64 ZIP attached to the GitHub release. Compare its SHA-256
+with `SHA256SUMS.txt`, unpack it, and open the app on macOS 15 or later.
+It includes CPython 3.12.16 and pySerial 3.5. The app is ad-hoc signed and
+has no Apple notarization. If macOS prevents opening it, build from the
+release source using the following command on an Apple silicon Mac with
+Swift, the macOS SDK and `zstd`.
+
+```sh
+tools/service_pro/build_public_studio.sh "dist/OpenHVAC Service Pro Studio.app"
+tools/service_pro/test_studio.sh "dist/OpenHVAC Service Pro Studio.app"
+```
+
+The build checks pinned [CPython standalone](https://github.com/astral-sh/python-build-standalone/releases/tag/20261215)
+and [pySerial](https://pypi.org/project/pyserial/3.5/) downloads, and includes
+their license notices. Set `STUDIO_DOWNLOADS` to a directory containing those
+two archives to reuse a local copy. No device connection is needed to build.
+
+The standalone app includes the native Studio and the EH-203 service window.
+The additional multi-device **Service** dashboard and site-specific point
+libraries require the [local template build](#local-build-and-tests) below.
+Keep that build private. Both editions use Studio's local project folders.
+Close one before editing a project with the other.
+
 ## Whole applications
 
 Open **Ouflex application** to edit a design locally. The first run opens
@@ -161,7 +192,7 @@ Open **OuflexTool** and, if needed, choose Wine, the Wine prefix and the install
 
 ## Local build and tests
 
-Use your own Service Pro app (0.8 or later), which contains `Service/launch.py`, the Ouflex module, the icon and Python 3.12. The main branch on GitHub does not contain this local runtime package. The build was tested on macOS 27.2 with Swift 6.4.4. The target path must be empty.
+For the full Service dashboard, use your own Service Pro app (0.8 or later), which contains `Service/launch.py`, the Ouflex module, the icon and Python 3.12. The main branch on GitHub does not contain this local runtime package. The build was tested on macOS 27.2 with Swift 6.4.4. The target path must be empty.
 
 ```sh
 tools/service_pro/build_studio.sh "$HOME/Desktop/OpenHVAC Service Pro Studio.app" "dist/Studio.app" \
@@ -191,4 +222,4 @@ These options follow the target path.
 
 Without the maps the point library has 98 points. The builder assembles a new, locally signed app. The source Service folder may contain site-specific data. Keep the built app private. The Windows installer, Wine, the licences and the manufacturer's component library are not part of the source code or the build.
 
-`macos/OpenHVACApp.swift` is based on Open-HVAC's `feature/service-pro-v05` branch, commit `2dc239a`. Studio shows a native SwiftUI window. The local Python service starts when the EH-203 workspace or the service window is opened. Studio uses separate short-lived processes of the same Python runtime. Requests and replies pass as JSON over the standard streams. Studio does not open an HTTP server.
+`macos/OpenHVACApp.swift` is based on Open-HVAC's `feature/service-pro-v05` branch, commit `2dc239a`. Studio shows a native SwiftUI window. The local Python service starts when the EH-203 workspace or the service window is opened. Studio uses separate short-lived processes of the same Python runtime. Requests and replies pass as JSON over the standard streams. The EH-203 panel listens on the local loopback interface.

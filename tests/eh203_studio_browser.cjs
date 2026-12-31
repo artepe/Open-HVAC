@@ -105,7 +105,8 @@ async function test() {
     const service = await context.newPage();
     service.on("pageerror",err=>errors.push(err.message));
     await service.goto(url);
-    const nested = service.frameLocator("#e3Console");
+    const fullDashboard = existsSync(join(res,"Service/index.html"));
+    const nested = fullDashboard ? service.frameLocator("#e3Console") : service;
     await nested.locator(".lcd .chars").waitFor();
     assert.match(await nested.locator(".zone.l2 .target").innerText(), /20,0/);
     service.once("dialog", dialog=>dialog.accept());
@@ -115,10 +116,12 @@ async function test() {
     await page.locator("#edit").waitFor({state:"hidden"});
     await nav(6);
     assert.match(await page.locator("#main").innerText(),/Ei muutoksia/);
-    await service.locator("[data-page=eh800]").click();
-    await service.locator('[data-workspace="eh800"]').waitFor();
-    await service.locator("[data-page=eh203]").click();
-    await nested.locator(".lcd .chars").waitFor();
+    if (fullDashboard) {
+      await service.locator("[data-page=eh800]").click();
+      await service.locator('[data-workspace="eh800"]').waitFor();
+      await service.locator("[data-page=eh203]").click();
+      await nested.locator(".lcd .chars").waitFor();
+    }
     assert.equal(changes.length,4);
     assert.ok(changes.every(x=>x.confirm===true && x.session && Number.isInteger(x.revision)));
     assert.equal(existsSync(join(folder,"eh203-writes.jsonl")),false);

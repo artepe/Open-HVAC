@@ -100,10 +100,12 @@ struct StudioCatalog: View {
                 VStack(spacing: 10) {
                     ContentUnavailableView(currentDevice.name + " · device profile", systemImage: "info.circle",
                         description: Text(currentDevice.availability))
+                    #if !STUDIO_STANDALONE
                     if currentDevice.name.hasPrefix("EH-800") {
                         Button("Open the EH-800 service view") { openWindow(id: "service") }
                             .buttonStyle(.borderedProminent)
                     }
+                    #endif
                 }.frame(minHeight: 140)
             } else if versions.isEmpty {
                 ContentUnavailableView("No point map", systemImage: "books.vertical",
@@ -129,10 +131,12 @@ struct StudioCatalog: View {
                 if currentDevice.name == "EH-203" {
                     Button("Avaa EH-203-emulaattori") { studio.page = .eh203 }
                 }
+                #if !STUDIO_STANDALONE
                 if ["EH-800", "EH-800B", "S203", "C203", "Ouflex"].contains(currentDevice.name) {
                     Button("Names and images…") { openWindow(id: "service") }
                         .help("Controller display names and images are changed in the Service window.")
                 }
+                #endif
                 Button("Add measurement to diagram") {
                     guard let point else { return }
                     if point.profile.hasPrefix("Ouflex · EK1") && point.mapping.source == nil && studio.unit == 1 {
