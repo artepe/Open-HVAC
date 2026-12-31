@@ -144,5 +144,9 @@ physical panel with the manufacturer's display update procedure, as described in
 [display/README.md](display/README.md). Recovery uses the same procedure with the
 vendor firmware file.
 
+The [display and LCD tests](research/DISPLAY-2026-12-31.md) separate the
+menu data read over Ethernet from the pixels produced by the display board.
+They include offline checks for the 240 × 64 grayscale format.
+
 Run the offline suite with
 `python3 -m unittest discover -s tests -p 'test_ouflex*.py'`.
