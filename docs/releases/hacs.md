@@ -1,6 +1,6 @@
 # Publish Open HVAC to Home Assistant Marketplace
 
-The [Marketplace repository](https://github.com/artepe/open-hvac-marketplace) holds one complete integration, including the shared drivers. [Open-HVAC](https://github.com/artepe/Open-HVAC) is the source of truth for code, user guides, tests and issues. [The Marketplace and HACS share a catalog](https://contributors.home-assistant.io/marketplace/how-it-works/).
+The [Marketplace repository](https://github.com/artepe/open-hvac-marketplace) holds one complete integration, including the shared drivers. [Open-HVAC](https://github.com/artepe/Open-HVAC) holds the source code, detailed guides and tests. The Marketplace manifest links to the distribution README and its [issue tracker](https://github.com/artepe/open-hvac-marketplace/issues). [The Marketplace and HACS share a catalog](https://contributors.home-assistant.io/marketplace/how-it-works/).
 
 ## Build a candidate
 
@@ -31,4 +31,4 @@ The [Marketplace repository](https://github.com/artepe/open-hvac-marketplace) ho
 
 ## Compatibility
 
-The Marketplace package targets Home Assistant 2026.11 or later. These versions include `pyserial` in Core. The manual ZIP builder adds `pyserial>=3.5` to the manifest for older Home Assistant versions. [Packaging tests](../../tests/test_hacs.py) compare the two distributions, including every driver. The independent Service Desk ZIP, PDF guides and desktop relay are outside the Marketplace installation.
+The Marketplace package targets Home Assistant 2026.11 or later. These versions include `pyserial` in Core. The manual ZIP builder adds `pyserial>=3.5` to the manifest for older Home Assistant versions. [Packaging tests](../../tests/test_hacs.py) check that only the dependency and support links differ between the two integration manifests and that all other integration files match. The independent Service Desk ZIP, PDF guides and desktop relay are outside the Marketplace installation.
