@@ -1,0 +1,123 @@
+{
+  "date": "2026-12-31",
+  "hardware": {
+    "controller": "2.3.3",
+    "platform": "1.8.6",
+    "application": "1.1.0",
+    "display_board_label": "HW 2.0",
+    "matched_menu_label_format_pairs": 9,
+    "display_version_verified_on_date": false,
+    "display_firmware_read_back": false,
+    "physical_game_demonstrated": false,
+    "writes_during_checks": false
+  },
+  "application_archive": {
+    "version": "1.0.4",
+    "row_types": [
+      3,
+      2,
+      2,
+      2
+    ],
+    "value_properties": [
+      85,
+      85,
+      85,
+      85
+    ]
+  },
+  "vendor_display_file": {
+    "version": "2.3.2",
+    "size": 311724,
+    "sha256": "5facee8919e5545cbdfc84323708fb8a70699a3870c345394afcac94593e9a92"
+  },
+  "menu_emulation": {
+    "internal_names": 42,
+    "full_screen_names": [
+      "splash"
+    ],
+    "draw_origin": [
+      4,
+      16
+    ],
+    "samples": [
+      {
+        "source": "vendor",
+        "states": 7,
+        "distinct_menu_frames": 7,
+        "distinct_icon_bitmaps": 1
+      },
+      {
+        "source": "earlier custom start image",
+        "states": 7,
+        "distinct_menu_frames": 5,
+        "distinct_icon_bitmaps": 1
+      }
+    ],
+    "graphic_view_23_handler": false
+  },
+  "lcd_model": {
+    "width": 240,
+    "height": 64,
+    "bits_per_pixel": 2,
+    "row_bytes": 60,
+    "frame_bytes": 3840,
+    "data_groups": 2560,
+    "data_bytes_per_group": 3,
+    "selected_falling": {
+      "commands": 4,
+      "bytes": 7680
+    },
+    "selected_rising": {
+      "commands": 4,
+      "bytes": 5120
+    },
+    "pixel_positions_checked": 15360,
+    "signal_timing_measured": false
+  },
+  "game_emulation": {
+    "frames": 64,
+    "distinct_frames": 59,
+    "references": 2,
+    "changes_per_reference": 2168868,
+    "total_changes_compared": 4337736,
+    "differences_after_fix": 0
+  },
+  "synthetic_position_patterns": [
+    {
+      "shift": 0,
+      "packed_sha256": "d35c31f53672b5cfc9515a27aa96877e199beef78f626c350c92c4e2769fa2d7",
+      "lcd_sha256": "b85d8af937914e91f7f0f906bdfd32ef3df8bab58bd15d52ff05d9aafe87abb1"
+    },
+    {
+      "shift": 2,
+      "packed_sha256": "f9787149c1edfc433d7729f4ae052c156ae62a5bbcc851de99ce61c0abae6f7a",
+      "lcd_sha256": "e3d5b9c34a395e8b2f79278b76a22f2d8d4765efb7bf329bce65aa02ccf66e43"
+    },
+    {
+      "shift": 4,
+      "packed_sha256": "26ae84c29d2cd0d5e12fe449633a7e724c276cffc8fc1f8fdeb97eb2973d1c23",
+      "lcd_sha256": "edfdf4f76c2fcf13651967c17e0c9b0469e3494493a077a8426c6092c95a9ed2"
+    },
+    {
+      "shift": 6,
+      "packed_sha256": "470068c580156b08f33a1de71943c0899c1fc037697f3d166586a6726c7f0d1c",
+      "lcd_sha256": "5b5d45483a5d17c45a0bc185c6fb98a396ff7245b0448ec3b7dfebd1aea12f0a"
+    },
+    {
+      "shift": 8,
+      "packed_sha256": "d4ededf6f2d79c42bae76456e4bd145a91c75c30a5a0b8c21e60c67499d15b72",
+      "lcd_sha256": "9e4df1b3fb9c599b6b5de9a9e972b2e6a7981d8c3d56dcc4940de3245763dcac"
+    },
+    {
+      "shift": 10,
+      "packed_sha256": "84a56a46ef2fdf3b404f046dc3e6915ffeac0ec7263823d2c34418a4b341d2b4",
+      "lcd_sha256": "5f2a5f6bad90f0be2211e6987a52199c57edb70f325bc47037f40efdf2f89830"
+    },
+    {
+      "shift": 12,
+      "packed_sha256": "cf0b26deaf8882bfa8badb1f6dc994bdc54044832b44cfeae27f9c9358eb546a",
+      "lcd_sha256": "cd315db4fa5cfeff0b7ce996208fc1bd589a04e5510f7d9baadf6c0b0d257504"
+    }
+  ]
+}

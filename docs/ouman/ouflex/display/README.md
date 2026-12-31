@@ -10,6 +10,10 @@ manufacturer's display update procedure. The display accepted the transfer, the 
 restarted normally, device and application versions were unchanged, and the operator saw the
 new image at start-up, also after a power cycle.
 
+The [31 December follow-up](../research/DISPLAY-2026-12-31.md) shows how
+the same image can appear inside a menu in emulation. It also documents
+the LCD data format and the limits of the live controller checks.
+
 ## Where the start image lives
 
 The start image is not a separate resource. It is part of the display firmware.
