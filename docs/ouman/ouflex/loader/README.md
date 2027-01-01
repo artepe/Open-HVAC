@@ -166,5 +166,11 @@ but the I/O board did not work, and the loader still reported a success. That is
 after a restart. In two of the loads the folder had no address object, and the loader added the
 controller's own.
 
-Not tested: a power cut during the exchange, a package that does not unpack, other platform versions,
-real sensors, and the voltages of the outputs.
+On 29 December an [OmaKierto transfer](../research/OMAKIERTO-2026-12-29.md#results-on-this-bench)
+showed that a successful upload and a message saying the old application was restored
+can leave a package in the queue. Check the update log, queue, running version and program
+XML before concluding that a transfer has finished. The controller eventually installed
+the queued package without a second upload.
+
+Still untested are power loss during the exchange, other platform versions, real sensors
+and output voltages.

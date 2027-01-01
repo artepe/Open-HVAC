@@ -26,7 +26,8 @@ Later the same day the controller ran [OmaLampo](research/OMALAMPO-2026-12-29.md
 [two small programs together](research/OMAERO-2026-12-29.md) and
 [Oma EK1 TESTI](research/OMA-EK1-2026-12-29.md). The last test used simulated inputs
 and internal valve commands. It took two starts. The [full three-circuit design](compiler/APPLICATION.md)
-was tested in simulation only.
+was tested in simulation only. The [OmaKierto example](research/OMAKIERTO-2026-12-29.md)
+adds two adjustable weather curves, internal valve demands and a summer cutoff to the EK1 bench program.
 
 The [31 December flash map and boot checks](research/FLASH-2026-12-31.md)
 explain which files matched the controller, where the kernel is likely stored
