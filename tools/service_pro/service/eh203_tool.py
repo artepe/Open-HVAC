@@ -139,10 +139,11 @@ class EH203:
         if not self.running():
             return dict(running=False)
         state = self.call("state")
-        return dict(state, running=True, serial=self.serial)
+        return dict(state, running=True, serial=self.serial, panel_port=self.http)
 
     def do_write(self, d):
-        return self.call("write", dict(key=str(d["key"]), value=str(d["value"]), expected=str(d["expected"])))
+        return self.call("write", dict(key=str(d["key"]), value=str(d["value"]), expected=str(d["expected"]),
+                                       generation=d.get("generation")))
 
     def do_undo(self, d):
         return self.call("undo", dict(n=int(d["n"])))

@@ -117,13 +117,18 @@ After the [developer setup](#developer-quick-start), try it without hardware fro
 .venv/bin/python -m tools.eh203_panel --demo --open
 ```
 
+Add `--wifi` on a Mac for a [one-hour phone display](tools/eh203_panel/README.md#phone-access).
+Use only a trusted LAN. Sharing uses plain HTTP without a password and includes
+enabled writes. Phone sharing is off by default. The Finnish emergency display
+opens at `/` and the original English panel at `/en`.
+
 For live data, replace `--demo` with `--port /dev/ttyUSB0` using your actual
 RS-232 port. The controller must respond to read requests. The current source enables guarded setpoint changes by default; add `--read-only` to disable them. The 0.2.0 release instead requires `--allow-writes`.
 Read the [EH-203 2.18 hardware report](docs/ouman/EH203_RS232.md) for
 protocol details, bench results and limits, and the [2.16 transport follow-up](docs/ouman/eh203/2.16/transport-20261221.md) for additional addressing, timing and startup experiments.
 The [22 December board measurements](docs/ouman/eh203/2.16/test-points-20261222.md) cover TTL and passive I²C observations.
 
-![EH-203 virtual display with synthetic readings](docs/ouman/eh203/demo.png)
+![EH-203 emergency display in simulation mode](docs/ouman/eh203/emergency-demo.png)
 
 ### EH-203 write tests on firmware 2.16
 
@@ -139,7 +144,7 @@ Writes over RS-232 were tested in December 2026 on one isolated EH-203, 2.16, bu
 | DHW boost | **Do not write one.** It started, but [its "off" event did not end it](docs/ouman/eh203/2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). No DHW sensor was in use |
 | Relay schedule blocks | **Do not write them in normal use.** They kept 16 events apart, not 28. One write of 14 times was acknowledged, but stored differently, and it changed three other blocks |
 
-The tests add no new controls. The browser panel changes 21 setpoints, and the Home Assistant RS-232 profile only reads. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
+The Finnish [emergency display](tools/eh203_panel/README.md) supports all 88 mapped settings on 2.16, three circuit modes, two relay overrides, simple heating schedules and clock sync. The Home Assistant RS-232 profile remains read-only. The [write status by block](docs/ouman/eh203/README.md#write-status-by-block) shows what is still open. On firmware 2.18 only the L1 room setpoint has been written.
 
 ## EH-800B
 

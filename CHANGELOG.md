@@ -24,6 +24,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### EH-203 panel 0.3.0 (experimental)
+
+- Added the [Finnish emergency display](tools/eh203_panel/README.md) with a 16 × 4 keypad view, filterable settings, supply calculation details, heating curves and a change journal. The original English panel is available at `/en`.
+- Enabled guarded changes to 88 mapped settings on 2.16, three circuit modes, two relay overrides, simple night setbacks and local time sync. Live writes are on by default. Use `--read-only` for monitoring only.
+- Added an optional [one-hour phone view](tools/eh203_panel/README.md#phone-access) for trusted networks. It shares the same permissions without encryption or a password. No Wi-Fi listener opens by default.
+- Documented [room and clock observations](docs/ouman/eh203/2.16/observations-20261230.md) and [outdoor delay rounding](docs/ouman/eh203/2.16/delay-20261230.md) on one EH-203 2.16.
+
 ### EH-800B V3.1.3
 
 - Added [Advanced tools](tools/eh800/README.md) for L1 curve and schedule projects, a read-only PI trace, local B2 graphics editing and byte comparisons across 33 USB exports. Only the L1 point command can write a single confirmed supply point.

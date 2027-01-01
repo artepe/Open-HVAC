@@ -35,9 +35,10 @@ const labels = {
 };
 let live={}, recording=null, mode="live", tab=0, trendKey="l1_supply", failed=false;
 let v, historyRows=[], fresh=false, previous="";
+let expectedRaw, generation;
 let reveal=false, editing=null, draft="", confirming=false, busy=false, notice=null, revision=null;
 const writes = () => live.writes || {enabled:false, fields:{}, journal:[]};
-const writable = key => writes().enabled && !!writes().fields[key] && (live.demo || !recordingActive());
+const writable = key => writes().enabled && writes().fields[key]?.supported && !live.needs_poll && !failed && (live.demo || (fresh && !recordingActive()));
 const value = key => v?.points[key]?.value;
 const temp = key => value(key)==null ? "—" : num(value(key))+" °C";
 const field = key => v?.fields.find(f=>f.key===key)?.value;
@@ -177,7 +178,7 @@ function editCell(item){
     <button class="primary" data-cmd="confirm" ${busy?"disabled":""}>${busy?"Writing…":live.demo?"Write to simulator":"Write to controller"}</button>
     <button data-cmd="cancel" ${busy?"disabled":""}>Cancel</button></div>`;
   return `<div class="editor"><input id="draft" type="number" inputmode="decimal" min="${f.min}" max="${f.max}" step="${f.step}" value="${esc(draft)}" aria-label="New value">
-    <span class="small">${f.min}…${f.max} ${unit}</span><button class="primary" data-cmd="review">Review</button><button data-cmd="cancel">Cancel</button>
+    <span class="small">${f.choices?Object.entries(f.choices).map(([v,s])=>v+" · "+esc(s)).join(", "):f.min+"…"+f.max+" "+unit}</span><button class="primary" data-cmd="review">Review</button><button data-cmd="cancel">Cancel</button>
     ${f.verified?"":'<span class="unverified" title="This byte position has not been confirmed by a write on a real controller.">Not verified on hardware</span>'}</div>`;
 }
 
@@ -189,7 +190,7 @@ function changes(){
   const rows=list.map(e=>tr([time(e.time),esc(nice(e.key))+(e.undo_of?` <span class="small">(undo of #${e.undo_of})</span>`:""),
     `${esc(e.old)} → ${esc(e.new)} ${esc(e.unit==="enum"?"":e.unit)}`,
     `<span class="result ${e.result}">${names[e.result]||esc(e.result)}</span>`,
-    e.result==="verified"&&!e.undo_of&&!undone.has(e.n)&&w.enabled?`<button data-cmd="undo" data-n="${e.n}" ${busy?"disabled":""}>Undo</button>`:""])).join("");
+    !e.action&&e.result==="verified"&&!e.undo_of&&!undone.has(e.n)&&writable(e.key)&&e.generation===live.generation?`<button data-cmd="undo" data-n="${e.n}" ${busy?"disabled":""}>Undo</button>`:""])).join("");
   const intro=w.simulated?"Writes go to the in-memory simulator. They use the same checks and frames as the real controller."
     :"Each write reads the block twice, checks that the value is still the one shown, sends the block once and reads it back twice. Writes are logged to the journal file.";
   return card("Changes",`${notice?`<div class="notice ${notice.ok?"ok":"bad"}" role="status">${esc(notice.text)}</div>`:""}<p class="small">${intro}</p>`+
@@ -219,7 +220,7 @@ function connection(){
     <li>Check the cable and verify that the adapter is set to RS-232.</li>
     <li>Close other applications using this port.</li>
     <li>Select Start. The first cycle takes about 20 seconds.</li>
-    </ol><p class="note">${writes().enabled?"Setting writes are enabled for a limited list of setpoints. The panel cannot acknowledge alarms or change the clock.":"The panel only sends read requests. Restart it without --read-only to change setpoints. It cannot acknowledge alarms or change the clock."}</p>`;
+    </ol><p class="note">${writes().enabled?"Supported settings are editable. Open the Finnish panel for schedules, relays and the clock.":"The panel only sends read requests. Restart it without --read-only to change setpoints. It cannot acknowledge alarms or change the clock."}</p>`;
   const raw=v?`<article class="card"><h2>${recordingActive()?"Recorded":"Controller"} details</h2>${row("Model",esc(v.device.model))}${row("Firmware",esc(v.device.firmware))}${row("Build date",esc(v.device.build_date))}
     <details><summary>Data blocks</summary>${table(["ID","Hex bytes"],Object.entries(v.raw).map(([id,hex])=>tr([id,`<code>${esc(hex)}</code>`])).join(""))}</details></article>`:"";
   if(live.demo)return card("Offline demo","<p>Start the panel with an explicit serial port to read a controller.</p>")+raw;
@@ -257,7 +258,7 @@ function render(force=false){
   $("mode").textContent=(live.demo?"Simulated writes":writes().enabled?"Guarded writes":"Read only")+" · No alarm monitoring";
   document.querySelectorAll("#sources button").forEach(el=>el.classList.toggle("selected",el.dataset.source===mode));
   document.querySelectorAll("nav button").forEach(el=>el.dataset.tab===String(tab)?el.setAttribute("aria-current","page"):el.removeAttribute("aria-current"));
-  const sig=JSON.stringify([v?.time,tab,fresh,mode,failed,live.paused,live.usb,live.error,!v&&live.progress,(!v||tab===4)&&live.attempts,trendKey,editing,confirming,busy,notice,display.sig(),live.revision,(writes().journal||[]).length]);
+  const sig=JSON.stringify([v?.time,tab,fresh,mode,failed,live.paused,live.usb,live.error,!v&&live.progress,(!v||tab===4)&&live.attempts,trendKey,editing,confirming,busy,notice,display.sig(),live.revision,live.needs_poll,(writes().journal||[]).length]);
   if(!force && sig===previous)return;
   previous=sig;
   const opened=[...$("view").querySelectorAll("details")].map(e=>e.open);
@@ -339,6 +340,7 @@ function review(){
   if(draft===""||!Number.isFinite(n)) problem="Enter a number.";
   else if(n<f.min||n>f.max) problem=`Allowed range is ${f.min} to ${f.max} ${f.unit}.`;
   else if(Math.abs((n-f.min)/f.step-Math.round((n-f.min)/f.step))>1e-9) problem=`Use steps of ${f.step} ${f.unit}.`;
+  else if(f.choices&&!Object.hasOwn(f.choices,n)) problem="Select a listed code.";
   else if(n===Number(field(editing))) problem="That is the current value.";
   notice=problem?{ok:false,text:problem}:null;
   confirming=!problem;
@@ -350,14 +352,13 @@ document.addEventListener("click",async ev=>{
   if(next!=null){tab=Number(next);render(true);return;}
   if(cmd==="export")return download();
   if(["group","up","down","minus","plus","ok","esc","info"].includes(cmd))return screenKey(cmd);
-  if(cmd==="edit"){editing=btn.dataset.key;reveal=true;draft=field(editing)??"";confirming=false;notice=null;tab=2;$("find").value="";$("group").value="";render(true);return;}
+  if(cmd==="edit"){editing=btn.dataset.key;expectedRaw=v.fields.find(f=>f.key===editing)?.raw;generation=live.generation;reveal=true;draft=field(editing)??"";confirming=false;notice=null;tab=2;$("find").value="";$("group").value="";render(true);return;}
   if(cmd==="cancel"){editing=null;confirming=false;render(true);return;}
   if(cmd==="review")return review();
   if(cmd==="confirm"){
-    const item=v.fields.find(f=>f.key===editing);
-    return change("write",{key:editing,value:draft,expected:item.raw});
+    return change("write",{key:editing,value:draft,expected:expectedRaw,generation});
   }
-  if(cmd==="undo"){notice=null;return change("undo",{n:Number(btn.dataset.n)});}
+  if(cmd==="undo"){if(!window.confirm("Restore the previous controller value?"))return;notice=null;return change("undo",{n:Number(btn.dataset.n)});}
   try{
     if(source)return await setSource(source);
     if(btn.id==="refresh"||btn.id==="pause"){

@@ -48,7 +48,7 @@ def test_verified_write_changes_only_the_field():
 @pytest.mark.parametrize("key,value,message", [
     ("l1_room_setpoint", "40", "range"), ("l1_room_setpoint", "22.3", "steps"),
     ("l1_room_setpoint", "nan", "number"), ("l1_room_setpoint", "abc", "number"),
-    ("l1_motor_type", "1", "not writable"), ("l1_supply_min", "58", "below maximum"),
+    ("unmapped_route", "1", "not writable"), ("l1_supply_min", "58", "below maximum"),
     ("l1_curve_y5", "50", "rise"),
 ])
 def test_refused_before_sending(key, value, message):
