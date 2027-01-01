@@ -33,7 +33,7 @@ struct StudioCatalog: View {
         DeviceProfile(name: "EH-800B", transport: "USB service port", availability: ""),
         DeviceProfile(name: "EH-201/V", transport: "USB / RS-232", availability: "The EH-201/V native serial protocol is not implemented yet. The device does not use Modbus registers."),
         DeviceProfile(name: "EH-201/L", transport: "MODBUS-200", availability: "There is no point map for the EH-201/L yet. Addresses depend on the MODBUS-200 gateway."),
-        DeviceProfile(name: "EH-203", transport: "MODBUS-200", availability: ""),
+        DeviceProfile(name: "EH-203", transport: "MODBUS-200 · RS-232", availability: ""),
         DeviceProfile(name: "A203", transport: "Modbus TCP / RTU", availability: ""),
         DeviceProfile(name: "S203", transport: "Modbus TCP / RTU · USB", availability: ""),
         DeviceProfile(name: "C203", transport: "Modbus TCP / RTU · USB", availability: ""),
@@ -100,10 +100,12 @@ struct StudioCatalog: View {
                 VStack(spacing: 10) {
                     ContentUnavailableView(currentDevice.name + " · device profile", systemImage: "info.circle",
                         description: Text(currentDevice.availability))
+                    #if !STUDIO_STANDALONE
                     if currentDevice.name.hasPrefix("EH-800") {
                         Button("Open the EH-800 service view") { openWindow(id: "service") }
                             .buttonStyle(.borderedProminent)
                     }
+                    #endif
                 }.frame(minHeight: 140)
             } else if versions.isEmpty {
                 ContentUnavailableView("No point map", systemImage: "books.vertical",
@@ -126,10 +128,15 @@ struct StudioCatalog: View {
                     if let point { Text(point.key).font(.caption.monospaced()).lineLimit(1).textSelection(.enabled) }
                 }
                 Spacer()
+                if currentDevice.name == "EH-203" {
+                    Button("Avaa EH-203-emulaattori") { studio.page = .eh203 }
+                }
+                #if !STUDIO_STANDALONE
                 if ["EH-800", "EH-800B", "S203", "C203", "Ouflex"].contains(currentDevice.name) {
                     Button("Names and images…") { openWindow(id: "service") }
                         .help("Controller display names and images are changed in the Service window.")
                 }
+                #endif
                 Button("Add measurement to diagram") {
                     guard let point else { return }
                     if point.profile.hasPrefix("Ouflex · EK1") && point.mapping.source == nil && studio.unit == 1 {

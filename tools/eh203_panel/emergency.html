@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EH-203 · Varanäyttö | OpenHVAC</title>
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/panel.css">
+  <link rel="stylesheet" href="/emergency.css">
+  <script src="/lcd.js" defer></script>
+  <script src="/emergency.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="shell mast">
+      <div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#fd764c"/><path d="M5 18h5l4-10 4 16 4-11 2 5h3" stroke="white" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>OpenHVAC</div>
+      <span class="product">EH-203 <span> / Varanäyttö</span></span>
+      <div class="tools"><a id="wifi" href="/wifi" hidden>Wi-Fi</a><span id="link" role="status">Avataan…</span><button id="pause" hidden>Tauko</button><button id="refresh" hidden>Yhdistä</button></div>
+    </div>
+    <nav class="shell" id="tabs" aria-label="Näkymät"></nav>
+  </header>
+  <main class="shell">
+    <div id="banner" role="status"></div>
+    <div id="notice" role="alert" hidden></div>
+    <div class="head"><div><div class="cap" id="source">OUMAN EH-203</div><h1 id="page" tabindex="-1">Varanäyttö</h1></div><div class="stamp" id="stamp"></div></div>
+    <div id="filters" hidden>
+      <input id="query" type="search" placeholder="Hae asetusta, esim. huone tai paine" aria-label="Hae asetusta">
+      <select id="circuit" aria-label="Piiri"><option value="">Kaikki piirit</option><option>L1</option><option>L2</option><option>LV</option><option>Yhteiset</option></select>
+      <select id="section" aria-label="Asetusryhmä"><option value="">Kaikki ryhmät</option></select>
+      <button id="clear">Tyhjennä</button>
+    </div>
+    <section id="main"></section>
+    <footer><span>OpenHVAC &nbsp; / &nbsp; EH-203 &nbsp; · &nbsp; 0.3.0</span><span id="access"></span><a href="/en" lang="en">English panel ↗</a></footer>
+  </main>
+  <dialog id="edit" aria-labelledby="editTitle">
+    <div id="editor"></div>
+    <div id="problem" role="alert" hidden></div>
+    <div class="actions"><button id="cancel">Peruuta</button><button id="save" class="primary">Tarkista</button></div>
+  </dialog>
+</body>
+</html>

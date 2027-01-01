@@ -159,7 +159,10 @@ struct OpenHVACApp: App {
 
     var body: some Scene {
         Window("OpenHVAC Service Pro · Ouflex Engineering Studio", id: "studio") {
-            StudioView(studio: delegate.studio, design: delegate.design)
+            StudioView(studio: delegate.studio, design: delegate.design) {
+                LocalDashboard(service: delegate.service, eh203: true)
+                    .onAppear { delegate.service.start() }
+            }
                 .frame(minWidth: 1050, minHeight: 660)
         }
         .defaultSize(width: 1280, height: 815)
@@ -187,15 +190,20 @@ struct ServiceWindow: View {
                     .keyboardShortcut("1", modifiers: [.command, .option])
             }.padding(8)
             Divider()
-            serviceContent
+            LocalDashboard(service: service, eh203: false)
         }
     }
+}
 
-    @ViewBuilder private var serviceContent: some View {
+struct LocalDashboard: View {
+    @ObservedObject var service: LocalService
+    let eh203: Bool
+
+    @ViewBuilder var body: some View {
         if service.stopping {
             ProgressView("Ending the local service session…")
         } else if let url = service.url {
-            ServiceWebView(url: url).id(url)
+            ServiceWebView(url: eh203 ? url.appendingPathComponent("eh203") : url).id(url)
         } else if let failure = service.failure {
             VStack(spacing: 16) {
                 Text(failure)
@@ -241,9 +249,10 @@ struct ServiceWebView: NSViewRepresentable {
             let target = action.request.url
             let isLocal = target?.scheme == origin.scheme && target?.host == origin.host
                 && target?.port == origin.port
-            let isLocalDownload = action.shouldPerformDownload
-                && (isLocal || target?.absoluteString.hasPrefix("blob:" + origin.absoluteString) == true)
-            let sources = ["github.com", "www.thermia.fi", "www.geotherma.be",
+            let localRoot = URL(string: "/", relativeTo: origin)?.absoluteURL.absoluteString
+            let isBlob = localRoot.map { target?.absoluteString.hasPrefix("blob:" + $0) == true } ?? false
+            let isLocalDownload = action.shouldPerformDownload && (isLocal || isBlob)
+            let sources = ["ouman.fi", "github.com", "www.thermia.fi", "www.geotherma.be",
                            "www.tcmadmin.thermia.se", "www.nibe.eu"]
             if action.navigationType == .linkActivated, let target,
                target.scheme == "https", sources.contains(target.host ?? "") {
@@ -252,7 +261,8 @@ struct ServiceWebView: NSViewRepresentable {
             } else if isLocalDownload {
                 decisionHandler(.download)
             } else {
-                decisionHandler(isLocal && action.targetFrame?.isMainFrame == true ? .allow : .cancel)
+                let isConsole = action.targetFrame?.isMainFrame == false && target?.path == "/eh203"
+                decisionHandler(isLocal && (action.targetFrame?.isMainFrame == true || isConsole) ? .allow : .cancel)
             }
         }
 

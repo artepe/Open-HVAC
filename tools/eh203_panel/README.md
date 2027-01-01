@@ -1,140 +1,170 @@
-# Ouman EH-203 virtual display
+# OpenHVAC EH-203 · Varanäyttö 0.3.0
 
-Read the controller from a browser on the same computer. The panel reconstructs
-five display pages from serial readings. The arrow keys only change the page in
-your browser. A limited set of setpoints can be changed (see
-[Changing settings](#changing-settings)). The panel cannot send key presses to
-the controller, change the clock or acknowledge alarms.
+Voit käyttää paneelia tietokoneella tai jakaa sen puhelimeen. Näyttö muodostetaan EH-203:n
+sarjaportista luetuista tiedoista. Säädin tarvitsee toimivan RS-232-yhteyden.
+Jos pelkkä LCD on pimeä ja säädin vastaa, voit käyttää valikkoja tietokoneella.
+Yhdessä aiemmassa kokeessa ilman näyttöosaa ollut säädin ei vastannut.
+Syytä ei saatu selville.
 
-**First time installing Open-HVAC?** [Download the ready-made panel ZIP](https://github.com/artepe/Open-HVAC/releases/download/eh203-panel-v0.2.0/open-hvac-eh203-panel-0.2.0.zip) and follow the [beginner guide for Windows, macOS and Linux](https://github.com/artepe/Open-HVAC/blob/main/docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware). Use its AI prompt if you need help with installation.
+## Kokeile ilman säädintä
 
-## Try it without hardware
-
-Use Python 3.10 or later. Run these commands from the repository root or the
-extracted package directory.
+Tarvitset Pythonin (3.10 tai uudempi) ja pyserialin. Aja komennot puretun
+paketin tai lähdekoodin juurihakemistossa.
 
 ```sh
 python -m pip install pyserial==3.5
 python -m tools.eh203_panel --demo --open
 ```
 
-The demo uses synthetic data and never opens a serial port. If no browser
-opens, visit [the local panel](http://127.0.0.1:8723/). Press Ctrl+C in the
-terminal to stop the server before switching to a controller.
+Harjoitustila on erillinen simulaattori. Se ei avaa USB-porttia. Muutokset
+säilyvät ohjelman sulkemiseen asti. Simulaattori jäljittelee tiedonsiirtoa
+ja asetusten tallennusta. Se ei laske lämmitysverkon toimintaa. Lopeta
+palvelin näppäinyhdistelmällä Ctrl+C ennen yhteystavan vaihtamista.
 
-## Connect a controller
+## Oikea säädin
 
-Use a native RS-232 connection at 4800 baud, 8N1 with no flow control. See
-[Ouman's PC connection diagram, page 42](https://ouman.fi/documentbank/EH-203__manual__en.pdf#page=42).
-Use one reader per port. Close any other software polling the controller.
+Käytä oikeaa RS-232-liitäntää ja valmistajan PC-kaapelia. Tarkista kytkentä
+[EH-203-ohjeesta](https://ouman.fi/documentbank/EH-203__manual__fi.pdf).
+Sulje muut saman portin lukijat. Korvaa esimerkkiportti oman sovittimen nimellä,
+esimerkiksi Windowsissa COM3. Paikallinen osoite on <http://127.0.0.1:8723/>.
 
 ```sh
 python -m serial.tools.list_ports
-python -m tools.eh203_panel --port /dev/ttyUSB0 --paused --open
+python -m tools.eh203_panel --port /dev/cu.usbserial-ESIMERKKI --paused --open
 ```
 
-Replace the example port with your device path, such as a macOS
-`/dev/cu.usbserial-…` port. Select **Start** when ready. The first cycle takes
-about 20 seconds. Without `--paused`, polling starts immediately.
+Valitse **Yhdistä**. Ensimmäinen täysi lukukierros kestää noin 25 sekuntia.
+Vanha tieto merkitään yhteyden katketessa ja sen muokkaaminen estetään.
+**Lue nyt** pyytää uutta täyttä lukua. **Tauko** lopettaa kyselyn käynnissä
+olevan pyynnön jälkeen. Pysäytä myös mahdollinen Studio-yhteys ennen toisen
+lukijan käynnistämistä.
 
-- **Overview** shows outdoor temperature, heating circuits L1 and L2,
-  domestic hot water (DHW), heating curves and the clock offset. Use the
-  left and right arrows to change pages. Escape returns to the first page.
-- **Readings** lists 11 inputs, relay states and available valve commands.
-  Choose a signal to plot. Export the last 1,440 complete samples as CSV.
-  Closing the server clears the in-memory history.
-- **Settings** searches up to 88 fields. The table includes the native block
-  ID and zero-based payload offset for each entry.
-- **Schedules** shows weekly entries using the controller's clock. A scheduled
-  event alone does not establish a change in heating.
-- **Connection** shows the last read attempt, successful cycles and sampled
-  blocks. A detected USB adapter alone does not establish communication.
+## Puhelinyhteys
 
-Select **Pause** to stop polling or **Read now** to request a full refresh.
-Use `--http 8724` to change the loopback port and `--idle 150` to exit after
-150 seconds without browser polling. The web server binds to 127.0.0.1 only.
+Säädin kytketään tietokoneeseen. Liitä iPhone tai muu puhelin samaan
+luotettuun lähiverkkoon. Avaa Safari tai muu selain. Macilla voit kokeilla
+ensin harjoitustilaa tai käyttää oikeaa säädintä. Käynnistä yksi komento
+kerrallaan. Vaihda esimerkkiportti oman sovittimen nimeen.
+
+```sh
+python -m tools.eh203_panel --demo --wifi --open
+```
+
+```sh
+python -m tools.eh203_panel --port /dev/cu.usbserial-ESIMERKKI --paused --wifi --open
+```
+
+Lue QR-koodi puhelimella tai avaa tietokoneen ilmoittama osoite. Jos Macilla
+ei ole Swift-työkaluja, käytä osoitetta. Paina **Yhdistä** oikealla laitteella.
+
+**Jako on avoin tunnin ajan ilman salasanaa ja salausta.** Kaikki samaan
+aliverkkoon kuuluvat laitteet voivat käyttää samoja toimintoja, myös
+kirjoituksia. Käytä vain luotetussa verkossa. Lisää `--read-only`, kun
+haluat sallia pelkän seurannan. Tietokoneella voit lopettaa jaon
+**Sulje Wi-Fi-jako** -painikkeella. Paikallinen varanäyttö jää toimintaan.
+Tietokoneen täytyy olla käynnissä ja hereillä. Puhelin ei tarvitse USB-ajuria.
+
+## Phone access
+
+Sharing is off by default. On a Mac, `--wifi` uses the private IPv4 address
+and mask of en0. If that is not your Wi-Fi interface or you use another OS,
+pass `--wifi IP/PREFIX` with your computer's actual interface address and
+subnet prefix. For instance, on a Raspberry Pi with the correct USB adapter,
+use `python -m tools.eh203_panel --port /dev/ttyUSB0 --read-only --wifi IP/PREFIX`
+after replacing both placeholders. There is one serial reader for both views.
+
+Only use a trusted network. **Everyone on the selected subnet has the
+same access**, including live writes unless you supplied `--read-only`.
+Transport is plain HTTP without a password. Do not expose it to the internet.
+The link expires in one hour. Return to `http://127.0.0.1:8723/wifi` on the
+computer (adjust the port if necessary) to end sharing early. Closing the
+browser alone does not stop the share. If the network changes, stop and
+restart the panel. Wi-Fi clients must be able to reach each other.
+
+## Käyttö
+
+- **Varanäyttö** näyttää neljä riviä kerrallaan. G tai talopainike vaihtaa
+  piiriä. OK avaa valikon ja muokkauksen. Selaa nuolinäppäimillä ja muuta
+  arvoa miinus- ja pluspainikkeilla. ESC peruu. Toinen OK avaa tarkistuksen.
+- **Mittaukset** erottaa anturiviat, puuttuvat arvot ja väyläarvot.
+  Tallennettu väyläarvo voi olla vanha. Menovesi-info näyttää 2.16-koonnilla
+  Sep 16 10 säätimen laskeman tavoitteen ja tunnetut korjaukset. Korjaus
+  voi muuttua useita minuutteja ennen tavoitetta. Vie trendit CSV-muotoon
+  ennen sulkemista. Ohjelma säilyttää viimeiset 1 440 mittauskierrosta.
+- **Asetukset** suodattaa nimen, piirin, ryhmän tai lohkon numeron mukaan.
+  Tallenna nykyiset arvot CSV-tiedostoon ennen muutoksia. CSV on vertailua varten.
+- **Säätökäyrät** näyttää käytössä olevat pisteet. Kolmen pisteen käyrän
+  keskikohta on aina 0 °C. Muuta tasaisessa käyrässä ensin tarvittavaa
+  reunapistettä. Käyrätyypin vaihto koskee molempia piirejä. Säädin voi
+  laskea välipisteet myöhemmin uudelleen. Tarkista molemmat käyrät.
+- **Ohjaukset** näyttää ohjaustavat ja releiden tilabitit. Käsiajo tai
+  pakko-ohjaus voi keskeyttää automaattisen käytön. Varmista kytkennät ja
+  todellinen toiminta. Palauta automaattitila tarpeen mukaan.
+- **Kello ja ohjelmat** synkronoi pyynnöstä tietokoneen paikallisen ajan.
+  Viikonpäivä asetetaan tarvittaessa ensin. Vertaa aikaa ja viikonpäivää
+  uudelleen seuraavan minuutinvaihdon jälkeen. Viikkokello voi käynnistää
+  viimeisimmän ohjelmoidun tapahtuman välittömästi. Molemmille lämmityspiireille
+  voi asettaa yhden alku- ja lopputapahtuman parin samaan ohjelmalohkoon.
+  Yön yli jatkuva pudotus päättyy seuraavana päivänä. Muuta olemassa olevan
+  ohjelman aikoja ja päiviä erikseen.
+- **Muutosloki** näyttää istunnon 20 viimeisintä muutosta. Yksittäisen
+  varmennetun asetusmuutoksen voi palauttaa, jos nykyinen arvo vastaa edelleen
+  kirjoitettua. Palautus voi palauttaa myös alkuperäisen poikkeavan arvon.
+  Ohjelmat ja kellonaika muokataan omasta näkymästään. Loki tallentuu
+  oikean laitteen osalta tiedostoon `~/.openhvac/eh203-writes.jsonl`.
+- **Yhteys** näyttää viimeisimmän lukukierroksen ja luetut lohkot.
+
+## Connect a controller
+
+Use `python -m serial.tools.list_ports` to identify a local serial device.
+Run `python -m tools.eh203_panel --port /dev/ttyUSB0 --paused --open` with
+your actual device name, then select **Yhdistä**. The English UI is under
+**English panel**. Add `--read-only` for monitoring only.
 
 ## Changing settings
 
-The demo always accepts changes. They go to an in-memory simulator that uses the
-same frames, checks and readback as a real controller, and are forgotten when
-the server stops. On the virtual display, go to the L1, L2 or hot water page,
-press **OK**, adjust with **▲ ▼**, then press **OK** twice to save (**⌂**
-cancels). The keyboard works too: arrow keys, Enter and Escape. You can also
-select **Edit** on the Settings page, enter a value, select **Review**, then
-**Write to simulator**.
+The Finnish emergency display is the default at `/`. The original English
+panel is at `/en`. To try the app without hardware, run
+`python -m tools.eh203_panel --demo --open`. For live operation, supply
+`--port /dev/ttyUSB0` or the actual serial path and use a single reader.
+Without `--wifi` the service binds only to 127.0.0.1. Use `--http` to change the port and
+`--idle 150` to exit after 150 seconds without browser polling.
 
-In the current source, guarded setting changes on a real controller are enabled by default. Use `--read-only` for monitoring only. No setting is changed until you select and confirm a specific change. The earlier 0.2.0 release requires `--allow-writes` explicitly (the flag also works in current source).
+Guarded live writes are enabled by default. Use `--read-only` for monitoring.
+Review the old and new values and explicitly confirm. No automatic adjustment
+is made at startup. Other 2.x versions retain the 21 supported basic setpoints
+where their blocks are present. Firmware 1.x is read-only.
 
-```sh
-python -m tools.eh203_panel --port /dev/cu.usbserial-… --open
-```
+On 2.16, the emergency page offers all 88 mapped settings, L1/L2/DHW modes,
+two relay overrides (automatic, on, off), one simple night setback pair per
+heating circuit and computer clock sync. The supported values have bounds,
+steps and enumerated choices. The two relay schedules, DHW boost events and
+complex heating schedules are read-only. Alarm acknowledgement, raw writes,
+sensor routing, bus input injection, active relay timer changes and direct
+valve drive are excluded. This display does not replace alarm monitoring.
 
-Writable settings: L1/L2 room setpoint, DHW setpoint, L1/L2 night setback,
-minimum and maximum supply temperature, parallel curve shift and the five
-curve supply points. Each has a fixed range and step. Every write:
+Setting changes check identity, read the block twice, check the displayed
+bytes, replace only the requested field and send the whole block once. Two
+readbacks and identity verification determine the result. A lost
+acknowledgement never triggers another write. After a live change, a full
+poll refreshes linked settings before the next change. New schedule times
+are staged in inactive slots before days and event codes are enabled.
+Clock sync and schedule creation can require **two separate block writes**.
+A communication loss can leave a partial update. Check the result before
+further changes. The seconds can take until the next minute to settle.
 
-1. Requires the controller the panel last read, on firmware 2.x.
-2. Reads the block twice. Both reads must match, and the field must still hold
-   the value shown in the browser. Otherwise nothing is sent.
-3. Changes only that field's bytes and sends the whole 31-byte block once
-   (command 82). A write is never retried.
-4. Reads the block back twice and reports **Verified**, **Not applied**,
-   **Readback differs** or **Unknown**. A lost acknowledgement is settled by
-   the readback.
+Earlier isolated 2.16 trials established individual field acceptance and
+readback on one controller. The new user interface was tested with simulated
+writes, including undo, and one live read-only panel cycle. Only the L1 room
+setpoint has additional 2.18 write evidence. Readback does not establish
+physical movement, output state or long-term persistence.
 
-Each change is listed under **Changes** with **Undo**. Undo makes the same checks
-and puts back the exact bytes the controller held before the change, also when
-that value is outside the ranges above. Live writes are also logged to
-`~/.openhvac/eh203-writes.jsonl` (change with `--journal`), including the
-block before and after. If the log cannot be written, nothing is sent.
-
-Every writable setting was written, read back twice, undone and read back again
-on a real EH-203 with firmware 2.16, through the panel's own code and its web
-interface. The L1 room setpoint was also written on 2.18. A readback shows that
-the controller stored the value. It does not prove that control behaviour
-changed. The 2.16 unit went silent once for about 10 seconds after a write, so
-reads (never writes) are repeated for up to about 15 seconds. Try one change at
-a time, compare it with the controller's own display, and keep the controller
-powered and connected until the readback finishes.
-
-### Settings stored in two places
-
-The tested 2.16 unit keeps a second copy of the parallel shifts and of the
-curve points at −20, 0 and +20 °C, and updates it by itself. The panel handles
-this in two ways. It reads the block again before each write and changes only
-the field you selected, so an old copy from the screen is never sent back.
-After a write it reads the settings blocks again. If the panel is paused, select
-**Start** to refresh the other copy. The [list of linked bytes](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/2.16/linked-bytes.csv)
-and the [write status by block](https://github.com/artepe/Open-HVAC/blob/main/docs/ouman/eh203/README.md#write-status-by-block)
-have the details. Relay schedules cannot be changed from the panel. A bench
-write to them was acknowledged but not stored as sent.
-
-## Data quality and limits
-
-The panel checks the EH-203 identity at both ends of a cycle, validates
-frame lengths, address echoes and checksums, and waits at least 0.5 seconds
-between requests. A failed cycle keeps the last complete readings marked
-stale. Measurements refresh about every 20 seconds and settings about every
-two minutes. The controller clock and computer clock are sampled together
-during the cycle. No time correction is sent.
-
-The native reader was previously exercised on one EH-203 running firmware
-2.18. Panel tests use simulated serial responses and offline replay. The
-controller with the missing display did not reply during testing. The cause
-is unknown. A controller that cannot answer serial requests cannot provide
-live readings. Firmware 1.x uses a smaller, unverified set of blocks.
-
-Treat the setting map, automatic mode interpretation and optional sensor
-assignments as experimental. A blank reading may indicate an unused input,
-an ambiguous zero or a fault code. Valve commands do not measure physical
-travel. Keep independent alarm monitoring in service.
-
-For offline analysis add `--recording file.jsonl` to the **paused** port
-command. This accepts the existing full 71-block EH-203 2.18 capture format.
-Multiple recordings must identify the same device. The Recording view is
-separate from live polling. Switching views does not stop an active reader.
-Keep captures private as they contain unique identifiers.
+See the [write evidence](../../docs/ouman/eh203/2.16/writes-20261227.md),
+[clock and schedules](../../docs/ouman/eh203/2.16/clock-schedules-20261227.md),
+[linked bytes](../../docs/ouman/eh203/2.16/linked-bytes.csv) and
+[MODBUS-200 reference](https://ouman.fi/documentbank/MODBUS-200__manual__fi.pdf).
+The panel itself uses the native RS-232 protocol at 4800 baud, 8N1.
+The controller's LCD pixels and physical keys are not accessible over this interface.
 
 ## Sources
 

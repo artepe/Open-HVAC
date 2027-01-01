@@ -9,6 +9,7 @@ or a physical output measurement.
 | [Alarm handling](alarms.md) · [Status counts](status-counts.csv) | Trend status predicate, ID 46 hypotheses, experimental Home Assistant diagnostic and limits |
 | [2.16 bench report](2.16/README.md) | All three series, hardware evidence, sensor faults, settings, operating modes, relays, tuning, clock, alarms and unresolved questions |
 | [2.16 RS-232 survey](2.16/survey-20261229.md) | [256 parameter IDs](2.16/ids-20261229.csv), [1,282 payload positions](2.16/bytes-20261229.csv), proposed fields and event timing |
+| [2.16 timing study](2.16/observations-20261230.md) · [Outdoor delay](2.16/delay-20261230.md) | Room term before the target, repeated seconds, and signed rounding in the delayed curve |
 | [2.16 write tests](2.16/writes-20261227.md) | Individual field changes, linked bytes and restoration checks on the isolated controller |
 | [2.16 clock, weekday and schedules](2.16/clock-schedules-20261227.md) | Setting the time and the weekday, what a schedule does and when, relay timers |
 | [2.16 temperatures from the serial line](2.16/bus-measurements-20261227.md) | Giving the controller an outdoor or room temperature over RS-232, what it does with it, and what survives a restart |
@@ -79,18 +80,18 @@ weekday, which were left at the right time. No physical output was measured.
 
 | ID | Content | Written on the bench | Open-HVAC writes it |
 | --- | --- | --- | --- |
-| 12, 13, 14, 16, 44, 47, 65, 66 | The 88 mapped settings | All 88 fields, [field by field](2.16/write-coverage-20261227.csv) | 21 setpoints, from the [browser panel](../../../tools/eh203_panel/README.md#changing-settings) |
-| 42 | Operating modes | L1 and L2 codes 0–5, DHW codes 0 and 4–7 | No |
-| 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic. On and off timers were accepted. The on timers [ran to the end](2.16/clock-schedules-20261227.md#relay-timers). | No |
+| 12, 13, 14, 16, 44, 47, 65, 66 | The 88 mapped settings | All 88 fields, [field by field](2.16/write-coverage-20261227.csv) | All 88 on 2.16, from the [browser panel](../../../tools/eh203_panel/README.md#changing-settings) |
+| 42 | Operating modes | L1 and L2 codes 0–5, DHW codes 0 and 4–7 | 2.16 · circuit modes |
+| 58, 59 | Relay 1 and relay 2 override | Byte 2: `10` on, `20` off, `00` automatic. On and off timers were accepted. The on timers [ran to the end](2.16/clock-schedules-20261227.md#relay-timers). | 2.16 · Auto, On, Off, no timers |
 | 43 | Digital input roles | Role 2 on each input, roles 4, 5 and 6 on Dig3 | No |
 | 17 | Input routing (partial) | Offsets 8, 9, 11 and 19. Code `0B`, the serial line, at offsets 1, 3, 8, 11 and 12. **At offset 5 or 6 it makes the controller [restart](2.16/bus-measurements-20261227.md#a-wrong-route-makes-the-controller-restart).** | No |
 | 19, 22, 28 | Outdoor, L1 room and L2 room temperature from the serial line | [Written and used by the controller](2.16/bus-measurements-20261227.md) | No |
 | 30, 32 | Probably wind and sun from the serial line | Written, no effect seen | No |
 | 8–11 | Relay schedules | 16 events: slots 1–10 of IDs 8 and 9 and slots 1–6 of IDs 10 and 11. **A write that also filled slots 11–14 was not stored as sent.** | No |
-| 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Night reductions were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). A DHW boost started, but [its "off" event did not end it](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). | No |
+| 4–7 | Heating and DHW schedules | All 14 times and types in each pair. Night reductions were [carried out](2.16/clock-schedules-20261227.md#how-the-schedules-run). A DHW boost started, but [its "off" event did not end it](2.16/clock-schedules-20261227.md#a-dhw-boost-did-not-end-at-its-off-event). | 2.16 · one paired night setback per heating circuit |
 | 49, 50, 51 | L1, L2 and DHW drive | One write to each, rejected | No |
-| 2 | Date and time | [Set and kept running](2.16/clock-schedules-20261227.md#setting-the-clock) | No |
-| 40, 52 | Weekday | Set through ID 40. A write to ID 52 was rejected. | No |
+| 2 | Date and time | [Set and kept running](2.16/clock-schedules-20261227.md#setting-the-clock) | 2.16 · explicit computer time sync |
+| 40, 52 | Weekday | Set through ID 40. A write to ID 52 was rejected. | 2.16 · ID 40 during clock sync |
 
 **Keep relay schedules 8–11 read only.** Fourteen times were sent to the empty
 ID 8 and acknowledged. Three of them came back changed to 1439 (23:59), and

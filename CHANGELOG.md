@@ -2,6 +2,12 @@
 
 All notable changes are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Service Pro Studio 0.15.0](tools/service_pro/README.md) for macOS
+
+- Added a standalone Apple silicon build with the native Studio, 98 public point templates and a Finnish EH-203 2.16 practice panel. No previous Service Pro app is required.
+- Shared the LCD menus, verified setting editor and schedule controls with the web panel. Changes in practice mode stay in memory. RS-232 sessions start read-only.
+- Kept private dashboard upgrades separate. Added tests for cancelled edits, undo, CSV, cross-window changes and session resets. Tested with synthetic readings only.
+
 ## Open HVAC 1.3.0 for Home Assistant and Advanced (source builds)
 
 - Added a separate, read-only Lämpöässä 203GT RS-232 profile and a native reader option in eh203-native 0.2.0. Based on [one controller report](https://github.com/artepe/Open-HVAC/issues/115) with simulated regression tests. The heater indication is unverified and disabled by default in Home Assistant.
@@ -23,6 +29,13 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 - The Home Assistant integration check now accepts the source ZIP of a Marketplace release. [Release procedure](docs/releases/hacs.md)
 
 ## Unreleased
+
+### EH-203 panel 0.3.0 (experimental)
+
+- Added the [Finnish emergency display](tools/eh203_panel/README.md) with a 16 × 4 keypad view, filterable settings, supply calculation details, heating curves and a change journal. The original English panel is available at `/en`.
+- Enabled guarded changes to 88 mapped settings on 2.16, three circuit modes, two relay overrides, simple night setbacks and local time sync. Live writes are on by default. Use `--read-only` for monitoring only.
+- Added an optional [one-hour phone view](tools/eh203_panel/README.md#phone-access) for trusted networks. It shares the same permissions without encryption or a password. No Wi-Fi listener opens by default.
+- Documented [room and clock observations](docs/ouman/eh203/2.16/observations-20261230.md) and [outdoor delay rounding](docs/ouman/eh203/2.16/delay-20261230.md) on one EH-203 2.16.
 
 ### EH-800B V3.1.3
 

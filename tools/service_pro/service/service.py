@@ -780,15 +780,35 @@ MANGOCTL=MangoControl(DATA)
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a): pass
     def reply(self,status,data,mime='application/json; charset=utf-8',download=None):
-        b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Security-Policy',"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'")
+        b=data if isinstance(data,bytes) else json.dumps(data,ensure_ascii=False).encode()
+        self.send_response(status)
+        self.send_header('Content-Type',mime)
+        self.send_header('Content-Length',str(len(b)))
+        self.send_header('Cache-Control','no-store')
+        self.send_header('X-Content-Type-Options','nosniff')
+        # Only the dedicated console may be embedded, only by this Studio instance.
+        panel = self.path == '/eh203' and status == 200 and mime.startswith('text/html')
+        self.send_header('X-Frame-Options','SAMEORIGIN' if panel else 'DENY')
+        parents = "'self'" if panel else "'none'"
+        scripts = "'self'" if panel else "'self' 'unsafe-inline'"
+        self.send_header('Content-Security-Policy',f"default-src 'self'; script-src {scripts}; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors {parents}")
         if download:self.send_header('Content-Disposition',f'attachment; filename="{download}"')
         self.end_headers();self.wfile.write(b)
     def valid(self):return self.headers.get('Host')==f'127.0.0.1:{self.server.server_port}'
     def do_GET(self):
         if not self.valid():return self.reply(403,{'error':'Forbidden'})
         if self.path=='/':return self.reply(200,(ROOT/'index.html').read_text().replace('__TOKEN__',TOKEN).encode(),'text/html; charset=utf-8')
+        if self.path == '/eh203':
+            html = (ROOT/'eh203.html').read_text(encoding="utf-8").replace('__TOKEN__', TOKEN)
+            return self.reply(200, html.encode(), 'text/html; charset=utf-8')
+        if self.path in ('/eh203/panel.css', '/eh203/emergency.css', '/eh203/emergency.js'):
+            asset = EH203TOOL.root/'tools'/'eh203_panel'/self.path.split('/')[-1]
+            if not asset.is_file():
+                return self.reply(404, {'error':'Missing EH-203 panel'})
+            mime = 'text/javascript' if asset.suffix == '.js' else 'text/css'
+            return self.reply(200, asset.read_bytes(), mime+'; charset=utf-8')
         if self.path == '/tutkimus.html':return self.reply(200,(ROOT/'tutkimus.html').read_bytes(),'text/html; charset=utf-8')
-        if self.path in ('/raksense.js','/raksense.css','/engineering.js','/engineering.css','/scada.js','/scada.css','/process.js','/trend.js','/echarts.min.js','/ouflex.js','/ouflex-simple.js','/ouflex-more.js','/ouflex-project.js','/eh800.js','/ouflexc.js','/eh203.js','/eh203-lcd.js','/mango-control.js','/ouman-image.js'):
+        if self.path in ('/raksense.js','/raksense.css','/engineering.js','/engineering.css','/scada.js','/scada.css','/process.js','/trend.js','/echarts.min.js','/ouflex.js','/ouflex-simple.js','/ouflex-more.js','/ouflex-project.js','/eh800.js','/ouflexc.js','/eh203.js','/eh203.css','/eh203-lcd.js','/mango-control.js','/ouman-image.js'):
             name = self.path[1:]
             mime = 'text/javascript' if name.endswith('.js') else 'text/css'
             if not (ROOT/name).is_file():
@@ -923,6 +943,8 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:return self.reply(400,{'error':str(e)})
 
 class LocalServer(ThreadingHTTPServer):
+    # WebKit requests both stylesheets and scripts concurrently on first open.
+    request_queue_size = 32
     # Finish any active device transaction before stopping the process.
     daemon_threads = False
 

@@ -9,12 +9,13 @@ from ouman_native.eh203 import temperature, decode, identify, native_data
 from ouman_native.profile import controller_time
 from ouman_native.protocol import ProtocolError, Rejected
 from ouman_native.serial_client import Client
+from .writer import CONTROLS, FIELDS
 from ..eh203_capture import blocks_from_records, replay
 from ..eh203_analyze import schedule, settings, size, validate
 
 # Limit even internal callers to known measurement / settings reads.
-FAST = (18, 20, 24, 26, 25, 45, 51, 49, 50, 2, 15, 42, 21, 23, 27, 33, 34, 41)
-SLOW = (12, 13, 14, 16, 65, 66, 4, 5, 6, 7, 8, 9, 10, 11, 44, 47)
+FAST = (18, 20, 24, 26, 25, 45, 51, 49, 50, 2, 15, 42, 21, 23, 27, 33, 34, 41, 40, 58, 59, 28)
+SLOW = (12, 13, 14, 16, 65, 66, 4, 5, 6, 7, 8, 9, 10, 11, 44, 47, 17, 43)
 ALLOWED = frozenset((1, *FAST, *SLOW))
 BASIC = (18, 20, 24, 26, 25, 45, 51, 49, 50, 12, 13, 14, 15, 16)
 EXTRA = {21: "l1_room", 23: "l1_return", 27: "t6", 33: "t9", 34: "t10", 41: "t11"}
@@ -73,10 +74,29 @@ def describe(data, when, clock_read=None):
             wall = clock_read.astimezone().replace(tzinfo=None)
             drift = round((datetime.fromisoformat(clock) - wall).total_seconds())
     programs = list(schedule(data)) if all(k in data for k in range(4, 10)) else None
+    if programs:
+        # A deleted heating event may retain only its unused minute.
+        programs = [e for e in programs if e["code"] or e["weekday_mask"] or e["pair"][0] >= 8]
     fields = []
     # All available fields, including those on older versions with no curve IDs.
     for field in settings(data, skip_missing=True):
         fields.append({k: field[k] for k in ("key", "value", "unit", "id", "offset", "raw")})
+    controls = []
+    for key in CONTROLS:
+        control = FIELDS[key]
+        if control.id in data:
+            block = data[control.id]
+            raw_value = block[control.offset:control.offset+1]
+            controls.append(dict(key=key, id=control.id, offset=control.offset, unit="enum",
+                                 value=str(control.decode(raw_value)), raw=raw_value.hex(),
+                                 timer=block[3] if control.id in (58, 59) else None))
+    routes = {}
+    if 17 in data:
+        for index, key in ((1, "outdoor"), (3, "l1_room"), (8, "l2_room")):
+            routes[key] = data[17][index] == 11
+        if routes["l2_room"] and 28 in data:
+            value, quality = temperature(int.from_bytes(data[28], "big"), True)
+            points["l2_room_bus"] = dict(value=value, unit="°C", quality=quality)
     modes = None
     if 42 in data:
         a, b = data[42]
@@ -84,7 +104,9 @@ def describe(data, when, clock_read=None):
     # Do not expose identity bytes, address book, network or alarm content.
     raw = {k: data[k].hex(" ").upper() for k in sorted(ALLOWED - {1}) if k in data}
     return dict(time=when.isoformat(), device=identify(data[1]), points=points,
-                clock=clock, drift=drift, programs=programs, modes=modes, fields=fields, raw=raw)
+                clock=clock, drift=drift, weekday=data[40][0] if 40 in data else None,
+                rollover=2 in data and data[2][-1] == 60, routes=routes, controls=controls,
+                programs=programs, modes=modes, fields=fields, raw=raw)
 
 
 def trend_row(view):
@@ -126,6 +148,27 @@ def demo_blocks():
         data[address] = checked(bytes.fromhex(item["rx"]), address)
     for k, limits in ((12, [18, 58, 2]), (14, [16, 49, 1])):
         data[k] = data[k][:3] + bytes(limits) + data[k][6:]
+    # Synthetic 2.16 profile. Mirror the shared curve mode and signal offsets.
+    data[1] = data[1][:8] + bytes([216]) + b"Sep 16 10" + data[1][18:]
+    data[66] = bytes([0]) + data[66][1:]
+    data[40] = bytes([4])
+    initial = dict(signal_max=100, room_delay=.5, pressure_range=8, pressure_upper_alarm=2.2,
+                   pressure_filling_alarm=.7, pressure_lower_alarm=.5, pump_summer_threshold=22,
+                   l1_room_gain=4, l1_return_min_0=5, l1_return_min_minus20=15, l1_return_max=70,
+                   dhw_high_alarm=70, dhw_alarm_delay=600, dhw_feedforward=140, dhw_fast_drive=60,
+                   dhw_p_band=70, dhw_i_time=18, dhw_deviation_alarm=25, deviation_alarm_delay=60,
+                   power_limit=999, r1_burner_threshold=70, r2_heater_threshold=50,
+                   r1_burner_hysteresis=5, r2_heater_hysteresis=5, r1_temperature_threshold=55)
+    for c in ("l1", "l2"):
+        for suffix, value in dict(p_band=140, i_time=50, actuator_time=150, mv_min_0=10,
+                                  mv_min_minus20=30, deviation_alarm=25).items():
+            initial[c + "_" + suffix] = value
+    for key, value in initial.items():
+        field = FIELDS[key]
+        block = data[field.id]
+        data[field.id] = block[:field.offset] + field.encode(value) + block[field.offset + field.width:]
+    data[14] = data[14][:11] + data[12][15:17] + data[14][13:16] + data[12][20:21] + data[14][17:]
+    data[15] = bytes([42]) + data[15][1:15] + bytes([35]) + data[15][16:]
     data[4] = bytes.fromhex("00 05 28 01 68") + bytes(26)
     data[5] = bytes([127, 127]) + bytes(12) + bytes([16, 32]) + bytes(15)
     data[21] = (2130).to_bytes(2, "big")

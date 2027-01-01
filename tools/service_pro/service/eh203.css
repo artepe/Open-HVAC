@@ -1,0 +1,109 @@
+/* Compact version of the Finnish web console for Studio's resizable WebKit view. */
+:root{--paper:#eff4f4;--ink:#16323a;--gap:clamp(12px,1.5vw,19px)}
+.shell{width:min(1140px,96%)}
+header{background:#12333c;color:white;border:0}
+.mast{height:70px;gap:14px}
+.cap{margin:0 0 3px}
+.identity .cap{color:#9bc9c9;font:650 11px/1.2 var(--mono);letter-spacing:1.6px}
+.identity h1{font-size:clamp(21px,2.4vw,27px);font-weight:620;letter-spacing:-.03em}
+.tools{gap:9px}
+.tools .connection{display:grid;justify-items:end;gap:2px;margin-right:6px}
+#mode{color:#b4cdd0;font-size:12px;font-weight:450}
+.tools button{font-size:13px;border-radius:8px;min-height:35px}
+.tools #e3Cable{color:#153b43;background:#f6faf9;border-color:transparent}
+.tools #e3Cable:hover{background:#d7eeed}
+.tools button:hover{background:#28525f}
+#tabs{justify-content:space-between;gap:16px;flex-wrap:nowrap}
+#tabs button{padding:9px 0 11px;font-size:clamp(12px,1.5vw,14px)}
+main.shell{min-height:0;padding:var(--gap) 0}
+#stamp{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#stamp b{font-size:14px}
+#banner .strip{padding:9px 14px;font-size:13px}
+.hero,.grid2,.stack,.meters{gap:var(--gap)}
+.hero{align-items:stretch;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr)}
+.box,.meter,.box.face{padding:clamp(14px,1.8vw,22px);border-radius:14px}
+.face{display:flex;flex-direction:column;justify-content:space-between}
+.seg button{font-size:clamp(12px,1.35vw,14px)}
+.ouman{margin:15px auto;align-self:stretch;width:100%;padding:clamp(13px,2vw,24px);gap:clamp(12px,1.65vw,18px)}
+.lcd{font-size:clamp(18px,2.29vw,25px)}
+.lcd .scale{min-width:52px}
+.pad{gap:clamp(6px,1.05vw,12px)}
+.pad .k{touch-action:manipulation}
+.pad .k:focus-visible{outline-color:#fff}
+.pad .k:active{filter:brightness(.91)}
+.keyhint{min-height:38px;line-height:1.5}
+.quick{display:flex;flex-direction:column;justify-content:space-between}
+.quick>.spread:first-child{margin:0}
+.zone{--accent:#b94726;--tint:#fff0e8;padding:14px 0}
+.zone.l2{--accent:#076b64;--tint:#ddf4ef}
+.zone+.zone,.water{border-top:1px solid var(--line)}
+.zone h3{display:flex;align-items:center;font-size:16px;gap:9px;letter-spacing:-.3px}
+.zone h3 span{font-size:13px;font-weight:750;color:var(--accent);background:var(--tint);padding:4px 8px;border-radius:6px}
+.zone button{font-size:13px;color:var(--teal);padding:5px 8px;border-color:#cfe0df}
+.zone .mode{max-width:49%;white-space:normal}
+.temperature,.dial,.aux,.values>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.temperature{margin:13px 0 9px}
+.zone .adjust{height:42px;width:42px;border-radius:50%;font-size:25px;font-weight:450;background:var(--tint);color:var(--accent);border:0}
+.zone .adjust:enabled:hover{background:var(--accent);color:white}
+.zone .adjust:enabled:active{transform:translateY(1px)}
+.zone .target{padding:0 4px;font-size:clamp(31px,3.8vw,42px);line-height:1.2;color:var(--ink);letter-spacing:-1.6px;border:0;gap:3px}
+.target sup{font-size:16px;font-weight:500;align-self:flex-start;margin-top:6px;letter-spacing:-.3px}
+.values{display:grid;gap:5px;color:var(--soft);font-size:13px;width:44%;border-left:1px solid var(--line);padding-left:3%}
+.values b{color:var(--ink);font-size:14px;white-space:nowrap}
+.aux{justify-content:flex-start;flex-wrap:wrap;gap:4px 10px}
+.aux button{padding:3px 4px;font-size:13px;border:0}
+.water{padding-top:12px}
+.locked{font-size:13px;font-weight:600;color:#8f420d;background:#fff2dd;border-radius:7px;padding:6px 10px}
+.meters{margin:var(--gap) 0 0}
+.meter{padding:13px 17px}
+.meter b{font-size:clamp(20px,2.2vw,25px);margin-top:4px}
+.meter small{font-weight:450;margin-top:1px}
+.footnote{max-width:none;margin:14px 2px}
+footer{padding:8px 0 0;margin:6px 0}
+.ports,.permissions{display:flex;align-items:center;gap:10px}
+.ports select{min-width:0;flex:1}
+.permissions{font-size:14px;margin:17px 0 12px}
+.permissions input{width:18px;height:18px;accent-color:var(--teal);flex-shrink:0}
+#cableInfo{font-size:14px;color:#8a451c}
+@media(min-width:775px) and (max-width:960px){
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .zone{padding:10px 0}.zone .adjust{width:35px;height:35px;font-size:22px}
+  .dial,.values>div{gap:4px}.values,.values b{font-size:12px}.zone h3{font-size:14px}
+  .zone button,.aux button{font-size:12px}.aux{gap:3px}.zone .target{padding:0 2px}
+  .seg button{padding:7px 4px}.pad .oval{width:44px}
+}
+@media(min-width:775px){
+  .meters{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:775px) and (max-height:745px){
+  :root{--gap:12px}
+  .mast{height:61px}
+  #tabs button{padding:7px 0 9px}
+  .hero .box{padding:15px 18px}
+  .ouman{margin:12px auto;gap:14px;padding-block:16px}
+  .zone{padding:9px 0}.temperature{margin:9px 0 6px}
+  .meter{padding:10px 15px}
+}
+@media(max-width:774px){
+  .shell{width:95%}.hero,.grid2{grid-template-columns:1fr}
+  .ouman{max-width:520px;padding:18px}.lcd{font-size:clamp(15px,4.4vw,25px)}
+  .meters{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .box.face{padding:16px}.seg button{font-size:13px}
+  #tabs{gap:16px;justify-content:flex-start;overflow-x:auto}
+  .mast{flex-wrap:wrap;height:auto;gap:9px;padding:13px 0}
+  .tools{gap:7px}.tools button{padding:7px 10px}
+  .connection{font-size:12px}
+}
+@media(max-width:570px){
+  .tools{margin:0;flex-wrap:wrap;width:100%}.tools .connection{justify-items:start;margin-right:auto}
+  .tools button{font-size:12px}.temperature{flex-direction:column;gap:10px}.dial{gap:22px}
+  .values{display:flex;width:100%;justify-content:space-around;border:0;padding:0;flex-wrap:wrap}
+  .aux{justify-content:center}.seg button{font-size:12px;padding:7px 2px;white-space:normal}
+  .ouman{padding:12px}.pad{gap:6px}.meter{padding:11px}.meter small{white-space:normal}
+}
+@media(max-width:390px){
+  .hero .face{padding:10px}.lcd{font-size:14px;padding:9px 6px}
+  .pad .group,.pad .rocker .k,.pad .oval,.pad .small{width:34px}.pad .ok{width:40px;height:40px}
+  .brandline{font-size:18px}.aux button{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}

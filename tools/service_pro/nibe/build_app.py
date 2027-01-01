@@ -34,7 +34,10 @@ def patch(root):
     edit(page, '<option value="nibe">NIBE F1355-28 · EMMY USB</option>',
          '<option value="nibe" disabled>NIBE EMMY USB · use the NIBE · USB view</option>', count=2)
     edit(root / "scada.js", "eh800:'Ouman EH-800", "nibe:'NIBE F1345 · USB',eh800:'Ouman EH-800")
-    edit(root / "scada.js", "location.hash.slice(1):'eh800'", "location.hash.slice(1):'nibe'")
+    launch = "location.hash.slice(1):'eh203'"
+    if launch not in (root / "scada.js").read_text(encoding="utf-8"):
+        launch = "location.hash.slice(1):'eh800'"
+    edit(root / "scada.js", launch, "location.hash.slice(1):'nibe'")
     svc = root / "service.py"
     if "NIBE_USB" in svc.read_text(encoding="utf-8"):
         raise ValueError("service.py already defines NIBE_USB")
