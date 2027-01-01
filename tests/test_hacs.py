@@ -33,12 +33,16 @@ def test_integration_is_the_released_one(repository, tmp_path):
         released = {n.removeprefix(prefix): z.read(n) for n in z.namelist() if n.startswith(prefix)}
     built = {str(p.relative_to(folder / INTEGRATION)): p.read_bytes()
              for p in (folder / INTEGRATION).rglob("*") if p.is_file()}
-    # Only the manual ZIP targets releases before Home Assistant bundled pyserial.
+    # The manual ZIP targets older Core versions and links to the source repository.
     packaged_manifest = json.loads(released.pop("manifest.json"))
     assert packaged_manifest.pop("requirements") == ["pyserial>=3.5"]
-    manifest = built.pop("manifest.json")
-    assert manifest == (build_hacs.ROOT / INTEGRATION / "manifest.json").read_bytes()
-    assert json.loads(manifest) == packaged_manifest
+    assert packaged_manifest == json.loads((build_hacs.ROOT / INTEGRATION / "manifest.json").read_text())
+    manifest = json.loads(built.pop("manifest.json"))
+    assert manifest == {
+        **packaged_manifest,
+        "documentation": "https://github.com/artepe/open-hvac-marketplace",
+        "issue_tracker": "https://github.com/artepe/open-hvac-marketplace/issues",
+    }
     assert built == released
     assert "drivers/ouman_native/eh203.py" in built
     assert [p.name for p in (folder / "custom_components").iterdir()] == ["open_hvac"]
@@ -59,6 +63,9 @@ def test_files_that_hacs_and_home_assistant_need(repository):
         header = (folder / INTEGRATION / "brand" / name).read_bytes()[:24]
         assert header.startswith(b"\x89PNG") and struct.unpack(">II", header[16:]) == (size, size)
     readme = (folder / "README.md").read_text()
+    assert f"[Report a problem]({manifest['issue_tracker']})" in readme
+    config = (folder / ".github/ISSUE_TEMPLATE/config.yml").read_text()
+    assert "blank_issues_enabled: true" in config
     assert not re.findall(r"\]\((?!https://|LICENSE\))", readme)  # The other files are not there.
 
 

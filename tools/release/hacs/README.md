@@ -41,7 +41,7 @@ Nine profiles support optional controls. Before enabling changes, confirm the eq
 
 ## Help and updates
 
-Back up your configuration before switching from a manual install. Marketplace manages the same `custom_components/open_hvac` folder. Use one copy and one connection per controller. [Installation and troubleshooting](https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md) · [Report a problem](https://github.com/artepe/Open-HVAC/issues)
+Back up your configuration before switching from a manual install. Marketplace manages the same `custom_components/open_hvac` folder. Use one copy and one connection per controller. [Installation and troubleshooting](https://github.com/artepe/Open-HVAC/blob/main/docs/HOME_ASSISTANT.md) · [Report a problem](https://github.com/artepe/open-hvac-marketplace/issues)
 
 This repository contains the installable integration and its drivers. Development and testing happen in [Open-HVAC](https://github.com/artepe/Open-HVAC). Please omit addresses, serial numbers and site names when reporting a problem.
 

@@ -18,6 +18,7 @@ from tools.release.build_releases import files_for, ha_drivers, source_bytes, tr
 
 INTEGRATION = "custom_components/open_hvac"
 TEMPLATE = "tools/release/hacs/"
+MARKETPLACE = "https://github.com/artepe/open-hvac-marketplace"
 
 
 def contents(files):
@@ -37,13 +38,19 @@ def build(folder, version=None):
     manifest = json.loads(source_bytes(f"{INTEGRATION}/manifest.json"))
     if version not in (None, manifest["version"]):
         raise SystemExit(f"The integration has version {manifest['version']}, not {version}")
+    # Home Assistant should direct Marketplace users to the repository they installed.
+    manifest["documentation"] = MARKETPLACE
+    manifest["issue_tracker"] = f"{MARKETPLACE}/issues"
     # Validate all inputs and destinations before removing a previous integration.
     payload = {}
     for source, target in contents(tracked()):
         path = folder / target
         if not path.is_relative_to(folder) or path.resolve() != path or path in payload:
             raise ValueError(f"Invalid or duplicate HACS destination: {target}")
-        payload[path] = source_bytes(source)
+        if target == f"{INTEGRATION}/manifest.json":
+            payload[path] = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
+        else:
+            payload[path] = source_bytes(source)
     if (folder / INTEGRATION).exists():
         shutil.rmtree(folder / INTEGRATION)
     for path, data in payload.items():
