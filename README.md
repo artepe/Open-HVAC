@@ -18,7 +18,7 @@ From the repository root with Python 3.10 or later, run the command below and op
 python3 -m tools.service_desk --example --out Recorded-Visit.html
 ```
 
-[How to verify the results](docs/VALIDATION.md) · [Check an extracted package](docs/GETTING_STARTED.md#check-a-package-or-installed-integration) · [Build the project website](website/README.md)
+[How to verify the results](docs/VALIDATION.md) · [Check an extracted package](docs/GETTING_STARTED.md#check-a-package-or-installed-integration) · [Build the project website](website/README.md) · [Contributors](#contributors)
 
 ![Open-HVAC Service Desk with four simulated controllers, a supply temperature trend and before-and-after readings](docs/service-desk.png)
 
@@ -279,6 +279,15 @@ These tools change settings on controllers that run real heating systems.
 - Use one program at a time on a serial or USB port, and one Modbus master on an RS-485 segment.
 - Change PID values and valve settings in small steps and watch the supply temperature.
 - If a write times out or the readback differs, read the value again before you retry.
+
+## Contributors
+
+Thank you to the people who shared their work on real controllers.
+
+- [@kimmokantojarvi-recordly](https://github.com/kimmokantojarvi-recordly) shared a working patch and [verified readings on a Lämpöässä 203GT](https://github.com/artepe/Open-HVAC/issues/115). These checks made the read-only RS-232 profile possible.
+- [@tumik](https://github.com/tumik) documented the NIBE F1226 service USB port in [nibe-service-usb](https://github.com/tumik/nibe-service-usb). We used that work as a reference for our F1345 and F1355 USB research.
+
+[Contributor details and original reports](CONTRIBUTORS.md)
 
 ## Contributing
 
