@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from itertools import islice
 import os
 from pathlib import Path
@@ -23,7 +23,9 @@ def timestamp(text):
         dt = datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
         if dt.tzinfo is None:
             raise ValueError
-        return int(dt.timestamp() * 1000)
+        delta = dt.astimezone(timezone.utc) - datetime(1970, 1, 1, tzinfo=timezone.utc)
+        # Both ends of [since, until) round up on the integer millisecond grid.
+        return (delta // timedelta(microseconds=1) + 999) // 1000
     except (ValueError, OverflowError, OSError):
         raise argparse.ArgumentTypeError("Use a timestamp with offset, e.g. 2026-01-01T00:00:00Z") from None
 

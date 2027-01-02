@@ -54,6 +54,14 @@ def test_storage_order_isolation_and_retention(tmp_path):
         assert path.stat().st_mode & 0o077 == 0
 
 
+def test_mixed_profiles_reject_the_whole_batch(tmp_path):
+    with database(tmp_path / "device.sqlite", "eh203") as db:
+        points = {"supply": Point(25, "°C")}
+        with pytest.raises(ValueError, match="profiles"):
+            save(db, [Sample(1, "eh203", points), Sample(2, "eh800", points)])
+        assert not list(history(db))
+
+
 def test_unrelated_database_is_left_alone(tmp_path):
     path = tmp_path / "other.sqlite"
     with closing(sqlite3.connect(path)) as db:
@@ -143,6 +151,17 @@ def test_demo_csv_utc_window_and_private_report(tmp_path):
         read.assert_not_called()
     if os.name == "posix":
         assert not (report.stat().st_mode | csv_path.stat().st_mode) & 0o077
+
+
+def test_csv_submillisecond_bounds_preserve_the_half_open_window(tmp_path):
+    db = str(tmp_path / "demo.sqlite")
+    output = tmp_path / "window.csv"
+    assert main(["demo", "--db", db]) == 0
+    assert main(["csv", "--db", db, "--out", str(output),
+                 "--since", "2026-01-01T00:00:00.000500Z",
+                 "--until", "2026-01-01T00:05:00.000500Z"]) == 0
+    rows = csv.DictReader(output.read_text(encoding="utf-8").splitlines())
+    assert {row["time_utc"] for row in rows} == {"2026-01-01T00:05:00.000+00:00"}
 
 
 def test_live_cli_requires_local_port_and_does_not_contact_demo_database(tmp_path):

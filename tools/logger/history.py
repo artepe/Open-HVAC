@@ -58,6 +58,9 @@ def database(path: Path, source: str | None = None, *, timeout=2.0):
 
 def save(db, samples: list[Sample], keep_days: int | None = None):
     with db:
+        source = db.execute("SELECT source FROM logger").fetchone()[0]
+        if any(sample.source != source for sample in samples):
+            raise ValueError("Recording and sample profiles must match")
         for sample in samples:
             poll = db.execute("INSERT INTO polls (at_ms, error) VALUES (?, ?)",
                               (sample.at, sample.error)).lastrowid
