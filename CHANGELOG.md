@@ -24,6 +24,10 @@ All notable changes are listed here. Versions follow [Semantic Versioning](https
 
 ## Unreleased
 
+### Standalone measurement history
+
+- Added a [read-only SQLite logger](tools/logger/README.md) for EH-800/B, EH-201/V, EH-203 and Lämpöässä 203GT. Keep polling across device outages, buffer temporary database failures, and review temperatures, differences and gaps in CSV or an offline browser chart. Available from the source checkout.
+
 ### EH-800B V3.1.3
 
 - Added [Advanced tools](tools/eh800/README.md) for L1 curve and schedule projects, a read-only PI trace, local B2 graphics editing and byte comparisons across 33 USB exports. Only the L1 point command can write a single confirmed supply point.
