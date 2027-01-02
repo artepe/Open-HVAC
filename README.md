@@ -33,6 +33,7 @@ The experimental Advanced package includes Ouflex Studio, local service tools an
 | Connect a controller to Home Assistant | Check the [18 connection profiles in source](docs/HOME_ASSISTANT.md#select-a-connection), then [install from Marketplace or a ZIP](#home-assistant) |
 | Compare saved records on a computer | [Offline Service Desk ZIP](https://github.com/artepe/Open-HVAC/releases/download/service-desk-v1.1.1/open-hvac-service-desk-1.1.1.zip) · [Input formats](docs/SERVICE_DESK.md#open-saved-field-records) |
 | See which settings I can change | [Control comparison](docs/CONTROL_COMPARISON.md) · [Supported controllers](#supported-controllers) |
+| Log Ouman or Lämpöässä readings without Home Assistant | [Local SQLite logger, CSV and offline trends](tools/logger/README.md) |
 | Try a heating panel without equipment | [Run the EH-203 demo](docs/GETTING_STARTED.md#3-try-the-eh-203-browser-display-without-hardware) |
 | Inspect alarms or compare measurements | [Fidelix offline](#fidelix-fx-3000-c-offline) · [Daikin demo](#daikin-ewye-cz-experimental) · [Thermia recorder](#thermia-mega) |
 | Work on an Ouflex project on a Mac | [Service Pro Studio](tools/service_pro/README.md) · [Simulator and compiler](docs/ouman/ouflex/compiler/README.md) |

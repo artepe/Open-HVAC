@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Measurement history · OpenHVAC</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f6;color:#122d3c;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(100% - 28px,1020px);margin:clamp(20px,5vw,64px) auto;overflow-wrap:anywhere}
+header,section{padding:clamp(14px,3vw,30px)}
+header{background:#102e41;color:#fff;border-radius:16px 16px 0 0}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.2;letter-spacing:-.03em;margin:10px 0 5px}
+small,label{font-weight:650;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+small{color:#7ce6cf}
+#demo{background:#ffe5a0;color:#563900;font-size:13px;border-radius:5px;padding:3px 8px;margin-left:10px}
+#window{color:#d2e3ed;font-size:14px}
+section{background:white;border:1px solid #d6e0e6;border-top:none;border-radius:0 0 16px 16px}
+select{display:block;width:100%;margin:6px 0 20px;font:inherit;font-weight:600;color:inherit;background:white;border:1px solid #9db4bf;border-radius:7px;padding:9px}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:14px 0;background:#f1f7f8;border-radius:9px}
+dl div{text-align:center}
+dl div+div{border-left:1px solid #cfdee3}
+dt,#help{color:#496373;font-size:13px}
+dd{font-size:clamp(15px,3vw,25px);font-weight:620;margin:3px 0 0;letter-spacing:-.03em}
+canvas{display:block;width:100%;height:clamp(260px,35vw,350px);cursor:crosshair}
+#legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:13px;margin:12px 0 0}
+#legend span:before{content:"";display:inline-block;background:var(--ink);width:10px;height:10px;border-radius:2px;margin-right:6px}
+#cursor{display:block;width:100%;accent-color:#08786f;margin:6px 0 10px}
+output{display:block;font-weight:600;border-top:1px solid #dee8ec;padding-top:12px}
+#help{margin:4px 0 0}
+@media print{body{background:white}main{width:100%;margin:0}header{background:white;color:#102e41;border:1px solid #d6e0e6}small,#window{color:inherit}#cursor,#help{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <small>OpenHVAC · Offline history</small><strong id="demo" hidden>Simulated data</strong>
+  <h1 id="source">Measurement history</h1>
+  <div id="window"></div>
+</header>
+<section>
+  <noscript>Enable JavaScript to inspect the measurements. The report works offline.</noscript>
+  <label for="point">Measurement</label>
+  <select id="point"></select>
+  <dl>
+    <div><dt>Minimum</dt><dd id="min"></dd></div>
+    <div><dt>Average</dt><dd id="avg"></dd></div>
+    <div><dt>Maximum</dt><dd id="max"></dd></div>
+  </dl>
+  <div id="legend">
+    <span id="valid" style="--ink:#08786f"></span>
+    <span id="missing" style="--ink:#b57112"></span>
+    <span id="failed" style="--ink:#c03b4d"></span>
+  </div>
+  <canvas id="chart" role="img" aria-label="Measurement trend over time in UTC"></canvas>
+  <input type="range" min="0" step="1" id="cursor" aria-label="Inspect sample">
+  <output id="detail" for="point cursor"></output>
+  <p id="help">Point at the chart or move the slider to inspect each sample. Times are UTC.</p>
+</section>
+</main>
+<script type="application/json" id="history"><!--HISTORY--></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const {source, times, errors, series} = JSON.parse(el("history").textContent);
+const point = el("point"), cursor = el("cursor"), chart = el("chart");
+const count = times.length, failures = Object.keys(errors).length;
+const start = times[0], end = times[count - 1];
+const stamp = t => new Date(t).toISOString().replace("T", " ").slice(0, -1);
+const format = value => String(Number(value.toFixed(2)));
+const displayNames = {
+  demo:"Heating circuit demo", eh800:"Ouman EH-800 / EH-800B", eh203:"Ouman EH-203",
+  eh201v:"Ouman EH-201/V", "203gt":"Lämpöässä 203GT"
+};
+const label = key => key.replaceAll("_"," ").replace(/^(l1|l2|dhw)\b/,s=>s.toUpperCase())
+                        .replace(/^./,s=>s.toUpperCase());
+// Avoid drawing a trend through long periods when the logger was stopped.
+const intervals = times.slice(1).map((t,i)=>t-times[i]).filter(t=>t>0).sort((a,b)=>a-b);
+const gap = intervals.length < 3 ? Infinity : 3 * intervals[Math.floor(intervals.length/2)];
+const breaks = times.map((t,i)=>i>0 && t-times[i-1]>gap);
+const missingColor = "#b57112", errorColor = "#c03b4d", ink = "#08786f";
+let current, positions;
+
+function withUnit(value) {
+  return current.unit ? value + " " + current.unit : String(value);
+}
+
+function selectSeries() {
+  current = series[point.selectedIndex] || {values:{}, quality:{}, count:0, unit:""};
+  ["min","avg","max"].forEach((id, i) => {
+    el(id).textContent = current.stats ? withUnit(format(current.stats[i])) : "—";
+  });
+  el("valid").textContent = "Recorded " + current.count;
+  el("missing").textContent = "Missing " + (count - current.count - failures);
+  el("failed").textContent = "Interrupted " + failures;
+  draw();
+}
+
+function draw() {
+  const w = chart.clientWidth, h = chart.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  chart.width = Math.round(w * ratio);
+  chart.height = Math.round(h * ratio);
+  const c = chart.getContext("2d");
+  c.scale(ratio, ratio);
+  c.font = "12px system-ui, sans-serif";
+  const [low,,high] = current.stats || [0,0,1];
+  const left = Math.max(50, ...[low, high].map(v => c.measureText(format(v)).width + 10));
+  const right = w - 14, top = 24, bottom = h - 54;
+  const x = t => left + (right-left) * (start === end ? 0.5 : (t-start)/(end-start));
+  const y = v => bottom - (bottom-top) * (low === high ? 0.5 : (v-low)/(high-low));
+  positions = times.map(x);
+  c.textAlign = "right";
+  c.fillStyle = "#496373";
+  if (current.stats) {
+    const ticks = low === high ? 0 : 4;
+    for (let i=0; i<=ticks; i++) {
+      const v = ticks ? low + (high-low) * i / ticks : low;
+      c.fillText(format(v), left-8, y(v)+4, left-10);
+      c.fillStyle = "#e0e9ed";
+      c.fillRect(left, y(v), right-left, 1);
+      c.fillStyle = "#496373";
+    }
+  } else {
+    c.textAlign = "center";
+    c.fillText(count ? "No valid readings" : "No samples", w/2, h/2);
+  }
+  if (!count) return;
+  const steps = start === end ? 0 : Math.max(1, Math.floor((right-left)/146));
+  for (let i=0; i<=steps; i++) {
+    const t = steps ? start + (end-start)*i/steps : start;
+    const iso = stamp(t);
+    c.textAlign = !steps ? "center" : i === 0 ? "left" : i === steps ? "right" : "center";
+    c.fillText(iso.slice(11, end-start < 1000 ? 23 : 19), x(t), bottom+30);
+    c.fillText(iso.slice(0,10), x(t), bottom+46);
+  }
+
+  c.lineWidth = 2;
+  c.lineJoin = "round";
+  c.strokeStyle = ink;
+  c.beginPath();
+  const values = current.values;
+  times.forEach((time,i) => {
+    const px = positions[i], value = values[i];
+    if (value == null) {
+      c.fillStyle = errors[i] ? errorColor : missingColor;
+      c.fillRect(px-1.5, bottom+6, 3, 8);
+      return;
+    }
+    // Always start a fresh segment after a missing point or failed read.
+    if (breaks[i] || values[i-1] == null) c.moveTo(px, y(value));
+    else c.lineTo(px, y(value));
+    if (count < 70 || ((breaks[i] || values[i-1] == null) && (breaks[i+1] || values[i+1] == null))) {
+      c.fillStyle = ink;
+      c.fillRect(px-2, y(value)-2, 4, 4);
+    }
+  });
+  c.stroke();
+
+  const index = Number(cursor.value), value = values[index], px = positions[index];
+  c.fillStyle = "#173f5266";
+  c.fillRect(px, top-6, 1, bottom-top+12);
+  if (value != null) {
+    c.beginPath();
+    c.arc(px, y(value), 4, 0, Math.PI*2);
+    c.fillStyle = ink;
+    c.fill();
+  }
+  const reading = errors[index] ? "Interrupted · " + errors[index] :
+    value == null ? "Missing" : withUnit(value);
+  const quality = current.quality[index];
+  const detail = stamp(times[index]) + " UTC · " + reading + (quality ? " · " + quality : "");
+  el("detail").textContent = detail;
+  cursor.setAttribute("aria-valuetext", detail);
+}
+
+el("source").textContent = Object.hasOwn(displayNames, source) ? displayNames[source] : source || "Measurement history";
+el("demo").hidden = source !== "demo";
+el("window").textContent = count ?
+  stamp(start).slice(0,19) + " to " + stamp(end).slice(0,19) + " UTC · " + count + (count === 1 ? " sample" : " samples") :
+  "No samples in this interval";
+for (const item of series) {
+  point.add(new Option(label(item.name) + (item.unit ? " (" + item.unit + ")" : ""), item.name));
+}
+const supply = series.findIndex(item => item.name === "l1_supply" && item.count);
+if (supply >= 0) point.selectedIndex = supply;
+if (!series.length) {
+  point.add(new Option("No measurements"));
+  point.disabled = true;
+}
+cursor.max = Math.max(0, count-1);
+cursor.value = cursor.max;
+cursor.disabled = count < 2;
+el("help").hidden = count < 2;
+if (breaks.some(Boolean)) el("help").textContent += " Long gaps in recording break the line.";
+point.addEventListener("change", selectSeries);
+cursor.addEventListener("input", draw);
+chart.addEventListener("pointermove", event => {
+  if (!count) return;
+  let nearest = 0;
+  for (let i=1; i<count; i++) {
+    if (Math.abs(positions[i]-event.offsetX) < Math.abs(positions[nearest]-event.offsetX)) nearest = i;
+  }
+  if (nearest !== Number(cursor.value)) {
+    cursor.value = nearest;
+    draw();
+  }
+});
+window.addEventListener("resize", draw);
+selectSeries();
+</script>
+</body>
+</html>
